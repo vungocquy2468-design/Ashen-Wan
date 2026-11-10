@@ -1,14 +1,15 @@
 from contextlib import asynccontextmanager
 import logging
-import os
 
 from fastapi import FastAPI
 
 from app.api.router import router
+from app.config import settings
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    public_url = os.getenv("API_PUBLIC_URL", "http://localhost:28000").rstrip("/")
+    public_url = settings.api_public_url.rstrip("/")
     logging.getLogger("uvicorn.error").info("API docs: %s/docs", public_url)
     yield
 
