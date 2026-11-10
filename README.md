@@ -22,6 +22,8 @@ Truy cập:
 
 Backend chạy độc lập, chưa cần database hoặc mount dataset. `/api/health` chỉ kiểm tra API hoạt động, chưa kiểm tra PostgreSQL, Qdrant hoặc Redis.
 
+Khi khởi động, log hiển thị `API docs: http://localhost:28000/docs` để Ctrl + click trong terminal. URL này theo cổng host `BACKEND_PORT` của Compose.
+
 Xem log bằng `docker compose logs --tail=100 backend`, dừng riêng API bằng `docker compose stop backend`.
 
 ## Phiên bản đã chọn

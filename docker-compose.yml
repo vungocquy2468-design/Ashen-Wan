@@ -82,6 +82,7 @@ services:
     init: true
     restart: "no"
     environment:
+      API_PUBLIC_URL: http://localhost:${BACKEND_PORT:-28000}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "15433"
       POSTGRES_DB: ${POSTGRES_DB:-ashen_wan}
@@ -92,7 +93,8 @@ services:
     ports:
       - "127.0.0.1:${BACKEND_PORT:-28000}:18000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18000/api/health', timeout=3).close()"]
+      # Kiểm tra cổng TCP để healthcheck không tạo HTTP access log.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 18000), timeout=3).close()"]
       interval: 10s
       timeout: 5s
       retries: 5

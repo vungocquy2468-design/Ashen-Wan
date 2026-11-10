@@ -16,6 +16,8 @@ docker compose up -d --build --wait backend
 
 Chỉ định service `backend` sẽ kích hoạt service đó dù có profile, không bật web/bot. Backend không phụ thuộc các service lưu trữ và chưa mount dataset. Mở http://localhost:28000/docs để thử API. Xem log bằng `docker compose logs --tail=100 backend`, dừng API bằng `docker compose stop backend`.
 
+Log khởi động in URL Swagger để Ctrl + click. Compose truyền `API_PUBLIC_URL` theo cổng host `BACKEND_PORT`; ứng dụng đọc biến này để hiển thị URL, mặc định `http://localhost:28000` khi không có biến.
+
 ## Lựa chọn phiên bản
 
 Đối chiếu ngày 10/11/2026:
@@ -84,7 +86,7 @@ Invoke-RestMethod http://127.0.0.1:26333/readyz
 
 Nếu đã đổi `QDRANT_HTTP_PORT`, thay cổng `26333` trong lệnh kiểm tra Qdrant bằng cổng host đã chọn.
 
-Healthcheck Qdrant dùng Bash TCP trên cổng container `16333` để đọc HTTP status từ `/readyz`, không giả định image có curl/wget. Healthcheck backend gọi HTTP `/api/health` trên cổng container `18000`; endpoint này chỉ kiểm tra API hoạt động, chưa kiểm tra kết nối database.
+Healthcheck Qdrant dùng Bash TCP trên cổng container `16333` để đọc HTTP status từ `/readyz`, không giả định image có curl/wget. Healthcheck backend chỉ kiểm tra cổng TCP `18000` đang mở, chưa kiểm tra phản hồi HTTP hoặc kết nối database. Vì không gửi HTTP request nên healthcheck không tạo access log; khi bạn thử API trong Swagger hoặc trình duyệt, terminal vẫn hiện log của request đó.
 
 ## Profile ứng dụng dành cho bước phát triển sau
 
