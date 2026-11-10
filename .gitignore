@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Dữ liệu nguồn chỉ lưu trên máy local.
+/data/categories_vs1/
+
 **/node_modules/
 **/.venv/
 **/venv/
