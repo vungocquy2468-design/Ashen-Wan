@@ -2,9 +2,27 @@
 
 Backend dùng chung cho web và Discord bot, với bộ dữ liệu Dark Souls III trong `data/categories_vs1/`.
 
-Hiện dự án chỉ có hạ tầng Docker và cấu hình dependency. Code chức năng, HTML, prompt, migration và tests vẫn rỗng. Chưa có API, giao diện chat, Discord bot hoạt động hoặc dữ liệu đã nạp vào database.
+Backend đã có API tối thiểu với `/`, `/api/health` và tài liệu `/docs`. Chưa kết nối database, nạp dữ liệu hoặc triển khai RAG. Web, bot, prompt, migration và tests chưa triển khai.
 
-Compose mặc định chỉ bật PostgreSQL, Qdrant và Redis. Các service ứng dụng được khai báo sẵn trong profile để dùng sau khi viết code.
+Compose mặc định chỉ bật PostgreSQL, Qdrant và Redis. Có thể chỉ định service `backend` để chạy API riêng, chưa bật web hoặc bot.
+
+## Chạy API
+
+Mở Docker Desktop, chạy tại thư mục gốc:
+
+```powershell
+docker compose up -d --build --wait backend
+```
+
+Truy cập:
+
+- API: http://localhost:28000/
+- Kiểm tra API: http://localhost:28000/api/health — trả về `{"status":"ok"}`.
+- Tài liệu thử API: http://localhost:28000/docs
+
+Backend chạy độc lập, chưa cần database hoặc mount dataset. `/api/health` chỉ kiểm tra API hoạt động, chưa kiểm tra PostgreSQL, Qdrant hoặc Redis.
+
+Xem log bằng `docker compose logs --tail=100 backend`, dừng riêng API bằng `docker compose stop backend`.
 
 ## Phiên bản đã chọn
 
@@ -46,7 +64,7 @@ Các cổng mặc định chỉ lắng nghe trên máy cục bộ:
 | Qdrant HTTP / dashboard | 26333 | 16333 | `http://127.0.0.1:26333/dashboard` |
 | Qdrant gRPC | 26334 | 16334 | `127.0.0.1:26334` |
 | Redis | 26379 | 16379 | `127.0.0.1:26379` |
-| Backend, khi có code và bật profile | 28000 | 18000 | `http://127.0.0.1:28000` |
+| Backend | 28000 | 18000 | `http://127.0.0.1:28000` |
 | Web, khi có code và bật profile | 25173 | 15173 | `http://127.0.0.1:25173` |
 
 Các lệnh trên chỉ tạo/chạy dịch vụ hạ tầng. Không tự nạp CSV, tạo collection, tải model, tạo embedding, chạy migration hoặc đăng ký lệnh Discord.

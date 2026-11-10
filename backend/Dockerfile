@@ -29,5 +29,4 @@ COPY --chown=app:app backend/alembic.ini ./alembic.ini
 
 USER app
 EXPOSE 18000
-# Cần đối tượng FastAPI app trong app/main.py trước khi chạy.
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "18000"]

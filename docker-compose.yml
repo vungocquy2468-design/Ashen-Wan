@@ -74,7 +74,7 @@ services:
     networks: [storage]
 
   backend:
-    # Chưa bật ứng dụng khi source còn rỗng.
+    # Chỉ định service backend để chạy API riêng, chưa bật web hoặc bot.
     profiles: [app, discord]
     build:
       context: .
@@ -89,26 +89,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
       QDRANT_URL: http://qdrant:16333
       REDIS_URL: redis://redis:16379/0
-      DATA_DIR: /data/categories_vs1
     ports:
       - "127.0.0.1:${BACKEND_PORT:-28000}:18000"
-    # Giữ dataset chỉ đọc và không tự tạo thư mục nguồn bị thiếu.
-    volumes:
-      - type: bind
-        source: ./data/categories_vs1
-        target: /data/categories_vs1
-        read_only: true
-        bind:
-          create_host_path: false
-    depends_on:
-      postgres:
-        condition: service_healthy
-      qdrant:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 18000), timeout=3).close()"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18000/api/health', timeout=3).close()"]
       interval: 10s
       timeout: 5s
       retries: 5

@@ -6,7 +6,15 @@
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` ở gốc loại dữ liệu, model, tài liệu, secret, dependency và cache của máy khỏi context. Chỉ COPY những đường dẫn cần thiết cho từng ứng dụng.
 
-Các file trong `backend/app/`, `backend/scripts/`, `backend/tests/`, `web/src/`, `web/index.html`, `bot/src/`, `bot/tests/` và migration vẫn rỗng. Vì vậy cấu hình container ứng dụng chưa chứng minh ứng dụng chạy được: backend còn thiếu đối tượng `app` trong `app/main.py`; web chưa có HTML/React entrypoint; bot chưa có logic kết nối hoặc xử lý tương tác. Không bật profile ứng dụng ở bước này.
+Backend hiện có API tối thiểu: `/` trả thông tin ứng dụng, `/api/health` trả `{"status":"ok"}`, `/docs` mở Swagger UI. Chưa đọc cấu hình bằng `config.py`, kết nối database hoặc nạp dữ liệu. Web, bot, scripts, tests, prompt và migration chưa triển khai.
+
+Chạy riêng API tại gốc dự án:
+
+```powershell
+docker compose up -d --build --wait backend
+```
+
+Chỉ định service `backend` sẽ kích hoạt service đó dù có profile, không bật web/bot. Backend không phụ thuộc các service lưu trữ và chưa mount dataset. Mở http://localhost:28000/docs để thử API. Xem log bằng `docker compose logs --tail=100 backend`, dừng API bằng `docker compose stop backend`.
 
 ## Lựa chọn phiên bản
 
@@ -76,7 +84,7 @@ Invoke-RestMethod http://127.0.0.1:26333/readyz
 
 Nếu đã đổi `QDRANT_HTTP_PORT`, thay cổng `26333` trong lệnh kiểm tra Qdrant bằng cổng host đã chọn.
 
-Healthcheck Qdrant dùng Bash TCP trên cổng container `16333` để đọc HTTP status từ `/readyz`, không giả định image có curl/wget. Healthcheck backend chỉ kiểm tra cổng TCP `18000`; kiểm tra nghiệp vụ và dependency ở runtime sẽ được bổ sung cùng code API.
+Healthcheck Qdrant dùng Bash TCP trên cổng container `16333` để đọc HTTP status từ `/readyz`, không giả định image có curl/wget. Healthcheck backend gọi HTTP `/api/health` trên cổng container `18000`; endpoint này chỉ kiểm tra API hoạt động, chưa kiểm tra kết nối database.
 
 ## Profile ứng dụng dành cho bước phát triển sau
 
@@ -106,9 +114,9 @@ Web dùng URL tương đối `/api`, Vite proxy chuyển tiếp tới `http://ba
 
 Bot nhận `BACKEND_URL=http://backend:18000`. Chỉ backend tham gia cả network `app` và `storage`; web/bot không nằm trong network database và không được cấp thông tin đăng nhập PostgreSQL.
 
-Các biến backend là contract cấu hình cho bước viết `config.py`: `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `QDRANT_URL`, `REDIS_URL`, `DATA_DIR`. Tạo URL PostgreSQL bằng API dựng URL của driver/SQLAlchemy để xử lý đúng ký tự đặc biệt trong mật khẩu.
+Các biến backend được chuẩn bị cho bước viết `config.py`: `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `QDRANT_URL`, `REDIS_URL`. API tối thiểu hiện chưa sử dụng chúng. Khi triển khai kết nối, tạo URL PostgreSQL bằng API dựng URL của driver/SQLAlchemy để xử lý đúng ký tự đặc biệt trong mật khẩu.
 
-Image chứa bản sao code tại thời điểm build, chưa có bind mount source hoặc hot reload từ host. Khi thay code, rebuild image tương ứng. Source dataset được mount read-only tại `/data/categories_vs1`; không copy vào image và không tự ingestion.
+Image chứa bản sao code tại thời điểm build, chưa có bind mount source hoặc hot reload từ host. Khi thay code, rebuild image tương ứng. Dataset vẫn ở thư mục dự án, chưa mount vào backend, không copy vào image và không tự ingestion.
 
 ## Lưu dữ liệu và dừng dịch vụ
 
