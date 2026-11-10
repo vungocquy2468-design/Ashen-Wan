@@ -1,0 +1,26 @@
+# Build context dùng chung là gốc dự án.
+**/.git
+**/.env
+**/.env.*
+
+**/node_modules
+**/.venv
+**/venv
+
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/*.egg-info
+
+**/dist
+**/build
+**/coverage
+**/.vite
+**/*.log
+
+# Dataset được mount riêng, không đưa vào image.
+data
+models
+docs

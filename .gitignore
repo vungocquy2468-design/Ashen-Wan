@@ -1,0 +1,24 @@
+# Giữ file môi trường mẫu, bỏ file môi trường thật.
+.env
+.env.*
+!.env.example
+
+**/node_modules/
+**/.venv/
+**/venv/
+
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.egg-info/
+
+**/dist/
+**/build/
+**/coverage/
+**/.vite/
+
+*.log
+.DS_Store
+Thumbs.db

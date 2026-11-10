@@ -1,0 +1,167 @@
+# Mặc định chỉ chạy hạ tầng; profile app/discord dành cho ứng dụng sau này.
+# Các cổng chỉ publish trên localhost, theo thứ tự host:container.
+name: ${COMPOSE_PROJECT_NAME:-ashen-wan}
+
+services:
+  postgres:
+    image: postgres:18.6-bookworm
+    restart: unless-stopped
+    # Chỉ tạo tài khoản/database khi volume mới; không tự đổi mật khẩu đã tồn tại.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ashen_wan}
+      POSTGRES_USER: ${POSTGRES_USER:-ashen_wan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
+      PGPORT: "15433"
+    command: ["postgres", "-p", "15433"]
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-25432}:15433"
+    volumes:
+      # Đường dẫn volume dành cho image PostgreSQL 18.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p \"$$PGPORT\" -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [storage]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    restart: unless-stopped
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__HTTP_PORT: "16333"
+      QDRANT__SERVICE__GRPC_PORT: "16334"
+    ports:
+      - "127.0.0.1:${QDRANT_HTTP_PORT:-26333}:16333"
+      - "127.0.0.1:${QDRANT_GRPC_PORT:-26334}:16334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+      - qdrant_snapshots:/qdrant/snapshots
+    # Image không kèm curl/wget, nên kiểm tra HTTP qua Bash.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/16333;
+          printf 'GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          IFS= read -r status <&3;
+          [[ "$$status" == *" 200 "* ]]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [storage]
+
+  redis:
+    image: redis:8.2.11-alpine
+    restart: unless-stopped
+    # Redis chỉ giữ dữ liệu tạm, tắt lưu RDB/AOF.
+    command: ["redis-server", "--port", "16379", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-26379}:16379"
+    tmpfs:
+      - /data:rw,nosuid,noexec,size=64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16379", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [storage]
+
+  backend:
+    # Chưa bật ứng dụng khi source còn rỗng.
+    profiles: [app, discord]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    init: true
+    restart: "no"
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "15433"
+      POSTGRES_DB: ${POSTGRES_DB:-ashen_wan}
+      POSTGRES_USER: ${POSTGRES_USER:-ashen_wan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
+      QDRANT_URL: http://qdrant:16333
+      REDIS_URL: redis://redis:16379/0
+      DATA_DIR: /data/categories_vs1
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-28000}:18000"
+    # Giữ dataset chỉ đọc và không tự tạo thư mục nguồn bị thiếu.
+    volumes:
+      - type: bind
+        source: ./data/categories_vs1
+        target: /data/categories_vs1
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 18000), timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [storage, app]
+
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    init: true
+    restart: "no"
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:18000
+      VITE_API_BASE_URL: /api
+    ports:
+      - "127.0.0.1:${WEB_PORT:-25173}:15173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [app]
+
+  bot:
+    profiles: [discord]
+    build:
+      context: .
+      dockerfile: bot/Dockerfile
+    init: true
+    restart: "no"
+    environment:
+      BACKEND_URL: http://backend:18000
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [app]
+
+# Named volume giữ dữ liệu qua compose down.
+volumes:
+  postgres_data:
+  qdrant_data:
+  qdrant_snapshots:
+
+# Chỉ backend tham gia cả hai network; web/bot không vào network database.
+networks:
+  storage:
+  app:
