@@ -2,7 +2,7 @@
 
 Backend dùng chung cho web và Discord bot, với bộ dữ liệu Dark Souls III trong `data/categories_vs1/`.
 
-Backend đã có API tối thiểu với `/`, `/api/health` và tài liệu `/docs`. Chưa kết nối database, nạp dữ liệu hoặc triển khai RAG. Web, bot, prompt, migration và tests chưa triển khai.
+Backend đã có API, đọc cấu hình môi trường và kiểm tra kết nối PostgreSQL, Qdrant, Redis. Chưa nạp dữ liệu hoặc triển khai RAG. Web, bot, prompt, migration và tests chưa triển khai.
 
 Compose mặc định chỉ bật PostgreSQL, Qdrant và Redis. Có thể chỉ định service `backend` để chạy API riêng, chưa bật web hoặc bot.
 
@@ -18,9 +18,16 @@ Truy cập:
 
 - API: http://localhost:28000/
 - Kiểm tra API: http://localhost:28000/api/health — trả về `{"status":"ok"}`.
+- Kiểm tra kết nối: http://localhost:28000/api/health/connections
 - Tài liệu thử API: http://localhost:28000/docs
 
-Backend chạy độc lập, chưa cần database hoặc mount dataset. `/api/health` chỉ kiểm tra API hoạt động, chưa kiểm tra PostgreSQL, Qdrant hoặc Redis.
+Backend vẫn khởi động độc lập và chưa mount dataset. `/api/health` chỉ kiểm tra API. `/api/health/connections` kiểm tra ba dịch vụ khi được gọi, trả HTTP 200 nếu tất cả kết nối thành công hoặc HTTP 503 nếu có dịch vụ lỗi. Khởi động hạ tầng trước khi thử endpoint kết nối:
+
+```powershell
+docker compose up -d --wait
+```
+
+Phép kiểm tra chỉ chạy PostgreSQL `SELECT 1`, Qdrant `/readyz` và Redis `PING`; không tạo bảng, collection, khóa Redis hoặc nạp CSV.
 
 Khi khởi động, log hiển thị `API docs: http://localhost:28000/docs` để Ctrl + click trong terminal. URL này theo cổng host `BACKEND_PORT` của Compose.
 

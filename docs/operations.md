@@ -6,7 +6,7 @@
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` ở gốc loại dữ liệu, model, tài liệu, secret, dependency và cache của máy khỏi context. Chỉ COPY những đường dẫn cần thiết cho từng ứng dụng.
 
-Backend hiện có API tối thiểu: `/` trả thông tin ứng dụng, `/api/health` trả `{"status":"ok"}`, `/docs` mở Swagger UI. Chưa đọc cấu hình bằng `config.py`, kết nối database hoặc nạp dữ liệu. Web, bot, scripts, tests, prompt và migration chưa triển khai.
+Backend hiện có `/`, `/api/health`, `/api/health/connections` và `/docs`. `config.py` đọc biến môi trường; endpoint connections kiểm tra PostgreSQL, Qdrant và Redis khi được gọi. Chưa nạp dữ liệu. Web, bot, scripts, tests, prompt và migration chưa triển khai.
 
 Chạy riêng API tại gốc dự án:
 
@@ -116,7 +116,11 @@ Web dùng URL tương đối `/api`, Vite proxy chuyển tiếp tới `http://ba
 
 Bot nhận `BACKEND_URL=http://backend:18000`. Chỉ backend tham gia cả network `app` và `storage`; web/bot không nằm trong network database và không được cấp thông tin đăng nhập PostgreSQL.
 
-Các biến backend được chuẩn bị cho bước viết `config.py`: `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `QDRANT_URL`, `REDIS_URL`. API tối thiểu hiện chưa sử dụng chúng. Khi triển khai kết nối, tạo URL PostgreSQL bằng API dựng URL của driver/SQLAlchemy để xử lý đúng ký tự đặc biệt trong mật khẩu.
+`config.py` dùng Pydantic Settings để đọc `API_PUBLIC_URL`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `QDRANT_URL`, `REDIS_URL` từ môi trường khi ứng dụng khởi động. Không tự đọc file `.env`. Mặc định ngoài Docker dùng địa chỉ localhost và cổng host; Compose ghi đè bằng tên service và cổng container. Mật khẩu PostgreSQL dùng `SecretStr` và được truyền riêng cho driver, không ghép vào URL.
+
+Mở `/api/health/connections` hoặc Execute endpoint này trong `/docs` để kiểm tra. Ba phép kiểm tra chạy song song, giới hạn 3 giây mỗi dịch vụ: PostgreSQL `SELECT 1`, Qdrant HTTP `/readyz`, Redis `PING`. Mỗi lần kiểm tra tự đóng kết nối/client sau khi dùng. Không tạo bảng, collection hoặc khóa Redis.
+
+Kết quả có `status` tổng và `services` với các khóa `postgresql`, `qdrant`, `redis`, giá trị `ok` hoặc `error`. Tất cả thành công trả HTTP 200; có lỗi trả HTTP 503. Response không trả exception hoặc thông tin đăng nhập. Log HTTP vẫn ghi request và mã trạng thái. API vẫn khởi động khi database chưa chạy, `/api/health` vẫn dùng được. Docker healthcheck TCP không tự gọi endpoint connections.
 
 Image chứa bản sao code tại thời điểm build, chưa có bind mount source hoặc hot reload từ host. Khi thay code, rebuild image tương ứng. Dataset vẫn ở thư mục dự án, chưa mount vào backend, không copy vào image và không tự ingestion.
 
