@@ -6,6 +6,23 @@ Backend đã có API, đọc cấu hình môi trường và kiểm tra kết n�
 
 Compose mặc định chỉ bật PostgreSQL, Qdrant và Redis. Có thể chỉ định service `backend` để chạy API riêng, chưa bật web hoặc bot.
 
+## Cài thư viện backend trên máy
+
+Dùng Python 3.13.5 và môi trường `backend/.venv`. Chạy tại thư mục gốc:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+```
+
+Nếu cần cả công cụ kiểm thử và cài project ở chế độ phát triển:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+```
+
+`requirements.txt` là danh sách dependency runtime chung cho local, `pyproject.toml` và Docker. Thư viện kiểm thử nằm trong nhóm `dev` của `pyproject.toml`.
+
 ## Chạy API
 
 Mở Docker Desktop, chạy tại thư mục gốc:

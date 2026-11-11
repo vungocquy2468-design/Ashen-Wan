@@ -7,17 +7,7 @@ name = "ashen-wan-backend"
 version = "0.1.0"
 description = "Shared backend for the Ashen Wan web client and Discord bot"
 requires-python = "==3.13.5"
-dependencies = [
-    "fastapi==0.162.2",
-    "uvicorn==0.54.0",
-    "pydantic-settings==2.16.2",
-    "SQLAlchemy[asyncio]==2.1.8",
-    "psycopg[binary]==3.3.8",
-    "alembic==1.20.1",
-    "qdrant-client==1.20.0",
-    "redis==8.1.0",
-    "httpx==0.28.1",
-]
+dynamic = ["dependencies"]
 
 # Dependency kiểm thử tùy chọn, chưa cài trong image runtime.
 [project.optional-dependencies]
@@ -25,6 +15,9 @@ dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.4.1.post1",
 ]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools.packages.find]
 where = ["."]

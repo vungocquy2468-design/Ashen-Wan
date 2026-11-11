@@ -6,9 +6,9 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /build
-COPY backend/pyproject.toml ./pyproject.toml
-COPY backend/app ./app
-RUN python -m pip install --no-cache-dir --prefix=/install .
+# Tách dependency khỏi source để sửa code không phải cài lại thư viện.
+COPY backend/requirements.txt ./requirements.txt
+RUN python -m pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # Runtime chỉ nhận dependency đã cài và source cần chạy.
 FROM python:3.13.5-slim-bookworm AS runtime
