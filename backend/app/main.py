@@ -4,6 +4,7 @@ import logging
 from fastapi import FastAPI
 
 from app.api.router import router
+from app.api.dependencies import engine
 from app.config import settings
 
 
@@ -11,7 +12,10 @@ from app.config import settings
 async def lifespan(_app: FastAPI):
     public_url = settings.api_public_url.rstrip("/")
     logging.getLogger("uvicorn.error").info("API docs: %s/docs", public_url)
-    yield
+    try:
+        yield
+    finally:
+        engine.dispose()
 
 
 app = FastAPI(title="Ashen Wan API", version="0.1.0", lifespan=lifespan)

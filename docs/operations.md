@@ -6,7 +6,7 @@
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` ở gốc loại dữ liệu, model, tài liệu, secret, dependency và cache của máy khỏi context. Chỉ COPY những đường dẫn cần thiết cho từng ứng dụng.
 
-Backend hiện có `/`, `/api/health`, `/api/health/connections` và `/docs`. `config.py` đọc biến môi trường; endpoint connections kiểm tra PostgreSQL, Qdrant và Redis khi được gọi. Chưa nạp dữ liệu. Web, bot, scripts, tests, prompt và migration chưa triển khai.
+Backend hiện có `/`, `/api/health`, `/api/health/connections` và `/docs`. `config.py` đọc biến môi trường; endpoint connections kiểm tra PostgreSQL, Qdrant và Redis khi được gọi. PostgreSQL đã có migration và dữ liệu snapshot `categories_vs1`; xem [ingestion.md](ingestion.md). Web, bot, prompt và RAG chưa triển khai.
 
 Chạy riêng API tại gốc dự án:
 

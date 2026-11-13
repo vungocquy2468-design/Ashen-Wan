@@ -1,6 +1,18 @@
 from psycopg import AsyncConnection
+from sqlalchemy import URL, create_engine
 
 from app.config import settings
+
+
+def get_engine():
+    return create_engine(URL.create(
+        "postgresql+psycopg",
+        username=settings.postgres_user,
+        password=settings.postgres_password.get_secret_value(),
+        host=settings.postgres_host,
+        port=settings.postgres_port,
+        database=settings.postgres_db,
+    ), connect_args={"connect_timeout": 5}, pool_pre_ping=True)
 
 
 async def check_connection() -> None:
