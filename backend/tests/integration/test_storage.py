@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import pytest
@@ -5,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.ingest.pipeline import ingest
-from app.storage.postgres.connection import get_engine
+from app.storage.postgres.connection import check_connection, get_engine
 from app.storage.postgres.models import chunks, entities, facts
 from app.storage.postgres.repositories import get_counts, upsert_rows
 
@@ -17,6 +18,10 @@ def engine():
     value = get_engine()
     yield value
     value.dispose()
+
+
+def test_connection_check_with_default_event_loop():
+    asyncio.run(check_connection())
 
 
 def test_upsert_preserves_json_and_does_not_duplicate(engine):

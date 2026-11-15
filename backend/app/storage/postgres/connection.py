@@ -1,4 +1,6 @@
-from psycopg import AsyncConnection
+import asyncio
+
+from psycopg import Connection
 from sqlalchemy import URL, create_engine
 
 from app.config import settings
@@ -15,8 +17,8 @@ def get_engine():
     ), connect_args={"connect_timeout": 5}, pool_pre_ping=True)
 
 
-async def check_connection() -> None:
-    async with await AsyncConnection.connect(
+def _check_connection() -> None:
+    with Connection.connect(
         host=settings.postgres_host,
         port=settings.postgres_port,
         dbname=settings.postgres_db,
@@ -26,4 +28,9 @@ async def check_connection() -> None:
         autocommit=True,
         options="-c statement_timeout=3000",
     ) as connection:
-        await connection.execute("SELECT 1")
+        connection.execute("SELECT 1")
+
+
+async def check_connection() -> None:
+    # Chạy trong thread để tương thích event loop mặc định của Windows.
+    await asyncio.to_thread(_check_connection)

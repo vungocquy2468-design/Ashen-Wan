@@ -35,3 +35,46 @@ def test_rejects_changed_category(dataset):
     (dataset / "example.csv").write_bytes(b"changed")
     with pytest.raises(ValueError, match="Category hash mismatch"):
         validate_dataset(dataset)
+
+
+def test_pandas_preserves_strings(tmp_path):
+    path = tmp_path / "values.csv"
+    values = ["", "N/A", "NA", "NaN", "NULL", "None", "0012", "+10", "15.00%",
+              "  giữ khoảng trắng  ", 'dấu phẩy, và "ngoặc kép"', "hai\ndòng", "日本語"]
+    rows = [{"entity_id": str(index), "value": value} for index, value in enumerate(values)]
+    write_csv(path, rows)
+    assert list(read_csv(path, ("entity_id", "value"))) == rows
+
+
+def test_pandas_reads_across_batches(tmp_path):
+    path = tmp_path / "batches.csv"
+    rows = [{"entity_id": f"{index:05}", "value": "N/A"} for index in range(1005)]
+    write_csv(path, rows)
+    assert list(read_csv(path)) == rows
+
+
+@pytest.mark.parametrize("content,error", [
+    ("", "headers"),
+    ("entity_id,entity_id\na,b\n", "headers"),
+    ("other,value\na,b\n", "headers"),
+    ("entity_id,value\na\n", "columns"),
+    ("entity_id,value\na,b,c\n", "columns"),
+])
+def test_pandas_rejects_invalid_csv(tmp_path, content, error):
+    path = tmp_path / "invalid.csv"
+    path.write_text(content, encoding="utf-8-sig")
+    with pytest.raises(ValueError, match=error):
+        list(read_csv(path, ("entity_id",)))
+
+
+def test_pandas_accepts_header_only(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("entity_id,value\n", encoding="utf-8-sig")
+    assert list(read_csv(path, ("entity_id",))) == []
+
+
+def test_pandas_skips_blank_lines(tmp_path):
+    path = tmp_path / "blank.csv"
+    path.write_text("entity_id,value\na,N/A\n\nb,\n", encoding="utf-8-sig")
+    assert list(read_csv(path)) == [{"entity_id": "a", "value": "N/A"},
+                                   {"entity_id": "b", "value": ""}]

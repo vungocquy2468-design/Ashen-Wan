@@ -3,19 +3,36 @@ import hashlib
 from collections import Counter
 from pathlib import Path
 
+import pandas as pd
+
 csv.field_size_limit(10_000_000)
 
 
 def read_csv(path, required=()):
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream, strict=True)
-        headers = reader.fieldnames or []
+        reader = csv.reader(stream, strict=True)
+        headers = next(reader, [])
         if not headers or len(headers) != len(set(headers)) or not set(required) <= set(headers):
             raise ValueError(f"Invalid CSV headers: {path}")
-        for line, row in enumerate(reader, start=2):
-            if None in row or None in row.values():
-                raise ValueError(f"Invalid CSV columns: {path}:{line}")
-            yield row
+        # Kiểm tra trước vì Pandas có thể tự bù ô cho hàng thiếu cột.
+        expected_rows = 0
+        for row in reader:
+            if not row:
+                continue
+            if len(row) != len(headers):
+                raise ValueError(f"Invalid CSV columns: {path}:{reader.line_num}")
+            expected_rows += 1
+
+        stream.seek(0)
+        # Giữ nguyên ID, N/A và ô trống; chỉ giữ một nhóm hàng trong RAM.
+        with pd.read_csv(stream, header=0, names=headers, dtype=str, na_filter=False,
+                         index_col=False, chunksize=1000) as frames:
+            actual_rows = 0
+            for frame in frames:
+                actual_rows += len(frame)
+                yield from frame.to_dict(orient="records")
+        if actual_rows != expected_rows:
+            raise ValueError(f"CSV row count changed while reading: {path}")
 
 
 def file_hash(path):

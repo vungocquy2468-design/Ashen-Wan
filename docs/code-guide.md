@@ -89,6 +89,8 @@ flowchart TD
 
 `check_postgres`, `check_qdrant`, `check_redis` là tên import alias của ba hàm cùng tên `check_connection` trong ba file khác nhau.
 
+Riêng PostgreSQL: `check_connection()` gọi `await asyncio.to_thread(_check_connection)`. Hàm `_check_connection()` đọc settings, mở kết nối Psycopg đồng bộ, chạy `SELECT 1` rồi đóng kết nối. Chạy trong thread giúp tương thích event loop mặc định của Windows và không chặn các phép kiểm tra Qdrant/Redis.
+
 Ba phép thử chạy song song, giới hạn khoảng 3 giây mỗi phép thử. `results` chứa None hoặc exception; route chuyển thành `ok/error` trong `services`. Tất cả thành công trả 200; có lỗi trả 503.
 
 Phân biệt: `/api/health` chỉ xác nhận API phản hồi; Docker healthcheck chỉ kiểm tra cổng TCP 18000. Cả hai không tự chạy endpoint kiểm tra 3 dịch vụ.
@@ -167,7 +169,7 @@ sequenceDiagram
 | 3 | Path(directory).resolve() | Gán lại directory thành Path tuyệt đối |
 | 4 | validate_dataset(directory) | directory của hàm kiểm tra nhận cùng đường dẫn |
 | 5 | entity_rows(directory / "rag_entities.csv") | path nhận đường dẫn tới một file |
-| 6 | read_csv(path) bên trong entity_rows | path tiếp tục được truyền xuống; yield từng hàng CSV |
+| 6 | read_csv(path) bên trong entity_rows | path tiếp tục được truyền xuống; Pandas đọc nhóm 1.000 hàng, rồi yield từng dict |
 | 7 | upsert_rows(connection, entities, entity_rows(...)) | connection là kết nối; table nhận Table entities; rows nhận generator từ entity_rows |
 | 8 | get_counts(connection) | Dùng cùng kết nối để đếm 4 bảng |
 | 9 | return counts trong ingest | main nhận vào biến counts rồi print |
@@ -201,7 +203,7 @@ Nếu truyền `--data-dir "D:\DuLieuKhac"`, directory nhận Path của D:\DuLi
 | Hàm | Tham số cụ thể | Return/yield/tác dụng |
 | --- | --- | --- |
 | validate_dataset(directory) | Path thư mục snapshot | source: counts, category_files, facts_by_table, hashes |
-| read_csv(path, required=()) | Path file; required là tuple cột bắt buộc | Yield dict cho từng hàng; báo lỗi header/số cột sai |
+| read_csv(path, required=()) | Path file; required là tuple cột bắt buộc | Kiểm tra cấu trúc; Pandas đọc nhóm 1.000 hàng và yield dict; giữ nguyên chuỗi/ô trống |
 | file_hash(path) | Path file | Chuỗi SHA-256 |
 | unique_key(seen, key, source) | Set ID đã gặp; ID mới; tên nguồn để báo lỗi | Thêm ID vào seen hoặc báo lỗi; không trả dữ liệu |
 | entity_rows(path) | Path rag_entities.csv | Yield dict cho bảng entities, chuyển chunk_count sang int |
@@ -209,6 +211,20 @@ Nếu truyền `--data-dir "D:\DuLieuKhac"`, directory nhận Path của D:\DuLi
 | relation_rows(path) | Path rag_relations.csv | Yield dict cho relations |
 | upsert_rows(connection, table, rows, batch_size=1000) | Connection, Table, luồng dict, kích thước batch | Ghi từng batch; chưa tự commit |
 | get_counts(connection) | Connection trong transaction đang nhập | Dict số lượng 4 bảng |
+
+Luồng đọc với Pandas trong `read_csv`:
+
+```text
+path + required
+  → csv.reader kiểm tra header và số cột
+  → pd.read_csv(stream, dtype=str, na_filter=False, chunksize=1000)
+  → frame: DataFrame chứa tối đa 1.000 hàng
+  → frame.to_dict(orient="records"): danh sách dict
+  → yield từng dict cho entity_rows / chunk_rows / relation_rows
+  → upsert_rows(connection, table, rows): SQLAlchemy + Psycopg ghi PostgreSQL
+```
+
+`required` chỉ dùng để kiểm tra các cột bắt buộc, không lọc bỏ cột khác. Đọc dưới dạng chuỗi và tắt nhận diện NA giúp giữ nguyên `0012`, `+10`, `N/A` và ô trống. Pandas được khai báo trong `backend/requirements.txt`.
 
 39 CSV danh mục được đọc qua vòng for trong ingest, tạo rows có `table_name=path.stem`, `entity_id=row["entity_id"]` và `data=row`, rồi truyền vào `upsert_rows(connection, facts, rows)`.
 
@@ -367,7 +383,7 @@ Engine được tạo bằng get_engine() từ connection.py khi module dependen
 | Công việc | File kiểm thử |
 | --- | --- |
 | CSV hợp lệ/không hợp lệ | [test_ingest.py](../backend/tests/unit/test_ingest.py) |
-| Ghi PostgreSQL, upsert, FK, rollback | [test_storage.py](../backend/tests/integration/test_storage.py) |
+| Kết nối PostgreSQL trên event loop mặc định, upsert, FK, rollback | [test_storage.py](../backend/tests/integration/test_storage.py) |
 | Tham số API và lỗi database | [test_entities_api.py](../backend/tests/unit/test_entities_api.py) |
 | Tìm tên và xem chi tiết với dữ liệu thật | [test_entities.py](../backend/tests/integration/test_entities.py) |
 | Dữ liệu thử dùng chung | [conftest.py](../backend/tests/conftest.py) |
@@ -394,7 +410,7 @@ Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong 
 | [backend/app/ingest/pipeline.py](../backend/app/ingest/pipeline.py) | ingest(directory, validate_only=False) điều phối kiểm tra và nhập; entity_rows/chunk_rows/relation_rows nhận path rồi yield dict. |
 | [backend/app/ingest/readers.py](../backend/app/ingest/readers.py) | read_csv(path, required), file_hash(path), unique_key(seen, key, source), validate_dataset(directory). Xem mục 2. |
 | [backend/app/main.py](../backend/app/main.py) | Tạo FastAPI app; lifespan(_app) in URL và đóng pool; root() trả thông tin ứng dụng. |
-| [backend/app/storage/postgres/connection.py](../backend/app/storage/postgres/connection.py) | get_engine() tạo SQLAlchemy Engine; check_connection() dùng Psycopg async chạy SELECT 1; cả hai đọc settings. |
+| [backend/app/storage/postgres/connection.py](../backend/app/storage/postgres/connection.py) | get_engine() tạo SQLAlchemy Engine; check_connection() gọi _check_connection() trong thread để chạy SELECT 1 bằng Psycopg; cả hai đọc settings. |
 | [backend/app/storage/postgres/models.py](../backend/app/storage/postgres/models.py) | Khai báo metadata và 4 Table: entities, chunks, relations, facts; khóa, ràng buộc và index. |
 | [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập; search_entities/get_entity_details/page phục vụ tra cứu. Connection do bên gọi truyền vào. |
 | [backend/app/storage/qdrant/client.py](../backend/app/storage/qdrant/client.py) | check_connection() dùng HTTPX gọi /readyz theo settings; chưa tìm vector. |
@@ -404,7 +420,7 @@ Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong 
 | [backend/scripts/ingest.py](../backend/scripts/ingest.py) | main() đọc --data-dir/--validate-only, gọi ingest rồi in counts. Điểm bắt đầu luồng CLI. |
 | [backend/tests/conftest.py](../backend/tests/conftest.py) | write_csv(path, rows) và fixture dataset(tmp_path) tạo nguồn thử trong thư mục tạm. |
 | [backend/tests/integration/test_entities.py](../backend/tests/integration/test_entities.py) | Fixture client, helper find_sword(client, table_name); tests API trên PostgreSQL thật. Cần TEST_POSTGRES=1. |
-| [backend/tests/integration/test_storage.py](../backend/tests/integration/test_storage.py) | Fixture engine; tests dùng engine/dataset kiểm tra upsert, JSONB, FK và rollback. Cần TEST_POSTGRES=1. |
+| [backend/tests/integration/test_storage.py](../backend/tests/integration/test_storage.py) | Fixture engine; kiểm tra kết nối với event loop mặc định; tests dùng engine/dataset kiểm tra upsert, JSONB, FK và rollback. Cần TEST_POSTGRES=1. |
 | [backend/tests/unit/test_entities_api.py](../backend/tests/unit/test_entities_api.py) | Tests 422/503; dùng query từ parametrize và monkeypatch mô phỏng lỗi kết nối. |
 | [backend/tests/unit/test_ingest.py](../backend/tests/unit/test_ingest.py) | Tests validation CSV; nhận dataset và các giá trị từ parametrize. |
 
