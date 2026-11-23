@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from app.api.router import router
 from app.api.dependencies import engine
 from app.config import settings
+from app.storage.qdrant.client import close_client
 
 
 @asynccontextmanager
@@ -16,6 +17,7 @@ async def lifespan(_app: FastAPI):
         yield
     finally:
         engine.dispose()
+        close_client()
 
 
 app = FastAPI(title="Ashen Wan API", version="0.1.0", lifespan=lifespan)

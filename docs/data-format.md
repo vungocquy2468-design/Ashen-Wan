@@ -15,7 +15,9 @@ Mỗi cột `metadata` giữ nguyên toàn bộ hàng nguồn, gồm URL, giấy
 
 Giữ cả view và no_content trong entities/facts. Chỉ dùng text của chunks để tạo embedding ở bước sau. Chưa nạp README, báo cáo hoặc kế hoạch triển khai vào kho kiến thức.
 
-Index hỗ trợ tìm tên không phân biệt hoa/thường, chunk theo thực thể/section/nhóm ngữ cảnh và quan hệ hai chiều. Chưa thêm vector hoặc full-text search.
+Index PostgreSQL hỗ trợ tìm tên không phân biệt hoa/thường, chunk theo thực thể/section/nhóm ngữ cảnh và quan hệ hai chiều. Chưa có full-text search PostgreSQL. Vector được lưu riêng trong Qdrant, không thêm cột vector vào các bảng này.
+
+Collection Qdrant mặc định `ashen_chunks_qwen3_v1` dùng Qwen 1.024 chiều/Cosine. Mỗi point có UUID5 ổn định từ chunk_id và payload gồm chunk_id, table_name, entity_id, section, source_url, content_hash, embedding_id. Metadata collection ghi cấu hình model để kiểm tra tương thích. Khi trả kết quả, backend lấy text hiện tại từ bảng chunks và bỏ vector nếu hash nguồn không còn khớp. Xem [quy trình index](../README.md#vectors).
 
 Ví dụ tra tên:
 

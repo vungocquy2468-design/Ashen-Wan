@@ -1,398 +1,244 @@
-# Đọc code theo công việc đã hoàn thành
+# Cây nhánh đọc các file theo import
 
-Tài liệu chia theo **3 công việc đã làm**. Trong mỗi công việc, đọc theo thứ tự file, rồi lần theo **bên gọi → hàm nhận → tham số → kết quả trả về**.
+**Chọn một công việc, bắt đầu từ file ở gốc rồi đọc từng nhánh con.** Mỗi nhánh con là file được file cha import; phần trong `[ngoặc vuông]` ghi tên được lấy sang, còn `←` bên phải giải thích vai trò của file. Các nhánh mô tả quan hệ import, không phải thứ tự các hàm chạy.
 
-| Công việc | Đã hoàn thành | Đọc ở đâu |
-| --- | --- | --- |
-| 1. API tối thiểu | FastAPI, cấu hình, kiểm tra kết nối 3 dịch vụ | Mục 1 |
-| 2. Nạp dữ liệu PostgreSQL | Migration, đọc CSV, kiểm tra và nhập dữ liệu | Mục 2 |
-| 3. Tra cứu PostgreSQL | Tìm tên, xem chi tiết, thông số, văn bản và quan hệ | Mục 3 |
+Đường dẫn trong sơ đồ tính từ `backend/`. Đọc xong file con, quay về file cha tìm chỗ sử dụng tên vừa import. Khi gặp lại file đã đọc, dùng lại ghi chú.
 
-Embedding, tìm kiếm vector và LLM chưa triển khai. Danh mục từng file Python được đặt ở phụ lục để tra khi cần, không phải thứ tự đọc chính.
+- [1. Khởi động API và kiểm tra kết nối](#api)
+- [2. Nhập CSV vào PostgreSQL](#ingest)
+- [3. Tìm tên và xem chi tiết](#lookup)
+- [4. Embedding, index Qdrant và tìm kiếm ngữ nghĩa](#vectors)
+- [Tạo bảng bằng migration](#migration)
 
-## Cách hiểu một lời gọi hàm
+Cây dùng các ký hiệu `├──`, `└──`, `│`, đọc trực tiếp trong file Markdown hoặc Preview. File dùng chung có thể xuất hiện ở nhiều nhánh; chỉ cần đọc kỹ lần đầu.
 
-Ví dụ có thật trong dự án:
+<a id="api"></a>
+
+## 1. Khởi động API và kiểm tra kết nối
+
+### 1.1. Bắt đầu ở app/main.py
+
+```text
+app/main.py                                              ← Khởi động API FastAPI
+├── app/api/router.py [router]                           ← Ghép các nhóm API
+│   ├── app/api/routes/health.py [health]                ← API kiểm tra tình trạng và kết nối
+│   ├── app/api/routes/entities.py [entities]            ← API tìm tên và xem chi tiết
+│   └── app/api/routes/search.py [search]                ← API tìm kiếm ngữ nghĩa
+├── app/api/dependencies.py [engine]                     ← Cấp kết nối PostgreSQL cho API
+│   └── app/storage/postgres/connection.py [get_engine]  ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+│       └── app/config.py [settings]                     ← Cung cấp cấu hình
+├── app/config.py [settings]                             ← Cung cấp cấu hình
+└── app/storage/qdrant/client.py [close_client]          ← Cấp, đóng hoặc kiểm tra client Qdrant
+```
+
+**Đường đọc:** [main.py](../backend/app/main.py) → [router.py](../backend/app/api/router.py) → chọn [health.py](../backend/app/api/routes/health.py) hoặc [entities.py](../backend/app/api/routes/entities.py). Nhánh `engine`: main.py → [dependencies.py](../backend/app/api/dependencies.py) → [connection.py](../backend/app/storage/postgres/connection.py) → [config.py](../backend/app/config.py).
+
+Quay về main.py, tìm `app.include_router(router)`: router được import ở đầu file được gắn vào FastAPI ở đây. `engine` được dùng trong `lifespan()` để đóng pool lúc dừng; `settings` cung cấp địa chỉ /docs.
+
+Uvicorn khởi động API bằng `app.main:app`, lấy **đối tượng app**. File này không có hàm `main()`. Các lệnh ở cấp module như `settings = Settings()`, `engine = get_engine()` chạy khi module được nạp lần đầu; import một hàm không tự gọi thân hàm đó.
+
+### 1.2. Nhánh kiểm tra PostgreSQL, Qdrant, Redis
+
+```text
+app/api/routes/health.py                                                     ← API kiểm tra tình trạng và kết nối
+├── app/storage/postgres/connection.py [check_connection as check_postgres]  ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+│   └── app/config.py [settings]                                             ← Cung cấp cấu hình
+├── app/storage/qdrant/client.py [check_connection as check_qdrant]          ← Cấp, đóng hoặc kiểm tra client Qdrant
+│   └── app/config.py [settings]                                             ← Cung cấp cấu hình
+└── app/storage/redis/client.py [check_connection as check_redis]            ← Kiểm tra kết nối Redis
+    └── app/config.py [settings]                                             ← Cung cấp cấu hình
+```
+
+**Đường đọc:** [health.py](../backend/app/api/routes/health.py) → lần lượt mở ba file client → quay lại `connections(response)` trong health.py xem cách dùng chúng.
+
+Phần `as ...` trong ba nhánh client là cách đặt tên khác cho các hàm cùng tên `check_connection`. Ví dụ:
 
 ```python
-# Bên gọi: backend/scripts/ingest.py
+from app.storage.postgres.connection import check_connection as check_postgres
+```
+
+Khi gọi `GET /api/health/connections`, FastAPI gọi `connections(response)`; hàm này chạy ba phép kiểm tra song song. PostgreSQL chạy `SELECT 1` qua `_check_connection()` trong thread, Qdrant gọi `/readyz`, Redis gửi `PING`. Kết quả được gom thành JSON, trả 200 nếu tất cả thành công hoặc 503 nếu có lỗi.
+
+`GET /` gọi `main.py:root()`; `GET /api/health` gọi `health.py:health()`. Hai hàm này chỉ trả thông tin API, không truy vấn database.
+
+<a id="ingest"></a>
+
+## 2. Nhập CSV vào PostgreSQL
+
+Bắt đầu ở **[scripts/ingest.py](../backend/scripts/ingest.py)**. File này có `main()` riêng cho lệnh nhập dữ liệu.
+
+```text
+scripts/ingest.py                                                                ← Bắt đầu nhập CSV
+└── app/ingest/pipeline.py [ingest]                                              ← Điều phối kiểm tra và nhập dữ liệu
+    ├── app/ingest/readers.py [file_hash, read_csv, validate_dataset]            ← Pandas đọc CSV, kiểm tra dữ liệu
+    ├── app/storage/postgres/connection.py [get_engine]                          ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+    │   └── app/config.py [settings]                                             ← Cung cấp cấu hình
+    ├── app/storage/postgres/models.py [chunks, entities, facts, relations]      ← Mô tả các bảng PostgreSQL
+    └── app/storage/postgres/repositories.py [get_counts, upsert_rows]           ← Truy vấn hoặc INSERT/UPDATE PostgreSQL
+        └── app/storage/postgres/models.py [chunks, entities, facts, relations]  ← Mô tả các bảng PostgreSQL
+```
+
+**Đường đọc:** scripts/ingest.py → [pipeline.py](../backend/app/ingest/pipeline.py) → đọc từng nhánh [readers.py](../backend/app/ingest/readers.py), [connection.py](../backend/app/storage/postgres/connection.py)/[config.py](../backend/app/config.py), [models.py](../backend/app/storage/postgres/models.py), [repositories.py](../backend/app/storage/postgres/repositories.py) → quay về pipeline → quay về script.
+
+Trong pipeline.py, tìm các tên đã import ở những chỗ sau:
+
+| Tên import | Chỗ sử dụng | Hiểu đơn giản |
+| --- | --- | --- |
+| `validate_dataset` | `source = validate_dataset(directory)` | Kiểm tra nguồn, lấy danh sách file và số lượng |
+| `read_csv` | Trong các hàm tạo hàng và vòng lặp facts | Pandas đọc nhóm 1.000 hàng, cấp từng dict |
+| `file_hash` | Kiểm tra nguồn trước commit | Xác nhận file không đổi trong lúc nhập |
+| `get_engine` | `engine = get_engine()` | SQLAlchemy dùng driver Psycopg; cấu hình lấy từ settings |
+| `entities, facts, chunks, relations` | Đối số Table của `upsert_rows(...)` | Cho biết dữ liệu ghi vào bảng nào |
+| `upsert_rows` | Bốn lượt ghi trong `ingest()` | Thêm mới hoặc cập nhật theo khóa chính |
+| `get_counts` | `counts = get_counts(connection)` | Đếm lại trước khi commit |
+
+Quay lại scripts/ingest.py. Khi chạy `python -m scripts.ingest` tại backend/, luồng gọi hàm bắt đầu như sau:
+
+```text
+scripts/ingest.py
+└── if __name__ == "__main__":
+    └── main()
+        ├── Đọc tham số dòng lệnh bằng parser.parse_args()
+        ├── Gọi ingest(...) trong app/ingest/pipeline.py
+        └── Nhận counts và in kết quả ra terminal
+```
+
+Đây là **luồng gọi hàm**, khác với cây quan hệ import phía trên. `scripts/ingest.py` là file bắt đầu của tác vụ nhập CSV; `app/main.py` là điểm khởi động API. Dữ liệu được lưu ở PostgreSQL, còn counts chỉ là thống kê được in ra terminal.
+
+Đối chiếu lời gọi:
+
+```python
 counts = ingest(args.data_dir, validate_only=args.validate_only)
-
-# Hàm nhận: backend/app/ingest/pipeline.py
-def ingest(directory, validate_only=False):
 ```
 
-| Giá trị ở bên gọi | Tham số ở hàm nhận | Ví dụ |
-| --- | --- | --- |
-| args.data_dir | directory | Path trỏ tới thư mục categories_vs1 |
-| args.validate_only | validate_only | True khi có cờ --validate-only; mặc định False |
-| Kết quả return từ ingest | counts ở bên gọi | Dict số lượng các bảng |
+- `args.data_dir` đi vào tham số `directory` của `ingest()`.
+- `args.validate_only` đi vào `validate_only`; nếu True thì chỉ kiểm tra, chưa mở kết nối database.
+- `return counts` từ pipeline được gán vào `counts` của script, rồi in ra terminal.
 
-**Tên ở hai bên không cần giống nhau.** Với đối số theo vị trí, Python ghép theo thứ tự; với `validate_only=...`, Python ghép theo tên tham số.
+`entity_rows()`, `chunk_rows()`, `relation_rows()` và `read_csv()` có `yield`: dữ liệu được cấp dần khi repository duyệt generator. `connection.execute(statement, batch)` trong repository mới là chỗ ghi SQL. Transaction nằm ở `with engine.begin()` của pipeline; thành công thì commit, có lỗi thì rollback.
 
-Sơ đồ dưới đây minh họa luồng công việc. FastAPI/Alembic có các bước import và xử lý nội bộ không được liệt kê hết. Trong Markdown Preview hỗ trợ Mermaid, khối mermaid hiển thị thành hình; các bảng và sơ đồ chữ vẫn đọc được nếu trình xem chưa hỗ trợ.
+**Vai trò ba thư viện:** Pandas đọc CSV → SQLAlchemy dựng/thực thi SQL → Psycopg giao tiếp PostgreSQL. Lệnh chạy và quy tắc nhập lại nằm trong [README — Nhập dữ liệu](../README.md#ingest).
 
-## 1. Công việc đã hoàn thành: API tối thiểu
+<a id="migration"></a>
 
-### 1.1. Đọc file theo thứ tự nào?
-
-| Thứ tự | File | Đọc phần nào |
-| --- | --- | --- |
-| 1 | [main.py](../backend/app/main.py) | app = FastAPI(...), include_router, lifespan, root |
-| 2 | [config.py](../backend/app/config.py) | class Settings và settings = Settings() |
-| 3 | [api/router.py](../backend/app/api/router.py) | Prefix /api và các include_router |
-| 4 | [routes/health.py](../backend/app/api/routes/health.py) | health() và connections(response) |
-| 5 | [postgres/connection.py](../backend/app/storage/postgres/connection.py) | check_connection() |
-| 6 | [qdrant/client.py](../backend/app/storage/qdrant/client.py) | check_connection() |
-| 7 | [redis/client.py](../backend/app/storage/redis/client.py) | check_connection() |
-
-### 1.2. Luồng khởi động
-
-```mermaid
-flowchart LR
-    A["Docker gọi Uvicorn app.main:app"] --> B["main.py tạo FastAPI app"]
-    B --> C["Đăng ký router /api"]
-    B --> D["FastAPI gọi lifespan(app)"]
-    D --> E["Đọc settings.api_public_url và in link /docs"]
-    E --> F["yield: chờ xử lý request"]
-    F --> G["Khi dừng: engine.dispose()"]
-```
-
-- Uvicorn tìm biến `app` trong module `app.main`.
-- `include_router` đăng ký URL, không tự chạy các endpoint. FastAPI gọi endpoint khi có request phù hợp.
-- `Settings()` đọc biến môi trường, ghi đè mặc định trong config.py. Nó không tự đọc .env.example và không tự kết nối database.
-- `lifespan(_app)` nhận đối tượng FastAPI từ framework; người dùng không truyền tham số này trong Swagger.
-
-Ví dụ `POSTGRES_HOST` là `postgres` và `POSTGRES_PORT` là `15433` trong Docker. Khi chạy local với mặc định config.py, hai giá trị là `127.0.0.1` và `25432`.
-
-### 1.3. Khi bạn kiểm tra kết nối
-
-```mermaid
-flowchart TD
-    A["GET /api/health/connections"] --> B["health.py: connections(response)"]
-    B --> P["check_postgres(): SELECT 1"]
-    B --> Q["check_qdrant(): HTTP /readyz"]
-    B --> R["check_redis(): PING"]
-    P --> C["Gom kết quả thành services"]
-    Q --> C
-    R --> C
-    C --> D["Trả JSON, HTTP 200 hoặc 503"]
-```
-
-| Bên gọi | Hàm nhận | Truyền/nhận gì? | Kết quả về đâu? |
-| --- | --- | --- | --- |
-| FastAPI | health() | Không có đối số | Dict status=ok → trình duyệt |
-| FastAPI | connections(response) | Response do FastAPI tạo | Hàm đặt response.status_code và trả dict |
-| connections | check_postgres() | Không truyền đối số; hàm tự đọc settings | Thành công: None; lỗi: exception |
-| connections | check_qdrant() | Tự đọc settings.qdrant_url | Thành công: None; lỗi: exception |
-| connections | check_redis() | Tự đọc settings.redis_url | Thành công: None; lỗi: exception |
-
-`check_postgres`, `check_qdrant`, `check_redis` là tên import alias của ba hàm cùng tên `check_connection` trong ba file khác nhau.
-
-Riêng PostgreSQL: `check_connection()` gọi `await asyncio.to_thread(_check_connection)`. Hàm `_check_connection()` đọc settings, mở kết nối Psycopg đồng bộ, chạy `SELECT 1` rồi đóng kết nối. Chạy trong thread giúp tương thích event loop mặc định của Windows và không chặn các phép kiểm tra Qdrant/Redis.
-
-Ba phép thử chạy song song, giới hạn khoảng 3 giây mỗi phép thử. `results` chứa None hoặc exception; route chuyển thành `ok/error` trong `services`. Tất cả thành công trả 200; có lỗi trả 503.
-
-Phân biệt: `/api/health` chỉ xác nhận API phản hồi; Docker healthcheck chỉ kiểm tra cổng TCP 18000. Cả hai không tự chạy endpoint kiểm tra 3 dịch vụ.
-
-## 2. Công việc đã hoàn thành: nạp dữ liệu PostgreSQL
-
-Công việc này có hai phần độc lập: **tạo bảng bằng migration**, rồi **chạy script nhập CSV**. API khởi động không tự thực hiện chúng.
-
-### 2.1. Phần tạo bảng: đọc và gọi hàm theo thứ tự
+### 2.1. Nhánh tạo bảng bằng Alembic
 
 ```text
-alembic upgrade head
-  → backend/alembic.ini: trỏ tới migrations/
-  → migrations/env.py: run_migrations()
-  → postgres/connection.py: get_engine()
-  → Alembic gọi revision.upgrade()
-  → PostgreSQL có 4 bảng, khóa và index
+migrations/env.py                                    ← Môi trường chạy migration Alembic
+├── app/storage/postgres/connection.py [get_engine]  ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+│   └── app/config.py [settings]                     ← Cung cấp cấu hình
+└── app/storage/postgres/models.py [metadata]        ← Mô tả các bảng PostgreSQL
 ```
 
-| Thứ tự đọc | File | Đầu vào → đầu ra |
-| --- | --- | --- |
-| 1 | [models.py](../backend/app/storage/postgres/models.py) | Mô tả entities/chunks/relations/facts bằng Table và MetaData |
-| 2 | [alembic.ini](../backend/alembic.ini) | Cấu hình thư mục migration |
-| 3 | [migrations/env.py](../backend/migrations/env.py) | run_migrations() nhận context từ Alembic, không có đối số Python trực tiếp |
-| 4 | [connection.py](../backend/app/storage/postgres/connection.py) | get_engine() đọc settings, trả Engine |
-| 5 | [revision đầu tiên](../backend/migrations/versions/4bc9fdc599f6_create_knowledge_tables.py) | upgrade() được Alembic gọi để tạo bảng/index |
+**Đường đọc:** [env.py](../backend/migrations/env.py) → connection.py/config.py và models.py → quay về `run_migrations()` cuối env.py.
 
-`models.py` không tự tạo bảng khi import. Alembic dùng metadata để so sánh schema, còn lệnh upgrade thực thi code trong file revision. `downgrade()` có thể xóa bảng và dữ liệu, không chạy để thử trên database hiện tại.
+Alembic nạp môi trường này, rồi gọi `upgrade()` trong [revision cần áp dụng](../backend/migrations/versions/4bc9fdc599f6_create_knowledge_tables.py). Đây là lời gọi do Alembic điều phối, không phải một dòng import từ env.py sang revision. Import models.py chỉ mô tả schema, không tự tạo bảng thật.
 
-### 2.2. Phần nhập CSV: thứ tự đọc chính
+<a id="lookup"></a>
 
-| Thứ tự | File | Hàm cần đọc |
-| --- | --- | --- |
-| 1 | [scripts/ingest.py](../backend/scripts/ingest.py) | main() |
-| 2 | [ingest/pipeline.py](../backend/app/ingest/pipeline.py) | ingest(directory, validate_only=False) |
-| 3 | [ingest/readers.py](../backend/app/ingest/readers.py) | validate_dataset, read_csv, file_hash, unique_key |
-| 4 | pipeline.py | entity_rows, chunk_rows, relation_rows |
-| 5 | [postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows, get_counts |
+## 3. Tìm tên và xem chi tiết
 
-Ví dụ lệnh khi đang đứng ở `backend`:
-
-```powershell
-.\.venv\Scripts\python.exe -B -m scripts.ingest --validate-only
-```
-
-Đây là lệnh kiểm tra nguồn, chưa ghi database. Bỏ --validate-only sẽ thực hiện nhập dữ liệu; không cần nhập lại chỉ để học code.
-
-### 2.3. Theo tham số directory từ đầu đến cuối
-
-```mermaid
-sequenceDiagram
-    actor You as Bạn gõ lệnh
-    participant S as scripts/ingest.py
-    participant P as ingest/pipeline.py
-    participant R as ingest/readers.py
-    participant W as postgres/repositories.py
-    participant DB as PostgreSQL
-    You->>S: python -m scripts.ingest
-    S->>P: ingest(args.data_dir, validate_only=False)
-    P->>R: validate_dataset(directory)
-    R-->>P: source gồm counts, category_files, facts_by_table, hashes
-    P->>P: entity_rows(path), chunk_rows(path), relation_rows(path)
-    P->>W: upsert_rows(connection, table, rows)
-    W->>DB: INSERT hoặc UPDATE theo batch
-    P->>W: get_counts(connection)
-    W-->>P: counts
-    P->>DB: COMMIT khi mọi kiểm tra hợp lệ
-    P-->>S: counts
-    S-->>You: In JSON số lượng ra terminal
-```
-
-| Chặng | Lời gọi có thật | Tham số nhận và giá trị |
-| --- | --- | --- |
-| 1 | parser.parse_args() | Đọc --data-dir và --validate-only từ terminal vào args |
-| 2 | ingest(args.data_dir, validate_only=args.validate_only) | directory nhận Path thư mục; validate_only nhận bool |
-| 3 | Path(directory).resolve() | Gán lại directory thành Path tuyệt đối |
-| 4 | validate_dataset(directory) | directory của hàm kiểm tra nhận cùng đường dẫn |
-| 5 | entity_rows(directory / "rag_entities.csv") | path nhận đường dẫn tới một file |
-| 6 | read_csv(path) bên trong entity_rows | path tiếp tục được truyền xuống; Pandas đọc nhóm 1.000 hàng, rồi yield từng dict |
-| 7 | upsert_rows(connection, entities, entity_rows(...)) | connection là kết nối; table nhận Table entities; rows nhận generator từ entity_rows |
-| 8 | get_counts(connection) | Dùng cùng kết nối để đếm 4 bảng |
-| 9 | return counts trong ingest | main nhận vào biến counts rồi print |
-
-Với mặc định của dự án:
+### 3.1. Nhánh import từ routes/entities.py
 
 ```text
-args.data_dir
-  → directory trong ingest
-  → directory trong validate_dataset
-
-Cả ba cùng trỏ tới:
-D:\Workspace\Ashen-Wan\data\categories_vs1
-
-directory / "rag_entities.csv"
-  → path trong entity_rows
-  → path trong read_csv
-
-Đường dẫn file:
-D:\Workspace\Ashen-Wan\data\categories_vs1\rag_entities.csv
+app/api/routes/entities.py                                                      ← API tìm tên và xem chi tiết
+├── app/api/dependencies.py [get_connection]                                    ← Cấp kết nối PostgreSQL cho API
+│   └── app/storage/postgres/connection.py [get_engine]                         ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+│       └── app/config.py [settings]                                            ← Cung cấp cấu hình
+└── app/storage/postgres/repositories.py [get_entity_details, search_entities]  ← Truy vấn hoặc INSERT/UPDATE PostgreSQL
+    └── app/storage/postgres/models.py [chunks, entities, facts, relations]     ← Mô tả các bảng PostgreSQL
 ```
 
-Đường dẫn mặc định lấy từ `Path(__file__).resolve().parents[2] / "data/categories_vs1"`. Với scripts/ingest.py: parents[0] là scripts, parents[1] là backend, parents[2] là gốc dự án.
+**Đường đọc:** từ main.py → router.py → [routes/entities.py](../backend/app/api/routes/entities.py). Mở nhánh [dependencies.py](../backend/app/api/dependencies.py) để hiểu kết nối; mở [repositories.py](../backend/app/storage/postgres/repositories.py) và [models.py](../backend/app/storage/postgres/models.py) để hiểu truy vấn. Các nhánh đã đọc ở công việc 2 thì dùng lại ghi chú.
 
-Nếu truyền `--data-dir "D:\DuLieuKhac"`, directory nhận Path của D:\DuLieuKhac. Nếu truyền đường dẫn tương đối, resolve dựa trên thư mục terminal đang đứng. Resolve không tạo thư mục, không tạo file và không in kết quả.
+### 3.2. Quay lại route để xem hàm nào gọi hàm nào
 
-**Nhánh validate_only=True:** ingest trả source["counts"] ngay sau validate_dataset, chưa tạo engine/kết nối PostgreSQL.
-
-### 2.4. Đọc sâu các hàm được gọi bên trong
-
-| Hàm | Tham số cụ thể | Return/yield/tác dụng |
+| Trong routes/entities.py | Hàm được gọi | Kết quả đi đâu? |
 | --- | --- | --- |
-| validate_dataset(directory) | Path thư mục snapshot | source: counts, category_files, facts_by_table, hashes |
-| read_csv(path, required=()) | Path file; required là tuple cột bắt buộc | Kiểm tra cấu trúc; Pandas đọc nhóm 1.000 hàng và yield dict; giữ nguyên chuỗi/ô trống |
-| file_hash(path) | Path file | Chuỗi SHA-256 |
-| unique_key(seen, key, source) | Set ID đã gặp; ID mới; tên nguồn để báo lỗi | Thêm ID vào seen hoặc báo lỗi; không trả dữ liệu |
-| entity_rows(path) | Path rag_entities.csv | Yield dict cho bảng entities, chuyển chunk_count sang int |
-| chunk_rows(path) | Path rag_chunks.csv | Yield dict cho chunks, chuyển token_count sang int |
-| relation_rows(path) | Path rag_relations.csv | Yield dict cho relations |
-| upsert_rows(connection, table, rows, batch_size=1000) | Connection, Table, luồng dict, kích thước batch | Ghi từng batch; chưa tự commit |
-| get_counts(connection) | Connection trong transaction đang nhập | Dict số lượng 4 bảng |
+| `search(name, table_name, limit, offset, connection)` | `search_entities(connection, name, table_name, limit, offset)` | Repository gọi `page()`, trả dict → route → JSON |
+| `detail(...)` | `get_entity_details(connection, table_name, entity_id, chunks_limit, chunks_offset, relations_limit, relations_offset)` | Trả entity/facts/chunks/relations; nếu không có thì route trả 404 |
+| `Depends(get_connection)` | FastAPI gọi `get_connection()` trước khi vào thân route | Connection được yield vào tham số connection, rồi trả về pool sau khi xử lý |
 
-Luồng đọc với Pandas trong `read_csv`:
+Ví dụ dùng API: tìm `name=Fire Keeper`, `table_name=npcs`; chọn một item, lấy `table_name` và `entity_id` đưa vào API chi tiết. `npcs` là nhãn danh mục, không phải bảng PostgreSQL riêng. Xem các tham số và ví dụ tại [api.md](api.md).
 
-```text
-path + required
-  → csv.reader kiểm tra header và số cột
-  → pd.read_csv(stream, dtype=str, na_filter=False, chunksize=1000)
-  → frame: DataFrame chứa tối đa 1.000 hàng
-  → frame.to_dict(orient="records"): danh sách dict
-  → yield từng dict cho entity_rows / chunk_rows / relation_rows
-  → upsert_rows(connection, table, rows): SQLAlchemy + Psycopg ghi PostgreSQL
-```
+<a id="vectors"></a>
 
-`required` chỉ dùng để kiểm tra các cột bắt buộc, không lọc bỏ cột khác. Đọc dưới dạng chuỗi và tắt nhận diện NA giúp giữ nguyên `0012`, `+10`, `N/A` và ô trống. Pandas được khai báo trong `backend/requirements.txt`.
+## 4. Embedding, index Qdrant và tìm kiếm ngữ nghĩa
 
-39 CSV danh mục được đọc qua vòng for trong ingest, tạo rows có `table_name=path.stem`, `entity_id=row["entity_id"]` và `data=row`, rồi truyền vào `upsert_rows(connection, facts, rows)`.
-
-`with engine.begin() as connection` quản lý một transaction cho toàn lần nhập. Các ID đã có được cập nhật, không tạo hàng trùng. Có lỗi thì rollback. Chỉ commit sau khi số lượng, liên kết và hash nguồn hợp lệ.
-
-Kết quả nhập nằm ở PostgreSQL; counts chỉ in ra terminal. Chương trình không tạo file CSV kết quả và không sửa file nguồn.
-
-## 3. Công việc đã hoàn thành: tra cứu PostgreSQL qua API
-
-Hai luồng dùng chung kết nối API và hàm page, nhưng có tham số đầu vào khác nhau.
-
-### 3.1. Tìm thực thể theo tên
-
-**Thứ tự đọc:**
+### 4.1. Nhánh lệnh tạo vector
 
 ```text
-api/router.py: đăng ký entities.router
-  → routes/entities.py: search(...)
-  → api/dependencies.py: get_connection() cấp Connection
-  → postgres/repositories.py: search_entities(...)
-  → repositories.py: page(...)
-  → PostgreSQL
-  → dict kết quả → FastAPI trả JSON cho Swagger
+scripts/index_vectors.py                                                     ← Bắt đầu tạo và lưu vector
+├── app/ingest/indexer.py [index_vectors]                                    ← Đọc chunks, điều phối index vector
+│   ├── app/config.py [settings]                                             ← Cung cấp cấu hình
+│   ├── app/rag/embeddings.py [encode]                                       ← Qwen tạo embedding và kiểm tra đầu vào
+│   ├── app/storage/postgres/connection.py [get_engine]                      ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
+│   ├── app/storage/postgres/models.py [chunks]                              ← Mô tả các bảng PostgreSQL
+│   ├── app/storage/postgres/repositories.py [chunk_batches]                 ← Truy vấn hoặc INSERT/UPDATE PostgreSQL
+│   ├── app/storage/qdrant/client.py [get_client]                            ← Cấp, đóng hoặc kiểm tra client Qdrant
+│   ├── app/storage/qdrant/collections.py [ensure_collection]                ← Kiểm tra hoặc tạo collection phù hợp
+│   └── app/storage/qdrant/vector_store.py [pending_chunks, upsert_vectors]  ← Bỏ qua chunk không đổi, ghi hoặc tìm vector
+└── app/storage/qdrant/client.py [close_client]                              ← Cấp, đóng hoặc kiểm tra client Qdrant
 ```
 
-FastAPI thực hiện cấp dependency trước khi gọi search; danh sách trên chỉ dẫn bạn mở file để hiểu từng phần.
+**Đường đọc:** [scripts/index_vectors.py](../backend/scripts/index_vectors.py) → [indexer.py](../backend/app/ingest/indexer.py) → từng file con → quay lại `index_vectors(limit)` → quay lại `main()` của script.
 
-Ví dụ URL:
-
-```text
-GET /api/entities?name=Fire%20Keeper&table_name=npcs&limit=5&offset=0
-```
-
-| Tham số của search | Giá trị nhận | Ai truyền? |
+| Tên cần tìm | Hàm nào dùng? | Đầu vào và kết quả |
 | --- | --- | --- |
-| name | "Fire Keeper", str | FastAPI lấy query name; route strip khoảng trắng |
-| table_name | "npcs", str | FastAPI lấy query; nếu bỏ qua thì None |
-| limit | 5, int | Query, mặc định 20, hợp lệ 1–100 |
-| offset | 0, int | Query, mặc định 0, không âm |
-| connection | SQLAlchemy Connection | Depends(get_connection); không phải ô người dùng nhập |
+| `args.limit` | Script gọi `index_vectors(args.limit)` | Giới hạn số chunk thử; bỏ cờ là đọc toàn bộ |
+| `ensure_collection(client, create=True)` | `index_vectors()` | Kiểm tra số chiều, Cosine và cấu hình model; chỉ tạo khi chưa có |
+| `chunk_batches(connection, limit=limit)` | `index_vectors()` | Đọc PostgreSQL theo nhóm 64 hàng, snapshot chỉ đọc |
+| `pending_chunks(client, rows)` | `index_vectors()` | Trả các chunk mới/đổi text hoặc embedding_id; chunk không đổi được bỏ qua |
+| `encode(texts, allow_download=True)` | `index_vectors()` | Nạp model một lần, kiểm tra tokenizer, encode và chuẩn hóa vector; được tải model vào cache nếu thiếu |
+| `upsert_vectors(client, pending, vectors)` | `index_vectors()` | Ghi Qdrant theo UUID ổn định, giữ ID nguồn trong payload |
+| `return {...}` | Từ indexer về script | In số processed/indexed/skipped/vector_count và complete ra terminal |
 
-Route gọi:
+Trong [embeddings.py](../backend/app/rag/embeddings.py), `encode()` gọi `get_model()` trong cùng file. Model nạp bằng Sentence Transformers/PyTorch khi thực sự cần; import module này không tự nạp model. Lock giữ một lượt inference tại một thời điểm để tránh dùng VRAM đồng thời trong một process.
 
-```python
-return search_entities(connection, name, table_name, limit, offset)
-```
+Trong [collections.py](../backend/app/storage/qdrant/collections.py), `embedding_config()` lấy từ embeddings.py và được lưu trong metadata collection. Trong [vector_store.py](../backend/app/storage/qdrant/vector_store.py), `embedding_id()` lấy từ cùng file embedding; `point_id()` và `content_hash()` là helper nội bộ. Đổi cấu hình sẽ bị phát hiện trước khi index/query vào nhầm collection.
 
-Các giá trị được truyền theo vị trí sang hàm cùng tên tham số trong repositories.py. Repository tạo biểu thức SELECT, tìm tên không phân biệt hoa/thường và lọc table_name nếu có.
-
-Tiếp theo:
-
-```python
-return page(connection, statement, limit, offset)
-```
-
-- `statement` là đối tượng SQLAlchemy mô tả SELECT, chưa phải kết quả.
-- `connection.scalar(...)` đếm total, `connection.execute(...)` lấy trang dữ liệu.
-- page trả dict `items, total, limit, offset` → search_entities trả tiếp → route search trả tiếp → FastAPI gửi JSON.
-- limit=5, offset=0 là 5 mục đầu; limit=5, offset=5 là tối đa 5 mục tiếp theo.
-
-### 3.2. Chi tiết thực thể theo ID
-
-**Thứ tự đọc:**
+### 4.2. Nhánh API tìm kiếm ngữ nghĩa
 
 ```text
-routes/entities.py: detail(...)
-  → dependencies.py: get_connection() cấp Connection
-  → repositories.py: get_entity_details(...)
-  → SELECT entities theo cả table_name và entity_id
-      ├─ Không có → return None → route báo 404
-      └─ Có → lấy facts, chunks và relations
-                → page(...) cho chunks và relations
-                → return dict → Swagger
+app/api/routes/search.py                                                   ← API tìm kiếm ngữ nghĩa
+├── app/api/dependencies.py [get_connection]                               ← Cấp kết nối PostgreSQL cho API
+├── app/rag/embeddings.py [EmbeddingError]                                 ← Qwen tạo embedding và kiểm tra đầu vào
+├── app/rag/retriever.py [retrieve]                                        ← Tìm vector rồi lấy văn bản từ PostgreSQL
+│   ├── app/rag/embeddings.py [encode]                                     ← Qwen tạo embedding và kiểm tra đầu vào
+│   ├── app/storage/postgres/repositories.py [get_chunks_by_ids]           ← Truy vấn hoặc INSERT/UPDATE PostgreSQL
+│   ├── app/storage/qdrant/collections.py [ensure_collection]              ← Kiểm tra hoặc tạo collection phù hợp
+│   └── app/storage/qdrant/vector_store.py [content_hash, search_vectors]  ← Bỏ qua chunk không đổi, ghi hoặc tìm vector
+├── app/storage/qdrant/client.py [get_client]                              ← Cấp, đóng hoặc kiểm tra client Qdrant
+└── app/storage/qdrant/collections.py [VectorStoreError]                   ← Kiểm tra hoặc tạo collection phù hợp
 ```
 
-Lấy entity_id từ kết quả Search, không nhập tên NPC vào ô ID.
+**Đường đọc:** main.py → router.py → [routes/search.py](../backend/app/api/routes/search.py) → [retriever.py](../backend/app/rag/retriever.py) → các nhánh embedding, Qdrant và PostgreSQL → quay lại route nhận kết quả.
 
-| Tham số của detail | Ví dụ | Nguồn |
-| --- | --- | --- |
-| table_name | npcs | Đoạn URL /entities/npcs/... |
-| entity_id | ID sao chép từ Search | Đoạn URL sau table_name |
-| chunks_limit, chunks_offset | 5, 0 | Query; mặc định 20, 0 |
-| relations_limit, relations_offset | 5, 0 | Query; mặc định 20, 0 |
-| connection | Connection do dependency cấp | FastAPI |
+FastAPI lấy query/limit/table_name từ URL, cấp Connection và QdrantClient qua `Depends`, rồi gọi `search()`. Route gọi `retrieve(connection, client, query, limit, table_name)`.
 
-Lời gọi sang repository:
+Trong retriever, `ensure_collection()` chỉ kiểm tra, không tạo collection. `encode([query], query=True)` thêm instruction tiếng Anh cho câu hỏi; text tài liệu được encode không có instruction. Model phải đã có trong cache, API không tự tải. `search_vectors()` hỏi Qdrant; `get_chunks_by_ids()` lấy văn bản hiện tại từ PostgreSQL. Hàm giữ thứ tự điểm số và bỏ vector lỗi thời khi hash text không khớp. Dict items/limit trả ngược về route và trình duyệt. Đây là tìm đoạn văn có nguồn, chưa có LLM viết câu trả lời.
 
-```python
-result = get_entity_details(
-    connection, table_name, entity_id,
-    chunks_limit, chunks_offset,
-    relations_limit, relations_offset,
-)
-```
+### 4.3. Đọc phần kiểm tra
 
-Repository nhận đúng **7 đối số theo thứ tự trên** và trả:
+[scripts/evaluate.py](../backend/scripts/evaluate.py) có `main()` đọc `--cases`, gọi `evaluate(cases_path)`. Hàm này nạp model rồi gọi `retrieve()` cho từng câu trong [semantic_queries.json](../backend/tests/fixtures/semantic_queries.json), đo tỷ lệ tìm thấy thực thể mong đợi ở top 5 và thời gian. Bộ câu hỏi chỉ là kiểm tra nhỏ, không đại diện toàn bộ chất lượng RAG.
 
-```text
-entity     → thông tin thực thể
-facts      → hàng thông số gốc, hoặc null nếu không có
-chunks     → items, total, limit, offset
-relations  → items, total, limit, offset
-```
+Đọc các test [embedding](../backend/tests/unit/test_embeddings.py), [vector store](../backend/tests/unit/test_vector_store.py), [API search](../backend/tests/unit/test_search_api.py), rồi [index hai lần với Qdrant thật](../backend/tests/integration/test_vectors.py). Lệnh chạy nằm trong [README — Tạo vector](../README.md#vectors).
 
-Quan hệ có cả chiều đi ra và đi vào, giữ hướng from/to và thêm tên hai đầu. Chunks giữ thứ tự các phần văn bản. Muốn xem phần tiếp theo, tăng offset của đúng danh sách. Không tự gộp cha/canonical hoặc các cấp nâng cấp.
+## Nên đọc file Markdown nào?
 
-### 3.3. Hàm get_connection nhận tham số ở đâu?
-
-Hàm này **không nhận đối số trực tiếp**:
-
-```python
-connection: Connection = Depends(get_connection)
-```
-
-Nghĩa là FastAPI gọi get_connection(), lấy giá trị yield, rồi gán vào tham số connection của search/detail.
-
-```mermaid
-sequenceDiagram
-    participant F as FastAPI
-    participant D as dependencies.py
-    participant E as Engine và pool
-    participant R as search hoặc detail
-    participant P as repositories.py
-    F->>D: get_connection()
-    D->>E: engine.connect()
-    E-->>D: Connection
-    D->>D: SET TRANSACTION READ ONLY và timeout
-    D-->>F: yield connection
-    F->>R: Truyền query/path và connection
-    R->>P: Truyền connection cùng điều kiện tìm
-    P-->>R: Dict kết quả
-    R-->>F: Dict kết quả
-    F->>D: Hoàn tất dependency
-    D->>E: Thoát with, trả Connection về pool
-```
-
-Engine được tạo bằng get_engine() từ connection.py khi module dependencies được import. Tạo Engine chưa tự mở kết nối thật; engine.connect() mới lấy/mở kết nối khi xử lý request tra cứu. Transaction chỉ đọc có timeout truy vấn 5 giây. Lỗi SQLAlchemy chuyển thành 503 an toàn. Khi app dừng, lifespan dispose pool.
-
-### 3.4. Những tên giống nhau nhưng nghĩa khác nhau
-
-| Tên | Cách hiểu đúng trong luồng hiện tại |
+| File | Dùng khi nào? |
 | --- | --- |
-| table_name="npcs" | Nhãn danh mục nguồn lưu trong cột table_name; bảng vật lý PostgreSQL vẫn là entities/facts/chunks/relations |
-| table trong upsert_rows | Đối tượng Table như entities hoặc facts, không phải chuỗi npcs |
-| directory / path | Một bên là thư mục snapshot, một bên là đường dẫn file |
-| rows / row | Luồng nhiều dict / một dict; yield truyền dần, không phải tự ghi database |
-| source trong pipeline.py | Dict kết quả validation |
-| source trong repositories.py | Alias SQL của entities để lấy tên đầu quan hệ |
-| metadata trong models.py | MetaData mô tả schema |
-| cột metadata | JSONB giữ hàng nguồn |
-| engine / connection | Bộ quản lý pool / kết nối dùng để gửi SQL |
-| response trong health.py | Đối tượng FastAPI để đặt status_code, không phải dữ liệu nhập từ query |
+| [README.md](../README.md) | Toàn bộ quy trình cài đặt, kích hoạt .venv, nhập PostgreSQL, tạo vector, chạy API và kiểm thử |
+| **code-guide.md** — trang này | Xem sơ đồ import và tra vai trò file Python |
+| [operations.md](operations.md) | Docker, cổng, phiên bản, volume và dừng dịch vụ |
+| [data-format.md](data-format.md) | Hiểu bốn bảng và dữ liệu nguồn |
+| [api.md](api.md) | Thử tìm tên, xem chi tiết, phân trang và mã lỗi |
+| [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
 
-## 4. Đọc phần kiểm thử sau khi hiểu 3 công việc
+`reading-flow.md` đã được gộp vào trang này để chỉ còn một nơi hướng dẫn đọc code. `architecture.md` đang rỗng, giữ làm bộ khung ban đầu; hiện chưa cần đọc. Các Markdown trong `data/` là tài liệu nguồn, còn `rag/prompts/` là bộ khung prompt, không thuộc phần dọn tài liệu hướng dẫn.
 
-| Công việc | File kiểm thử |
-| --- | --- |
-| CSV hợp lệ/không hợp lệ | [test_ingest.py](../backend/tests/unit/test_ingest.py) |
-| Kết nối PostgreSQL trên event loop mặc định, upsert, FK, rollback | [test_storage.py](../backend/tests/integration/test_storage.py) |
-| Tham số API và lỗi database | [test_entities_api.py](../backend/tests/unit/test_entities_api.py) |
-| Tìm tên và xem chi tiết với dữ liệu thật | [test_entities.py](../backend/tests/integration/test_entities.py) |
-| Dữ liệu thử dùng chung | [conftest.py](../backend/tests/conftest.py) |
-
-Pytest gọi các hàm test_*; Swagger không gọi chúng. Các tham số client, engine, dataset, tmp_path, monkeypatch được pytest cấp qua fixture. Các tham số có parametrize lấy từ bộ giá trị khai báo trên test. Helper find_sword(client, table_name="weapons") trong test_entities.py được các test gọi để lấy ID vũ khí.
-
-Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong [ingestion.md](ingestion.md). Các thao tác ghi thử trong test_storage được rollback.
-
-**Cách học:** chọn một công việc → mở file đầu tiên → tìm tên hàm đang gọi → nhìn đối số trong ngoặc → mở hàm nhận → đối chiếu tham số → tìm return/yield → quay lại nơi nhận kết quả.
+<details>
+<summary>Tra cứu vai trò từng file Python — mở khi cần</summary>
 
 ## Phụ lục: danh mục từng file Python
 
@@ -403,17 +249,17 @@ Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong 
 | File | Vai trò và đầu vào |
 | --- | --- |
 | [backend/app/api/dependencies.py](../backend/app/api/dependencies.py) | Tạo engine dùng chung; get_connection() yield Connection chỉ đọc, giới hạn truy vấn và chuyển lỗi SQL thành 503. |
-| [backend/app/api/router.py](../backend/app/api/router.py) | Ghép health.router và entities.router dưới prefix /api; không có hàm riêng. |
+| [backend/app/api/router.py](../backend/app/api/router.py) | Ghép health.router, entities.router và search.router dưới prefix /api; không có hàm riêng. |
 | [backend/app/api/routes/entities.py](../backend/app/api/routes/entities.py) | search(name, table_name, limit, offset, connection) và detail(table_name, entity_id, các limit/offset, connection). Xem mục 3.1–3.2. |
-| [backend/app/api/routes/health.py](../backend/app/api/routes/health.py) | health() trả liveness; connections(response) gọi song song 3 phép kiểm tra. Xem mục 1.3. |
+| [backend/app/api/routes/health.py](../backend/app/api/routes/health.py) | health() trả liveness; connections(response) gọi song song 3 phép kiểm tra. Xem mục 1.2. |
 | [backend/app/config.py](../backend/app/config.py) | Settings và settings: đọc biến môi trường, cung cấp mặc định và che mật khẩu khi biểu diễn. |
 | [backend/app/ingest/pipeline.py](../backend/app/ingest/pipeline.py) | ingest(directory, validate_only=False) điều phối kiểm tra và nhập; entity_rows/chunk_rows/relation_rows nhận path rồi yield dict. |
 | [backend/app/ingest/readers.py](../backend/app/ingest/readers.py) | read_csv(path, required), file_hash(path), unique_key(seen, key, source), validate_dataset(directory). Xem mục 2. |
-| [backend/app/main.py](../backend/app/main.py) | Tạo FastAPI app; lifespan(_app) in URL và đóng pool; root() trả thông tin ứng dụng. |
+| [backend/app/main.py](../backend/app/main.py) | Tạo FastAPI app; lifespan(_app) in URL và đóng pool PostgreSQL/Qdrant client; root() trả thông tin ứng dụng. |
 | [backend/app/storage/postgres/connection.py](../backend/app/storage/postgres/connection.py) | get_engine() tạo SQLAlchemy Engine; check_connection() gọi _check_connection() trong thread để chạy SELECT 1 bằng Psycopg; cả hai đọc settings. |
 | [backend/app/storage/postgres/models.py](../backend/app/storage/postgres/models.py) | Khai báo metadata và 4 Table: entities, chunks, relations, facts; khóa, ràng buộc và index. |
-| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập; search_entities/get_entity_details/page phục vụ tra cứu. Connection do bên gọi truyền vào. |
-| [backend/app/storage/qdrant/client.py](../backend/app/storage/qdrant/client.py) | check_connection() dùng HTTPX gọi /readyz theo settings; chưa tìm vector. |
+| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập CSV; chunk_batches/get_chunks_by_ids phục vụ vector; search_entities/get_entity_details/page phục vụ tra cứu. Connection do bên gọi truyền vào. |
+| [backend/app/storage/qdrant/client.py](../backend/app/storage/qdrant/client.py) | get_client() cache QdrantClient; close_client() đóng client và xóa cache; check_connection() dùng HTTPX gọi /readyz theo settings. |
 | [backend/app/storage/redis/client.py](../backend/app/storage/redis/client.py) | check_connection() dùng Redis client PING theo settings; chưa ghi cache. |
 | [backend/migrations/env.py](../backend/migrations/env.py) | run_migrations() do Alembic nạp, kết nối theo settings và chạy các revision. |
 | [backend/migrations/versions/4bc9fdc599f6_create_knowledge_tables.py](../backend/migrations/versions/4bc9fdc599f6_create_knowledge_tables.py) | upgrade() tạo 4 bảng/index/ràng buộc; downgrade() gỡ chúng. Không chứa dữ liệu CSV. |
@@ -423,6 +269,18 @@ Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong 
 | [backend/tests/integration/test_storage.py](../backend/tests/integration/test_storage.py) | Fixture engine; kiểm tra kết nối với event loop mặc định; tests dùng engine/dataset kiểm tra upsert, JSONB, FK và rollback. Cần TEST_POSTGRES=1. |
 | [backend/tests/unit/test_entities_api.py](../backend/tests/unit/test_entities_api.py) | Tests 422/503; dùng query từ parametrize và monkeypatch mô phỏng lỗi kết nối. |
 | [backend/tests/unit/test_ingest.py](../backend/tests/unit/test_ingest.py) | Tests validation CSV; nhận dataset và các giá trị từ parametrize. |
+| [backend/app/ingest/indexer.py](../backend/app/ingest/indexer.py) | index_vectors(limit) đọc snapshot PostgreSQL, bỏ qua chunk không đổi, encode và upsert Qdrant; trả thống kê. Xem mục 4.1. |
+| [backend/app/rag/embeddings.py](../backend/app/rag/embeddings.py) | embedding_config/embedding_id mô tả cấu hình; get_model(allow_download) nạp Qwen dùng chung; encode(texts, query, allow_download) kiểm tra token và trả vector chuẩn hóa. |
+| [backend/app/rag/retriever.py](../backend/app/rag/retriever.py) | retrieve(connection, client, query, limit, table_name) tìm vector rồi lấy text mới nhất từ PostgreSQL, trả items/limit. Xem mục 4.2. |
+| [backend/app/storage/qdrant/collections.py](../backend/app/storage/qdrant/collections.py) | VectorStoreError; ensure_collection(client, create=False) kiểm tra cấu hình, chỉ tạo collection nếu create=True và chưa có. |
+| [backend/app/storage/qdrant/vector_store.py](../backend/app/storage/qdrant/vector_store.py) | point_id/content_hash là helper; pending_chunks tìm hàng cần index; upsert_vectors ghi point; search_vectors truy vấn theo embedding_id và danh mục. |
+| [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | main() nhận --cases, gọi evaluate(cases_path); đọc bộ câu hỏi JSON, đo Hit@5 theo thực thể và thời gian, không sửa dữ liệu. |
+| [backend/scripts/index_vectors.py](../backend/scripts/index_vectors.py) | main() nhận --limit, gọi index_vectors(limit), in thống kê rồi đóng Qdrant client. |
+| [backend/app/api/routes/search.py](../backend/app/api/routes/search.py) | search(query, limit, table_name, connection, client) do FastAPI gọi cho GET /api/search; gọi retrieve, trả kết quả hoặc lỗi 422/503 an toàn. |
+| [backend/tests/unit/test_embeddings.py](../backend/tests/unit/test_embeddings.py) | Kiểm tra instruction query/document, chuỗi trống, giới hạn token, vector lỗi và nhận diện phiên bản; dùng model giả, không tải trọng số. |
+| [backend/tests/unit/test_vector_store.py](../backend/tests/unit/test_vector_store.py) | Qdrant in-memory: UUID ổn định, upsert không trùng, skip theo hash, chống nhầm model, lọc danh mục và bỏ vector lỗi thời. |
+| [backend/tests/unit/test_search_api.py](../backend/tests/unit/test_search_api.py) | Kiểm tra tham số, truyền query đã trim và phản hồi lỗi 503 không lộ chi tiết; dependency được thay trong test. |
+| [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |
 
 ### File còn rỗng
 
@@ -442,29 +300,25 @@ Tests PostgreSQL tích hợp chỉ chạy khi TEST_POSTGRES=1; xem lệnh trong 
 | [backend/app/ingest/__init__.py](../backend/app/ingest/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/ingest/chunker.py](../backend/app/ingest/chunker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/ingest/cleaner.py](../backend/app/ingest/cleaner.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/ingest/indexer.py](../backend/app/ingest/indexer.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/ingest/metadata.py](../backend/app/ingest/metadata.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/middleware.py](../backend/app/middleware.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/rag/__init__.py](../backend/app/rag/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/rag/citations.py](../backend/app/rag/citations.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/embeddings.py](../backend/app/rag/embeddings.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/rag/generator.py](../backend/app/rag/generator.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/rag/pipeline.py](../backend/app/rag/pipeline.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/rag/reranker.py](../backend/app/rag/reranker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/retriever.py](../backend/app/rag/retriever.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/services/__init__.py](../backend/app/services/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/services/conversation_service.py](../backend/app/services/conversation_service.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/storage/__init__.py](../backend/app/storage/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/storage/postgres/__init__.py](../backend/app/storage/postgres/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/storage/qdrant/__init__.py](../backend/app/storage/qdrant/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/storage/qdrant/collections.py](../backend/app/storage/qdrant/collections.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/storage/qdrant/vector_store.py](../backend/app/storage/qdrant/vector_store.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/storage/redis/__init__.py](../backend/app/storage/redis/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
 | [backend/app/storage/redis/cache.py](../backend/app/storage/redis/cache.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/app/storage/redis/rate_limit.py](../backend/app/storage/redis/rate_limit.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/tests/integration/test_chat_api.py](../backend/tests/integration/test_chat_api.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/tests/unit/test_chunker.py](../backend/tests/unit/test_chunker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/tests/unit/test_citations.py](../backend/tests/unit/test_citations.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 | [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
+
+</details>

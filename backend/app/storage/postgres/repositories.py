@@ -25,6 +25,23 @@ def get_counts(connection):
     }
 
 
+def chunk_batches(connection, batch_size=64, limit=None):
+    statement = select(chunks).order_by(chunks.c.chunk_id)
+    if limit is not None:
+        statement = statement.limit(limit)
+    result = connection.execute(statement.execution_options(yield_per=batch_size)).mappings()
+    while batch := list(islice(result, batch_size)):
+        yield [dict(row) for row in batch]
+
+
+def get_chunks_by_ids(connection, chunk_ids):
+    if not chunk_ids:
+        return {}
+    return {row["chunk_id"]: dict(row) for row in connection.execute(
+        select(chunks).where(chunks.c.chunk_id.in_(chunk_ids))
+    ).mappings()}
+
+
 def page(connection, statement, limit, offset):
     total = connection.scalar(select(func.count()).select_from(statement.order_by(None).subquery()))
     items = connection.execute(statement.limit(limit).offset(offset)).mappings().all()

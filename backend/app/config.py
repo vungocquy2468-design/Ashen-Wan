@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings
 
@@ -11,6 +13,14 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = SecretStr("123456")
     qdrant_url: str = "http://127.0.0.1:26333"
     redis_url: str = "redis://127.0.0.1:26379/0"
+    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    embedding_revision: str = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+    embedding_cache_dir: Path = Path(__file__).resolve().parents[2] / "models" / "huggingface"
+    embedding_device: str = "auto"
+    embedding_dimensions: int = Field(default=1024, ge=1)
+    embedding_max_tokens: int = Field(default=2048, ge=128, le=32768)
+    embedding_batch_size: int = Field(default=16, ge=1, le=64)
+    qdrant_collection: str = "ashen_chunks_qwen3_v1"
 
 
 # Biến môi trường ghi đè giá trị mặc định; không cần tạo file .env.

@@ -6,7 +6,7 @@
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` ở gốc loại dữ liệu, model, tài liệu, secret, dependency và cache của máy khỏi context. Chỉ COPY những đường dẫn cần thiết cho từng ứng dụng.
 
-Backend hiện có `/`, `/api/health`, `/api/health/connections` và `/docs`. `config.py` đọc biến môi trường; endpoint connections kiểm tra PostgreSQL, Qdrant và Redis khi được gọi. PostgreSQL đã có migration và dữ liệu snapshot `categories_vs1`; xem [ingestion.md](ingestion.md). Web, bot, prompt và RAG chưa triển khai.
+Backend hiện có `/`, `/api/health`, `/api/health/connections`, `/api/entities`, `/api/entities/{table_name}/{entity_id}`, `/api/search` và `/docs`. `config.py` đọc biến môi trường; endpoint connections kiểm tra PostgreSQL, Qdrant và Redis khi được gọi. PostgreSQL đã có migration/dữ liệu snapshot; script Qwen index riêng vào Qdrant, xem [README — Nhập dữ liệu](../README.md#ingest). Chưa có LLM viết câu trả lời; web, bot và prompt chưa triển khai.
 
 Chạy riêng API tại gốc dự án:
 
@@ -123,6 +123,16 @@ Mở `/api/health/connections` hoặc Execute endpoint này trong `/docs` để 
 Kết quả có `status` tổng và `services` với các khóa `postgresql`, `qdrant`, `redis`, giá trị `ok` hoặc `error`. Tất cả thành công trả HTTP 200; có lỗi trả HTTP 503. Response không trả exception hoặc thông tin đăng nhập. Log HTTP vẫn ghi request và mã trạng thái. API vẫn khởi động khi database chưa chạy, `/api/health` vẫn dùng được. Docker healthcheck TCP không tự gọi endpoint connections.
 
 Image chứa bản sao code tại thời điểm build, chưa có bind mount source hoặc hot reload từ host. Khi thay code, rebuild image tương ứng. Dataset vẫn ở thư mục dự án, chưa mount vào backend, không copy vào image và không tự ingestion.
+
+## Embedding local và backend Docker
+
+Python giữ ở 3.13.5. Các phiên bản embedding bổ sung ngày 15/11/2026: sentence-transformers 6.3.0, transformers 5.23.0, torch 2.15.0. Local GPU dùng wheel `2.15.0+cu132` từ kho PyTorch; đã kiểm tra CUDA trên RTX 3050/driver 621.01. Dockerfile chọn wheel `2.15.0+cpu` để không cài runtime CUDA vào container.
+
+Compose mount `./models:/models` và đặt `EMBEDDING_CACHE_DIR=/models/huggingface`, `EMBEDDING_DEVICE=cpu`. Cache tải khi index local được API trong container dùng lại. Trọng số không nằm trong image, không commit Git và không mất khi xóa container; vector vẫn lưu trong named volume Qdrant như trước. Lần query đầu nạp model vào RAM nên chậm hơn các lần sau.
+
+Model/revision, số chiều, max token, batch và collection có thể truyền qua biến `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, `EMBEDDING_DIMENSIONS`, `EMBEDDING_MAX_TOKENS`, `EMBEDDING_BATCH_SIZE`, `QDRANT_COLLECTION`. Compose chuyển tiếp các biến này; local Settings đọc cùng tên. Đồng bộ cấu hình giữa script index và API, khởi động lại API sau khi đổi. Không tự đọc `.env.example`.
+
+`POSTGRES_HOST`/`QDRANT_URL` local vẫn dùng cổng host; container dùng tên service/cổng container. Chạy script index tại backend theo [README — Tạo vector](../README.md#vectors), rồi `docker compose up -d --build --wait backend`. API tìm kiếm chỉ dùng model cache có sẵn và không tự tạo collection. Cấu hình khác với collection sẽ trả 503 thay vì dùng nhầm vector.
 
 ## Lưu dữ liệu và dừng dịch vụ
 

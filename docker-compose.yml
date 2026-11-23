@@ -90,6 +90,16 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
       QDRANT_URL: http://qdrant:16333
       REDIS_URL: redis://redis:16379/0
+      EMBEDDING_CACHE_DIR: /models/huggingface
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-0.6B}
+      EMBEDDING_REVISION: ${EMBEDDING_REVISION:-97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      EMBEDDING_MAX_TOKENS: ${EMBEDDING_MAX_TOKENS:-2048}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-ashen_chunks_qwen3_v1}
+    volumes:
+      - ./models:/models
     ports:
       - "127.0.0.1:${BACKEND_PORT:-28000}:18000"
     healthcheck:
