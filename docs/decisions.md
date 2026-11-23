@@ -16,7 +16,7 @@ Cập nhật **15/11/2026**: đã triển khai và index đủ **34.676 vector**
 | Thư viện | sentence-transformers 6.3.0, transformers 5.23.0, torch 2.15.0 |
 | Python | Giữ đúng 3.13.5 |
 | Local GPU | PyTorch 2.15.0+cu132; đã chạy trên RTX 3050 Laptop 6 GB, driver 621.01 |
-| Backend Docker | PyTorch 2.15.0+cpu; không cần GPU trong container |
+| Backend Docker | Mặc định PyTorch 2.15.0+cpu; override GPU chọn 2.15.0+cu132 và cấp một GPU NVIDIA |
 | Cache model | `models/huggingface/` trên host, mount vào cùng vị trí cấu hình trong container |
 
 Theo [model card](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), Qwen hỗ trợ hơn 100 ngôn ngữ và đầu vào tối đa 32K. Dự án dùng giới hạn nhỏ hơn để phù hợp máy local. Việc dùng instruction và cách pooling do model/Sentence Transformers xử lý. Xem [Sentence Transformers](https://www.sbert.net/docs/installation.html) và [PyTorch](https://pytorch.org/get-started/locally/).
@@ -53,5 +53,9 @@ Chưa có đồng bộ xóa point theo snapshot mới. Lần index đầy đủ 
 Số token nguồn dùng cl100k_base, không tương đương tokenizer Qwen. Bộ 20 câu đánh giá chỉ đo tìm được thực thể mong đợi ở top 5, không thay thế kiểm tra nội dung nguồn hoặc đánh giá câu trả lời RAG.
 
 ## Bước sau
+
+Ngày 24/11/2026 bổ sung `docker-compose.gpu.yml`: giữ CPU làm mặc định để máy không có NVIDIA vẫn chạy được; GPU là cấu hình bật rõ ràng. Dockerfile dùng build arg TORCH_VARIANT để chọn đúng wheel từ kho PyTorch, vẫn giữ Python 3.13.5. API và lệnh index dùng chung cache model/collection hiện có, không đổi không gian embedding. Hướng dẫn vận hành nằm trong [README — Docker GPU](../README.md#docker-gpu).
+
+Nghiệm thu Docker GPU trên máy hiện tại: Python 3.13.5, torch 2.15.0+cu132, CUDA 13.2, RTX 3050 Laptop 6 GB; phép tính tensor CUDA và Qwen encode đều thành công, model ở cuda:0. Một văn bản tạo vector 1.024 chiều, peak cấp phát khoảng 1.145 MiB. Bộ 20 câu hỏi đạt 20/20 Hit@5 trong container, trung vị query khoảng 0,145 giây sau khi nạp model; đây chỉ là phép đo nhỏ. Index thử lại 100 chunk: indexed=0, skipped=100, tổng Qdrant giữ 34.676 point. Cả 63 kiểm thử PostgreSQL/Qdrant hiện có vẫn đạt.
 
 Đánh giá trên tập câu hỏi rộng hơn, kết hợp tra tên/thông số chính xác với vector, rồi thêm LLM trả lời có nguồn. Web và bot sử dụng chung backend. Cây nhánh theo import nằm duy nhất trong [code-guide.md](code-guide.md#vectors); lệnh chạy trong [README — Tạo vector](../README.md#vectors).

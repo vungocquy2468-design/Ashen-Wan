@@ -1,0 +1,16 @@
+# Dùng cùng docker-compose.yml; chỉ backend được cấp một GPU NVIDIA.
+services:
+  backend:
+    image: ashen-wan-backend:gpu
+    build:
+      args:
+        TORCH_VARIANT: cu132
+    environment:
+      EMBEDDING_DEVICE: cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

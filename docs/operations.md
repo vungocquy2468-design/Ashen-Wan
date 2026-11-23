@@ -43,6 +43,8 @@ Chưa tạo lockfile theo phạm vi hiện tại. `npm install --package-lock=fa
 
 ## Khởi động và kiểm tra
 
+Có thể dùng Makefile tại gốc dự án để gọi các lệnh Docker CPU/GPU, migration, nhập CSV, index và đánh giá. Xem toàn bộ lệnh và thứ tự chạy trong [hướng dẫn Makefile](makefile.md). `make build` chỉ build backend CPU; `make down` giữ named volume. Các tác vụ dùng container, không cần Python local. Không chạy các bước nạp/index song song bằng `make -j`.
+
 Mở Docker Desktop ở chế độ Linux containers. Compose đã có mật khẩu PostgreSQL cục bộ `123456`; tại thư mục gốc, chạy:
 
 ```powershell
@@ -126,9 +128,9 @@ Image chứa bản sao code tại thời điểm build, chưa có bind mount sou
 
 ## Embedding local và backend Docker
 
-Python giữ ở 3.13.5. Các phiên bản embedding bổ sung ngày 15/11/2026: sentence-transformers 6.3.0, transformers 5.23.0, torch 2.15.0. Local GPU dùng wheel `2.15.0+cu132` từ kho PyTorch; đã kiểm tra CUDA trên RTX 3050/driver 621.01. Dockerfile chọn wheel `2.15.0+cpu` để không cài runtime CUDA vào container.
+Python giữ ở 3.13.5. Các phiên bản embedding bổ sung ngày 15/11/2026: sentence-transformers 6.3.0, transformers 5.23.0, torch 2.15.0. Local GPU dùng wheel `2.15.0+cu132` từ kho PyTorch. Dockerfile mặc định dùng build arg `TORCH_VARIANT=cpu`; file `docker-compose.gpu.yml` chọn `cu132`, image `ashen-wan-backend:gpu`, device cuda và một GPU NVIDIA. Hướng dẫn đầy đủ nằm trong [README — Docker GPU](../README.md#docker-gpu); không cần cài Python/PyTorch trên host khi dùng cách này.
 
-Compose mount `./models:/models` và đặt `EMBEDDING_CACHE_DIR=/models/huggingface`, `EMBEDDING_DEVICE=cpu`. Cache tải khi index local được API trong container dùng lại. Trọng số không nằm trong image, không commit Git và không mất khi xóa container; vector vẫn lưu trong named volume Qdrant như trước. Lần query đầu nạp model vào RAM nên chậm hơn các lần sau.
+Compose mount `./models:/models` và đặt `EMBEDDING_CACHE_DIR=/models/huggingface`, device cpu hoặc cuda theo cấu hình đã chọn. Cache tải khi index local hoặc container được API dùng lại. Trọng số không nằm trong image, không commit Git và không mất khi xóa container; vector vẫn lưu trong named volume Qdrant như trước. Lần query đầu nạp model vào RAM/VRAM nên chậm hơn các lần sau.
 
 Model/revision, số chiều, max token, batch và collection có thể truyền qua biến `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, `EMBEDDING_DIMENSIONS`, `EMBEDDING_MAX_TOKENS`, `EMBEDDING_BATCH_SIZE`, `QDRANT_COLLECTION`. Compose chuyển tiếp các biến này; local Settings đọc cùng tên. Đồng bộ cấu hình giữa script index và API, khởi động lại API sau khi đổi. Không tự đọc `.env.example`.
 

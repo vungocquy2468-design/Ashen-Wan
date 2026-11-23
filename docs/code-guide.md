@@ -165,6 +165,8 @@ Ví dụ dùng API: tìm `name=Fire Keeper`, `table_name=npcs`; chọn một ite
 
 ## 4. Embedding, index Qdrant và tìm kiếm ngữ nghĩa
 
+**Chọn CPU/GPU không đổi cây import Python:** `docker-compose.gpu.yml` ghi đè build arg `TORCH_VARIANT=cu132` trong Dockerfile, đặt `EMBEDDING_DEVICE=cuda` và cấp một GPU NVIDIA cho backend. `config.py` nhận device; `embeddings.py:get_model()` nạp model lên CUDA và dùng FP16. Compose gốc giữ device cpu. Hướng dẫn chạy nằm trong [README — Docker GPU](../README.md#docker-gpu).
+
 ### 4.1. Nhánh lệnh tạo vector
 
 ```text

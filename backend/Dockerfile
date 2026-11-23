@@ -8,9 +8,13 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 WORKDIR /build
 # Tách dependency khỏi source để sửa code không phải cài lại thư viện.
 COPY backend/requirements.txt ./requirements.txt
-# Container chạy CPU; bản CUDA được cài riêng khi chạy local bằng GPU.
-RUN python -m pip install --no-cache-dir --prefix=/install -r requirements.txt \
-    --extra-index-url https://download.pytorch.org/whl/cpu
+# Compose mặc định dùng CPU; file override GPU chọn cu132.
+ARG TORCH_VARIANT=cpu
+RUN python -m pip install --no-cache-dir --prefix=/install \
+    "torch==2.15.0+${TORCH_VARIANT}" \
+    --index-url "https://download.pytorch.org/whl/${TORCH_VARIANT}" \
+    && PYTHONPATH=/install/lib/python3.13/site-packages python -m pip install \
+    --no-cache-dir --prefix=/install -r requirements.txt
 
 # Runtime chỉ nhận dependency đã cài và source cần chạy.
 FROM python:3.13.5-slim-bookworm AS runtime

@@ -17,7 +17,7 @@ data/categories_vs1/
 Câu hỏi → backend → Qdrant tìm vector → PostgreSQL lấy văn bản → kết quả kèm nguồn
 ```
 
-**CPU/GPU hiện tại:** script Python local tự dùng CUDA nếu có; backend trong Docker dùng CPU. Model cache và vector là hai thứ khác nhau: trọng số model ở `models/huggingface/`, vector ở volume của Qdrant.
+**CPU/GPU:** script Python local tự chọn CUDA nếu có. Compose mặc định chạy CPU; thêm `docker-compose.gpu.yml` để backend và lệnh index chạy GPU **bên trong container**. Xem [hướng dẫn Docker GPU](#docker-gpu). Model cache và vector là hai thứ khác nhau: trọng số model ở `models/huggingface/`, vector ở volume của Qdrant.
 
 Dữ liệu được chia cho hai dịch vụ và lưu bền ở hai volume riêng:
 
@@ -42,6 +42,16 @@ Máy tác giả đã index 34.676 vector. Máy mới clone chỉ có code đã c
 - [5. Tạo vector vào Qdrant](#vectors)
 - [6. Bật API và kiểm tra](#run-api)
 - [Kiểm thử và đánh giá](#tests)
+- [Chạy hoàn toàn trong Docker với GPU NVIDIA](#docker-gpu)
+- [Lệnh ngắn bằng Makefile](#make)
+
+<a id="make"></a>
+
+## Lệnh ngắn bằng Makefile
+
+Chạy tại **gốc dự án**, dùng `make help` để xem lệnh. Make gọi các tác vụ Docker, không cần Python hoặc .venv trên host.
+
+Hướng dẫn riêng: **[docs/makefile.md](docs/makefile.md)** — danh sách lệnh, quy trình CPU/GPU, giải thích biến/cú pháp, điều kiện chạy và lỗi thường gặp. Hướng dẫn từng bước cài đặt, nạp PostgreSQL và tạo vector tiếp tục ở dưới.
 
 <a id="fresh-clone"></a>
 
@@ -225,7 +235,7 @@ cd ..
 docker compose up -d --build --wait backend
 ```
 
-Chỉ bật backend, không bật web hoặc bot. Backend Docker chạy CPU, mount `./models:/models` để dùng cache model; API không tự tải model hoặc tạo collection khi có request.
+Chỉ bật backend, không bật web hoặc bot. Lệnh Compose trên dùng CPU; [lệnh GPU](#docker-gpu) dùng thêm file override. Cả hai mount `./models:/models` để dùng cache model; API không tự tải model hoặc tạo collection khi có request.
 
 Mở **http://localhost:28000/docs**, thử lần lượt:
 
@@ -296,6 +306,58 @@ Kết quả có hits_at_5, hit_rate_at_5, thời gian nạp model, thời gian q
 
 Lượt nghiệm thu đã thực hiện: 63 test đạt, 34.676 vector, chạy lại không thêm point trùng, 20/20 câu tìm được thực thể mong đợi ở top 5 trên bộ thử nhỏ. Kết quả không bảo đảm mọi câu hỏi thực tế đều đúng.
 
+<a id="docker-gpu"></a>
+
+## Chạy hoàn toàn trong Docker với GPU NVIDIA
+
+**Thư mục chạy: gốc dự án. Không cần .venv, Python, PyTorch hay CUDA Toolkit trên host.** Máy vẫn cần GPU NVIDIA thật và driver tương thích. Trên Windows cần Docker Desktop dùng WSL 2 và driver hỗ trợ GPU trong WSL; Linux cần NVIDIA Container Toolkit. Xem [Docker Compose GPU](https://docs.docker.com/compose/how-tos/gpu-support/) và [Docker Desktop GPU](https://docs.docker.com/desktop/features/gpu/).
+
+`docker-compose.yml` giữ cấu hình CPU. `docker-compose.gpu.yml` chọn image `ashen-wan-backend:gpu`, PyTorch `2.15.0+cu132`, đặt `EMBEDDING_DEVICE=cuda` và cấp một GPU NVIDIA. Luôn dùng **cả hai file** khi chạy backend GPU; không cần sửa cấu hình CPU.
+
+Đã kiểm tra ngày 24/11/2026 trên RTX 3050 Laptop 6 GB: Qwen chạy ở `cuda:0` trong container, tạo vector 1.024 chiều và bộ thử 20 câu đạt 20/20 Hit@5. Không cần tạo lại các vector đã có khi chuyển sang GPU.
+
+Bật hạ tầng và build image GPU (lần đầu tải thư viện CUDA nên image lớn hơn CPU):
+
+```powershell
+docker compose up -d --wait
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml build backend
+```
+
+Kiểm tra GPU trong container, lệnh phải in tên GPU và kết thúc thành công:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm backend python -c "import torch; assert torch.cuda.is_available(), 'CUDA unavailable'; print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0))"
+```
+
+**Nếu máy mới chưa có dữ liệu**, đặt dataset theo bước 1 rồi tạo bảng/nhập CSV (cũng chạy trong container):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm backend python -m alembic upgrade head
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm -v "${PWD}/data:/data:ro" backend python -m scripts.ingest --data-dir /data/categories_vs1 --validate-only
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm -v "${PWD}/data:/data:ro" backend python -m scripts.ingest --data-dir /data/categories_vs1
+```
+
+Tạo vector bằng GPU trong container, rồi bật API GPU:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm backend python -m scripts.index_vectors
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --wait backend
+```
+
+Nếu vector đã có và nội dung không đổi, index bỏ qua thay vì tạo lại. Chuyển CPU/GPU không thay model/revision/collection; không phải nhập lại PostgreSQL hoặc xóa vector. Khi cần index hoặc đánh giá lâu, dừng backend trước để không giữ hai bản model trong GPU cùng lúc:
+
+```powershell
+docker compose stop backend
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm -v "${PWD}/backend/tests/fixtures:/cases:ro" backend python -m scripts.evaluate --cases /cases/semantic_queries.json
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --wait backend
+```
+
+Lệnh evaluate mount bộ câu hỏi chỉ đọc vào `/cases`, vì image runtime không COPY thư mục tests.
+
+Sửa code cần build lại bằng cùng hai file: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build --wait backend`. Muốn trở lại CPU, chạy `docker compose up -d --build --wait backend` không thêm file GPU. Docker sẽ tạo lại backend theo cấu hình đã chọn, vẫn giữ các volume.
+
+Nếu CUDA không khả dụng, cấu hình GPU báo lỗi thay vì âm thầm chuyển CPU. GPU/VRAM dùng chung với ứng dụng trên host; một process backend nạp một bản model. Không bật nhiều worker hoặc chạy nhiều tác vụ GPU đồng thời khi chưa đo đủ VRAM.
+
 <a id="docker-only"></a>
 
 <details>
@@ -356,7 +418,7 @@ API chỉ dùng model cache có sẵn. Vector có text nguồn đổi hoặc chu
 | React / Vite / TypeScript | 19.3.1 / 8.3.7 / 6.0.3 |
 | discord.js | 14.28.1 |
 
-PyTorch trong Docker là bản CPU; bản CUDA local đã kiểm tra là cu132. Phiên bản nền tảng đối chiếu ngày 10/11/2026, thư viện embedding bổ sung ngày 15/11/2026. Dependency trực tiếp được ghim; chưa có lockfile hoặc digest pinning để khóa hoàn toàn dependency gián tiếp và thay đổi image cùng tag.
+PyTorch Docker mặc định là CPU, file Compose GPU chọn cu132; local cũng có thể dùng cu132. Phiên bản nền tảng đối chiếu ngày 10/11/2026, thư viện embedding bổ sung ngày 15/11/2026, cấu hình Docker GPU bổ sung ngày 24/11/2026. Dependency trực tiếp được ghim; chưa có lockfile hoặc digest pinning để khóa hoàn toàn dependency gián tiếp và thay đổi image cùng tag.
 
 | Dịch vụ | Cổng host | Cổng container | Địa chỉ trên máy |
 | --- | --- | --- | --- |
