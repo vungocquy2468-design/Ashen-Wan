@@ -1,6 +1,8 @@
 # Cấu hình embedding và tìm kiếm vector đã chọn
 
-Cập nhật **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Backend tìm đoạn văn có nguồn; LLM trả lời, web và bot chưa triển khai.
+Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Backend tìm đoạn văn có nguồn; LLM trả lời, web và bot chưa triển khai.
+
+**Hiện tại — 26/11/2026:** đã bỏ cấu hình build/chạy GPU riêng trong Docker; backend và index bằng Docker dùng CPU. Các số liệu GPU bên dưới là ghi nhận lịch sử, không phải hướng dẫn chạy hiện tại.
 
 ## Lựa chọn đang dùng
 
@@ -15,8 +17,7 @@ Cập nhật **15/11/2026**: đã triển khai và index đủ **34.676 vector**
 | Collection | `ashen_chunks_qwen3_v1` |
 | Thư viện | sentence-transformers 6.3.0, transformers 5.23.0, torch 2.15.0 |
 | Python | Giữ đúng 3.13.5 |
-| Local GPU | PyTorch 2.15.0+cu132; đã chạy trên RTX 3050 Laptop 6 GB, driver 621.01 |
-| Backend Docker | Mặc định PyTorch 2.15.0+cpu; override GPU chọn 2.15.0+cu132 và cấp một GPU NVIDIA |
+| Backend Docker | PyTorch 2.15.0+cpu; embedding trên CPU |
 | Cache model | `models/huggingface/` trên host, mount vào cùng vị trí cấu hình trong container |
 
 Theo [model card](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), Qwen hỗ trợ hơn 100 ngôn ngữ và đầu vào tối đa 32K. Dự án dùng giới hạn nhỏ hơn để phù hợp máy local. Việc dùng instruction và cách pooling do model/Sentence Transformers xử lý. Xem [Sentence Transformers](https://www.sbert.net/docs/installation.html) và [PyTorch](https://pytorch.org/get-started/locally/).
@@ -40,7 +41,7 @@ API `GET /api/search` chỉ dùng cache model local, nạp một lần trong m�
 
 Chưa có đồng bộ xóa point theo snapshot mới. Lần index đầy đủ kiểm tra số point; nếu collection còn chunk cũ thì báo lỗi và cần quy trình đồng bộ/collection mới. Chưa có transaction chung giữa PostgreSQL và Qdrant.
 
-## Kiểm tra hiện tại
+## Lịch sử kiểm tra
 
 - Lượt thử 100 chunk đã tạo vector thành công bằng CUDA; peak bộ nhớ cấp phát khoảng 1.173 MiB.
 - Cùng 100 văn bản, sau khi nạp model: batch 4 khoảng 2,585 giây; batch 16 khoảng 2,340 giây, peak 1.279 MiB; batch 32 khoảng 2,815 giây. Đây là phép đo nhỏ tại máy hiện tại, không phải cam kết tốc độ.
@@ -52,10 +53,18 @@ Chưa có đồng bộ xóa point theo snapshot mới. Lần index đầy đủ 
 
 Số token nguồn dùng cl100k_base, không tương đương tokenizer Qwen. Bộ 20 câu đánh giá chỉ đo tìm được thực thể mong đợi ở top 5, không thay thế kiểm tra nội dung nguồn hoặc đánh giá câu trả lời RAG.
 
-## Bước sau
+## Lịch sử cấu hình Docker
 
-Ngày 24/11/2026 bổ sung `docker-compose.gpu.yml`: giữ CPU làm mặc định để máy không có NVIDIA vẫn chạy được; GPU là cấu hình bật rõ ràng. Dockerfile dùng build arg TORCH_VARIANT để chọn đúng wheel từ kho PyTorch, vẫn giữ Python 3.13.5. API và lệnh index dùng chung cache model/collection hiện có, không đổi không gian embedding. Hướng dẫn vận hành nằm trong [README — Docker GPU](../README.md#docker-gpu).
+Ngày 24/11/2026 bổ sung `docker-compose.gpu.yml`: giữ CPU làm mặc định để máy không có NVIDIA vẫn chạy được; GPU là cấu hình bật rõ ràng. Dockerfile dùng build arg TORCH_VARIANT để chọn đúng wheel từ kho PyTorch, vẫn giữ Python 3.13.5. API và lệnh index dùng chung cache model/collection hiện có, không đổi không gian embedding. Hướng dẫn Docker GPU ở thời điểm đó đã được thay thế bởi quy trình CPU trong [README](../README.md#first-run).
 
 Nghiệm thu Docker GPU trên máy hiện tại: Python 3.13.5, torch 2.15.0+cu132, CUDA 13.2, RTX 3050 Laptop 6 GB; phép tính tensor CUDA và Qwen encode đều thành công, model ở cuda:0. Một văn bản tạo vector 1.024 chiều, peak cấp phát khoảng 1.145 MiB. Bộ 20 câu hỏi đạt 20/20 Hit@5 trong container, trung vị query khoảng 0,145 giây sau khi nạp model; đây chỉ là phép đo nhỏ. Index thử lại 100 chunk: indexed=0, skipped=100, tổng Qdrant giữ 34.676 point. Cả 63 kiểm thử PostgreSQL/Qdrant hiện có vẫn đạt.
 
-Đánh giá trên tập câu hỏi rộng hơn, kết hợp tra tên/thông số chính xác với vector, rồi thêm LLM trả lời có nguồn. Web và bot sử dụng chung backend. Cây nhánh theo import nằm duy nhất trong [code-guide.md](code-guide.md#vectors); lệnh chạy trong [README — Tạo vector](../README.md#vectors).
+## 26/11/2026 — Bỏ cấu hình Docker GPU riêng
+
+Theo yêu cầu đơn giản hóa dự án, đã xóa file Compose GPU và các tác vụ build/chạy/index/đánh giá GPU trong Makefile. Dockerfile cài cố định PyTorch CPU, giữ Python 3.13.5. Chạy API bằng `make backend`, tạo vector bằng `make index`.
+
+Model/revision, cấu hình embedding, collection Qdrant và volume dữ liệu giữ nguyên. Các vector đã tạo trước đây vẫn dùng được trên CPU; không cần index lại chỉ để bỏ cách build GPU. Logic chọn thiết bị khi chạy Python ngoài Docker không thay đổi.
+
+## Bước tiếp theo
+
+Đánh giá trên tập câu hỏi rộng hơn, kết hợp tra tên/thông số chính xác với vector, rồi thêm LLM trả lời có nguồn. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#vectors); lệnh chạy trong [README — Tạo vector](../README.md#vectors).

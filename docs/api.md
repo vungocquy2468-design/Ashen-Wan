@@ -5,15 +5,14 @@ Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](cod
 Chạy PostgreSQL và backend tại gốc dự án:
 
 ```powershell
-docker compose up -d --wait postgres qdrant redis
-docker compose up --build backend
+make backend
 ```
 
 Mở http://localhost:28000/docs. Nhóm `entities` tra dữ liệu có cấu trúc; nhóm `search` dùng embedding và Qdrant. Các endpoint truy vấn không sửa PostgreSQL hoặc Qdrant; chưa gọi LLM.
 
 ## Tìm thực thể
 
-`GET /api/entities?name=Fire%20Keeper&table_name=npcs&limit=20&offset=0`
+`GET /api/entities?name=Fire%20Keeper`
 
 | Tham số | Ý nghĩa |
 | --- | --- |
@@ -43,7 +42,7 @@ Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp 
 
 ## Tìm kiếm ngữ nghĩa
 
-`GET /api/search?query=Who%20is%20the%20Fire%20Keeper%3F&limit=5&table_name=npcs`
+`GET /api/search?query=Who%20is%20the%20Fire%20Keeper%3F`
 
 | Tham số | Ý nghĩa |
 | --- | --- |
@@ -51,17 +50,17 @@ Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp 
 | limit | Tối đa số chunk trả về, mặc định 5, từ 1 đến 20 |
 | table_name | Tùy chọn, lọc danh mục như npcs, items, weapons |
 
-Phải chạy [script index vector](../README.md#vectors) trước. API dùng model trong cache local, không tự tải model khi nhận request. Lần truy vấn đầu tiên nạp model vào bộ nhớ nên chậm hơn; các lần sau dùng lại model. Backend Docker mặc định chạy CPU; [file override GPU](../README.md#docker-gpu) cho phép API và index dùng CUDA trong container.
+Phải chạy [script index vector](../README.md#vectors) trước. API dùng model trong cache local, không tự tải model khi nhận request. Lần truy vấn đầu tiên nạp model vào bộ nhớ nên chậm hơn; các lần sau dùng lại model. Backend Docker chạy embedding câu hỏi bằng CPU.
 
 Luồng: embedding câu hỏi bằng Qwen → Qdrant tìm điểm gần nhất → PostgreSQL lấy văn bản gốc theo chunk_id → trả `items` và `limit`. Mỗi item có chunk_id, table_name, entity_id, entity_name, section, text, source_url và score. Score là độ tương đồng Cosine, không phải xác suất câu trả lời đúng. Chưa có câu trả lời do LLM viết.
 
-Một thực thể có thể có nhiều chunk trong kết quả. Vector bị lỗi thời do text PostgreSQL đổi hoặc chunk bị xóa sẽ bị bỏ qua, nên số items có thể ít hơn limit; cần index lại để cập nhật. Lệnh index thử với `--limit` chỉ tạo một phần kho tìm kiếm.
+Một thực thể có thể có nhiều chunk trong kết quả. Vector bị lỗi thời do text PostgreSQL đổi hoặc chunk bị xóa sẽ bị bỏ qua, nên số items có thể ít hơn limit; cần index lại để cập nhật.
 
 Ví dụ nhập query trong Swagger:
 
-- `Fire Keeper giúp Ashen One như thế nào?` — có thể lọc table_name=npcs.
-- `Which item increases the Estus Flask count?` — có thể lọc table_name=items.
-- `Chiếc nhẫn nào liên quan đến Artorias và tăng poise?` — có thể lọc table_name=rings.
+- `Fire Keeper giúp Ashen One như thế nào?`
+- `Which item increases the Estus Flask count?`
+- `Chiếc nhẫn nào liên quan đến Artorias và tăng poise?`
 
 ## Mã trạng thái
 

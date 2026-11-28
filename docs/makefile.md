@@ -1,194 +1,219 @@
 # Hướng dẫn Makefile
 
-Đọc trang này để dùng và hiểu [Makefile](../Makefile). Hướng dẫn cài đặt/dataset đầy đủ vẫn nằm trong [README](../README.md).
+Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới:** chuẩn bị dữ liệu theo [README](../README.md#fresh-clone), rồi chạy lần lượt các bước ở mục 1. **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
 
-## 1. Chạy các lệnh ở đâu?
+Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
-**Thư mục chạy: gốc dự án.** Cần GNU Make và Docker đang chạy. Tất cả lệnh dưới đây chạy Python trong container, không cần `.venv` trên host. Xem danh sách bằng `make help` hoặc chỉ `make`. Nếu chưa có Make, dùng các lệnh Docker đầy đủ trong các phần bên dưới.
+## 1. Chạy lệnh ở đâu?
 
-Trong [Makefile](../Makefile), mỗi biến/nhóm tác vụ có ghi chú `#` tiếng Việt về mục đích, điều kiện cần và ảnh hưởng đến dữ liệu. Đọc từ phần biến cấu hình xuống tên lệnh cần dùng; ví dụ `migrate: up` nghĩa là hoàn thành tác vụ up trước khi chạy migration.
+Chạy tại **gốc dự án**, nơi có Makefile và docker-compose.yml. Máy cần GNU Make và Docker đang chạy. Python và các thư viện chạy trong container, không cần tạo môi trường Python trên máy.
 
-| Lệnh | Công dụng |
-| --- | --- |
-| `make config` | Kiểm tra cả cấu hình CPU và GPU, không khởi động container |
-| `make up` | Bật PostgreSQL, Qdrant, Redis |
-| `make build` hoặc `make build-backend` | Build riêng image backend CPU, không build web/bot |
-| `make build-gpu` | Build image backend CUDA |
-| `make backend` | Bật hạ tầng, build và chạy backend CPU |
-| `make gpu` | Bật hạ tầng, build và chạy backend GPU |
-| `make migrate` | Bật hạ tầng, tạo/cập nhật bảng PostgreSQL |
-| `make validate-data` | Kiểm tra CSV; chưa ghi database |
-| `make ingest` | Bật hạ tầng, nhập CSV vào PostgreSQL |
-| `make index` / `make index-gpu` | Bật hạ tầng, tạo vector bằng CPU/GPU |
-| `make evaluate` / `make evaluate-gpu` | Đánh giá bộ 20 câu hỏi bằng CPU/GPU |
-| `make check-gpu` | Kiểm tra PyTorch CUDA và phép tính GPU trong container |
-| `make ps` | Xem trạng thái container |
-| `make logs` / `make logs-backend` | Theo dõi log hạ tầng/API; Ctrl+C chỉ thoát xem log |
-| `make stop-backend` | Dừng API trước tác vụ GPU dài |
-| `make stop` | Dừng các container, giữ dữ liệu |
-| `make down` | Gỡ container/network của dự án, giữ named volume và thư mục bind mount |
+Dùng nguyên cấu trúc thư mục:
 
-**Máy mới dùng GPU**, sau khi chuẩn bị dataset theo [bước 1 trong README](../README.md#fresh-clone):
+```text
+data/categories_vs1/                          ← Bộ CSV nguồn
+models/huggingface/                           ← Cache model được tải khi index
+```
+
+Make tự lấy các đường dẫn này. Các lệnh dưới đây không cần thêm tham số.
+
+Dùng `docker-compose.yml`; backend và embedding trong Docker chạy bằng CPU. Không cần cài driver GPU, CUDA hoặc PyTorch trên máy.
+
+Luồng chọn thiết bị: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` đọc vào `settings.embedding_device` → `embeddings.py` truyền `device="cpu"` cho model. Mặc định `auto` trong `config.py` chỉ được dùng khi không có biến môi trường ghi đè, chẳng hạn chạy Python trực tiếp ngoài Docker; các lệnh Make ở đây luôn truyền CPU qua Compose.
+
+**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs1/`:
 
 ```powershell
-make config
 make build
-make build-gpu
 make migrate
-make validate-data
 make ingest
-make check-gpu
-make index-gpu LIMIT=100
-make index-gpu
-make evaluate-gpu
-make gpu
+make index
+make backend
 ```
 
-`make build` chuẩn bị image CPU cho migration và nhập CSV; image CUDA dùng cho index/API GPU. Nếu đã có dữ liệu và vector, chỉ cần `make gpu` hoặc `make backend`. Chọn một cách chạy API tại một thời điểm: hai lệnh đó dùng cùng service backend và thay cấu hình CPU/GPU của nó.
+Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Bảng dưới giải thích cùng năm bước trên:
 
-Muốn dùng CPU hoàn toàn, bỏ `make build-gpu`/`make check-gpu`, thay index-gpu/evaluate-gpu/gpu bằng index/evaluate/backend. `LIMIT=100` dùng được cho cả index và index-gpu; không truyền LIMIT sẽ duyệt toàn bộ.
+| Bước | Lệnh | Công dụng |
+| --- | --- | --- |
+| 1 | `make build` | Build image backend CPU, chưa chạy ứng dụng |
+| 2 | `make migrate` | Bật hạ tầng và tạo/cập nhật bảng PostgreSQL |
+| 3 | `make ingest` | Kiểm tra CSV rồi nhập vào PostgreSQL |
+| 4 | `make index` | Đọc văn bản PostgreSQL, tạo vector bằng CPU và ghi Qdrant; lần đầu tải model |
+| 5 | `make backend` | Bật hạ tầng, build và chạy API CPU ở nền |
 
-Lệnh index/evaluate không tự build image hoặc nhập CSV. Cần build image tương ứng và nạp PostgreSQL trước. Trước khi chạy index-gpu/evaluate-gpu, nên `make stop-backend` nếu API GPU đang giữ model trong VRAM; khi xong chạy `make gpu` để bật lại. Không gọi các bước nạp/index bằng `make -j`, hãy chạy lần lượt để giữ đúng thứ tự.
+Sau bước 5, mở **http://localhost:28000/docs**. `make backend` không tự nhập CSV hay tạo vector. Lệnh trả lại dấu nhắc terminal khi dịch vụ đã sẵn sàng; API vẫn chạy ở nền.
 
-Mặc định CSV lấy từ `data/categories_vs1/`, bộ câu hỏi từ `backend/tests/fixtures/semantic_queries.json`; container chỉ được đọc hai thư mục mount này. Nếu dùng đường dẫn khác, có thể truyền thư mục cha dữ liệu và thư mục câu hỏi:
+<a id="lifecycle"></a>
 
-```powershell
-make validate-data DATA_DIR="D:/DuLieu/data"
-make evaluate-gpu CASES_DIR="D:/DuLieu/cases"
-```
+### Phân biệt các lệnh tạo, dừng và xóa
 
-Ví dụ trên yêu cầu `D:/DuLieu/data/categories_vs1/` và `D:/DuLieu/cases/semantic_queries.json` tồn tại. Khi dùng Windows, viết đường dẫn với dấu `/` như ví dụ để lệnh Make dễ dùng giữa các terminal.
+| Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
+| --- | --- | --- |
+| `make build` | Build image backend CPU; chưa bật API | Giữ |
+| `make backend` | Build/cập nhật image và bật API cùng hạ tầng | Giữ |
+| `make stop` | Dừng container, giữ container/image/network/volume | Giữ |
+| `make down` | Xóa container và network, giữ image/volume | Giữ |
+| `make clean` | Xóa container, network và image của các service trong Compose, giữ volume | Giữ |
+| `make reset` | Xóa container, network, image và các volume dữ liệu của dự án | **Xóa vĩnh viễn** |
 
-## 2. Makefile liên hệ với các file nào?
+Các thành phần trong bảng:
+
+- **Image:** bản đóng gói code, Python và thư viện; backend được build theo `backend/Dockerfile`.
+- **Container:** phiên chạy được tạo từ image. Dừng container chỉ dừng chương trình; xóa container gỡ phiên chạy đó.
+- **Network:** mạng nội bộ cho container liên lạc. Dự án có `storage` cho backend/database và `app` cho backend/web/bot. Compose tự tạo lại network khi bật dịch vụ.
+- **Volume:** nơi lưu bền, tách khỏi container. Dự án dùng `postgres_data`, `qdrant_data` và `qdrant_snapshots`; xóa các volume này sẽ mất dữ liệu bên trong.
+
+Cột dữ liệu chỉ nói tới PostgreSQL/Qdrant. Redis giữ dữ liệu tạm và không lưu bền khi dừng. CSV nguồn trong `data/categories_vs1/` và cache model trong `models/` vẫn được giữ với cả sáu lệnh.
+
+Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `make clean`, build và bật lại theo mục bên dưới. Sau `make reset`, phải tạo bảng, nhập CSV và tạo lại vector như máy mới.
+
+### Lệnh nạp dữ liệu, tạo vector và theo dõi
+
+| Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
+| --- | --- | --- |
+| `make up` | Bật PostgreSQL, Qdrant và Redis; chưa bật API | Giữ dữ liệu đã có |
+| `make migrate` | Tạo/cập nhật cấu trúc bảng theo migration | Cập nhật schema PostgreSQL; không tạo vector |
+| `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
+| `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
+| `make ps` | Xem trạng thái container | Giữ |
+| `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
+| `make logs-backend` | Theo dõi log API | Giữ |
+| `make stop-backend` | Dừng riêng API, các database vẫn chạy | Giữ |
+
+Nếu ingest làm thay đổi văn bản, cần chạy index để cập nhật vector tương ứng. Index bỏ qua các đoạn có nội dung và cấu hình embedding không đổi. Khi xem log, Ctrl+C chỉ thoát xem log.
+
+Chạy đúng thứ tự trong README. Các lệnh migrate/ingest/index cần image tương ứng đã build; index cần PostgreSQL đã được nạp dữ liệu. Không chạy các bước nạp/index song song.
+
+## 2. Make gọi các file thế nào?
 
 ```text
-Makefile                                 ← Đặt tên ngắn cho các lệnh Docker
-├── docker-compose.yml                   ← Cấu hình CPU và các dịch vụ lưu trữ
-│   └── backend/Dockerfile               ← Đóng gói Python, thư viện và code backend
-└── docker-compose.gpu.yml                ← Ghi đè image/device và cấp GPU cho backend
+Makefile                                 ← Tên lệnh ngắn
+└── docker-compose.yml                   ← CPU và các dịch vụ lưu trữ
+    └── backend/Dockerfile               ← Đóng gói Python, thư viện và code
 ```
 
-Đây là quan hệ sử dụng cấu hình, không phải import Python. Make không tự triển khai nghiệp vụ; nó gọi Docker Compose, rồi Compose chạy các script Python.
-
-Ví dụ:
+Ví dụ khi nhập CSV:
 
 ```text
 make ingest
-├── Chạy tác vụ up                       ← Chờ PostgreSQL/Qdrant/Redis healthy
-└── Chạy container backend tác vụ
+├── up                                   ← Chờ PostgreSQL/Qdrant/Redis healthy
+└── Container backend tác vụ
     └── python -m scripts.ingest
         └── app/ingest/pipeline.py        ← Kiểm tra và ghi PostgreSQL
 ```
 
-Các cây import Python được giải thích riêng trong [code-guide.md](code-guide.md).
+Đây là quan hệ gọi lệnh. Cây import Python nằm trong [code-guide.md](code-guide.md).
 
-## 3. Đọc cú pháp Makefile
-
-Ví dụ rút từ file đang dùng:
+## 3. Đọc một tác vụ trong Makefile
 
 ```makefile
 migrate: up
 	$(COMPOSE) run --rm -T backend python -m alembic upgrade head
 ```
 
-Đọc là: **khi chạy make migrate, làm up trước, rồi thực hiện dòng lệnh bên dưới**. Dòng lệnh phải thụt bằng ký tự Tab theo cú pháp Make.
+Đọc từ trên xuống: chạy `make migrate` → thực hiện `up` trước → chạy dòng lệnh bên dưới. Dòng lệnh thụt bằng ký tự Tab.
 
 | Thành phần | Ý nghĩa |
 | --- | --- |
-| `# ...` | Ghi chú, không phải lệnh thực thi |
-| `migrate:` | Tên tác vụ, gọi bằng make migrate |
-| `up` sau dấu hai chấm | Tác vụ phụ thuộc cần hoàn thành trước |
-| `$(COMPOSE)` | Lấy giá trị biến COMPOSE để ghép vào lệnh |
-| `:=` | Gán giá trị biến ngay lúc Make đọc khai báo |
-| `?=` | Gán mặc định nếu biến chưa được đặt |
-| `=` | Giá trị được mở rộng khi biến được sử dụng |
-| `.DEFAULT_GOAL := help` | Gõ make không kèm lệnh sẽ hiện help |
-| `.PHONY` | Đánh dấu tác vụ, tránh nhầm với file trùng tên |
-| `@echo` | In hướng dẫn; @ không in lại chính câu lệnh echo |
-| `build: build-backend` | build gọi build-backend, không có recipe riêng |
+| `#` | Ghi chú |
+| `migrate:` | Tên tác vụ |
+| `up` sau dấu hai chấm | Tác vụ cần hoàn thành trước |
+| `$(COMPOSE)` | Lấy câu lệnh Compose đã khai báo |
+| `.DEFAULT_GOAL := help` | Gõ make sẽ hiện help |
+| `.PHONY` | Đánh dấu tên tác vụ, tránh nhầm với file |
+| `@echo` | In hướng dẫn |
+| `build: build-backend` | make build gọi tác vụ build-backend |
 
-## 4. Các biến cấu hình
+## 4. Dữ liệu dùng chung
 
-| Biến | Mặc định | Vai trò |
-| --- | --- | --- |
-| COMPOSE | docker compose -f docker-compose.yml | Câu lệnh Compose dùng CPU |
-| GPU | COMPOSE + -f docker-compose.gpu.yml | Câu lệnh Compose ghép thêm cấu hình GPU |
-| CURDIR | Thư mục đang chạy Make | Make cung cấp, phải chạy tại gốc dự án |
-| DATA_DIR | CURDIR/data | Thư mục host được mount vào /data trong tác vụ nhập CSV |
-| CASES_DIR | CURDIR/backend/tests/fixtures | Thư mục host được mount vào /cases khi evaluate |
-| LIMIT | Rỗng | Không giới hạn số chunk; có giá trị thì chỉ index tối đa số đó |
-| INDEX_ARGS | Sinh từ LIMIT | Tạo --limit khi có LIMIT, không thêm cờ khi rỗng |
+Các tác vụ dùng chung PostgreSQL, cache model và collection Qdrant. Bật lại API không cần nạp lại CSV hoặc tạo lại vector nếu dữ liệu và cấu hình embedding không đổi.
 
-Tên DATA_DIR là thư mục **cha của categories_vs1**, không phải chính thư mục categories_vs1. CASES_DIR phải chứa file semantic_queries.json.
+## 5. Các tùy chọn Docker có trong Makefile
 
-## 5. Ý nghĩa các tùy chọn Docker thường gặp
-
-| Tùy chọn | Ý nghĩa trong dự án |
+| Tùy chọn | Ý nghĩa |
 | --- | --- |
-| `-f` | Chọn file Compose; GPU cần cả file gốc và file override |
+| `-f` | Chọn file Compose |
 | `up -d` | Chạy dịch vụ ở nền |
-| `--wait` | Chờ container running/healthy theo cấu hình |
-| `--build` | Build image trước khi bật API; các lớp không đổi có thể dùng cache |
-| `run --rm` | Chạy container tác vụ riêng, tự gỡ container đó khi xong; không xóa volume |
-| `-T` | Không cấp terminal TTY cho tác vụ script |
-| `-v "...:/data:ro"` | Gắn thư mục dữ liệu host vào container ở chế độ chỉ đọc |
+| `--wait` | Chờ running/healthy theo cấu hình |
+| `--build` | Build trước khi bật API; phần không đổi có thể dùng cache |
+| `run --rm` | Chạy container tác vụ và gỡ nó khi xong, giữ volume |
+| `-T` | Không cấp terminal TTY cho tác vụ |
 | `--tail=100 -f` | Xem 100 dòng log gần nhất rồi tiếp tục theo dõi |
+| `down --rmi all` | Gỡ container/network và image của các service trong Compose; không xóa named volume |
+| `--volumes` | Xóa các volume dữ liệu đã khai báo; chỉ dùng trong make reset |
 
-build chỉ tạo image; backend/gpu mới chạy API. migrate tạo bảng, ingest nạp văn bản, index tạo vector — đây là những bước riêng, không tự thực hiện chỉ vì build image.
+Build tạo image; migrate tạo bảng; ingest nạp văn bản; index tạo vector. Build image không tự thực hiện các bước còn lại.
 
-## 6. Những lần chạy sau
+<a id="daily-use"></a>
 
-Đã có dữ liệu và muốn dùng API GPU:
+## 6. Bật lại và dừng
+
+Đã có dữ liệu PostgreSQL, vector Qdrant và cache model, chỉ cần:
 
 ```powershell
-make gpu
-make ps
+make backend
 ```
 
-Xem log API:
+Mở **http://localhost:28000/docs**. Lệnh tự bật PostgreSQL, Qdrant và Redis trước khi bật API.
+
+### Theo dõi và dừng
+
+Xem trạng thái và log:
 
 ```powershell
+make ps
 make logs-backend
 ```
 
-Ctrl+C chỉ thoát việc xem log, không dừng API.
-
-Sau khi sửa code, chạy lại make gpu hoặc make backend để build/cập nhật container phù hợp. Nếu chỉ sửa tài liệu Markdown thì không cần rebuild.
-
-Index bằng GPU khi API GPU đang chạy:
-
-```powershell
-make stop-backend
-make index-gpu
-make gpu
-```
-
-Dừng nhưng giữ container:
+`make logs-backend` liên tục theo dõi log; Ctrl+C chỉ thoát xem log, không dừng API. Dừng dự án bằng:
 
 ```powershell
 make stop
 ```
 
-Gỡ container và network nhưng vẫn giữ volume:
+Sau khi sửa code, chạy lại `make backend` để cập nhật image/container. Sửa Markdown không cần build. `make stop`, `make down` và `make clean` giữ dữ liệu PostgreSQL/Qdrant; `make reset` xóa dữ liệu trong volume.
+
+### Xóa container và image để build lại
+
+Docker Engine phải đang chạy. Tại gốc dự án, chạy lần lượt:
 
 ```powershell
-make down
+make clean
+make build
+make backend
 ```
 
-Hai lệnh trên giữ dữ liệu PostgreSQL/Qdrant và thư mục models trên host. Không tự thêm --volumes nếu muốn giữ database.
+`make clean` gọi `docker compose --profile app --profile discord down --rmi all`. PostgreSQL, vector Qdrant, CSV trong `data/` và cache model trong `models/` được giữ lại. Không cần chạy lại migrate/ingest/index khi dữ liệu và cấu hình embedding không đổi.
+
+`make build` build lại image backend và được phép dùng cache build. `make clean` không xóa cache build. Image PostgreSQL/Qdrant/Redis đã xóa sẽ được tải lại khi bật hạ tầng. Docker có thể từ chối xóa image nếu image đó vẫn được container khác sử dụng; lệnh không ép xóa.
+
+### Xóa dữ liệu và nạp lại từ đầu
+
+**`make reset` xóa vĩnh viễn dữ liệu PostgreSQL, vector/snapshot Qdrant cùng container, network và image của các service.** Redis được dừng nên dữ liệu tạm cũng mất. CSV trong `data/categories_vs1/` và cache model trong `models/` được giữ lại.
+
+Docker Engine phải đang chạy. Tại gốc dự án, chạy lần lượt:
+
+```powershell
+make reset
+make build
+make migrate
+make ingest
+make index
+make backend
+```
+
+Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi dùng đầy đủ chức năng tìm kiếm. Lệnh chỉ nhắm vào tài nguyên của dự án Compose hiện tại, không xóa file ổ đĩa Docker `docker_data.vhdx`.
 
 ## 7. Lỗi thường gặp
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Không nhận lệnh make | Máy cần cài GNU Make; có thể dùng các lệnh Docker đầy đủ trong README |
-| Không tìm thấy Makefile/Compose | Mở terminal tại gốc dự án |
-| Không kết nối được Docker Engine | Bật Docker Desktop, chờ engine sẵn sàng |
-| Không tìm thấy image khi chạy tác vụ | Chạy make build hoặc make build-gpu phù hợp trước |
-| Không tìm thấy CSV | Kiểm tra DATA_DIR/categories_vs1 và manifest trong _reports |
-| Báo chưa có bảng | Chạy make migrate trước make ingest |
-| Báo thiếu model/collection | Chạy make index hoặc make index-gpu trước tìm kiếm/đánh giá |
-| CUDA không khả dụng | Kiểm tra driver, Docker GPU và make check-gpu theo [README](../README.md#docker-gpu) |
-| Thiếu VRAM khi index/evaluate | make stop-backend trước tác vụ; giảm EMBEDDING_BATCH_SIZE nếu cần |
+| Không nhận lệnh make | Cài GNU Make và mở lại terminal |
+| Không tìm thấy Makefile/Compose | Chạy tại gốc dự án |
+| Không kết nối Docker Engine | Bật Docker Desktop, chờ engine sẵn sàng |
+| Chưa có image | Chạy make build |
+| Không tìm thấy CSV | Kiểm tra data/categories_vs1/ và _reports/source_manifest.csv |
+| Chưa có bảng | Chạy make migrate trước make ingest |
+| Thiếu model/collection | Chạy make index sau khi nạp PostgreSQL |
 
-Các biến embedding được Docker Compose/Pydantic đọc từ môi trường như hướng dẫn trong README; chúng khác với DATA_DIR/CASES_DIR/LIMIT là tham số tiện ích của Makefile. Makefile không có lệnh tự xóa database hay reset volume.
+Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).

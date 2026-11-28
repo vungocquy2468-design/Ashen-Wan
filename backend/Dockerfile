@@ -8,11 +8,10 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 WORKDIR /build
 # Tách dependency khỏi source để sửa code không phải cài lại thư viện.
 COPY backend/requirements.txt ./requirements.txt
-# Compose mặc định dùng CPU; file override GPU chọn cu132.
-ARG TORCH_VARIANT=cpu
+# Cài PyTorch CPU; không tải các thư viện CUDA.
 RUN python -m pip install --no-cache-dir --prefix=/install \
-    "torch==2.15.0+${TORCH_VARIANT}" \
-    --index-url "https://download.pytorch.org/whl/${TORCH_VARIANT}" \
+    "torch==2.15.0+cpu" \
+    --index-url "https://download.pytorch.org/whl/cpu" \
     && PYTHONPATH=/install/lib/python3.13/site-packages python -m pip install \
     --no-cache-dir --prefix=/install -r requirements.txt
 

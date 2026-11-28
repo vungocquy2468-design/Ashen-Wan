@@ -165,7 +165,7 @@ Ví dụ dùng API: tìm `name=Fire Keeper`, `table_name=npcs`; chọn một ite
 
 ## 4. Embedding, index Qdrant và tìm kiếm ngữ nghĩa
 
-**Chọn CPU/GPU không đổi cây import Python:** `docker-compose.gpu.yml` ghi đè build arg `TORCH_VARIANT=cu132` trong Dockerfile, đặt `EMBEDDING_DEVICE=cuda` và cấp một GPU NVIDIA cho backend. `config.py` nhận device; `embeddings.py:get_model()` nạp model lên CUDA và dùng FP16. Compose gốc giữ device cpu. Hướng dẫn chạy nằm trong [README — Docker GPU](../README.md#docker-gpu).
+**Thiết bị embedding trong Docker là CPU:** `docker-compose.yml` đặt `EMBEDDING_DEVICE=cpu`; `config.py` đọc biến môi trường này và ghi đè mặc định `embedding_device="auto"`. Sau đó `embeddings.py:get_model()` truyền device cpu cho model và dùng FP32. Dockerfile cài PyTorch CPU. Hướng dẫn chạy nằm trong [README](../README.md#first-run).
 
 ### 4.1. Nhánh lệnh tạo vector
 
@@ -224,27 +224,26 @@ Trong retriever, `ensure_collection()` chỉ kiểm tra, không tạo collection
 
 [scripts/evaluate.py](../backend/scripts/evaluate.py) có `main()` đọc `--cases`, gọi `evaluate(cases_path)`. Hàm này nạp model rồi gọi `retrieve()` cho từng câu trong [semantic_queries.json](../backend/tests/fixtures/semantic_queries.json), đo tỷ lệ tìm thấy thực thể mong đợi ở top 5 và thời gian. Bộ câu hỏi chỉ là kiểm tra nhỏ, không đại diện toàn bộ chất lượng RAG.
 
-Đọc các test [embedding](../backend/tests/unit/test_embeddings.py), [vector store](../backend/tests/unit/test_vector_store.py), [API search](../backend/tests/unit/test_search_api.py), rồi [index hai lần với Qdrant thật](../backend/tests/integration/test_vectors.py). Lệnh chạy nằm trong [README — Tạo vector](../README.md#vectors).
+Đọc các test [embedding](../backend/tests/unit/test_embeddings.py), [vector store](../backend/tests/unit/test_vector_store.py), [API search](../backend/tests/unit/test_search_api.py), rồi [index hai lần với Qdrant thật](../backend/tests/integration/test_vectors.py). Quy trình tạo vector nằm trong [README](../README.md#vectors).
 
 ## Nên đọc file Markdown nào?
 
 | File | Dùng khi nào? |
 | --- | --- |
-| [README.md](../README.md) | Toàn bộ quy trình cài đặt, kích hoạt .venv, nhập PostgreSQL, tạo vector, chạy API và kiểm thử |
+| [README.md](../README.md) | Quy trình Docker + Make: chuẩn bị, nhập PostgreSQL, tạo vector, chạy API và dừng |
+| [makefile.md](makefile.md) | Tra lệnh Make, thứ tự gọi Docker và lỗi thường gặp |
 | **code-guide.md** — trang này | Xem sơ đồ import và tra vai trò file Python |
-| [operations.md](operations.md) | Docker, cổng, phiên bản, volume và dừng dịch vụ |
+| [operations.md](operations.md) | Docker, cổng, volume và dừng dịch vụ |
 | [data-format.md](data-format.md) | Hiểu bốn bảng và dữ liệu nguồn |
 | [api.md](api.md) | Thử tìm tên, xem chi tiết, phân trang và mã lỗi |
 | [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
-
-`reading-flow.md` đã được gộp vào trang này để chỉ còn một nơi hướng dẫn đọc code. `architecture.md` đang rỗng, giữ làm bộ khung ban đầu; hiện chưa cần đọc. Các Markdown trong `data/` là tài liệu nguồn, còn `rag/prompts/` là bộ khung prompt, không thuộc phần dọn tài liệu hướng dẫn.
 
 <details>
 <summary>Tra cứu vai trò từng file Python — mở khi cần</summary>
 
 ## Phụ lục: danh mục từng file Python
 
-Đường dẫn bên dưới tính từ gốc dự án và bấm được để mở file. File rỗng chỉ là bộ khung: chưa có xử lý, không thể suy ra chức năng đã hoạt động từ tên file. Các file `__init__.py` hiện rỗng, đánh dấu package và không có lệnh xử lý.
+Đường dẫn bên dưới tính từ gốc dự án và bấm được để mở file. Danh mục chỉ liệt kê các file đã có code.
 
 ### File đã có code
 
@@ -283,44 +282,5 @@ Trong retriever, `ensure_collection()` chỉ kiểm tra, không tạo collection
 | [backend/tests/unit/test_vector_store.py](../backend/tests/unit/test_vector_store.py) | Qdrant in-memory: UUID ổn định, upsert không trùng, skip theo hash, chống nhầm model, lọc danh mục và bỏ vector lỗi thời. |
 | [backend/tests/unit/test_search_api.py](../backend/tests/unit/test_search_api.py) | Kiểm tra tham số, truyền query đã trim và phản hồi lỗi 503 không lộ chi tiết; dependency được thay trong test. |
 | [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |
-
-### File còn rỗng
-
-| File | Trạng thái hiện tại |
-| --- | --- |
-| [backend/app/__init__.py](../backend/app/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/api/__init__.py](../backend/app/api/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/api/errors.py](../backend/app/api/errors.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/api/routes/__init__.py](../backend/app/api/routes/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/api/routes/chat.py](../backend/app/api/routes/chat.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/api/routes/conversations.py](../backend/app/api/routes/conversations.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/api/schemas/__init__.py](../backend/app/api/schemas/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/api/schemas/chat.py](../backend/app/api/schemas/chat.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/api/schemas/conversation.py](../backend/app/api/schemas/conversation.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/api/schemas/source.py](../backend/app/api/schemas/source.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/context.py](../backend/app/context.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/ingest/__init__.py](../backend/app/ingest/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/ingest/chunker.py](../backend/app/ingest/chunker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/ingest/cleaner.py](../backend/app/ingest/cleaner.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/ingest/metadata.py](../backend/app/ingest/metadata.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/middleware.py](../backend/app/middleware.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/__init__.py](../backend/app/rag/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/rag/citations.py](../backend/app/rag/citations.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/generator.py](../backend/app/rag/generator.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/pipeline.py](../backend/app/rag/pipeline.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/rag/reranker.py](../backend/app/rag/reranker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/services/__init__.py](../backend/app/services/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/services/conversation_service.py](../backend/app/services/conversation_service.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/storage/__init__.py](../backend/app/storage/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/storage/postgres/__init__.py](../backend/app/storage/postgres/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/storage/qdrant/__init__.py](../backend/app/storage/qdrant/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/storage/redis/__init__.py](../backend/app/storage/redis/__init__.py) | Package initializer rỗng; không có hàm hoặc xử lý. |
-| [backend/app/storage/redis/cache.py](../backend/app/storage/redis/cache.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/app/storage/redis/rate_limit.py](../backend/app/storage/redis/rate_limit.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/tests/integration/test_chat_api.py](../backend/tests/integration/test_chat_api.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/tests/unit/test_chunker.py](../backend/tests/unit/test_chunker.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/tests/unit/test_citations.py](../backend/tests/unit/test_citations.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
-| [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Bộ khung, chưa có code và chưa được dùng để thực hiện chức năng. |
 
 </details>
