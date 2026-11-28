@@ -27,6 +27,8 @@ Lệnh bật PostgreSQL, Qdrant, Redis trước, rồi build và bật backend C
 
 Mở **http://localhost:28000/docs**. Không cần chạy lại các bước nạp dữ liệu chỉ để bật API.
 
+Sau khi bật thành công, `make backend` và `make backend-gpu` in địa chỉ `API docs: http://localhost:28000/docs` ngay trong terminal. Giữ **Ctrl + click** vào URL để mở bằng trình duyệt mặc định của Windows ở cửa sổ bên ngoài. `.vscode/settings.json` tắt việc tự mở localhost trong trình duyệt tích hợp của VS Code cho dự án này.
+
 <a id="make"></a>
 <a id="fresh-clone"></a>
 

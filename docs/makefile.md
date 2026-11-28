@@ -45,6 +45,8 @@ Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Bảng d
 
 Sau bước 5, mở **http://localhost:28000/docs**. `make backend` không tự nhập CSV hay tạo vector. Lệnh trả lại dấu nhắc terminal khi dịch vụ đã sẵn sàng; API vẫn chạy ở nền.
 
+Sau khi `make backend` hoặc `make backend-gpu` bật thành công, terminal in dòng `API docs: http://localhost:28000/docs`. URL lấy từ cấu hình của container đang chạy. Giữ **Ctrl + click** vào URL để mở bằng trình duyệt mặc định của Windows ở cửa sổ bên ngoài. `.vscode/settings.json` đặt `workbench.browser.openLocalhostLinks=false`, tắt việc tự mở localhost bằng trình duyệt tích hợp trong workspace này.
+
 <a id="lifecycle"></a>
 
 ### Phân biệt các lệnh tạo, dừng và xóa

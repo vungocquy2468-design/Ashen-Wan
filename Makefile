@@ -104,6 +104,7 @@ build-backend:
 # Bật hạ tầng, build lại nếu cần và tạo/chạy API CPU; không tự nhập dữ liệu.
 backend: up
 	$(COMPOSE) up -d --build --wait backend
+	@$(COMPOSE) exec -T backend python -c "from app.config import settings; print('API docs: ' + settings.api_public_url.rstrip('/') + '/docs')"
 
 # Cần image CPU đã build. Alembic chỉ áp dụng revision chưa chạy, không nạp CSV.
 # run --rm xóa container tác vụ khi xong, không xóa volume; -T không cấp terminal TTY.
@@ -137,6 +138,7 @@ build-gpu:
 
 backend-gpu: up
 	$(COMPOSE_GPU) up -d --build --wait backend
+	@$(COMPOSE_GPU) exec -T backend python -c "from app.config import settings; print('API docs: ' + settings.api_public_url.rstrip('/') + '/docs')"
 
 # Dừng API trước khi index GPU để dành VRAM; không chạy hai lượt index cùng lúc.
 index-gpu: up
