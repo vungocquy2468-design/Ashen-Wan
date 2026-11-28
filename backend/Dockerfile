@@ -8,10 +8,11 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
 WORKDIR /build
 # Tách dependency khỏi source để sửa code không phải cài lại thư viện.
 COPY backend/requirements.txt ./requirements.txt
-# Cài PyTorch CPU; không tải các thư viện CUDA.
+# Mặc định CPU; Compose GPU chọn wheel CUDA trong cùng Dockerfile.
+ARG TORCH_VARIANT=cpu
 RUN python -m pip install --no-cache-dir --prefix=/install \
-    "torch==2.15.0+cpu" \
-    --index-url "https://download.pytorch.org/whl/cpu" \
+    "torch==2.15.0+${TORCH_VARIANT}" \
+    --index-url "https://download.pytorch.org/whl/${TORCH_VARIANT}" \
     && PYTHONPATH=/install/lib/python3.13/site-packages python -m pip install \
     --no-cache-dir --prefix=/install -r requirements.txt
 

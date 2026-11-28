@@ -51,3 +51,20 @@ def test_embedding_identity_changes_with_revision_and_query_prompt(monkeypatch):
     monkeypatch.setattr(settings, "embedding_revision", "another-revision")
     assert embeddings.embedding_id() != before
 
+
+def test_embedding_identity_is_shared_by_cpu_and_gpu(monkeypatch):
+    monkeypatch.setattr(settings, "embedding_device", "cpu")
+    before = embeddings.embedding_id()
+    monkeypatch.setattr(settings, "embedding_device", "cuda")
+    assert embeddings.embedding_id() == before
+
+
+def test_explicit_gpu_without_cuda_reports_cpu_command(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(embeddings, "_model", None)
+    monkeypatch.setattr(settings, "embedding_device", "cuda")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    with pytest.raises(embeddings.EmbeddingError, match="make index.*make backend"):
+        embeddings.get_model()
+

@@ -165,7 +165,7 @@ Ví dụ dùng API: tìm `name=Fire Keeper`, `table_name=npcs`; chọn một ite
 
 ## 4. Embedding, index Qdrant và tìm kiếm ngữ nghĩa
 
-**Thiết bị embedding trong Docker là CPU:** `docker-compose.yml` đặt `EMBEDDING_DEVICE=cpu`; `config.py` đọc biến môi trường này và ghi đè mặc định `embedding_device="auto"`. Sau đó `embeddings.py:get_model()` truyền device cpu cho model và dùng FP32. Dockerfile cài PyTorch CPU. Hướng dẫn chạy nằm trong [README](../README.md#first-run).
+**CPU mặc định, GPU tùy chọn:** `docker-compose.yml` đặt `EMBEDDING_DEVICE=cpu`; ghép `docker-compose.gpu.yml` đặt `cuda`. `config.py` đọc biến môi trường này, ghi đè mặc định `embedding_device="auto"`; `embeddings.py:get_model()` truyền device cho model, dùng FP32 trên CPU và FP16 trên CUDA. Dockerfile chọn wheel CPU/CUDA qua `TORCH_VARIANT`. `scripts/check_gpu.py` → `embeddings.encode(query=True)` thử model trong cache, không ghi database. Hướng dẫn chạy nằm trong [README](../README.md#first-run).
 
 ### 4.1. Nhánh lệnh tạo vector
 

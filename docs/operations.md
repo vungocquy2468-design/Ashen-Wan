@@ -50,7 +50,7 @@ PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `12
 
 ## Cấu hình thiết bị
 
-Dockerfile giữ Python 3.13.5, mặc định cài PyTorch CPU. Compose gốc đặt device cpu và không yêu cầu GPU. Các bước chạy nằm trong [README — CPU](../README.md#docker-cpu).
+Dockerfile giữ Python 3.13.5, mặc định cài PyTorch CPU. Compose gốc đặt device cpu và không yêu cầu GPU. Người clone dự án dùng [README — CPU](../README.md#docker-cpu). [Cấu hình GPU](makefile.md#gpu) dành riêng cho máy của author: RTX 3050 Laptop GPU 6 GB, driver Windows 621.40; cùng service backend, model cache và dữ liệu. Máy khác cần kiểm tra tương thích trước khi tự chọn GPU.
 
 ### Dữ liệu dùng chung
 

@@ -1,8 +1,8 @@
 # Ashen Wan
 
-**Chế độ chạy hiện tại: Docker + CPU.**
+**CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
-Dockerfile cài PyTorch CPU; Compose đặt `EMBEDDING_DEVICE=cpu` cho backend và các tác vụ Make. Điều này áp dụng cho cả embedding dữ liệu và embedding câu hỏi.
+Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](#docker-gpu) dành riêng cho máy của author, dùng chung code, cache model và dữ liệu. Người clone dự án dùng hướng dẫn CPU mặc định.
 
 Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, tạo embedding bằng Qwen và tìm kiếm vector với Qdrant. LLM viết câu trả lời, web và bot chưa triển khai.
 
@@ -58,6 +58,8 @@ Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dat
 
 ## 3. Chạy lần đầu hoặc nạp lại sau reset
 
+### CPU — mặc định
+
 **Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs1/`.
 
 Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Nếu một bước lỗi, xử lý trước khi sang bước tiếp theo.
@@ -95,6 +97,71 @@ Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `mo
 
 Index đầy đủ snapshot trên cần có `processed=34676`, `vector_count=34676`, `complete=true`. `indexed` là số vector tạo/cập nhật, `skipped` là số chunk không đổi được bỏ qua. Nếu bị ngắt, chạy lại `make index`; các batch đã ghi thành công được giữ lại.
 
+<a id="docker-gpu"></a>
+
+### GPU NVIDIA — dành riêng cho máy của author
+
+**Cấu hình và các lệnh GPU dưới đây dành riêng cho máy của author: NVIDIA GeForce RTX 3050 Laptop GPU 6 GB, driver Windows 621.40.** Đây không phải cấu hình GPU dùng chung cho mọi máy. Người clone chạy CPU mặc định; nếu muốn dùng GPU trên máy khác, cần kiểm tra tương thích theo [hướng dẫn Makefile](docs/makefile.md#gpu) trước khi sử dụng.
+
+Máy Windows cần driver NVIDIA tương thích, WSL 2 cập nhật và Docker Desktop dùng WSL 2 backend. Linux cần driver NVIDIA và NVIDIA Container Toolkit đã cấu hình cho Docker. CUDA/PyTorch và Python 3.13.5 nằm trong image; không cần cài CUDA Toolkit hoặc Python trên host. Điều kiện và kết quả kiểm tra nằm trong [hướng dẫn GPU](docs/makefile.md#gpu).
+
+**Nếu muốn dùng GPU cho cả dữ liệu và câu hỏi:** máy mới chưa có dữ liệu chạy lần lượt:
+
+```powershell
+make build
+make build-gpu
+make migrate
+make ingest
+make index-gpu
+make check-gpu
+make backend-gpu
+```
+
+**Bật lại API cũng dùng GPU, khi đã có dữ liệu, vector và cache model:**
+
+```powershell
+make backend-gpu
+```
+
+Không cần tạo lại vector khi đổi CPU/GPU. `make backend` chuyển API về CPU; `make backend-gpu` chuyển API sang GPU, cùng địa chỉ **http://localhost:28000/docs**. Hai chế độ thay thế cùng service backend, không chạy hai API song song. Không chạy `make index` cùng lúc với `make index-gpu`; dừng API bằng `make stop-backend` trước khi index GPU để dành VRAM.
+
+<a id="gpu-data-cpu-query"></a>
+
+#### Tạo vector dữ liệu bằng GPU, embedding câu hỏi bằng CPU
+
+**Có thể kết hợp hai thiết bị như vậy.** Trên máy của author, bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, rồi chạy từng lệnh tại gốc dự án. Chờ mỗi lệnh hoàn thành; nếu lỗi thì xử lý trước khi sang bước tiếp theo.
+
+**Lần đầu hoặc sau khi đã reset database:**
+
+```powershell
+make build
+make build-gpu
+make migrate
+make ingest
+make index-gpu
+make backend
+```
+
+Hai lệnh build tạo image CPU/GPU; migrate tạo bảng, ingest nhập CSV; `make index-gpu` dùng GPU tạo vector dữ liệu. Cuối cùng, **`make backend` bật API bằng CPU**, vì vậy câu hỏi người dùng được embedding bằng CPU. Không chạy `make backend-gpu` trong quy trình kết hợp này.
+
+**Đã build hai image và nhập CSV, chỉ còn tạo/cập nhật vector rồi bật API CPU:**
+
+```powershell
+make stop-backend
+make index-gpu
+make backend
+```
+
+Chờ index hoàn thành rồi bật API. GPU tạo vector dữ liệu và lưu vào Qdrant; API dùng CPU để embedding câu hỏi người dùng rồi tìm kiếm trong cùng collection. Hai bước dùng chung model, revision và cấu hình không gian vector nên tương thích; không cần tạo lại vector bằng CPU.
+
+**Những lần sau, khi đã có dữ liệu, vector và cache model:**
+
+```powershell
+make backend
+```
+
+Mở **http://localhost:28000/docs** → `GET /api/search` để nhập câu hỏi. Thiết bị được chọn theo lệnh chạy API, không theo thiết bị đã tạo bộ vector.
+
 <a id="run-api"></a>
 
 ## 4. Thử API
@@ -108,7 +175,7 @@ Mở **http://localhost:28000/docs** → chọn endpoint → **Try it out** → 
 | `GET /api/entities` | `name=Fire Keeper` | Các thực thể khớp tên |
 | `GET /api/search` | `query=Fire Keeper giúp Ashen One như thế nào?` | Các đoạn liên quan, điểm tương đồng và URL nguồn |
 
-API tìm kiếm embedding câu hỏi bằng CPU, tìm vector trong Qdrant rồi lấy văn bản từ PostgreSQL. Lần tìm kiếm đầu nạp model từ cache nên chậm hơn. API không tự tải model khi nhận request.
+API embedding câu hỏi bằng thiết bị đã chọn, tìm vector trong Qdrant rồi lấy văn bản từ PostgreSQL. Lần tìm kiếm đầu nạp model từ cache nên chậm hơn. API không tự tải model khi nhận request.
 
 Kết quả hiện là các đoạn văn có nguồn, chưa phải câu trả lời do LLM viết. Chi tiết tham số và mã lỗi nằm trong [docs/api.md](docs/api.md).
 

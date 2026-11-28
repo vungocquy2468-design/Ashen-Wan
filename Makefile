@@ -7,6 +7,7 @@
 
 # Dùng cấu hình Docker CPU cho backend và các dịch vụ lưu trữ.
 COMPOSE := docker compose -f docker-compose.yml
+COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 
 # CURDIR là thư mục đang chạy make. ?= cho phép ghi đè từ dòng lệnh.
 # DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa semantic_queries.json.
@@ -20,6 +21,7 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 
 # Các tên dưới đây là tác vụ, không phải file; luôn chạy dù có file trùng tên.
 .PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate
+.PHONY: build-gpu backend-gpu index-gpu check-gpu
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
@@ -33,6 +35,10 @@ help:
 	@echo "make ingest           - Import CSV into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
 	@echo "make evaluate         - Evaluate the 20 queries using CPU"
+	@echo "make build-gpu        - Build optional NVIDIA GPU image"
+	@echo "make check-gpu        - Check CUDA and cached model without database writes"
+	@echo "make index-gpu        - Index using GPU (do not run alongside make index)"
+	@echo "make backend-gpu      - Build and start API using GPU"
 	@echo "make ps               - Show project containers"
 	@echo "make logs             - Follow storage logs (Ctrl+C to exit)"
 	@echo "make logs-backend     - Follow API logs (Ctrl+C to exit)"
@@ -45,6 +51,7 @@ help:
 # Kiểm tra cấu hình, gồm profile web/bot; chưa chạy dịch vụ.
 config:
 	$(COMPOSE) --profile app --profile discord config --quiet
+	$(COMPOSE_GPU) --profile app --profile discord config --quiet
 
 # Chỉ bật PostgreSQL, Qdrant và Redis; --wait chờ healthcheck đạt.
 # Chưa bật API, tạo bảng, nhập CSV hoặc tạo vector.
@@ -123,3 +130,18 @@ index: up
 # Đo Hit@5 và thời gian; không sửa PostgreSQL hoặc Qdrant.
 evaluate: up
 	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/semantic_queries.json
+
+# Hai image riêng, cùng code/cache/collection; không đổi image CPU khi build GPU.
+build-gpu:
+	$(COMPOSE_GPU) build backend
+
+backend-gpu: up
+	$(COMPOSE_GPU) up -d --build --wait backend
+
+# Dừng API trước khi index GPU để dành VRAM; không chạy hai lượt index cùng lúc.
+index-gpu: up
+	$(COMPOSE_GPU) run --rm -T backend python -m scripts.index_vectors $(INDEX_ARGS)
+
+# Chỉ tính toán thử với cache đã có, không kết nối hoặc ghi database.
+check-gpu:
+	$(COMPOSE_GPU) run --rm -T --no-deps backend python -m scripts.check_gpu

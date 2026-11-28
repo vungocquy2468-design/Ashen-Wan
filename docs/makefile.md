@@ -19,7 +19,9 @@ Make tự lấy các đường dẫn này. Các lệnh dưới đây không cầ
 
 Dùng `docker-compose.yml`; backend và embedding trong Docker chạy bằng CPU. Không cần cài driver GPU, CUDA hoặc PyTorch trên máy.
 
-Luồng chọn thiết bị: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` đọc vào `settings.embedding_device` → `embeddings.py` truyền `device="cpu"` cho model. Mặc định `auto` trong `config.py` chỉ được dùng khi không có biến môi trường ghi đè, chẳng hạn chạy Python trực tiếp ngoài Docker; các lệnh Make ở đây luôn truyền CPU qua Compose.
+Luồng CPU: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` → `embeddings.py` truyền `device="cpu"`. Các lệnh có hậu tố `-gpu` ghép thêm `docker-compose.gpu.yml` để chọn `cuda`; không cần sửa code. Mặc định `auto` trong Python chỉ có tác dụng khi không có biến môi trường ghi đè.
+
+### CPU — mặc định
 
 **Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs1/`:
 
@@ -84,6 +86,111 @@ Nếu ingest làm thay đổi văn bản, cần chạy index để cập nhật 
 
 Chạy đúng thứ tự trong README. Các lệnh migrate/ingest/index cần image tương ứng đã build; index cần PostgreSQL đã được nạp dữ liệu. Không chạy các bước nạp/index song song.
 
+<a id="gpu"></a>
+
+### GPU NVIDIA — dành riêng cho máy của author
+
+**Cấu hình GPU và các lệnh trong phần này dành riêng cho máy của author:** NVIDIA GeForce RTX 3050 Laptop GPU 6 GB, driver Windows 621.40. Người clone dự án dùng phần CPU mặc định. Máy khác muốn dùng GPU cần tự kiểm tra khả năng tương thích; không mặc định sao chép các lệnh GPU bên dưới.
+
+| Hệ điều hành | Chuẩn bị trên máy host |
+| --- | --- |
+| Windows | Driver NVIDIA tương thích, WSL 2 cập nhật, Docker Desktop bật WSL 2 backend; xem [Docker GPU](https://docs.docker.com/desktop/features/gpu/) |
+| Linux | Driver NVIDIA, Docker Engine + Compose và [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) được cấu hình cho Docker |
+
+Python 3.13.5, PyTorch 2.15.0+cu132 và CUDA runtime 13.2 được đóng gói trong image GPU. Không cần cài Python, PyTorch hoặc CUDA Toolkit trên host. Image CPU không chứa dependency CUDA và không yêu cầu GPU.
+
+**Đã kiểm tra ngày 28/11/2026:** RTX 3050 Laptop 6 GB, driver Windows 621.40; container nhận GPU, model ở `cuda:0`, embedding một câu hỏi thành công với 1.024 chiều bằng cache có sẵn. Đây là thử nghiệm một văn bản, chưa phải nghiệm thu toàn bộ index GPU hoặc benchmark mọi độ dài văn bản.
+
+**Dùng GPU cho cả dữ liệu và câu hỏi — lần đầu, chưa có dữ liệu:** chạy lần lượt:
+
+```powershell
+make build
+make build-gpu
+make migrate
+make ingest
+make index-gpu
+make check-gpu
+make backend-gpu
+```
+
+`make build` chuẩn bị image CPU cho migrate/ingest; `make build-gpu` chuẩn bị image GPU cho embedding. `make index-gpu` có thể tải model nếu cache chưa có. `make check-gpu` dùng model đã cache, thử embedding một câu hỏi, không đọc/ghi database.
+
+**Bật lại API dùng GPU, đã có vector và cache:**
+
+```powershell
+make backend-gpu
+```
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `make build-gpu` | Build image GPU riêng, không thay image CPU hoặc dữ liệu |
+| `make check-gpu` | In tên GPU, phiên bản Torch/CUDA, thiết bị model, số chiều và embedding_id |
+| `make index-gpu` | Đọc PostgreSQL, thêm/cập nhật vector Qdrant bằng GPU |
+| `make backend-gpu` | Build và bật API embedding câu hỏi bằng GPU |
+| `make backend` | Chuyển cùng API về CPU |
+
+#### Kết hợp: GPU tạo vector dữ liệu, CPU xử lý câu hỏi
+
+**Khả thi:** tạo vector dữ liệu bằng GPU và embedding câu hỏi bằng CPU vẫn tìm kiếm được trong cùng collection. Đây là quy trình kết hợp dành cho máy của author.
+
+**Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, chạy tại gốc dự án theo đúng thứ tự:
+
+```powershell
+make build
+make build-gpu
+make migrate
+make ingest
+make index-gpu
+make backend
+```
+
+| Bước | Lệnh | Kết quả |
+| --- | --- | --- |
+| 1 | `make build` | Build image CPU cho migrate, ingest và API |
+| 2 | `make build-gpu` | Build image GPU cho tạo vector dữ liệu |
+| 3 | `make migrate` | Bật hạ tầng, tạo/cập nhật bảng PostgreSQL |
+| 4 | `make ingest` | Nhập CSV vào PostgreSQL |
+| 5 | `make index-gpu` | GPU embedding văn bản PostgreSQL, ghi vector vào Qdrant |
+| 6 | `make backend` | Bật API CPU; câu hỏi người dùng được embedding bằng CPU |
+
+Chờ mỗi bước hoàn thành; nếu lỗi thì xử lý trước khi chạy bước tiếp theo. **Lệnh cuối là `make backend`, không phải `make backend-gpu`.** Sau đó mở **http://localhost:28000/docs** và dùng `GET /api/search` để hỏi.
+
+**Đã build hai image và nhập CSV, cần tạo/cập nhật vector rồi bật API CPU:**
+
+```powershell
+make stop-backend
+make index-gpu
+make backend
+```
+
+Chạy lần lượt, chờ index hoàn thành trước khi bật API:
+
+```text
+Văn bản trong PostgreSQL
+└── make index-gpu              ← GPU tạo vector dữ liệu
+    └── Qdrant                  ← Lưu vector và payload
+
+Câu hỏi người dùng
+└── API chạy bằng make backend  ← CPU tạo vector câu hỏi
+    └── Qdrant                  ← Tìm trong cùng bộ vector dữ liệu
+```
+
+Thiết bị tạo vector dữ liệu không quyết định thiết bị của API. Cùng model, revision và cấu hình không gian vector thì GPU và CPU tương thích; không cần tạo lại vector dữ liệu bằng CPU.
+
+**Những lần sau, khi dữ liệu/vector và cache đã có, không đổi:**
+
+```powershell
+make backend
+```
+
+Không chạy hai tác vụ index cùng lúc. Trước khi index GPU, dùng `make stop-backend` để dành VRAM. Sau đó dùng `make backend` nếu muốn câu hỏi chạy CPU; chỉ dùng `make backend-gpu` nếu muốn câu hỏi cũng chạy GPU. GPU dùng batch 4 để giảm bộ nhớ trên RTX 3050 6 GB; CPU dùng batch 16. Batch size và thiết bị không đổi embedding_id. Model/revision, 1.024 chiều, giới hạn 2.048 token, normalization và prompt giữ nguyên; cùng collection, volume và model cache. Sai khác số học FP16/FP32 nhỏ có thể xảy ra, không cần tạo hai bộ vector.
+
+Nếu GPU lỗi, chương trình không tự chuyển CPU: kiểm tra thông báo driver/CUDA/cache/VRAM, hoặc dùng `make index` và `make backend`. Docker cũng có thể từ chối tạo container khi host chưa hỗ trợ GPU.
+
+**Máy khác:** dùng CPU mặc định. Nếu muốn tự thiết lập GPU, cần đối chiếu [wheel PyTorch](https://download.pytorch.org/whl/cu132/torch/) và [NVIDIA CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/): kiến trúc GPU phải được PyTorch hỗ trợ, driver phù hợp CUDA runtime và đủ VRAM. Khi đã xác nhận tương thích, có thể tái sử dụng cấu hình của author; nếu không, cần image tương thích khác hoặc tiếp tục dùng CPU. Không có một image đảm bảo chạy mọi GPU NVIDIA; cấu hình này không dành cho AMD/Intel.
+
+`make stop`, `make down`, `make ps` và `make logs-backend` vẫn dùng được với API GPU vì cùng dự án/service. `make clean`/`make reset` dùng Compose CPU để xóa image các service; image GPU riêng có thể vẫn còn trên máy. Tác động giữ/xóa volume không đổi.
+
 ## 2. Make gọi các file thế nào?
 
 ```text
@@ -91,6 +198,8 @@ Makefile                                 ← Tên lệnh ngắn
 └── docker-compose.yml                   ← CPU và các dịch vụ lưu trữ
     └── backend/Dockerfile               ← Đóng gói Python, thư viện và code
 ```
+
+GPU ghép thêm `docker-compose.gpu.yml`, chọn wheel CUDA bằng build arg `TORCH_VARIANT` trong cùng Dockerfile. Hai image riêng giúp build GPU không ghi đè image CPU.
 
 Ví dụ khi nhập CSV:
 

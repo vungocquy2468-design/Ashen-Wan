@@ -50,7 +50,7 @@ Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp 
 | limit | Tối đa số chunk trả về, mặc định 5, từ 1 đến 20 |
 | table_name | Tùy chọn, lọc danh mục như npcs, items, weapons |
 
-Phải chạy [script index vector](../README.md#vectors) trước. API dùng model trong cache local, không tự tải model khi nhận request. Lần truy vấn đầu tiên nạp model vào bộ nhớ nên chậm hơn; các lần sau dùng lại model. Backend Docker chạy embedding câu hỏi bằng CPU.
+Phải chạy [script index vector](../README.md#vectors) trước. API dùng model trong cache local, không tự tải model khi nhận request. Lần truy vấn đầu tiên nạp model vào bộ nhớ nên chậm hơn; các lần sau dùng lại model. `make backend` embedding câu hỏi bằng CPU; `make backend-gpu` dùng GPU NVIDIA tương thích, cùng API và bộ vector.
 
 Luồng: embedding câu hỏi bằng Qwen → Qdrant tìm điểm gần nhất → PostgreSQL lấy văn bản gốc theo chunk_id → trả `items` và `limit`. Mỗi item có chunk_id, table_name, entity_id, entity_name, section, text, source_url và score. Score là độ tương đồng Cosine, không phải xác suất câu trả lời đúng. Chưa có câu trả lời do LLM viết.
 

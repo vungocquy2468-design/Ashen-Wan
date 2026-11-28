@@ -1,0 +1,17 @@
+# Chỉ ghép file này khi chọn GPU; kế thừa dữ liệu và cấu hình từ Compose gốc.
+services:
+  backend:
+    image: ${COMPOSE_PROJECT_NAME:-ashen-wan}-backend-gpu:latest
+    build:
+      args:
+        TORCH_VARIANT: cu132
+    environment:
+      EMBEDDING_DEVICE: cuda
+      EMBEDDING_BATCH_SIZE: 4
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

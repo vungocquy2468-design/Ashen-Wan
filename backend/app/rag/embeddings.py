@@ -40,6 +40,8 @@ def get_model(allow_download=False):
                 device = settings.embedding_device
                 if device == "auto":
                     device = "cuda" if torch.cuda.is_available() else "cpu"
+                if device.startswith("cuda") and not torch.cuda.is_available():
+                    raise EmbeddingError("CUDA unavailable; check NVIDIA driver/Docker GPU access or use make index / make backend")
                 model = SentenceTransformer(
                     settings.embedding_model,
                     revision=settings.embedding_revision,
@@ -54,7 +56,11 @@ def get_model(allow_download=False):
                 if model.get_embedding_dimension() != settings.embedding_dimensions:
                     raise ValueError("Embedding dimension does not match configuration")
                 _model = model
+            except EmbeddingError:
+                raise
             except Exception as error:
+                if settings.embedding_device.startswith("cuda"):
+                    raise EmbeddingError("Cannot load GPU model; check CUDA compatibility and model cache, or use make index / make backend") from error
                 raise EmbeddingError("Cannot load embedding model; run the indexing command first") from error
         return _model
 
@@ -78,6 +84,8 @@ def encode(texts, *, query=False, allow_download=False):
                 normalize_embeddings=True, show_progress_bar=False, convert_to_numpy=True,
             ).tolist()
         except Exception as error:
+            if settings.embedding_device.startswith("cuda"):
+                raise EmbeddingError("GPU inference failed; check CUDA compatibility/free VRAM, or use make index / make backend") from error
             raise EmbeddingError("Embedding inference failed") from error
     if len(vectors) != len(texts) or any(
         len(vector) != settings.embedding_dimensions or not all(map(isfinite, vector))

@@ -2,7 +2,7 @@
 
 Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Backend tìm đoạn văn có nguồn; LLM trả lời, web và bot chưa triển khai.
 
-**Hiện tại — 26/11/2026:** đã bỏ cấu hình build/chạy GPU riêng trong Docker; backend và index bằng Docker dùng CPU. Các số liệu GPU bên dưới là ghi nhận lịch sử, không phải hướng dẫn chạy hiện tại.
+**Hiện tại — 28/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Quyết định này thay thế cách chạy chỉ CPU ngày 26/11; các số liệu kiểm tra cũ bên dưới vẫn là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md#gpu).
 
 ## Lựa chọn đang dùng
 
@@ -64,6 +64,14 @@ Nghiệm thu Docker GPU trên máy hiện tại: Python 3.13.5, torch 2.15.0+cu1
 Theo yêu cầu đơn giản hóa dự án, đã xóa file Compose GPU và các tác vụ build/chạy/index/đánh giá GPU trong Makefile. Dockerfile cài cố định PyTorch CPU, giữ Python 3.13.5. Chạy API bằng `make backend`, tạo vector bằng `make index`.
 
 Model/revision, cấu hình embedding, collection Qdrant và volume dữ liệu giữ nguyên. Các vector đã tạo trước đây vẫn dùng được trên CPU; không cần index lại chỉ để bỏ cách build GPU. Logic chọn thiết bị khi chạy Python ngoài Docker không thay đổi.
+
+## 28/11/2026 — Khôi phục GPU tùy chọn, CPU vẫn mặc định
+
+Theo nhu cầu dùng GPU riêng trên máy phát triển, bổ sung lại Compose GPU kế thừa cấu hình gốc, dùng cùng Dockerfile qua build arg. Các lệnh CPU không yêu cầu GPU; image GPU riêng dùng PyTorch 2.15.0+cu132, Python vẫn 3.13.5. Batch GPU là 4 để giảm VRAM; không thay model/revision, normalization, prompt, số chiều hoặc collection. Không index lại chỉ vì đổi thiết bị.
+
+Kiểm tra thực tế: RTX 3050 Laptop 6 GB, driver 621.40; `make check-gpu` nhận CUDA 13.2, model ở cuda:0, tạo vector câu hỏi 1.024 chiều từ cache, embedding_id `5cb9798d69b65b507c72eb0d14ee5d79df17e7f0c385de0d6f4877839ac76ef5`. Không ghi database hoặc chạy full index. Lần kiểm tra này không có container index đang chạy.
+
+Image CPU cũng build và encode cùng câu hỏi thành công: Python 3.13.5, torch 2.15.0+cpu, cuda_available=false, model ở cpu, 1.024 chiều và cùng embedding_id. Hai cấu hình Compose hợp lệ; 53 kiểm thử đơn vị đạt, gồm kiểm tra không đổi embedding_id theo thiết bị và báo lỗi khi chọn CUDA nhưng không khả dụng. Chưa kiểm tra lại API với database hoặc full index GPU trong lần thay đổi này vì hiện không có volume database Ashen-Wan trên máy; không tự nạp lại dữ liệu.
 
 ## Bước tiếp theo
 
