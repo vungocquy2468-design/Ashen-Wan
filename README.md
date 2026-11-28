@@ -187,11 +187,18 @@ Kết quả hiện là các đoạn văn có nguồn, chưa phải câu trả l�
 | --- | --- |
 | Xem trạng thái container | `make ps` |
 | Theo dõi log API | `make logs-backend` |
+| Dừng riêng backend API, PostgreSQL/Qdrant/Redis vẫn chạy | `make stop-backend` |
 | Dừng dự án, giữ container và dữ liệu | `make stop` |
 | Xóa container/network và image các service, giữ dữ liệu | `make clean` |
 | **Xóa cả dữ liệu PostgreSQL, vector/snapshot Qdrant**, container và image | `make reset` |
 
 Ctrl+C khi xem log chỉ thoát xem log. Dùng `make stop` để dừng dịch vụ. Sau khi sửa code, chạy lại `make backend` để build và cập nhật backend; sửa Markdown không cần build.
+
+`make stop-backend` và `make stop` đều giữ dữ liệu PostgreSQL và vector Qdrant. Sau một trong hai lệnh dừng, bật lại API CPU cùng hạ tầng bằng:
+
+```powershell
+make backend
+```
 
 <a id="reset"></a>
 
@@ -224,6 +231,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 
 | Cần đọc | File |
 | --- | --- |
+| Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |

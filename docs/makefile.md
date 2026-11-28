@@ -276,10 +276,24 @@ make ps
 make logs-backend
 ```
 
-`make logs-backend` liên tục theo dõi log; Ctrl+C chỉ thoát xem log, không dừng API. Dừng dự án bằng:
+`make logs-backend` liên tục theo dõi log; Ctrl+C chỉ thoát xem log, không dừng API.
+
+Dừng riêng backend API, để PostgreSQL, Qdrant và Redis tiếp tục chạy:
+
+```powershell
+make stop-backend
+```
+
+Dừng toàn bộ dự án, gồm backend, PostgreSQL, Qdrant và Redis:
 
 ```powershell
 make stop
+```
+
+**Cả hai lệnh dừng đều giữ dữ liệu PostgreSQL và vector Qdrant.** Để bật lại API CPU cùng hạ tầng sau khi dừng:
+
+```powershell
+make backend
 ```
 
 Sau khi sửa code, chạy lại `make backend` để cập nhật image/container. Sửa Markdown không cần build. `make stop`, `make down` và `make clean` giữ dữ liệu PostgreSQL/Qdrant; `make reset` xóa dữ liệu trong volume.
