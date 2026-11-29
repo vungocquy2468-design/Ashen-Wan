@@ -13,6 +13,8 @@ ID nguồn được giữ nguyên. Khóa thực thể luôn gồm cả tên bả
 
 Mỗi cột `metadata` giữ nguyên toàn bộ hàng nguồn, gồm URL, giấy phép, trạng thái nguồn, NG/variant, level/infusion, branch và các phần tiếp nối. `facts.data` giữ các giá trị dưới dạng chuỗi đúng như CSV, kể cả ô trống, `None`, `N/A`, dấu %, chữ scaling và `+10`. Chưa ép kiểu số hàng loạt; khi làm tra cứu thông số cần xử lý kiểu và điều kiện riêng cho từng trường.
 
+Tra cứu biến thể hiện lọc bằng chuỗi chính xác `chunks.metadata.level` và `chunks.metadata.infusion`, kết hợp tên trong entities. Facts được nối bằng cả table_name/entity_id để không lấy nhầm bản ghi có cùng tên. Ví dụ Heavy +10 của Lothric Knight Sword có physical_damage="190" theo snapshot này. Việc thêm nhánh tra cứu không đổi schema và không yêu cầu nạp lại dữ liệu/vector.
+
 Giữ cả view và no_content trong entities/facts. Chỉ dùng text của chunks để tạo embedding. Chưa nạp README, báo cáo hoặc kế hoạch triển khai vào kho kiến thức.
 
 Index PostgreSQL hỗ trợ tìm tên không phân biệt hoa/thường, chunk theo thực thể/section/nhóm ngữ cảnh và quan hệ hai chiều. Chưa có full-text search PostgreSQL. Vector được lưu riêng trong Qdrant, không thêm cột vector vào các bảng này.
@@ -21,7 +23,21 @@ Collection Qdrant mặc định `ashen_chunks_qwen3_v1` dùng Qwen 1.024 chiều
 
 Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [README](../README.md#first-run).
 
+Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Gemini chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Chưa lưu câu hỏi/câu trả lời hoặc cache chúng trong Redis.
+
+Planner trước tra cứu chỉ nhận tối đa 20 ứng viên name/table_name/entity_id và danh mục đang có, không nhận toàn bộ dataset. ID model chọn phải tồn tại trong đúng bảng của tập ứng viên, rồi được dùng để lọc bằng chứng; không tạo hoặc đổi ID. Kế hoạch và history rỗng không được ghi vào PostgreSQL/Redis. Không có bảng mới, migration hoặc bộ vector riêng cho planner.
+
+Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. clarification_options dùng tên đầy đủ và table_name, không thay khóa entity_id hoặc tên lưu trong database. Việc tên ngắn có nhiều ứng viên được xử lý trước bước embedding/sinh câu trả lời.
+
 ## Kiểm tra khi nhập dữ liệu
+
+### Khoảng trống dữ liệu đã xác nhận — 29/11/2026
+
+Kiểm tra trực tiếp CSV chính và PostgreSQL: chưa có thực thể tên chính xác `Coiled Sword`. Có `Coiled Sword Fragment` trong items với các đoạn effect, availability, lore…; hai tên không được tự coi là cùng một thực thể. Một số đoạn của địa điểm/vật phẩm khác có nhắc Coiled Sword nhưng chưa đủ bằng chứng trả lời đầy đủ câu hỏi về nơi sử dụng và công dụng.
+
+Nguồn còn thiếu để bổ sung sau: [Coiled Sword — Key Item](https://darksouls3.wikidot.com/key-item:coiled-sword), khác với [Coiled Sword Fragment](https://darksouls3.wikidot.com/tool:coiled-sword-fragment). Chưa nhập nội dung mới vào dataset hoặc database. Khi bổ sung cần cập nhật đồng bộ các CSV liên quan và manifest/hash để bộ kiểm tra ingest vẫn hợp lệ, rồi cập nhật vector cho chunk mới. Không sửa câu trả lời trong code để bù cho dữ liệu chưa có.
+
+### Quy trình kiểm tra nguồn
 
 Script kiểm tra manifest `_reports/source_manifest.csv`, schema, ID duy nhất, liên kết và hash nguồn trước khi nhập. Thứ tự ghi là entities → facts → chunks → relations, trong một transaction; lỗi thì rollback. Snapshot mới bỏ ID nhưng database còn hàng cũ sẽ bị từ chối; script chưa tự đồng bộ xóa.
 

@@ -6,6 +6,7 @@
 # Dữ liệu nguồn chỉ lưu trên máy local.
 /data/categories_vs1/
 /models/
+/suu-tap/
 
 **/node_modules/
 **/.venv/

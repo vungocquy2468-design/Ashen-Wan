@@ -1,8 +1,8 @@
 # Ghi chép kiến thức đã học qua dự án Ashen-Wan
 
-Tổng hợp các câu hỏi từ lúc tạo bộ khung đến chạy Docker, nhập dữ liệu, tạo vector và tra cứu API. Đối chiếu với dự án ngày 28/11/2026. Các đường dẫn và số lượng dưới đây là của máy/dataset hiện tại, có thể thay đổi về sau.
+Tổng hợp các câu hỏi từ lúc tạo bộ khung đến chạy Docker, nhập dữ liệu, tạo vector, tra cứu và hỏi đáp Gemini. Đối chiếu với dự án ngày 29/11/2026. Các đường dẫn và số lượng dưới đây là của máy/dataset hiện tại, có thể thay đổi về sau.
 
-Đọc lần lượt từ mục 1 đến 12. Muốn chạy ngay, đọc [README](../README.md); muốn tra từng lệnh, đọc [Makefile](makefile.md).
+Đọc lần lượt từ mục 1 đến 13. Muốn chạy ngay, đọc [README](../README.md); muốn tra từng lệnh, đọc [Makefile](makefile.md). Phần đánh giá tra cứu được bổ sung ngày 29/11/2026 ở mục 12.
 
 ## 1. Dự án có những phần nào?
 
@@ -21,7 +21,7 @@ Ashen-Wan
 
 Web và bot sẽ gọi cùng backend. Không xây hai hệ thống RAG riêng.
 
-Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu và tìm kiếm; LLM viết câu trả lời, web và bot chưa triển khai.
+Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini. Web, bot và lịch sử hội thoại chưa triển khai.
 
 ## 2. Docker, image, container và Compose
 
@@ -204,7 +204,7 @@ Trong chế độ Compose theo dõi trực tiếp, các phím `v`, `o`, `w`, `d`
 
 - Code được COPY vào image, dependency hoặc Dockerfile thay đổi: cần build để container mới nhận thay đổi.
 - File đã bind mount: nội dung được nhìn thấy trực tiếp; việc chương trình có tự nạp lại hay không tùy cách chạy.
-- Chỉ sửa Markdown: không cần build backend.
+- Chỉ sửa README/docs: không cần build backend. Sửa prompt Markdown trong backend/app/rag/prompts/ cần make backend vì prompt nằm trong image và được cache khi chạy.
 - Đổi cấu hình Compose: có thể cần tạo lại container; không phải mọi đổi cấu hình đều cần build image.
 - Tạo lại container từ image cũ vẫn nhận code cũ nếu code mới chưa được build vào image.
 
@@ -390,28 +390,188 @@ Thời gian index phụ thuộc độ dài văn bản, batch, phần cứng và 
 
 ## 11. Tra cứu vector khác hỏi đáp LLM thế nào?
 
+**Cập nhật tra cứu kết hợp:** `search_query.py` nhận diện tên có trong PostgreSQL, cấp `+N` và infusion tiếng Anh. Khi có biến thể rõ ràng, retriever lấy đúng metadata/facts bằng SQL, không embedding; không có bản ghi thì cảnh báo và trả rỗng. Các câu còn lại kết hợp thứ hạng SQL/vector bằng RRF. `score` của kết quả SQL là null, không phải cosine bằng 0 hoặc 1. Sơ đồ dưới tách hai nhánh; xem [API](api.md) để hiểu mode, warnings và retrieval_score.
+
 ```text
 Câu hỏi
-└── app/rag/embeddings.py        ← Embedding câu hỏi
-    └── app/rag/retriever.py
-        ├── Qdrant              ← Tìm vector tương đồng
-        └── PostgreSQL          ← Lấy văn bản gốc theo chunk_id
-            └── API trả items   ← Đoạn văn, score và source_url
+└── app/rag/retriever.py        ← Điều phối trước khi quyết định embedding
+    ├── search_query.py        ← Nhận tên/cấp/infusion
+    ├── PostgreSQL             ← Biến thể cụ thể: lấy đúng chunk/facts, trả trực tiếp
+    └── Câu khác: kết hợp SQL/vector
+        ├── embeddings.py      ← Embedding câu hỏi khi cần tìm vector
+        ├── Qdrant             ← Tìm vector tương đồng
+        └── PostgreSQL         ← Lấy văn bản gốc theo chunk_id
+            └── API trả items  ← Bằng chứng, nguồn, mode, warnings và điểm số
 ```
 
 Payload là thông tin đi cùng vector để nhận diện/lọc kết quả; không phải bản thân vector. Retriever hiện lấy văn bản trả về từ PostgreSQL và bỏ kết quả vector nếu hash văn bản không còn khớp.
 
 - `limit=5` là số kết quả tối đa yêu cầu, không chứng minh chỉ có 5 chunk trong database.
-- Score là độ tương đồng cosine, không phải phần trăm chắc chắn câu trả lời đúng.
+- score là cosine khi có kết quả vector, null với kết quả chỉ từ SQL. retrieval_score là điểm RRF khi hợp nhất thứ hạng; cả hai không phải phần trăm chắc chắn câu trả lời đúng.
 - Trả đủ số item không chứng minh đã có đủ bằng chứng; cần xem nội dung có đúng thực thể, cấp nâng cấp, infusion và yêu cầu câu hỏi không.
 - Dữ liệu số chính xác thường cần tra cứu có cấu trúc; chỉ tìm vector có thể trả nhiều biến thể gần nghĩa nhưng sai thông số cần hỏi.
-- API hiện trả bằng chứng có nguồn, chưa có LLM tổng hợp thành câu trả lời.
+- `/api/search` trả bằng chứng có nguồn; `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó.
 
 LLM có thể chạy local hoặc được gọi qua dịch vụ API; không bắt buộc phải mua một API bên ngoài để có LLM. Model embedding và model sinh câu trả lời là hai vai trò khác nhau.
 
-Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho tải theo giấy phép, nhưng máy chạy vẫn tốn tài nguyên; dịch vụ API có chính sách tính phí/hạn mức riêng. Muốn dùng Gemini Flash hoặc dịch vụ khác cần kiểm tra model, điều khoản và giá hiện hành trước khi tích hợp. Dự án chưa tích hợp Gemini.
+Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho tải theo giấy phép, nhưng máy chạy vẫn tốn tài nguyên; dịch vụ API có chính sách tính phí/hạn mức riêng. Dự án dùng Gemini 3.5 Flash-Lite qua API; lời gọi tiêu thụ hạn mức của project Google, cần đối chiếu gói dịch vụ khi sử dụng.
 
-## 12. Dependency, môi trường local, Git và lộ trình
+### Hỏi đáp Gemini đi qua đâu?
+
+```text
+Swagger: POST /api/chat, nhập query
+└── routes/chat.py                   ← Kiểm tra request
+    └── services/chat_service.py     ← Điều phối một lượt hỏi đáp
+        ├── rag/query_planner.py     ← Hiểu câu tự nhiên hoặc hỏi lại trước khi tra cứu
+        │   └── prompts/query_planner.md ← Meta prompt, không viết đáp án
+        ├── rag/retriever.py         ← Lấy bằng chứng SQL/vector hiện có
+        ├── rag/generator.py         ← Gửi câu hỏi/bằng chứng cho Gemini
+        │   └── prompts/answer.md    ← Yêu cầu chỉ dựa vào bằng chứng
+        └── rag/citations.py         ← Đối chiếu ID nguồn rồi trả response
+```
+
+Trong `.env`, API key dùng để xác thực, `GEMINI_MODEL` chọn model; hai thứ khác nhau. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi cần; Gemini sinh câu trả lời trên hạ tầng Google.
+
+Không có bằng chứng thì trả insufficient_evidence=true và không gọi lượt Gemini viết đáp án; bước planner có thể đã gọi model để hiểu câu hỏi. Nếu model tự báo không đủ thông tin sau khi đọc bằng chứng thì trả cùng cờ này. Có câu trả lời thì `[1]` trỏ tới sources có id=1. Backend kiểm tra ID/URL, nhưng cần đánh giá thêm nội dung mọi phát biểu. Chưa có lịch sử chat, streaming hoặc công cụ tìm web. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
+
+Danh sách `citations` trong JSON model là đầu vào để backend định dạng nguồn. Model có thể viết `[1, 2]` hoặc chỉ gửi danh sách ID; backend chuẩn hóa thành `[1] [2]` sau khi kiểm tra ID tồn tại. Nếu không có danh sách hợp lệ hoặc có tham chiếu mâu thuẫn/URL tự tạo thì vẫn trả lỗi, không tự đoán nguồn.
+
+Đúng tên thực thể chưa đủ để trả lời đúng câu hỏi. Ví dụ hỏi “Blacksmith Andre giúp người chơi làm những gì?” nhưng chỉ lấy các đoạn HP/kháng thì Gemini có thể báo thiếu bằng chứng dù database có phần dịch vụ. Bộ tra cứu hiện ưu tiên thông tin chung cho câu hỏi chung, giữ stats trước khi hỏi rõ thông số; xem `find_named_chunks()` trong [repositories.py](../backend/app/storage/postgres/repositories.py). Không khắc phục bằng cách buộc model đoán câu trả lời khi ngữ cảnh không phù hợp.
+
+### Tên ngắn và câu hỏi làm rõ
+
+Ví dụ tên lưu là `Rosaria, Mother of Rebirth`, còn người dùng hỏi “Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ”. Module [entity_resolution.py](../backend/app/rag/entity_resolution.py) nhận tên ngắn từ ứng viên trong PostgreSQL; dấu hiệu dịch vụ/phân bổ giúp chọn NPC và đoạn thông tin chung. Cách này cũng áp dụng cho những tên như Andre hoặc Siegward, không lập riêng một câu trả lời mẫu cho Rosaria.
+
+Nếu chỉ hỏi “Rosaria”, có nhiều đối tượng cùng tên gọi: NPC, linh hồn, covenant. Chat có thể dùng planner để trả needs_clarification=true với câu hỏi và tối đa 3 lựa chọn từ ứng viên thật, bỏ lượt viết đáp án. GET /api/search vẫn hỏi lại bằng quy tắc và không gọi Gemini. Người dùng gửi lại câu hỏi có tên/ngữ cảnh rõ hơn. Hai request độc lập, chưa phải lịch sử chat. insufficient_evidence=true trong nhánh làm rõ nghĩa là chưa thể trả lời khi đối tượng chưa rõ; xem needs_clarification để phân biệt với thiếu bằng chứng thật.
+
+Tên ngắn được suy ra bằng quy tắc, chưa phải nhận diện mọi biệt danh, tên dịch hoặc lỗi chính tả. Nếu hỏi vật phẩm liên quan tới một NPC, hệ thống vẫn cần bằng chứng của vật phẩm đó; nhận diện Andre không có nghĩa mọi kết quả phải bị khóa vào NPC.
+
+### Meta prompt và planner hoạt động thế nào?
+
+Meta prompt trong [query_planner.md](../backend/app/rag/prompts/query_planner.md) hướng dẫn model hiểu ý định trước khi tra cứu. Python lấy câu hỏi, danh mục và ứng viên thật, gọi Gemini rồi kiểm tra kế hoạch. Câu chưa rõ thì hỏi lại; câu đủ rõ tạo tối đa 3 truy vấn, lấy bằng chứng bằng retriever hiện có và gộp bỏ trùng. Lượt Gemini tiếp theo dùng answer.md để viết đáp án. Câu +N đủ điều kiện dùng đường quy tắc; trước đó backend kiểm tra câu thông số còn thiếu cấp/infusion dựa trên biến thể thật. Vì chưa có lịch sử chat, history luôn rỗng và câu như “cái đó” cần hỏi lại.
+
+Ví dụ Heavy chưa nói cấp thì chưa thể chọn một sát thương duy nhất; có +10 nhưng chưa nói infusion cũng có thể còn nhiều kết quả khác nhau. Backend hỏi một điều kiện còn thiếu thay vì phụ thuộc vào việc Gemini có tự phát hiện được hay không. Gửi câu hỏi đầy đủ ở lượt tiếp theo, chẳng hạn tên vũ khí + Heavy +10, vì lựa chọn trước chưa được nhớ.
+
+Planner không được tự kết luận database thiếu dữ liệu trước khi truy hồi, không tự tạo ID hoặc thay phạm vi người dùng đã đặt. Đây là trợ giúp lập yêu cầu tìm kiếm, không chứng minh mọi câu được hiểu đúng. Tăng thêm một lượt API cho câu tự nhiên nên tốn thời gian/quota hơn; bộ 40 câu vẫn chỉ chấm retriever, chưa phải đánh giá chất lượng planner/Gemini đầy đủ.
+
+### Không biết tên NPC thì hỏi như thế nào?
+
+Câu “tôi muốn học phép thuật hỏa thì học ở ai” yêu cầu tìm người dạy, không phải tìm tên một phép hoặc sách. Dữ liệu có các đoạn vai trò của Cornyx/Karla nhưng vector đơn thuần từng lấy nhầm các đoạn sách và lore phép. Backend hiện nhận cách gọi nhóm phép như hỏa thuật/phép lửa → Pyromancy, rồi tìm đoạn vai trò dạy/bán nhóm phép trong npcs và kết hợp vector có bổ sung từ khóa. Tên NPC và nội dung trả lời vẫn lấy từ dữ liệu; không có đáp án mẫu theo nguyên câu hỏi.
+
+Quy tắc nằm trong [query_intent.py](../backend/app/rag/query_intent.py). Đây là bổ sung thuật ngữ/ý định để chọn bằng chứng, không thay model và không phải huấn luyện lại. Chưa bảo đảm mọi cách gọi chung “phép thuật” hoặc câu hỏi nhiều nhóm phép đều được hiểu chính xác.
+
+## 12. Bộ 40 câu hỏi JSON dùng để làm gì?
+
+Bộ câu hỏi nằm trong [backend/tests/fixtures/retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json). Mỗi phần tử là một **ca đánh giá**: câu hỏi đầu vào đi kèm điều kiện mà kết quả tra cứu phải đáp ứng.
+
+Mục đích là kiểm tra sau khi sửa code, hệ thống còn tìm đúng dữ liệu hay không. Bộ này không dùng để huấn luyện model, không phải dữ liệu đưa vào PostgreSQL/Qdrant và không giới hạn người dùng chỉ được hỏi 40 câu đó. Bộ này đánh giá **bằng chứng tìm được**, chưa chấm chất lượng câu trả lời Gemini ở `/api/chat`.
+
+### Bao quát cả 40 câu theo bốn nhóm
+
+| `group` | Số câu | Kiểm tra điều gì? | Ví dụ và điều kiện đạt |
+| --- | ---: | --- | --- |
+| `semantic` | 20 | Hiểu ý nghĩa câu hỏi tiếng Anh/Việt | Hỏi Fire Keeper giúp Ashen One như thế nào: trong tối đa 5 kết quả phải có thực thể mong đợi và nguồn. |
+| `variant` | 12 | Đúng vũ khí, cấp nâng cấp, infusion và thông số | Hỏi Lothric Knight Sword Heavy +10: có kết quả và mọi kết quả đều đúng biến thể, sát thương vật lý `190` theo CSV và có nguồn. |
+| `empty` | 4 | Trả rỗng khi biến thể không có hoặc yêu cầu chưa được hỗ trợ rõ ràng | `Heavy +99`, `Heavy +100`, hai cấp `+9 and +10`, hoặc hai infusion `Heavy Sharp`: phải trả `items: []`. |
+| `name` | 4 | Nhận đúng tên thực thể | Fire Keeper, Blacksmith Andre, Wolf Ring +3, Lothric Knight Sword: tìm được đúng tên và có nguồn. |
+
+Nhóm `semantic` gồm 10 nội dung, mỗi nội dung có một câu tiếng Anh và một câu tiếng Việt. Các thực thể kỳ vọng liên quan đến Fire Keeper, Estus Shard, Undead Bone Shard, High Lord Wolnir, các phiên bản Wolf Ring, Leather Set, Fallen Knight/Set, Hawkwood và khiên của nhân vật này, Seeker of the Spurned, Blacksmith Andre. Xem câu hỏi và danh sách tên được chấp nhận chính xác trong JSON.
+
+Nhóm `variant` gồm 6 biến thể, cũng có hai ngôn ngữ:
+
+| Vũ khí | Infusion | Cấp | `physical_damage` kỳ vọng theo CSV |
+| --- | --- | --- | ---: |
+| Lothric Knight Sword | Heavy | +0 | 100 |
+| Lothric Knight Sword | Heavy | +10 | 190 |
+| Lothric Knight Sword | Sharp | +10 | 190 |
+| Lothric Knight Sword | Chaos | +5 | 97 |
+| Claymore | Heavy | +10 | 255 |
+| Claymore | Sharp | +9 | 242 |
+
+Hai câu `empty` có nhiều cấp/infusion kiểm tra việc hệ thống không tự đoán khi parser chưa hỗ trợ yêu cầu đó. Chúng không chứng minh rằng game không có những biến thể được nhắc tới. Trường hợp Wolf Ring +3 kiểm tra `+3` là một phần của tên nhẫn, tránh hiểu nhầm thành yêu cầu nâng cấp vũ khí.
+
+### Đọc một ca JSON như thế nào?
+
+Ví dụ một ca thuộc nhóm biến thể:
+
+```json
+{
+  "query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?",
+  "group": "variant",
+  "expected_entities": ["Lothric Knight Sword"],
+  "expected_fields": {
+    "table_name": "weapons_upgrades",
+    "level": "+10",
+    "infusion": "Heavy"
+  },
+  "expected_facts": {"physical_damage": "190"},
+  "require_source": true
+}
+```
+
+| Trường | Ý nghĩa khi chạy đánh giá |
+| --- | --- |
+| `query` | Câu hỏi được truyền vào hàm tra cứu. |
+| `group` | Nhóm dùng để tổng hợp số ca đạt; riêng tên nhóm không quyết định cách chấm. |
+| `expected_entities` | Danh sách tên được chấp nhận; `entity_name` phải khớp một tên trong danh sách. |
+| `expected_fields` | Các trường kết quả phải khớp chính xác, như bảng, cấp và infusion. Khi có điều kiện này, mọi item trả về phải đạt và danh sách không được rỗng. |
+| `expected_facts` | Thông số cần kiểm tra. Đọc từ `facts`; nếu thiếu giá trị đó, kiểm tra cặp tên/giá trị trong `text`. |
+| `require_source` | Khi là `true`, item được chấm phải có `source_url` không rỗng. Chưa kiểm tra trang nguồn có truy cập được hoặc nội dung trang có đúng hay không. |
+| `expect_empty` | Khi là `true`, chỉ đạt nếu danh sách kết quả rỗng; điều kiện này được xét trước các điều kiện khác. |
+
+Với các ca `semantic` và `name` hiện có, chỉ cần **ít nhất một item** đạt trong tối đa 5 kết quả. Với các ca `variant`, **tất cả item** phải đạt: không chấp nhận trả một biến thể đúng kèm những biến thể sai.
+
+File dùng JSON để Python đọc và chấm tự động. Các giá trị như `"+10"`, `"Heavy"`, `"190"` là chuỗi; `true` là giá trị đúng của JSON. Khi bổ sung ca mới, cần kiểm tra kết quả kỳ vọng từ dữ liệu và giữ đúng cấu trúc này.
+
+### Luồng đọc file và gọi hàm
+
+```text
+make evaluate
+└── Makefile: evaluate                    ← Bật hạ tầng, chạy container tác vụ CPU
+    └── backend/scripts/evaluate.py
+        └── main()                       ← Nhận đường dẫn file JSON từ lệnh Make
+            └── evaluate(cases_path)     ← Đọc các ca, nạp model, mở kết nối chỉ đọc
+                ├── retrieval_queries.json
+                │                        ← Cung cấp query và điều kiện kỳ vọng
+                ├── app/rag/retriever.py: retrieve(..., query, limit=5)
+                │   ├── search_query.py  ← Nhận diện tên, cấp và infusion
+                │   ├── PostgreSQL       ← Tra cứu văn bản/thông số
+                │   └── Embedding/Qdrant ← Tìm theo ý nghĩa khi cần
+                └── check_case(case, items)
+                    └── hit + tổng hợp  ← main() in kết quả JSON ra terminal
+```
+
+Đọc theo thứ tự: [file câu hỏi](../backend/tests/fixtures/retrieval_queries.json) → [main/evaluate/check_case](../backend/scripts/evaluate.py) → [retrieve](../backend/app/rag/retriever.py). Các ca kiểm thử riêng cho bộ chấm nằm trong [test_evaluate.py](../backend/tests/unit/test_evaluate.py); kiểm thử tra cứu với PostgreSQL nằm trong [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
+
+### Chạy và đọc kết quả
+
+Sau khi đã nhập PostgreSQL và tạo vector theo README, chạy ở gốc dự án:
+
+```sh
+make evaluate
+```
+
+Lệnh cần Docker đang chạy, image CPU có code hiện tại, model cache và dữ liệu/vector đã chuẩn bị. Nếu vừa sửa code Python, chạy `make build` trước để cập nhật image. Không cần index lại chỉ để đánh giá. Tác vụ đọc PostgreSQL/Qdrant và in kết quả ra terminal, không tự nạp lại CSV hay tạo lại vector; không cần bật riêng API để bộ chấm gọi được `retrieve()`.
+
+| Trường kết quả | Cách đọc |
+| --- | --- |
+| `cases` | Tổng số ca đã chạy, hiện là 40. |
+| `hits_at_5` | Số ca đạt điều kiện; tên trường này bao gồm cả ca biến thể và ca phải trả rỗng. |
+| `hit_rate_at_5` | Số ca đạt chia tổng số ca; `1.0` là 100% trong bộ đang chạy. |
+| `groups` | Số ca và số ca đạt của từng nhóm. |
+| `results[].hit` | `true` là ca đạt, `false` là ca chưa đạt. |
+| `results[].top_entities` | Các tên thực thể thực tế đã trả về. |
+| `results[].top_variants` | Bảng, cấp và infusion thực tế để đối chiếu ca sai. |
+| `model_load_seconds` | Thời gian nạp model trong lần chạy đó. |
+| `median_query_seconds` | Trung vị thời gian tra cứu các câu, tách khỏi bước nạp model. |
+
+Ví dụ ca yêu cầu Heavy +10 nhưng `top_variants` chứa Sharp +10 thì cần xem lại nhận diện câu hỏi hoặc bộ lọc biến thể. Ca trả rỗng mà có item sẽ bị chấm sai, dù item đó có điểm vector cao.
+
+Bản ghi [retrieval-evaluation.json](retrieval-evaluation.json) ngày 28/11/2026 ghi nhận tra cứu kết hợp đạt **40/40**, còn tìm vector đơn thuần đạt **24/40**, với cùng bộ điều kiện chấm. Đây là kết quả đã ghi lại, không tự cập nhật mỗi khi chạy `make evaluate` và không bảo đảm đúng mọi câu hỏi ngoài bộ thử. Thông số kỳ vọng dựa trên CSV hiện tại, chưa được kiểm chứng độc lập với game.
+
+`make evaluate` chạy 40 ca dữ liệu này; nó không chạy toàn bộ các bài kiểm thử Python trong `tests/unit/` và `tests/integration/`.
+
+## 13. Dependency, môi trường local, Git và lộ trình
 
 ### .venv và node_modules
 
@@ -441,11 +601,17 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 ├── Pandas nhập CSV vào PostgreSQL và kiểm tra dữ liệu
 ├── API tìm thực thể và xem chi tiết
 ├── Embedding + Qdrant tìm kiếm vector
+├── Tra cứu SQL đúng cấp/infusion, kết hợp thứ hạng SQL/vector và đánh giá 40 câu
+├── API hỏi đáp một lượt bằng Gemini, có nguồn và xử lý lỗi
+├── Nhận tên ngắn NPC, ưu tiên dịch vụ và hỏi lại khi thực thể còn mơ hồ
+├── Tìm người dạy phép theo ý học/dạy và thuật ngữ nhóm phép, dù chưa biết tên NPC
+├── Planner hiểu câu tự nhiên, kiểm tra kế hoạch, hỏi lại hoặc gộp tối đa 3 truy vấn
 └── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
 
 Cần làm tiếp
-├── Đánh giá và cải thiện tra cứu tên, thông số, quan hệ và vector
-├── LLM trả lời dựa trên bằng chứng, trích nguồn và đánh giá câu trả lời
+├── Mở rộng đánh giá tra cứu kết hợp, alias/tên dịch và câu so sánh phức tạp
+├── Mở rộng đánh giá câu trả lời Gemini, độ đúng và mức hỗ trợ của nguồn
+├── Lịch sử hội thoại và streaming khi cần cho sản phẩm
 └── Web và Discord bot cùng gọi backend
 ```
 

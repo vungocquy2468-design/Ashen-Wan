@@ -1,0 +1,416 @@
+[
+  {
+    "query": "Who is the Fire Keeper and how does she help the Ashen One?",
+    "expected_entities": [
+      "Fire Keeper"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Fire Keeper giúp Ashen One như thế nào?",
+    "expected_entities": [
+      "Fire Keeper"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Which item can I give Blacksmith Andre to increase the Estus Flask count?",
+    "expected_entities": [
+      "Estus Shard"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Vật phẩm nào đưa cho Andre để tăng số lần sử dụng bình Estus?",
+    "expected_entities": [
+      "Estus Shard"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "What can be burned at the Firelink Shrine bonfire to increase the level of Estus Flasks?",
+    "expected_entities": [
+      "Undead Bone Shard"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Đốt vật phẩm nào ở lửa trại Firelink Shrine để nâng cấp bình Estus?",
+    "expected_entities": [
+      "Undead Bone Shard"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "What did High Lord Wolnir do with the crowns of the other lords?",
+    "expected_entities": [
+      "High Lord Wolnir"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "High Lord Wolnir đã làm gì với vương miện của những lãnh chúa khác?",
+    "expected_entities": [
+      "High Lord Wolnir"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Which ring associated with Artorias increases poise?",
+    "expected_entities": [
+      "Wolf Ring",
+      "Wolf Ring +1",
+      "Wolf Ring +2",
+      "Wolf Ring +3"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Chiếc nhẫn nào liên quan đến Artorias và tăng độ vững vàng poise?",
+    "expected_entities": [
+      "Wolf Ring",
+      "Wolf Ring +1",
+      "Wolf Ring +2",
+      "Wolf Ring +3"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Which armor set includes Pharis's Hat and leather armor?",
+    "expected_entities": [
+      "Leather Set"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Bộ giáp nào có mũ Pharis và giáp da?",
+    "expected_entities": [
+      "Leather Set"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "What does the Fallen Knight lore say about knights who disbanded and fled?",
+    "expected_entities": [
+      "Fallen Knight",
+      "Fallen Knight Set"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Câu chuyện Fallen Knight kể gì về những hiệp sĩ tan rã và bỏ chạy?",
+    "expected_entities": [
+      "Fallen Knight",
+      "Fallen Knight Set"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Why was Hawkwood's possession of a shield a sign of his defeat?",
+    "expected_entities": [
+      "Hawkwood the Deserter",
+      "Hawkwood's Shield"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Tại sao chiếc khiên của Hawkwood lại là dấu hiệu cho sự thất bại của anh ta?",
+    "expected_entities": [
+      "Hawkwood the Deserter",
+      "Hawkwood's Shield"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "What does the lore say about Alva, the Seeker of the Spurned, near the Ringed Inner Wall?",
+    "expected_entities": [
+      "Seeker of the Spurned"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Câu chuyện của Alva, Seeker of the Spurned, gần Ringed Inner Wall là gì?",
+    "expected_entities": [
+      "Seeker of the Spurned"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "What services does Blacksmith Andre provide?",
+    "expected_entities": [
+      "Blacksmith Andre"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Thợ rèn Andre có thể giúp người chơi những việc gì?",
+    "expected_entities": [
+      "Blacksmith Andre"
+    ],
+    "group": "semantic",
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +0 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+0",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "100"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +0 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+0",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "100"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +10 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "190"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "190"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Sharp +10 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Sharp"
+    },
+    "expected_facts": {
+      "physical_damage": "190"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Sharp +10 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Sharp"
+    },
+    "expected_facts": {
+      "physical_damage": "190"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Chaos +5 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+5",
+      "infusion": "Chaos"
+    },
+    "expected_facts": {
+      "physical_damage": "97"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Chaos +5 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+5",
+      "infusion": "Chaos"
+    },
+    "expected_facts": {
+      "physical_damage": "97"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Claymore Heavy +10 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Claymore"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "255"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Claymore Heavy +10 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Claymore"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+10",
+      "infusion": "Heavy"
+    },
+    "expected_facts": {
+      "physical_damage": "255"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Claymore Sharp +9 physical damage?",
+    "group": "variant",
+    "expected_entities": [
+      "Claymore"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+9",
+      "infusion": "Sharp"
+    },
+    "expected_facts": {
+      "physical_damage": "242"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Claymore Sharp +9 có sát thương vật lý bao nhiêu?",
+    "group": "variant",
+    "expected_entities": [
+      "Claymore"
+    ],
+    "expected_fields": {
+      "table_name": "weapons_upgrades",
+      "level": "+9",
+      "infusion": "Sharp"
+    },
+    "expected_facts": {
+      "physical_damage": "242"
+    },
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +99",
+    "group": "empty",
+    "expect_empty": true
+  },
+  {
+    "query": "Claymore Heavy +100",
+    "group": "empty",
+    "expect_empty": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy +9 and +10",
+    "group": "empty",
+    "expect_empty": true
+  },
+  {
+    "query": "Lothric Knight Sword Heavy Sharp +10",
+    "group": "empty",
+    "expect_empty": true
+  },
+  {
+    "query": "Fire Keeper",
+    "group": "name",
+    "expected_entities": [
+      "Fire Keeper"
+    ],
+    "require_source": true
+  },
+  {
+    "query": "Blacksmith Andre",
+    "group": "name",
+    "expected_entities": [
+      "Blacksmith Andre"
+    ],
+    "require_source": true
+  },
+  {
+    "query": "Wolf Ring +3",
+    "group": "name",
+    "expected_entities": [
+      "Wolf Ring +3"
+    ],
+    "require_source": true
+  },
+  {
+    "query": "Lothric Knight Sword",
+    "group": "name",
+    "expected_entities": [
+      "Lothric Knight Sword"
+    ],
+    "require_source": true
+  }
+]

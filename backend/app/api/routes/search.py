@@ -1,16 +1,13 @@
 import logging
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from qdrant_client import QdrantClient
-from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 from sqlalchemy.engine import Connection
 
 from app.api.dependencies import get_connection
-from app.rag.embeddings import EmbeddingError
+from app.api.errors import RETRIEVAL_ERRORS
 from app.rag.retriever import retrieve
 from app.storage.qdrant.client import get_client
-from app.storage.qdrant.collections import VectorStoreError
 
 router = APIRouter(tags=["search"])
 logger = logging.getLogger(__name__)
@@ -31,6 +28,6 @@ def search(
         return retrieve(connection, client, query, limit, table_name)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    except (EmbeddingError, VectorStoreError, httpx.HTTPError, ResponseHandlingException, UnexpectedResponse) as error:
+    except RETRIEVAL_ERRORS as error:
         logger.warning("Semantic search unavailable: %s", type(error).__name__)
         raise HTTPException(status_code=503, detail="Semantic search unavailable; check model cache and vector index") from error

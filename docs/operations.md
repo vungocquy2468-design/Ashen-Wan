@@ -4,7 +4,7 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 ## Phạm vi hiện tại
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu PostgreSQL và tìm kiếm vector Qdrant. Chưa triển khai LLM viết câu trả lời, web hoặc bot. Hướng dẫn hiện tại chạy backend và ba dịch vụ lưu trữ.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp một lượt bằng Gemini. Chưa triển khai web, bot hoặc lịch sử chat; trang preview asset trong suu-tap chưa phải frontend chính. Hướng dẫn hiện tại chạy backend và ba dịch vụ lưu trữ.
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` loại dữ liệu, model, tài liệu, secret và dependency trên máy khỏi context. Image chứa bản sao code tại thời điểm build, không bind mount source hoặc tự cập nhật code từ host.
 
@@ -30,7 +30,7 @@ Theo dõi log API:
 make logs-backend
 ```
 
-Ctrl+C thoát xem log, không dừng API. Sau khi sửa code, chạy lại `make backend` để build/cập nhật backend tương ứng. Sửa Markdown không cần build.
+Ctrl+C thoát xem log, không dừng API. Sau khi sửa code hoặc prompt backend/app/rag/prompts/, chạy lại `make backend` để build/cập nhật backend. Chỉ sửa README/docs thì không cần build.
 
 ## Cổng và cấu hình kết nối
 
@@ -46,6 +46,12 @@ Cổng host chỉ publish trên localhost. Trong container, backend kết nối 
 
 PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `123456`. `.env.example` là file tham khảo, không tự được nạp; không cần tạo `.env` để chạy cấu hình mặc định. `config.py` đọc cấu hình từ môi trường khi ứng dụng khởi động.
 
+Riêng hỏi đáp Gemini cần `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Compose đọc file và truyền rõ hai biến vào backend; key dùng kiểu SecretStr trong settings. Chạy `make backend` sau khi đổi key; không cần tạo lại bảng/vector. Không đưa `.env` vào Git hoặc image, không in `docker compose config` đầy đủ vì có thể hiện giá trị key; `make config` chỉ kiểm tra với `--quiet`.
+
+`POST /api/chat` có thể gọi Gemini hai lượt: planner hiểu câu tự nhiên rồi generator viết đáp án từ bằng chứng. Mỗi lượt HTTPS timeout 30 giây, không tự retry, không bật tools/web search, store=false; tổng thời gian request có thể vượt 30 giây. Planner nhận tối đa 20 ứng viên tên/ID; generator nhận tối đa 5 đoạn, mỗi đoạn 8.000 ký tự. Không có bằng chứng thì bỏ lượt viết đáp án, planner có thể đã tiêu thụ quota. Hỏi đáp không ghi lịch sử vào database. Các lỗi 429/502/503/504 nằm trong [API](api.md#hỏi-đáp-một-lượt-có-nguồn). Hiện chỉ publish localhost, chưa bổ sung xác thực/hạn mức cho public.
+
+Tên/ngữ cảnh còn mơ hồ trả HTTP 200 với needs_clarification=true và clarification_options. Planner hỏi lại trước truy hồi thì chưa chạy embedding hoặc generator; có thể đã gọi Gemini, riêng tên đơn lẻ còn nhiều danh tính được chốt hỏi lại bằng dữ liệu trước model. GET /api/search vẫn chỉ dùng quy tắc/vector. Người dùng gửi request mới với tên đầy đủ hoặc ngữ cảnh, không có trạng thái lựa chọn giữa request. Thay đổi này không cần migrate, ingest hoặc index lại; chạy make backend để cập nhật code. Lỗi Gemini không được che bằng cách tự dùng kế hoạch chưa kiểm tra hoặc câu trả lời ngoài dữ liệu.
+
 Đổi mật khẩu trong cấu hình không tự đổi tài khoản PostgreSQL đã khởi tạo. Không xóa volume để áp dụng mật khẩu. Cấu hình hiện tại dành cho máy cục bộ, chưa triển khai public.
 
 ## Cấu hình thiết bị
@@ -56,7 +62,13 @@ Dockerfile giữ Python 3.13.5, mặc định cài PyTorch CPU. Compose gốc đ
 
 Model/revision, cấu hình embedding và collection Qdrant được giữ nguyên. CPU tiếp tục dùng được vector hiện có.
 
-Model được tải vào `models/huggingface/` khi index. Compose bind mount `./models:/models` và đặt cache ở `/models/huggingface`. API dùng cache đã có, không tự tải model hoặc tạo collection. Thiếu cache/collection hoặc sai cấu hình collection thì API tìm kiếm trả 503. Lần query đầu nạp model vào RAM nên chậm hơn.
+Model được tải vào `models/huggingface/` khi index. Compose bind mount `./models:/models` và đặt cache ở `/models/huggingface`. Nhánh có vector dùng cache đã có, không tự tải model hoặc tạo collection; thiếu cache/collection hoặc sai cấu hình thì trả 503. Lần đầu cần embedding nạp model vào RAM nên chậm hơn. Truy vấn biến thể chính xác như `Lothric Knight Sword Heavy +10` lấy chunk/facts PostgreSQL trực tiếp, không chạy embedding hoặc query vector.
+
+### Kiểm tra tra cứu sau khi cập nhật code
+
+Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](api.md) để hiểu điểm số và giới hạn nhận diện.
+
+Chạy `make evaluate` để đánh giá bộ 40 câu; chỉ đọc PostgreSQL/Qdrant. Không cần migrate, ingest hoặc index lại vì thay đổi lần này không đổi schema/model/collection. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md).
 
 ## Nơi lưu dữ liệu
 

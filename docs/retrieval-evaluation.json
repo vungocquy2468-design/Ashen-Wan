@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-28",
+  "device": "cpu",
+  "fixture": "backend/tests/fixtures/retrieval_queries.json",
+  "fixture_sha256": "348d57de7bfdd138b04ea42dba8b151353e03b7aa5deb32b8ab221b4cece62c3",
+  "criterion": "Top-5 evidence; strict variant cases require every returned item to match expected fields/facts; expect_empty cases must return no items",
+  "limitations": [
+    "40 local cases only",
+    "Facts checked against current CSV snapshot, not independently verified game values",
+    "Latency is one local run, not a general benchmark"
+  ],
+  "hybrid": {
+    "cases": 40,
+    "hits_at_5": 40,
+    "hit_rate_at_5": 1.0,
+    "groups": {
+      "semantic": {
+        "cases": 20,
+        "passed": 20
+      },
+      "variant": {
+        "cases": 12,
+        "passed": 12
+      },
+      "empty": {
+        "cases": 4,
+        "passed": 4
+      },
+      "name": {
+        "cases": 4,
+        "passed": 4
+      }
+    },
+    "median_query_seconds": 0.404,
+    "failed_queries": []
+  },
+  "semantic_baseline": {
+    "cases": 40,
+    "hits_at_5": 24,
+    "hit_rate_at_5": 0.6,
+    "groups": {
+      "semantic": {
+        "cases": 20,
+        "passed": 20
+      },
+      "variant": {
+        "cases": 12,
+        "passed": 0
+      },
+      "empty": {
+        "cases": 4,
+        "passed": 0
+      },
+      "name": {
+        "cases": 4,
+        "passed": 4
+      }
+    },
+    "median_query_seconds": 0.365,
+    "failed_queries": [
+      "Lothric Knight Sword Heavy +0 physical damage?",
+      "Lothric Knight Sword Heavy +0 có sát thương vật lý bao nhiêu?",
+      "Lothric Knight Sword Heavy +10 physical damage?",
+      "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?",
+      "Lothric Knight Sword Sharp +10 physical damage?",
+      "Lothric Knight Sword Sharp +10 có sát thương vật lý bao nhiêu?",
+      "Lothric Knight Sword Chaos +5 physical damage?",
+      "Lothric Knight Sword Chaos +5 có sát thương vật lý bao nhiêu?",
+      "Claymore Heavy +10 physical damage?",
+      "Claymore Heavy +10 có sát thương vật lý bao nhiêu?",
+      "Claymore Sharp +9 physical damage?",
+      "Claymore Sharp +9 có sát thương vật lý bao nhiêu?",
+      "Lothric Knight Sword Heavy +99",
+      "Claymore Heavy +100",
+      "Lothric Knight Sword Heavy +9 and +10",
+      "Lothric Knight Sword Heavy Sharp +10"
+    ]
+  }
+}

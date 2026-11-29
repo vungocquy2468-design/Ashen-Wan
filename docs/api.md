@@ -8,7 +8,7 @@ Chạy PostgreSQL và backend tại gốc dự án:
 make backend
 ```
 
-Mở http://localhost:28000/docs. Nhóm `entities` tra dữ liệu có cấu trúc; nhóm `search` dùng embedding và Qdrant. Các endpoint truy vấn không sửa PostgreSQL hoặc Qdrant; chưa gọi LLM.
+Mở http://localhost:28000/docs. Nhóm `entities` tra dữ liệu có cấu trúc; nhóm `search` chọn tra cứu SQL chính xác hoặc kết hợp SQL/vector theo câu hỏi. Các endpoint truy vấn không sửa PostgreSQL hoặc Qdrant. Nhóm `chat` gọi Gemini để tổng hợp bằng chứng.
 
 ## Tìm thực thể
 
@@ -40,7 +40,7 @@ Lấy cả hai khóa từ kết quả tìm tên. Response gồm:
 
 Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp thông số các cấp/NG/infusion hoặc theo cha/canonical; có thể tra các ID đó ở lượt tiếp theo. Endpoint này vẫn tra PostgreSQL trực tiếp.
 
-## Tìm kiếm ngữ nghĩa
+## Tìm kiếm kết hợp và thông số chính xác
 
 `GET /api/search?query=Who%20is%20the%20Fire%20Keeper%3F`
 
@@ -50,9 +50,39 @@ Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp 
 | limit | Tối đa số chunk trả về, mặc định 5, từ 1 đến 20 |
 | table_name | Tùy chọn, lọc danh mục như npcs, items, weapons |
 
-Phải chạy [script index vector](../README.md#vectors) trước. API dùng model trong cache local, không tự tải model khi nhận request. Lần truy vấn đầu tiên nạp model vào bộ nhớ nên chậm hơn; các lần sau dùng lại model. `make backend` embedding câu hỏi bằng CPU; `make backend-gpu` dùng GPU NVIDIA tương thích, cùng API và bộ vector.
+Tên/cấp/infusion rõ ràng được nhận diện bằng quy tắc từ dữ liệu PostgreSQL. Ví dụ `Lothric Knight Sword Heavy +10` lọc chính xác metadata `level=+10`, `infusion=Heavy`, rồi lấy văn bản và facts của bản ghi; nhánh này không cần embedding hoặc Qdrant hoạt động. Nếu không có đúng biến thể, trả items rỗng và warnings, không thay bằng cấp khác. Một câu yêu cầu nhiều cấp/infusion trả cảnh báo để tách thành từng truy vấn.
 
-Luồng: embedding câu hỏi bằng Qwen → Qdrant tìm điểm gần nhất → PostgreSQL lấy văn bản gốc theo chunk_id → trả `items` và `limit`. Mỗi item có chunk_id, table_name, entity_id, entity_name, section, text, source_url và score. Score là độ tương đồng Cosine, không phải xác suất câu trả lời đúng. Chưa có câu trả lời do LLM viết.
+Câu hỏi còn lại kết hợp các chunk khớp tên trong PostgreSQL với kết quả vector, bỏ trùng bằng chunk_id và xếp bằng Reciprocal Rank Fusion (RRF). Khi có chunk gốc khớp tên, các kết quả có level không rỗng được bỏ khỏi nhánh vector để giảm nhiễu nâng cấp. Câu không nhận diện được tên vẫn dùng vector. Nhánh có vector cần [index và model cache](../README.md#vectors); API không tự tải model. `make backend` dùng CPU, `make backend-gpu` dùng GPU cho các truy vấn cần embedding.
+
+Trong nhánh SQL theo tên, câu hỏi chung ưu tiên general_information, description, facts và lore trước các hàng stats lặp theo NG. Câu hỏi có từ chỉ thông số như HP, damage, sát thương hoặc thông số vẫn ưu tiên stats/upgrade; câu hỏi lore/mô tả ưu tiên lore/description. Đây là quy tắc chọn bằng chứng đơn giản, chưa hiểu đầy đủ mọi ý định. Ví dụ hỏi Andre giúp gì cần đoạn dịch vụ, chỉ lấy đúng tên trong một hàng HP sẽ không đủ để trả lời.
+
+Response giữ `items`, `limit`, bổ sung:
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| mode | structured, hybrid hoặc semantic |
+| warnings | Cảnh báo không có biến thể hoặc yêu cầu chưa hỗ trợ; không phải câu trả lời LLM |
+| items[].match_type | structured, semantic hoặc both |
+| items[].score | Cosine nếu chunk có kết quả vector; null với kết quả chỉ từ SQL |
+| items[].retrieval_score | Điểm RRF khi hợp nhất thứ hạng; không phải cosine/xác suất |
+| items[].level, infusion | Giá trị metadata, chuỗi rỗng khi không có |
+| items[].facts | Dữ kiện CSV của đúng bản ghi khi lấy qua SQL; null khi chỉ lấy qua vector |
+
+Mỗi item vẫn có chunk_id, table_name, entity_id, entity_name, section, text và source_url. Không so sánh trực tiếp retrieval_score với score. Endpoint `/api/search` chỉ trả bằng chứng; `/api/chat` mới gọi LLM viết câu trả lời.
+
+Nhận diện hiện hỗ trợ tên tiếng Anh có trong database, không phân biệt hoa thường, cấp dạng `+N` và các infusion tiếng Anh như Heavy, Sharp, Chaos. Chưa hiểu toàn bộ tên dịch/viết tắt, phủ định hoặc câu so sánh phức tạp; nên hỏi một thực thể/biến thể mỗi lần. Quan hệ đầy đủ, có phân trang vẫn lấy qua endpoint chi tiết thực thể ở trên.
+
+Đã bổ sung nhận diện tên ngắn NPC từ tên đầy đủ trong PostgreSQL, ví dụ Rosaria, Andre, Siegward. Bỏ các từ gọi chung như mother, soul, knight; xét từ tên dài ít nhất 4 ký tự, theo ranh giới từ và tối đa 16 từ có nghĩa trong câu. Không có bảng alias viết riêng cho từng nhân vật. Biệt danh/tên dịch không nằm trong tên đầy đủ và lỗi chính tả chưa được giải quyết đầy đủ.
+
+Câu hỏi dịch vụ/vai trò hoặc phân bổ chỉ số ưu tiên NPC và phần general_information/facts. Từ chỉ loại như khiên/shield hoặc nhẫn/ring hỗ trợ phân biệt vật phẩm liên quan. Các hàng NPC cùng tên ở npcs/enemies/quests được xem là cùng danh tính và ưu tiên npcs. Khi câu hỏi chỉ nhắc NPC để hỏi một vật phẩm khác, tìm vector vẫn giữ phạm vi danh mục ban đầu; không mặc định khóa toàn bộ kết quả vào npcs.
+
+Nếu tên ngắn còn khớp nhiều đối tượng (ví dụ `Rosaria`), `/api/search` không hỏi lại mà trả bằng chứng của tối đa 3 đối tượng, NPC trước, xen kẽ nhau, kèm cảnh báo `Ambiguous name; evidence covers: …`. Bước này không chạy embedding hoặc gọi Gemini. Tên đầy đủ được ưu tiên trước tên gọi ngắn; bộ lọc table_name do người dùng gửi vẫn được tôn trọng.
+
+### Câu hỏi tìm người dạy phép
+
+Ví dụ `tôi muốn học phép thuật hỏa thì học ở ai`: không cần nêu trước tên nhân vật. Khi câu có ý học/dạy và một nhóm phép rõ ràng, backend nhận Pyromancy (hỏa thuật, phép lửa, phép thuật hỏa), Sorcery (tên tiếng Anh hoặc phép thuật linh hồn), Miracles (phép màu/thần thuật). Đây là quy tắc thuật ngữ, không phải hiểu đầy đủ mọi cách diễn đạt.
+
+Nếu chưa nhận một tên cụ thể và table_name chưa đặt hoặc bằng npcs, backend tìm các đoạn general_information/facts/description của NPC có nhóm phép và dấu hiệu train/teach/merchant/sells. Tìm vector trong npcs với câu gốc bổ sung từ khóa nhóm phép và teacher/trainer/learn; khi SQL đã tìm được người dạy thì chỉ gộp vector của các NPC đó. `mode=hybrid` nếu có bằng chứng SQL. Gemini vẫn nhận câu hỏi gốc và các bằng chứng, không nhận câu trả lời được viết sẵn. Không đoán nhóm khi không rõ hoặc có nhiều nhóm; lúc đó giữ luồng tra cứu thông thường. Bộ lọc danh mục rõ ràng vẫn được giữ, chẳng hạn table_name=weapons không tự bị đổi sang npcs.
 
 Một thực thể có thể có nhiều chunk trong kết quả. Vector bị lỗi thời do text PostgreSQL đổi hoặc chunk bị xóa sẽ bị bỏ qua, nên số items có thể ít hơn limit; cần index lại để cập nhật.
 
@@ -61,14 +91,83 @@ Ví dụ nhập query trong Swagger:
 - `Fire Keeper giúp Ashen One như thế nào?`
 - `Which item increases the Estus Flask count?`
 - `Chiếc nhẫn nào liên quan đến Artorias và tăng poise?`
+- `Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?`
+- `Lothric Knight Sword Sharp +10`
+- `Lothric Knight Sword Heavy +99` → không tìm thấy biến thể, không thay bằng +10.
 
-## Mã trạng thái
+## Hỏi đáp một lượt có nguồn
+
+`POST /api/chat` nhận JSON, dùng chung `retrieve()` với `/api/search`, rồi gọi Gemini 3.5 Flash-Lite viết đáp án. Chưa lưu lịch sử hội thoại hoặc streaming.
+
+**Nguyên tắc: trả lời thay vì hỏi lại.** Câu chưa rõ vẫn được trả lời bằng các trường hợp có thật trong dữ liệu:
+
+| Câu hỏi | Cách xử lý |
+| --- | --- |
+| Tên ngắn khớp nhiều đối tượng, ví dụ `Rosaria`, `Andre` | Lấy bằng chứng của tối đa 3 đối tượng, NPC trước; đáp án nêu từng đối tượng |
+| Hỏi thông số nhưng thiếu cấp, ví dụ `Lothric Knight Sword Heavy có sát thương bao nhiêu?` | Lấy cấp thấp nhất và cao nhất có thật của infusion đó (Heavy +0 và +10) |
+| Có cấp nhưng thiếu infusion, ví dụ `Claymore +10 physical damage?` | Lấy nhánh nâng cấp chuẩn (Physical/Default/Unique…); không có thì tối đa 3 infusion |
+| Biến thể không tồn tại, ví dụ `Heavy +99` | Từ chối, không thay bằng cấp gần giống |
+| Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Trường hợp duy nhất còn hỏi lại (needs_clarification=true, không có lựa chọn) |
+
+**Planner chỉ chạy khi quy tắc không nhận ra đối tượng.** Câu có tên đầy đủ, cấp/infusion, tên gọi ngắn của NPC, chủ đề học phép hoặc cụm tên như Coiled Sword đi thẳng vào `retrieve()` với câu gốc, không gọi Gemini để phân tích. Như vậy đa số câu chỉ tốn 1 lượt Gemini (viết đáp án) và không bị planner hiểu sai.
+
+Câu còn lại gọi planner với câu hỏi gốc và tối đa 20 ứng viên name/table_name/entity_id thật. Planner chỉ được lập 1–3 truy vấn tìm kiếm, hoặc hỏi lại khi câu không có đối tượng nào; không được bắt người dùng chọn giữa các đối tượng. Backend kiểm tra bảng/ID, tên thực thể bị chèn thêm, con số và cấp/infusion so với câu gốc. Kế hoạch sai được gửi lại planner một lượt kèm `plan_feedback`; vẫn sai thì tra cứu câu gốc. Mỗi truy vấn con dùng `retrieve()`; entity_ids chỉ loại các danh tính khác planner đã thấy; câu gốc cũng được tra cứu làm bằng chứng dự phòng. Bằng chứng được xen kẽ, bỏ trùng, tối đa `limit` chunk.
+
+Bước viết đáp án được trả lời một phần và nói rõ phần thiếu; nhiều đối tượng hoặc nhiều biến thể thì nêu từng cái. Tên gần giống (Coiled Sword và Coiled Sword Fragment) là hai đối tượng khác nhau.
+
+**Model dự phòng.** Khi model chính trả 429 (hết hạn mức) hoặc 503 (quá tải, mất kết nối), backend gọi lại một lần với `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`; để trống để tắt). Lỗi key, cấu hình hoặc timeout không chuyển model. Hai model đều hết hạn mức thì trả 429.
+
+| Trường request | Ý nghĩa |
+| --- | --- |
+| `query` | Bắt buộc, 1–4.000 ký tự sau khi bỏ khoảng trắng hai đầu |
+| `limit` | Số chunk tối đa lấy làm bằng chứng; mặc định 5, từ 1 đến 5 |
+| `table_name` | Lọc danh mục, khi có phải dài 1–64 ký tự |
+
+Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị từ chối với 422.
+
+```json
+{"query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?"}
+```
+
+| Trường response | Ý nghĩa |
+| --- | --- |
+| `answer` | Câu trả lời, có ký hiệu `[1]`, `[2]` trỏ tới ID nguồn |
+| `sources` | Chỉ những chunk được trích dẫn: id, chunk_id, table_name, entity_id, entity_name, source_url và text đã gửi cho model |
+| `insufficient_evidence` | `true` khi không có bằng chứng dùng được hoặc model báo không đủ thông tin; khi đó sources rỗng |
+| `mode`, `warnings` | Nhánh tra cứu và cảnh báo từ retriever, không phải điểm tin cậy của Gemini |
+| `needs_clarification` | Mặc định false; true chỉ khi câu không có đối tượng nào để tìm (ví dụ “Cái đó dùng ở đâu?”) |
+| `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
+
+Mỗi đoạn gửi bước viết đáp án giới hạn 8.000 ký tự; giữ tên, cấp và infusion trong ngữ cảnh. Không có chunk với text và URL HTTP/HTTPS hợp lệ thì không gọi lượt viết đáp án; planner có thể đã dùng một lượt API trước đó. Nếu model đã nhận bằng chứng nhưng báo không trả lời được thì lượt đó vẫn tiêu thụ hạn mức.
+
+Gemini trả nội dung và danh sách ID trích dẫn; backend lấy URL từ PostgreSQL. Backend hiển thị các ID hợp lệ dưới dạng `[1] [2]`: nếu model chỉ ghi ID trong JSON thì thêm ký hiệu ở cuối câu trả lời; nếu model ghi `[1, 2]` thì tách thành `[1] [2]`. ID lạ, ký hiệu không khớp danh sách JSON hoặc URL tự sinh trong câu trả lời bị từ chối với 502. Kiểm tra này bảo đảm tham chiếu trỏ tới bằng chứng đã cấp, chưa chứng minh nội dung mọi phát biểu được nguồn hỗ trợ.
+
+Gửi câu hỏi/ngữ cảnh planner hoặc bằng chứng tới Google bằng HTTPS, timeout 30 giây mỗi lượt; chỉ chuyển sang model dự phòng khi 429/503. Tổng request chat có thể lâu hơn 30 giây vì gồm planner, tra cứu và viết đáp án. `store=false` tắt lưu interaction để tiếp tục hội thoại phía Gemini; không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [structured output](https://aistudio.google.com/docs/structured-output).
+
+### Khi API hỏi lại
+
+Chỉ còn một trường hợp: câu không nêu đối tượng nào, ví dụ `{"query": "Cái đó dùng ở đâu?"}` khi chưa có lịch sử. Response có needs_clarification=true, insufficient_evidence=true, sources rỗng. Gửi lại câu hỏi kèm tên đối tượng. Backend chưa nhớ request trước.
+
+Câu như `{"query": "Rosaria"}` không còn bị hỏi lại: đáp án nêu NPC Rosaria, Mother of Rebirth và các đối tượng cùng tên (Rosaria's Fingers…). Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`.
+
+Lỗi riêng của `/api/chat`:
+
+| HTTP | Trường hợp |
+| --- | --- |
+| 429 | Gemini báo hết hạn mức hoặc quá nhiều yêu cầu |
+| 502 | Gemini từ chối request/model hoặc trả JSON/trích dẫn không hợp lệ, kết quả chưa hoàn tất |
+| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi tra cứu không sẵn sàng |
+| 504 | Lời gọi Gemini timeout |
+
+Response không trả key hoặc nội dung lỗi riêng của Google. Không tự đổi model hoặc chuyển sang trả lời bằng kiến thức ngoài dữ liệu khi lỗi.
+
+## Mã trạng thái cho tra cứu
 
 - 200: truy vấn thành công.
 - 404: ID/bảng của endpoint chi tiết không tồn tại.
 - 422: tên, query, phân trang không hợp lệ hoặc câu hỏi vượt giới hạn token embedding.
 - 503: PostgreSQL không kết nối được hoặc truy vấn lỗi/quá hạn. Không trả chi tiết kết nối hoặc mật khẩu ra response.
-- 503 cho /api/search: Qdrant không sẵn sàng, collection chưa index/khác cấu hình, thiếu model cache hoặc inference lỗi. Response chỉ trả thông báo chung.
+- 503 cho nhánh có vector của /api/search: Qdrant không sẵn sàng, collection chưa index/khác cấu hình, thiếu model cache hoặc inference lỗi. Response chỉ trả thông báo chung; nhánh SQL chính xác không dùng model hoặc query vector.
 
 Kết nối được lấy từ pool và trả lại sau request. Các truy vấn chạy trong transaction chỉ đọc, với statement_timeout 5 giây; timeout kết nối 5 giây. Backend vẫn khởi động được nếu PostgreSQL chưa chạy, các API tra cứu sẽ trả 503.
 

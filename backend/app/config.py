@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = SecretStr("123456")
     qdrant_url: str = "http://127.0.0.1:26333"
     redis_url: str = "redis://127.0.0.1:26379/0"
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
+    # Dự phòng khi model chính trả 429/503; để trống để tắt.
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     embedding_revision: str = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
     embedding_cache_dir: Path = Path(__file__).resolve().parents[2] / "models" / "huggingface"
@@ -23,5 +27,5 @@ class Settings(BaseSettings):
     qdrant_collection: str = "ashen_chunks_qwen3_v1"
 
 
-# Biến môi trường ghi đè giá trị mặc định; không cần tạo file .env.
+# Python đọc biến môi trường; Compose truyền cấu hình Gemini từ .env.
 settings = Settings()

@@ -1,0 +1,67 @@
+from unittest.mock import Mock
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.dependencies import get_connection
+from app.api.routes import chat
+from app.main import app
+from app.rag.embeddings import EmbeddingError
+from app.rag.generator import GeminiError
+from app.storage.qdrant.client import get_client
+
+
+@pytest.fixture
+def client():
+    app.dependency_overrides[get_connection] = lambda: None
+    app.dependency_overrides[get_client] = lambda: None
+    try:
+        with TestClient(app) as value:
+            yield value
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("payload", [None, {}, {"query": " "}, {"query": "x" * 4001},
+                                      {"query": "x", "limit": 0}, {"query": "x", "limit": 6},
+                                      {"query": "x", "table_name": ""}, {"query": "x", "unknown": True}])
+def test_chat_validates_request(client, payload):
+    assert client.post("/api/chat", json=payload).status_code == 422
+
+
+def test_chat_passes_trimmed_query(client, monkeypatch):
+    answer = Mock(return_value={"answer": "Insufficient evidence", "sources": [],
+                                "insufficient_evidence": True, "mode": "semantic", "warnings": []})
+    monkeypatch.setattr(chat, "answer_question", answer)
+    response = client.post("/api/chat", json={"query": "  Fire Keeper  ", "limit": 3, "table_name": "npcs"})
+    assert response.status_code == 200
+    answer.assert_called_once_with(None, None, "Fire Keeper", 3, "npcs")
+    assert "ChatResponse" in str(client.get("/openapi.json").json())
+
+
+def test_chat_exposes_clarification_options(client, monkeypatch):
+    options = [{"name": "Rosaria, Mother of Rebirth", "table_name": "npcs"},
+               {"name": "Soul of Rosaria", "table_name": "items"}]
+    monkeypatch.setattr(chat, "answer_question", Mock(return_value={
+        "answer": "Bạn đang hỏi về đối tượng nào?", "sources": [], "insufficient_evidence": True,
+        "mode": "structured", "warnings": [], "needs_clarification": True, "clarification_options": options}))
+    response = client.post("/api/chat", json={"query": "Rosaria"})
+    assert response.status_code == 200
+    assert response.json()["needs_clarification"] is True
+    assert response.json()["clarification_options"] == options
+
+
+def test_swagger_example_does_not_send_placeholder_table_name(client):
+    schema = client.get("/openapi.json").json()["components"]["schemas"]["ChatRequest"]
+    assert schema["examples"] == [{"query": "Rosaria có thể giúp gì cho người chơi?"}]
+
+
+@pytest.mark.parametrize("error,expected", [(GeminiError("Quota exceeded", 429), 429),
+    (GeminiError("Timed out", 504), 504), (GeminiError("Invalid answer", 502), 502),
+    (EmbeddingError("private embedding config"), 503), (httpx.ConnectError("private address"), 503)])
+def test_chat_errors_are_safe(client, monkeypatch, error, expected):
+    monkeypatch.setattr(chat, "answer_question", Mock(side_effect=error))
+    response = client.post("/api/chat", json={"query": "Fire Keeper"})
+    assert response.status_code == expected
+    assert "private" not in response.text

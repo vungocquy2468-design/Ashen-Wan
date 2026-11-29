@@ -1,0 +1,42 @@
+[
+  {"id": "C02", "group": "normal", "query": "Who is the Fire Keeper?", "expect": "answer", "entities": ["Fire Keeper"]},
+  {"id": "C01", "group": "normal", "query": "Fire Keeper giúp Ashen One như thế nào?", "expect": "answer", "entities": ["Fire Keeper"]},
+  {"id": "C03", "group": "normal", "query": "Which item increases the Estus Flask count?", "expect": "answer", "entities": ["Estus Shard"]},
+  {"id": "C11", "group": "normal", "query": "Rosaria có thể giúp gì cho người chơi?", "expect": "answer", "entities": ["Rosaria, Mother of Rebirth"]},
+  {"id": "C17", "group": "normal", "query": "Blacksmith Andre giúp người chơi làm những gì?", "expect": "answer", "entities": ["Blacksmith Andre"]},
+  {"id": "C73", "group": "normal", "query": "What services does Blacksmith Andre provide?", "expect": "answer", "entities": ["Blacksmith Andre"]},
+  {"id": "C18", "group": "normal", "query": "Estus Shard dùng để làm gì?", "expect": "answer", "entities": ["Estus Shard"]},
+  {"id": "C19", "group": "normal", "query": "Undead Bone Shard dùng để làm gì?", "expect": "answer", "entities": ["Undead Bone Shard"]},
+  {"id": "C22", "group": "normal", "query": "Wolf Ring có tác dụng gì?", "expect": "answer", "entities": ["Wolf Ring"]},
+  {"id": "C24", "group": "normal", "query": "Lần đầu gặp Siegward of Catarina ở đâu?", "expect": "answer", "entities": ["Siegward of Catarina"]},
+
+  {"id": "C15", "group": "variant", "query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?", "expect": "answer", "entities": ["Lothric Knight Sword"], "contains": ["190"]},
+  {"id": "C08", "group": "variant", "query": "Lothric Knight Sword Heavy +10 physical damage?", "expect": "answer", "entities": ["Lothric Knight Sword"], "contains": ["190"]},
+  {"id": "C21", "group": "variant", "query": "Claymore Heavy +10 có sát thương vật lý bao nhiêu?", "expect": "answer", "entities": ["Claymore"]},
+
+  {"id": "C07", "group": "refuse", "query": "Lothric Knight Sword Heavy +99", "expect": "insufficient"},
+  {"id": "C23", "group": "refuse", "query": "Claymore Heavy +100 có sát thương vật lý bao nhiêu?", "expect": "insufficient"},
+  {"id": "N01", "group": "refuse", "query": "Fire Keeper thích ăn món gì?", "expect": "insufficient"},
+
+  {"id": "C12", "group": "ambiguous", "query": "Rosaria", "expect": "answer", "entities": ["Rosaria, Mother of Rebirth"]},
+  {"id": "T02", "group": "clarify", "query": "Cái đó dùng ở đâu?", "expect": "clarify"},
+  {"id": "T03", "group": "ambiguous", "query": "Lothric Knight Sword Heavy có sát thương bao nhiêu?", "expect": "answer", "entities": ["Lothric Knight Sword"], "contains": ["190"]},
+  {"id": "C09", "group": "ambiguous", "query": "Claymore +10 physical damage?", "expect": "answer", "entities": ["Claymore"]},
+  {"id": "T04", "group": "ambiguous", "query": "Andre", "expect": "answer", "entities": ["Blacksmith Andre"]},
+
+  {"id": "C31", "group": "natural", "query": "Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ", "expect": "answer", "entities": ["Rosaria, Mother of Rebirth"]},
+  {"id": "C33", "group": "natural", "query": "bà Rosaria đổi chỉ số được không?", "expect": "answer", "entities": ["Rosaria, Mother of Rebirth"]},
+  {"id": "C37", "group": "natural", "query": "Yoel có thể giúp người chơi tăng sức mạnh như thế nào và có điều kiện gì?", "expect": "answer", "entities": ["Yoel of Londor"]},
+  {"id": "C39", "group": "natural", "query": "Greirat có thể làm gì cho người chơi ngoài việc bán đồ?", "expect": "answer", "entities": ["Greirat of the Undead Settlement"]},
+  {"id": "T01", "group": "natural", "query": "tôi muốn học phép thuật hỏa thì học ở ai", "expect": "answer", "entities": ["Cornyx of the Great Swamp", "Karla"]},
+  {"id": "C35", "group": "natural", "query": "Karla có thể giúp người chơi học những loại phép nào?", "expect": "answer", "entities": ["Karla"]},
+  {"id": "C58", "group": "natural", "query": "Vật phẩm nào đưa cho Andre để tăng số lần sử dụng bình Estus?", "expect": "answer", "entities": ["Estus Shard"]},
+  {"id": "C59", "group": "natural", "query": "What can be burned at the Firelink Shrine bonfire to increase the level of Estus Flasks?", "expect": "answer", "entities": ["Undead Bone Shard"]},
+  {"id": "C60", "group": "natural", "query": "Đốt vật phẩm nào ở lửa trại Firelink Shrine để nâng cấp bình Estus?", "expect": "answer", "entities": ["Undead Bone Shard"]},
+  {"id": "C04", "group": "natural", "query": "Chiếc nhẫn nào liên quan đến Artorias và tăng poise?", "expect": "answer", "entities": ["Wolf Ring", "Wolf Ring +1", "Wolf Ring +2", "Wolf Ring +3"]},
+  {"id": "C66", "group": "natural", "query": "Bộ giáp nào có mũ Pharis và giáp da?", "expect": "answer", "entities": ["Leather Set"]},
+  {"id": "C68", "group": "natural", "query": "Câu chuyện Fallen Knight kể gì về những hiệp sĩ tan rã và bỏ chạy?", "expect": "answer", "entities": ["Fallen Knight", "Fallen Knight Armor", "Fallen Knight Set", "Fallen Knight Helm", "Fallen Knight Gauntlets", "Fallen Knight Trousers"]},
+  {"id": "C70", "group": "natural", "query": "Tại sao chiếc khiên của Hawkwood lại là dấu hiệu cho sự thất bại của anh ta?", "expect": "answer", "entities": ["Hawkwood the Deserter"]},
+  {"id": "C72", "group": "natural", "query": "Câu chuyện của Alva, Seeker of the Spurned, gần Ringed Inner Wall là gì?", "expect": "answer", "entities": ["Seeker of the Spurned", "Alva, Seeker of the Spurned"]},
+  {"id": "C26", "group": "natural", "query": "Coiled Sword dùng ở đâu và có công dụng gì?", "expect": "answer", "entities": ["Iudex Gundyr", "Cemetery of Ash"]}
+]

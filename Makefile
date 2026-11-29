@@ -10,7 +10,7 @@ COMPOSE := docker compose -f docker-compose.yml
 COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 
 # CURDIR là thư mục đang chạy make. ?= cho phép ghi đè từ dòng lệnh.
-# DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa semantic_queries.json.
+# DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa retrieval_queries.json.
 DATA_DIR ?= $(CURDIR)/data
 CASES_DIR ?= $(CURDIR)/backend/tests/fixtures
 
@@ -20,7 +20,7 @@ LIMIT ?=
 INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 
 # Các tên dưới đây là tác vụ, không phải file; luôn chạy dù có file trùng tên.
-.PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate
+.PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate evaluate-chat
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
@@ -34,7 +34,8 @@ help:
 	@echo "make validate-data    - Check CSV files without importing"
 	@echo "make ingest           - Import CSV into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
-	@echo "make evaluate         - Evaluate the 20 queries using CPU"
+	@echo "make evaluate         - Evaluate names, variants, facts and semantic retrieval using CPU"
+	@echo "make evaluate-chat    - Regression-test /api/chat answers with real Gemini (uses quota)"
 	@echo "make build-gpu        - Build optional NVIDIA GPU image"
 	@echo "make check-gpu        - Check CUDA and cached model without database writes"
 	@echo "make index-gpu        - Index using GPU (do not run alongside make index)"
@@ -128,9 +129,15 @@ index: up
 	$(COMPOSE) run --rm -T backend python -m scripts.index_vectors $(INDEX_ARGS)
 
 # Cần image CPU, model cache và vector đã index. Đọc bộ câu hỏi từ /cases chỉ đọc.
-# Đo Hit@5 và thời gian; không sửa PostgreSQL hoặc Qdrant.
+# Đo điều kiện đạt ở top 5, đúng biến thể/thông số và thời gian; chỉ đọc dữ liệu.
 evaluate: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/semantic_queries.json
+	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/retrieval_queries.json
+
+# Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi Gemini nên tốn hạn mức.
+# Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.
+ONLY ?=
+evaluate-chat: up
+	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/chat_cases.json $(if $(ONLY),--only $(ONLY))
 
 # Hai image riêng, cùng code/cache/collection; không đổi image CPU khi build GPU.
 build-gpu:

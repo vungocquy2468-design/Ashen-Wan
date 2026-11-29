@@ -1,0 +1,103 @@
+"""Bộ hồi quy cho POST /api/chat: chạy toàn bộ câu hỏi sau mỗi lần sửa RAG.
+
+Mỗi case khai báo kết quả mong đợi (answer, clarify hoặc insufficient). Lỗi dịch vụ
+Gemini (429/5xx) được thử lại có giới hạn và báo riêng, không tính là sai.
+"""
+import argparse
+import json
+from pathlib import Path
+from time import perf_counter, sleep
+
+from sqlalchemy import text
+
+from app.rag.embeddings import get_model
+from app.rag.generator import GeminiError
+from app.services.chat_service import answer_question
+from app.storage.postgres.connection import get_engine
+from app.storage.qdrant.client import close_client, get_client
+
+TRANSIENT = (429, 503, 504)
+
+
+def check_case(case, response):
+    """Trả danh sách lý do sai; rỗng nghĩa là đạt."""
+    expect, problems = case["expect"], []
+    clarified, insufficient = response["needs_clarification"], response["insufficient_evidence"]
+    if expect == "clarify":
+        if not clarified:
+            problems.append("expected a clarifying question")
+    elif clarified:
+        problems.append("asked to clarify instead of answering")
+    elif expect == "insufficient":
+        if not insufficient:
+            problems.append("answered although no evidence should support it")
+    else:
+        if insufficient or not response["sources"]:
+            problems.append("refused although evidence exists")
+        names = {source["entity_name"] for source in response["sources"]}
+        if case.get("entities") and not names & set(case["entities"]):
+            problems.append(f"sources {sorted(names)} miss {case['entities']}")
+        answer = response["answer"].lower()
+        problems += [f"answer lacks {value!r}" for value in case.get("contains", []) if value.lower() not in answer]
+    return problems
+
+
+def run_case(connection, case, retries, wait):
+    for attempt in range(retries + 1):
+        try:
+            response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"))
+            return response.model_dump(), None
+        except GeminiError as error:
+            if error.status_code not in TRANSIENT or attempt == retries:
+                return None, f"Gemini {error.status_code}: {error}"
+            sleep(wait * (attempt + 1))
+
+
+def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0):
+    cases = json.loads(Path(cases_path).read_text(encoding="utf-8"))
+    if only:
+        cases = [case for case in cases if case["id"] in only]
+    if not cases:
+        raise ValueError("No chat cases selected")
+    get_model()
+    engine = get_engine()
+    results, groups = [], {}
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            for index, case in enumerate(cases):
+                if index:
+                    sleep(delay)
+                started = perf_counter()
+                response, error = run_case(connection, case, retries, wait)
+                problems = check_case(case, response) if response else []
+                status = "error" if error else "fail" if problems else "pass"
+                group = groups.setdefault(case["group"], {"pass": 0, "fail": 0, "error": 0})
+                group[status] += 1
+                results.append({"id": case["id"], "status": status, "problems": problems or ([error] if error else []),
+                                "seconds": round(perf_counter() - started, 2),
+                                "answer": (response or {}).get("answer", "")[:300]})
+                print(f"{case['id']:>4} {status:5} {'; '.join(results[-1]['problems'])}", flush=True)
+    finally:
+        engine.dispose()
+    totals = {status: sum(group[status] for group in groups.values()) for status in ("pass", "fail", "error")}
+    return {"cases": len(cases), **totals, "groups": groups,
+            "failures": [result for result in results if result["status"] != "pass"]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Regression-test /api/chat answers against expected outcomes")
+    parser.add_argument("--cases", type=Path, required=True)
+    parser.add_argument("--only", nargs="*", help="Run only these case IDs")
+    parser.add_argument("--delay", type=float, default=4.0, help="Seconds between cases to respect Gemini quota")
+    args = parser.parse_args()
+    try:
+        report = evaluate(args.cases, only=args.only, delay=args.delay)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    finally:
+        close_client()
+    raise SystemExit(1 if report["fail"] else 0)
+
+
+if __name__ == "__main__":
+    main()
