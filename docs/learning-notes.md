@@ -396,13 +396,23 @@ Thời gian index phụ thuộc độ dài văn bản, batch, phần cứng và 
 Câu hỏi
 └── app/rag/retriever.py        ← Điều phối trước khi quyết định embedding
     ├── search_query.py        ← Nhận tên/cấp/infusion
-    ├── PostgreSQL             ← Biến thể cụ thể: lấy đúng chunk/facts, trả trực tiếp
+    ├── Có cấp/infusion        ← Chỉ SQL: lấy đúng chunk/facts, không embedding (mode=structured)
+    ├── Tên ngắn trùng nhiều   ← Chỉ SQL: tối đa 3 đối tượng, NPC trước (mode=structured)
     └── Câu khác: kết hợp SQL/vector
         ├── embeddings.py      ← Embedding câu hỏi khi cần tìm vector
         ├── Qdrant             ← Tìm vector tương đồng
         └── PostgreSQL         ← Lấy văn bản gốc theo chunk_id
             └── API trả items  ← Bằng chứng, nguồn, mode, warnings và điểm số
 ```
+
+| Loại câu hỏi | Ví dụ | Cách tìm | `mode` |
+| --- | --- | --- | --- |
+| Có cấp/infusion hoặc hỏi thông số vũ khí | `Lothric Knight Sword Heavy +10 sát thương?` | Chỉ SQL, khớp đúng biến thể | structured |
+| Tên ngắn trùng nhiều đối tượng | `Rosaria`, `Andre` | Chỉ SQL, tối đa 3 đối tượng | structured |
+| Có tên rõ ràng | `Wolf Ring có tác dụng gì?` | SQL + vector, gộp thứ hạng RRF | hybrid |
+| Không nêu tên, chỉ mô tả | `Nhẫn nào tăng poise?` | Chủ yếu vector | semantic hoặc hybrid |
+
+Vector tìm theo nghĩa gần giống nên hợp với câu mô tả, nhưng với con số thì nguy hiểm: hỏi `+10` có thể nhận `+9` vì văn bản trông giống nhau. Vì vậy câu có cấp/infusion luôn đi SQL và từ chối nếu không có đúng biến thể.
 
 Payload là thông tin đi cùng vector để nhận diện/lọc kết quả; không phải bản thân vector. Retriever hiện lấy văn bản trả về từ PostgreSQL và bỏ kết quả vector nếu hash văn bản không còn khớp.
 
@@ -597,7 +607,7 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 ├── Embedding + Qdrant tìm kiếm vector
 ├── Tra cứu SQL đúng cấp/infusion, kết hợp thứ hạng SQL/vector và đánh giá 40 câu
 ├── API hỏi đáp một lượt bằng Gemini, có nguồn và xử lý lỗi
-├── Nhận tên ngắn NPC, ưu tiên dịch vụ và hỏi lại khi thực thể còn mơ hồ
+├── Nhận tên ngắn NPC, ưu tiên dịch vụ và trả lời từng đối tượng khi tên còn mơ hồ
 ├── Tìm người dạy phép theo ý học/dạy và thuật ngữ nhóm phép, dù chưa biết tên NPC
 ├── Mỗi câu hỏi gọi Gemini đúng một lần; hỏi lại khi câu không nêu đối tượng
 └── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
@@ -606,6 +616,8 @@ Cần làm tiếp
 ├── Mở rộng đánh giá tra cứu kết hợp, alias/tên dịch và câu so sánh phức tạp
 ├── Mở rộng đánh giá câu trả lời Gemini, độ đúng và mức hỗ trợ của nguồn
 ├── Lịch sử hội thoại và streaming khi cần cho sản phẩm
+├── Cache câu trả lời bằng Redis để câu lặp lại không tốn request Gemini
+├── Reranker xếp hạng lại bằng chứng (reranker.py đang trống)
 └── Web và Discord bot cùng gọi backend
 ```
 

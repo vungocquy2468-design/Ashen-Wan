@@ -350,5 +350,7 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | Không tìm thấy CSV | Kiểm tra data/categories_vs1/ và _reports/source_manifest.csv |
 | Chưa có bảng | Chạy make migrate trước make ingest |
 | Thiếu model/collection | Chạy make index sau khi nạp PostgreSQL |
+| `/api/chat` trả 429 | Hết hạn mức Gemini (gói hiện tại của project: 15 request/phút, 500 request/ngày với 3.5 Flash-Lite; xem trang hạn mức của Google AI Studio). Chờ hạn mức reset; chạy `make evaluate-chat` với `ONLY="..."` thay vì cả bộ |
+| `/api/chat` trả 503 | Thiếu `GEMINI_API_KEY` trong `.env`, chưa chạy lại `make backend` sau khi đổi key, hoặc Qdrant/model cache chưa sẵn sàng (thử `GET /api/health/connections`) |
 
 Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).

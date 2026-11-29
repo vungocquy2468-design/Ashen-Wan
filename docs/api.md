@@ -1,6 +1,6 @@
-# API tra cứu PostgreSQL và tìm kiếm vector
+# API backend: tra cứu, tìm kiếm và hỏi đáp
 
-Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](code-guide.md#lookup); phần [khởi động và kiểm tra kết nối](code-guide.md#api) giải thích điểm bắt đầu của API.
+Muốn hiểu tổng quan backend trước, xem [sơ đồ trong README](../README.md#architecture). Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](code-guide.md#lookup); phần [khởi động và kiểm tra kết nối](code-guide.md#api) giải thích điểm bắt đầu của API.
 
 Chạy PostgreSQL và backend tại gốc dự án:
 
@@ -99,6 +99,13 @@ Ví dụ nhập query trong Swagger:
 
 `POST /api/chat` nhận JSON, dùng chung `retrieve()` với `/api/search`, rồi gọi Gemini 3.5 Flash-Lite viết đáp án. Chưa lưu lịch sử hội thoại hoặc streaming.
 
+```text
+1. retrieve(câu hỏi)            ← Tìm bằng chứng bằng SQL/vector, không gọi Gemini
+2. Không có bằng chứng?         ← Trả insufficient_evidence=true, dừng (0 request)
+3. generate(câu hỏi, bằng chứng) ← Gọi Gemini đúng 1 lần
+4. Kiểm tra ID nguồn → trả answer + sources
+```
+
 **Nguyên tắc: trả lời thay vì hỏi lại.** Câu chưa rõ vẫn được trả lời bằng các trường hợp có thật trong dữ liệu:
 
 | Câu hỏi | Cách xử lý |
@@ -157,7 +164,7 @@ Lỗi riêng của `/api/chat`:
 | 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi tra cứu không sẵn sàng |
 | 504 | Lời gọi Gemini timeout |
 
-Response không trả key hoặc nội dung lỗi riêng của Google. Không tự đổi model hoặc chuyển sang trả lời bằng kiến thức ngoài dữ liệu khi lỗi.
+Response không trả key hoặc nội dung lỗi riêng của Google. Ngoài việc chuyển sang model dự phòng khi 429/503, backend không tự đổi model và không chuyển sang trả lời bằng kiến thức ngoài dữ liệu khi lỗi.
 
 ## Mã trạng thái cho tra cứu
 

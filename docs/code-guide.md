@@ -1,5 +1,7 @@
 # Cây nhánh đọc các file theo import
 
+Chưa biết backend gồm những phần nào thì đọc [sơ đồ tổng quan trong README](../README.md#architecture) trước.
+
 **Chọn một công việc, bắt đầu từ file ở gốc rồi đọc từng nhánh con.** Mỗi nhánh con là file được file cha import; phần trong `[ngoặc vuông]` ghi tên được lấy sang, còn `←` bên phải giải thích vai trò của file. Các nhánh mô tả quan hệ import, không phải thứ tự các hàm chạy.
 
 Đường dẫn trong sơ đồ tính từ `backend/`. Đọc xong file con, quay về file cha tìm chỗ sử dụng tên vừa import. Khi gặp lại file đã đọc, dùng lại ghi chú.
@@ -224,7 +226,7 @@ app/api/routes/search.py                                                   ← A
 
 FastAPI lấy query/limit/table_name từ URL, cấp Connection và QdrantClient qua `Depends`, rồi gọi `search()`. Route gọi `retrieve(connection, client, query, limit, table_name)`.
 
-Đọc `retrieve()` theo thứ tự: `find_query_names(connection, query, table_name)` lấy tên đầy đủ đang có trong câu → `parse_query(query, names)` trả SearchQuery. Nếu chưa nhận ra tên hoặc câu hỏi nói về dịch vụ, gọi `find_alias_candidates(connection, query, table_name)` rồi `resolve_entities(query, candidates)`. Nhiều lựa chọn thì trả needs_clarification/options trước khi gọi model; một lựa chọn thì `expand_query(query, match)` chỉ mở rộng tên cho parser. Dùng tên/cấp/infusion đã nhận để gọi `find_named_chunks(...)`. Có cấp/infusion cụ thể thì trả SQL trực tiếp; không có đúng biến thể thì trả rỗng/cảnh báo. Nhánh này không nạp model. Câu hỏi gốc được giữ cho Gemini; riêng nhánh tìm người dạy dưới đây có bổ sung từ khóa cho embedding.
+Đọc `retrieve()` theo thứ tự: `find_query_names(connection, query, table_name)` lấy tên đầy đủ đang có trong câu → `parse_query(query, names)` trả SearchQuery. Nếu chưa nhận ra tên hoặc câu hỏi nói về dịch vụ, gọi `find_alias_candidates(connection, query, table_name)` rồi `resolve_entities(query, candidates)`. Nhiều lựa chọn thì lấy bằng chứng cho tối đa 3 đối tượng (NPC trước) bằng `find_named_chunks()`, xen kẽ bằng `interleave()` và kèm cảnh báo `Ambiguous name`; không hỏi lại. Một lựa chọn thì `expand_query(query, match)` chỉ mở rộng tên cho parser. Câu hỏi thông số thiếu cấp/infusion dùng `pick_variants()` để lấy biến thể có thật thay vì hỏi lại. Dùng tên/cấp/infusion đã nhận để gọi `find_named_chunks(...)`. Có cấp/infusion cụ thể thì trả SQL trực tiếp; không có đúng biến thể thì trả rỗng/cảnh báo. Nhánh này không nạp model. Câu hỏi gốc được giữ cho Gemini; riêng nhánh tìm người dạy dưới đây có bổ sung từ khóa cho embedding.
 
 Nhánh tên ngắn đọc như sau:
 
@@ -236,7 +238,7 @@ retriever.py: retrieve(connection, client, query, limit, table_name)
 ├── entity_resolution.py: resolve_entities(query, candidates)
 │   ├── Ưu tiên tên đầy đủ nếu được nêu rõ             ← Tránh hiểu Soul of Rosaria thành NPC
 │   ├── Nhận tên ngắn NPC và các đối tượng cùng tên    ← Tên khác trong câu chưa chắc là cùng một tên mơ hồ
-│   └── Xét loại và ý định dịch vụ                    ← Nếu vẫn nhiều ứng viên, giữ lựa chọn để hỏi lại
+│   └── Xét loại và ý định dịch vụ                    ← Nếu vẫn nhiều ứng viên, lấy bằng chứng cho tối đa 3
 └── Một lựa chọn: expand_query(query, match)
     └── search_query.py: parse_query(...)              ← Nhận canonical name/cấp/infusion như luồng cũ
 ```
@@ -248,7 +250,7 @@ Nhánh câu hỏi tìm người dạy, khi chưa nhận tên cụ thể:
 ```text
 retriever.py: retrieve(..., query, ...)
 ├── query_intent.py: learning_topic(query)              ← Ý học/dạy + đúng một nhóm phép
-│   └── entity_resolution.py: intent_text(query)        ← Chuẩn hóa chữ/dấu để xét thuật ngữ
+│   └── search_query.py: intent_text(query)            ← Chuẩn hóa chữ/dấu để xét thuật ngữ
 ├── repositories.py: find_teaching_chunks(connection, topic, limit)
 │   └── chunks của npcs                                ← Nhóm phép + vai trò dạy/bán, không tra tên viết sẵn
 └── retriever.py: semantic_items(..., vector_query, ..., "npcs")
@@ -359,6 +361,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [api.md](api.md) | Thử tìm tên, xem chi tiết, phân trang và mã lỗi |
 | [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
 | [learning-notes.md — mục 12](learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì) | Hiểu bộ 40 câu JSON, điều kiện đạt/sai và báo cáo đánh giá |
+| [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner) |
 
 <details>
 <summary>Tra cứu vai trò từng file Python — mở khi cần</summary>
@@ -394,17 +397,19 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/tests/unit/test_ingest.py](../backend/tests/unit/test_ingest.py) | Tests validation CSV; nhận dataset và các giá trị từ parametrize. |
 | [backend/app/ingest/indexer.py](../backend/app/ingest/indexer.py) | index_vectors(limit) đọc snapshot PostgreSQL, bỏ qua chunk không đổi, encode và upsert Qdrant; trả thống kê. Xem mục 4.1. |
 | [backend/app/rag/embeddings.py](../backend/app/rag/embeddings.py) | embedding_config/embedding_id mô tả cấu hình; get_model(allow_download) nạp Qwen dùng chung; encode(texts, query, allow_download) kiểm tra token và trả vector chuẩn hóa. |
-| [backend/app/rag/search_query.py](../backend/app/rag/search_query.py) | normalize(value), parse_query(query, candidates) trả SearchQuery gồm names/level/infusion/warnings; không gọi database hoặc model. |
-| [backend/app/rag/entity_resolution.py](../backend/app/rag/entity_resolution.py) | alias_tokens() lấy từ tên; is_service_query()/intent_text() nhận dấu hiệu ý định; resolve_entities() trả các EntityMatch; expand_query() mở rộng tên cho parser. Xử lý trong bộ nhớ, không gọi database hoặc LLM. |
+| [backend/app/rag/search_query.py](../backend/app/rag/search_query.py) | normalize(value), intent_text(query) bỏ dấu tiếng Việt, contains_name/term_pattern khớp tên theo ranh giới từ, parse_query(query, candidates) trả SearchQuery gồm names/level/infusion/warnings; không gọi database hoặc model. |
+| [backend/app/rag/entity_resolution.py](../backend/app/rag/entity_resolution.py) | alias_tokens() lấy từ tên; is_service_query() nhận dấu hiệu ý định (dùng intent_text() của search_query.py); resolve_entities() trả các EntityMatch; expand_query() mở rộng tên cho parser. Xử lý trong bộ nhớ, không gọi database hoặc LLM. |
 | [backend/app/rag/query_intent.py](../backend/app/rag/query_intent.py) | LearningTopic mô tả nhóm phép; learning_topic(query) nhận ý học/dạy và một nhóm Pyromancy/Sorcery/Miracles bằng thuật ngữ, không chứa tên NPC. |
 | [backend/app/rag/retriever.py](../backend/app/rag/retriever.py) | retrieve() chọn luồng SQL chính xác hoặc kết hợp; semantic_items() lấy bằng chứng vector, format_item() tạo item, merge_results() bỏ trùng và gộp thứ hạng. Xem mục 4.2. |
 | [backend/app/storage/qdrant/collections.py](../backend/app/storage/qdrant/collections.py) | VectorStoreError; ensure_collection(client, create=False) kiểm tra cấu hình, chỉ tạo collection nếu create=True và chưa có. |
 | [backend/app/storage/qdrant/vector_store.py](../backend/app/storage/qdrant/vector_store.py) | point_id/content_hash là helper; pending_chunks tìm hàng cần index; upsert_vectors ghi point; search_vectors truy vấn theo embedding_id và danh mục. |
 | [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | main() nhận --cases, gọi evaluate(cases_path); check_case(case, items) kiểm tra tên, biến thể, facts, nguồn hoặc trả rỗng trên bộ 40 câu; chỉ đọc dữ liệu. |
+| [backend/scripts/evaluate_chat.py](../backend/scripts/evaluate_chat.py) | main() nhận --cases/--only, gọi evaluate(); run_case() gọi answer_question() với Gemini thật và thử lại khi 429/503/504; check_case(case, response) chấm answer/clarify/insufficient trên chat_cases.json. Tốn hạn mức Gemini. |
 | [backend/scripts/check_gpu.py](../backend/scripts/check_gpu.py) | main() kiểm tra CUDA, encode một câu hỏi từ cache và in thiết bị/số chiều/embedding_id; không đọc hoặc ghi database. |
 | [backend/scripts/index_vectors.py](../backend/scripts/index_vectors.py) | main() nhận --limit, gọi index_vectors(limit), in thống kê rồi đóng Qdrant client. |
 | [backend/app/api/routes/search.py](../backend/app/api/routes/search.py) | search(query, limit, table_name, connection, client) do FastAPI gọi cho GET /api/search; gọi retrieve, trả kết quả hoặc lỗi 422/503 an toàn. |
 | [backend/app/api/routes/chat.py](../backend/app/api/routes/chat.py) | chat(request, connection, client) gọi answer_question(), khai báo response_model và chuyển lỗi Gemini/tra cứu thành HTTP. Xem mục 5. |
+| [backend/app/api/errors.py](../backend/app/api/errors.py) | RETRIEVAL_ERRORS: nhóm lỗi hạ tầng tra cứu (embedding, Qdrant, mạng) dùng chung cho /api/search và /api/chat, trả 503 không lộ chi tiết. |
 | [backend/app/api/schemas/chat.py](../backend/app/api/schemas/chat.py) | ChatRequest kiểm tra query/limit/bảng và có ví dụ Swagger chỉ query; ChatResponse mô tả answer/sources/trạng thái và needs_clarification/options; ClarificationOption có name/table_name. |
 | [backend/app/api/schemas/source.py](../backend/app/api/schemas/source.py) | Source giữ ID tham chiếu, khóa dữ liệu, URL và văn bản bằng chứng; URL lấy từ dữ liệu đã tra cứu. |
 | [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | answer_question() dùng lại retrieve(), tạo evidence, gọi generate(), chọn nguồn và trả ChatResponse; không lưu chat. |
@@ -414,12 +419,13 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/tests/unit/test_vector_store.py](../backend/tests/unit/test_vector_store.py) | Qdrant in-memory: UUID ổn định, upsert không trùng, skip theo hash, chống nhầm model, lọc danh mục và bỏ vector lỗi thời. |
 | [backend/tests/unit/test_search_api.py](../backend/tests/unit/test_search_api.py) | Kiểm tra tham số, truyền query đã trim và phản hồi lỗi 503 không lộ chi tiết; dependency được thay trong test. |
 | [backend/tests/unit/test_search_query.py](../backend/tests/unit/test_search_query.py) | Kiểm tra nhận diện tên, cấp, infusion và yêu cầu mơ hồ; dùng chuỗi và danh sách tên trong bộ nhớ. |
-| [backend/tests/unit/test_entity_resolution.py](../backend/tests/unit/test_entity_resolution.py) | Tên ngắn nhiều NPC, giới hạn từ gọi chung, danh tính trùng ở bảng phụ, loại đối tượng, ý định dịch vụ và trường hợp phải hỏi lại; không dùng model. |
+| [backend/tests/unit/test_entity_resolution.py](../backend/tests/unit/test_entity_resolution.py) | Tên ngắn nhiều NPC, giới hạn từ gọi chung, danh tính trùng ở bảng phụ, loại đối tượng, ý định dịch vụ và trường hợp còn nhiều ứng viên; không dùng model. |
 | [backend/tests/unit/test_query_intent.py](../backend/tests/unit/test_query_intent.py) | Kiểm tra cách gọi phép tiếng Việt/Anh và ý học/dạy; không gán nhóm phép cho câu thông số, câu chưa rõ hoặc nhiều nhóm. |
 | [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Kiểm tra chọn nhánh SQL, không gọi embedding với biến thể rõ ràng, gộp kết quả và bỏ vector lỗi thời; mô phỏng các phụ thuộc. |
 | [backend/tests/unit/test_evaluate.py](../backend/tests/unit/test_evaluate.py) | Truyền case/items tự tạo vào check_case(); kiểm tra không chấm nhầm cấp, thông số hoặc danh sách kết quả lẫn biến thể. Xem mục 4.3. |
 | [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP Gemini, kiểm tra JSON, key/header, store=false, lỗi provider, timeout và phản hồi không hợp lệ; không dùng key thật. |
-| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Mô phỏng retrieve/generate để kiểm tra nguồn, giới hạn ngữ cảnh, thiếu bằng chứng và ID trích dẫn sai. |
+| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Mô phỏng retrieve/generate để kiểm tra nguồn, giới hạn ngữ cảnh, thiếu bằng chứng, ID trích dẫn sai, mỗi câu gọi Gemini đúng một lần và hỏi lại từ lượt viết đáp án. |
+| [backend/tests/unit/test_evaluate_chat.py](../backend/tests/unit/test_evaluate_chat.py) | Kiểm tra check_case() của evaluate_chat, cách thử lại lỗi tạm thời và định dạng chat_cases.json; không gọi Gemini thật. |
 | [backend/tests/unit/test_chat_route.py](../backend/tests/unit/test_chat_route.py) | TestClient kiểm tra POST /api/chat, validation/OpenAPI và mã lỗi; không kết nối database/Gemini. |
 | [backend/tests/integration/test_retrieval.py](../backend/tests/integration/test_retrieval.py) | TEST_POSTGRES=1: tra biến thể/facts, cảnh báo và lọc bảng trên PostgreSQL thật trong transaction chỉ đọc; không chạy model/Qdrant. Xem mục 4.3. |
 | [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |

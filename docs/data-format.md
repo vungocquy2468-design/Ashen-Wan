@@ -25,7 +25,7 @@ Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector 
 
 Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Gemini chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Chưa lưu câu hỏi/câu trả lời hoặc cache chúng trong Redis.
 
-Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. clarification_options dùng tên đầy đủ và table_name, không thay khóa entity_id hoặc tên lưu trong database. Việc tên ngắn có nhiều ứng viên được xử lý trước bước embedding/sinh câu trả lời.
+Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. Tên ngắn có nhiều ứng viên được xử lý bằng SQL trước bước embedding/sinh câu trả lời: lấy bằng chứng cho tối đa 3 đối tượng, không đổi entity_id hoặc tên lưu trong database.
 
 ## Kiểm tra khi nhập dữ liệu
 

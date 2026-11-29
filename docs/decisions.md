@@ -186,10 +186,10 @@ File thay đổi và thứ tự đọc:
 
 | Thứ tự | File | Mục đích |
 | --- | --- | --- |
-| 1 | [query_planner.md](../backend/app/rag/prompts/query_planner.md), [query_planner.py](../backend/app/rag/query_planner.py) | Meta prompt, hợp đồng và kiểm tra kế hoạch |
+| 1 | `query_planner.md` (đã xóa), `query_planner.py` (đã xóa) | Meta prompt, hợp đồng và kiểm tra kế hoạch |
 | 2 | [repositories.py](../backend/app/storage/postgres/repositories.py), [generator.py](../backend/app/rag/generator.py) | Context thật và transport/schema dùng chung |
 | 3 | [chat_service.py](../backend/app/services/chat_service.py) | Hỏi lại, chạy tối đa ba truy vấn, lọc/gộp bằng chứng và viết đáp án |
-| 4 | [test_query_planner.py](../backend/tests/unit/test_query_planner.py), [test_chat.py](../backend/tests/unit/test_chat.py), [test_retrieval.py](../backend/tests/integration/test_retrieval.py) | Kế hoạch sai/đúng, giữ luồng cũ, gộp và lọc ID, context thật |
+| 4 | `test_query_planner.py` (đã xóa), [test_chat.py](../backend/tests/unit/test_chat.py), [test_retrieval.py](../backend/tests/integration/test_retrieval.py) | Kế hoạch sai/đúng, giữ luồng cũ, gộp và lọc ID, context thật |
 | 5 | [README](../README.md), [api.md](api.md), [code-guide.md](code-guide.md), [operations.md](operations.md), [learning-notes.md](learning-notes.md), [data-format.md](data-format.md), [makefile.md](makefile.md), decisions.md — trang này | Luồng chạy, chi phí/timeout, sơ đồ và giới hạn |
 
 Prompt nằm trong image và được cache trong process: sửa answer.md/query_planner.md cần make backend; chỉ sửa README/docs thì không cần build. Không sửa .env, tạo lại vector hoặc nạp CSV trong lần này.
@@ -202,7 +202,7 @@ Với câu hỏi damage/sát thương/scaling/thông số, lọc các biến th�
 
 198 kiểm thử đạt, thêm 4 ca unit và 2 ca PostgreSQL thật, giữ test cũ. Sau build lại CPU, HTTP thật xác nhận câu Heavy thiếu cấp trả needs_clarification=true và hỏi +N; Claymore +10 thiếu infusion hỏi infusion; Heavy +10 đầy đủ vẫn trả sát thương 190 có nguồn. Chưa có lịch sử: người dùng cần gửi lại câu đầy đủ, không chỉ +10. Không nạp CSV, ghi database hoặc tạo lại vector.
 
-File sửa và thứ tự đọc: [query_planner.py](../backend/app/rag/query_planner.py) → [repositories.py](../backend/app/storage/postgres/repositories.py). Kiểm thử: [test_query_planner.py](../backend/tests/unit/test_query_planner.py), [test_retrieval.py](../backend/tests/integration/test_retrieval.py). Tài liệu: [README](../README.md), [api.md](api.md), [code-guide.md](code-guide.md), [learning-notes.md](learning-notes.md) và decisions.md — trang này.
+File sửa và thứ tự đọc: `query_planner.py` (đã xóa) → [repositories.py](../backend/app/storage/postgres/repositories.py). Kiểm thử: `test_query_planner.py` (đã xóa), [test_retrieval.py](../backend/tests/integration/test_retrieval.py). Tài liệu: [README](../README.md), [api.md](api.md), [code-guide.md](code-guide.md), [learning-notes.md](learning-notes.md) và decisions.md — trang này.
 
 ## 29/11/2026 — Sửa chặn nhầm tên trong planner
 
@@ -216,7 +216,7 @@ Thay đổi, giữ nguyên các chốt bảng/ID/số và hỏi cấp/infusion:
 
 Kiểm tra: 207 kiểm thử đạt, 1 bỏ qua (test Qdrant cần TEST_QDRANT=1), gồm 6 ca unit và 6 ca PostgreSQL thật mới; sửa 3 test cũ vốn yêu cầu GeminiError thành yêu cầu không dùng kế hoạch sai. Sau `make backend`, HTTP thật gửi lại 10 câu: cả 10 trả 200, 9 câu có đáp án kèm nguồn, log không có lượt nào phải quay về câu gốc. C33 “bà Rosaria đổi chỉ số được không?” vẫn hỏi lại Londor Pale Shade hay Rosaria: đây là chốt tên mơ hồ của retriever (“đổi chỉ số” chưa được nhận là câu hỏi dịch vụ), thuộc mục C, chưa sửa. Thử lại C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?” và Heavy thiếu cấp: hành vi giữ như trước (C11 gặp 503 tạm thời, gửi lại đạt). Không chạy lại toàn bộ 90 payload; không ingest/index lại.
 
-Sửa đổi có thể thêm một lượt Gemini khi kế hoạch đầu sai. File: [query_planner.py](../backend/app/rag/query_planner.py), [query_planner.md](../backend/app/rag/prompts/query_planner.md), [repositories.py](../backend/app/storage/postgres/repositories.py); test: [test_query_planner.py](../backend/tests/unit/test_query_planner.py), [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
+Sửa đổi có thể thêm một lượt Gemini khi kế hoạch đầu sai. File: `query_planner.py` (đã xóa), `query_planner.md` (đã xóa), [repositories.py](../backend/app/storage/postgres/repositories.py); test: `test_query_planner.py` (đã xóa), [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
 
 ## 29/11/2026 — Giữ đáp án khi planner chọn sai mục tiêu
 
@@ -235,7 +235,7 @@ Thay đổi:
 
 Kiểm tra: 216 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), gồm 7 ca chat và 3 ca planner mới; sửa test lọc entity_ids và test xen kẽ theo hành vi mới. Sau `make backend`, chẩn đoán thật: C59 2/2, C72 2/2, C35 và C70 1/1 lượt có đáp án đúng kèm nguồn. Gửi lại qua HTTP 10 câu mục A và C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?”, Heavy thiếu cấp: hành vi giữ như trước; C31, C33, C60 gặp Gemini 503 rồi đạt khi gửi lại. C33 vẫn hỏi lại (mục C). Một số câu tiếng Việt còn sai chữ (C37, câu học hỏa thuật) thuộc mục D. Không chạy lại toàn bộ 90 payload; không ingest/index lại.
 
-Còn lại: `GET /api/search` với câu chứa từ trùng infusion (ví dụ “Karla dark sorceries”) vẫn lọc biến thể và trả rỗng; chưa sửa vì đây là hành vi retriever chung. File: [query_planner.py](../backend/app/rag/query_planner.py), [chat_service.py](../backend/app/services/chat_service.py); test: [test_chat.py](../backend/tests/unit/test_chat.py), [test_query_planner.py](../backend/tests/unit/test_query_planner.py).
+Còn lại: `GET /api/search` với câu chứa từ trùng infusion (ví dụ “Karla dark sorceries”) vẫn lọc biến thể và trả rỗng; chưa sửa vì đây là hành vi retriever chung. File: `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py); test: [test_chat.py](../backend/tests/unit/test_chat.py), `test_query_planner.py` (đã xóa).
 
 ## 29/11/2026 — Bỏ hỏi lại không cần thiết
 
@@ -254,7 +254,7 @@ Thay đổi:
 
 Kiểm tra: 230 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), thêm 14 ca unit/PostgreSQL thật. Chẩn đoán thật sau `make backend`: C33 2/2 trả lời Rosaria đổi chỉ số kèm nguồn, không hỏi lại; C26 3/3 sau khi sửa prompt nêu Coiled Sword được rút từ Iudex Gundyr ở Cemetery of Ash và nói bằng chứng không nêu công dụng (trước khi nêu rõ ý nghĩa cờ: 1/2 rồi 0/3). Gửi lại qua HTTP: câu dữ liệu không có (“Fire Keeper thích ăn món gì?”) và Heavy +99 vẫn từ chối; C01, C31, C33, C35, C37, C39, C58, C59, C73, C11, C12, C15, “Cái đó dùng ở đâu?”, Heavy thiếu cấp giữ hành vi đúng. C72 trả từ chối trong lượt HTTP này; chưa xác định được nguyên nhân vì lượt chẩn đoán sau đó gặp Gemini 429. C60, C66, C68 và câu học hỏa thuật cũng gặp 429; thử lại sau đó vẫn 429 (hết hạn mức), nên năm câu này chưa được kiểm lại sau thay đổi prompt. Câu trả lời C26 lẫn tiếng Anh và tiếng Việt (mục D).
 
-Thay đổi prompt áp dụng cho mọi câu trả lời: câu chỉ có bằng chứng một phần giờ được trả lời một phần thay vì từ chối. Chưa chạy lại toàn bộ 90 payload. File: [entity_resolution.py](../backend/app/rag/entity_resolution.py), [retriever.py](../backend/app/rag/retriever.py), [repositories.py](../backend/app/storage/postgres/repositories.py), [query_planner.py](../backend/app/rag/query_planner.py), [chat_service.py](../backend/app/services/chat_service.py), [answer.md](../backend/app/rag/prompts/answer.md).
+Thay đổi prompt áp dụng cho mọi câu trả lời: câu chỉ có bằng chứng một phần giờ được trả lời một phần thay vì từ chối. Chưa chạy lại toàn bộ 90 payload. File: [entity_resolution.py](../backend/app/rag/entity_resolution.py), [retriever.py](../backend/app/rag/retriever.py), [repositories.py](../backend/app/storage/postgres/repositories.py), `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py), [answer.md](../backend/app/rag/prompts/answer.md).
 
 ## 29/11/2026 — Trả lời thay vì hỏi lại; planner chỉ khi cần; model dự phòng
 

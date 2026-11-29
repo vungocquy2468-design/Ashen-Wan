@@ -8,12 +8,46 @@ Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện c
 
 Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. `/api/search` trả bằng chứng, còn `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
 
+<a id="architecture"></a>
+
+### Backend hoạt động thế nào?
+
+Có hai giai đoạn: **nạp dữ liệu** (làm một lần) và **trả lời câu hỏi** (mỗi request).
+
+**Giai đoạn A — nạp dữ liệu** (`make ingest`, `make index`):
+
+```text
+CSV Dark Souls III ──► PostgreSQL: bảng entities (tên, bảng, ID) + chunks (đoạn văn, URL nguồn)
+                              │
+                              ▼  Qwen3-Embedding (chạy local, CPU/GPU)
+                        Qdrant: mỗi chunk thành 1 vector 1.024 chiều
+```
+
+**Giai đoạn B — trả lời câu hỏi** (`POST /api/chat`):
+
+```text
+routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
+└── chat_service.py     ← Điều phối
+    ├── retriever.py: retrieve()        ← TÌM bằng chứng (không tốn request Gemini)
+    │   ├── search_query.py             ← Tách tên, cấp +N, infusion
+    │   ├── entity_resolution.py        ← Hiểu tên ngắn ("Andre" → Blacksmith Andre)
+    │   ├── query_intent.py             ← Nhận câu "học phép ở ai"
+    │   ├── PostgreSQL (SQL)            ← Khớp chính xác tên/biến thể
+    │   └── Qdrant (vector)             ← Tìm theo nghĩa
+    ├── build_sources()                 ← Giữ đoạn có URL hợp lệ, đánh số [1] [2]…
+    ├── generator.py: generate()        ← GỌI GEMINI 1 LẦN, chỉ dựa vào bằng chứng
+    └── citations.py                    ← Kiểm tra ID nguồn, chặn URL Gemini tự bịa
+```
+
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới. `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md).
+
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 
 - Đã có dữ liệu và vector: đọc [mục 1](#daily-use).
 - Máy mới chưa nạp dữ liệu: đọc [mục 2](#fresh-clone) → [mục 3](#first-run).
 - Xem toàn bộ lệnh cần dùng: [docs/makefile.md](docs/makefile.md).
 - Xóa dữ liệu database để nạp lại từ đầu: [lệnh make reset](#reset).
+- Muốn hiểu backend chạy thế nào: [sơ đồ tổng quan](#architecture).
 
 <a id="daily-use"></a>
 
@@ -178,6 +212,7 @@ Mở **http://localhost:28000/docs** → chọn endpoint → **Try it out** → 
 | `GET /api/health/connections` | Không cần | Kiểm tra PostgreSQL, Qdrant, Redis; cả ba cần là `ok` |
 | `GET /api/entities` | `name=Fire Keeper` | Các thực thể khớp tên |
 | `GET /api/search` | `query=Fire Keeper giúp Ashen One như thế nào?` | Các đoạn liên quan, điểm tương đồng và URL nguồn |
+| `POST /api/chat` | `{"query": "Wolf Ring có tác dụng gì?"}` | Câu trả lời của Gemini kèm nguồn `[1]`; cần `GEMINI_API_KEY` ([chi tiết](#gemini-chat)) |
 
 Khi cần tìm vector, API embedding câu hỏi bằng thiết bị đã chọn, tìm trong Qdrant rồi lấy văn bản từ PostgreSQL. Lần đầu cần embedding nạp model từ cache nên chậm hơn. API không tự tải model khi nhận request.
 
@@ -191,7 +226,7 @@ make evaluate
 
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
-**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại và câu tự nhiên/mơ hồ; mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật nên tốn hạn mức; lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.
+**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại và câu tự nhiên/mơ hồ; mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật: mỗi câu khoảng 1 request, cả bộ khoảng 36 request trên hạn mức 500 request/ngày của Gemini 3.5 Flash-Lite, nên khi chỉ sửa một phần nhỏ hãy chạy riêng vài câu bằng `ONLY`. Lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
 make evaluate-chat
@@ -200,6 +235,8 @@ make evaluate-chat
 Chạy riêng vài câu: `make evaluate-chat ONLY="C26 C33"`. Lệnh trả mã lỗi khi có câu `fail`. Thêm câu mới vào JSON mỗi khi phát hiện lỗi, để lỗi đó không quay lại.
 
 Kết quả `/api/search` là các đoạn văn có nguồn. Muốn nhận câu trả lời do Gemini tổng hợp, dùng `/api/chat` bên dưới. Chi tiết tham số và mã lỗi nằm trong [docs/api.md](docs/api.md).
+
+<a id="gemini-chat"></a>
 
 ### Hỏi đáp có nguồn bằng Gemini
 
@@ -213,9 +250,9 @@ Chạy `make backend`, mở **http://localhost:28000/docs** → **POST /api/chat
 {"query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?"}
 ```
 
-Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode`, `warnings`. Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Không có bằng chứng thì trả thiếu thông tin và bỏ lượt Gemini viết đáp án; câu tự nhiên có thể đã dùng một lượt phân tích trước đó. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
+Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode`, `warnings`. Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Không có bằng chứng thì trả thiếu thông tin và không gọi Gemini. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
 
-Tên gọi ngắn của NPC được đối chiếu với tên trong PostgreSQL. Ví dụ `Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ` nhận diện NPC Rosaria, Mother of Rebirth và ưu tiên thông tin dịch vụ. Nếu chỉ nhập `Rosaria`, response có thể trả `needs_clarification=true` và `clarification_options` để phân biệt NPC, vật phẩm hoặc covenant. Gửi lại câu hỏi với tên đầy đủ, hoặc chọn `table_name` từ lựa chọn trả về. Ví dụ mặc định trong Swagger chỉ điền query, không còn giá trị mẫu `table_name="string"`.
+Tên gọi ngắn của NPC được đối chiếu với tên trong PostgreSQL. Ví dụ `Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ` nhận diện NPC Rosaria, Mother of Rebirth và ưu tiên thông tin dịch vụ. Nếu chỉ nhập `Rosaria`, câu trả lời nêu lần lượt NPC, vật phẩm và covenant cùng tên (tối đa 3, NPC trước) thay vì hỏi lại. Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`. Ví dụ mặc định trong Swagger chỉ điền query, không còn giá trị mẫu `table_name="string"`.
 
 Có thể hỏi không nêu tên NPC, chẳng hạn `tôi muốn học phép thuật hỏa thì học ở ai`. Backend nhận nhóm Pyromancy, tìm các đoạn mô tả NPC dạy/bán nhóm phép này trong PostgreSQL và kết hợp vector trong npcs. Tên người dạy lấy từ dữ liệu, không viết sẵn trong code. Một số cách gọi Pyromancy, Sorcery và Miracles được hỗ trợ; câu chưa rõ nhóm hoặc hỏi nhiều nhóm vẫn cần thêm đánh giá.
 
@@ -286,7 +323,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
-| Kết quả kiểm tra 90 câu chat, lỗi đã tái hiện và đề xuất đang chờ duyệt | [docs/chat-evaluation.md](docs/chat-evaluation.md) |
+| Báo cáo lịch sử: kiểm tra 90 câu chat, lỗi đã tái hiện và cách đã sửa (thời điểm còn planner) | [docs/chat-evaluation.md](docs/chat-evaluation.md) |
 | Bảng PostgreSQL và payload Qdrant | [docs/data-format.md](docs/data-format.md) |
 | Cổng host/container, mount và vận hành | [docs/operations.md](docs/operations.md) |
 | Cấu hình model, giới hạn và lịch sử kiểm tra | [docs/decisions.md](docs/decisions.md) |

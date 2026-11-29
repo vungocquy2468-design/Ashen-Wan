@@ -1,5 +1,7 @@
 # Kiểm tra hỏi đáp thực tế — 29/11/2026
 
+> **Lưu ý:** báo cáo này ghi lại thời điểm còn query planner. Planner đã bị bỏ sau đó để mỗi câu hỏi chỉ gọi Gemini một lần; xem [decisions.md](decisions.md#29112026--bỏ-planner-gemini-mỗi-câu-hỏi-đúng-một-request).
+
 **Phạm vi được duyệt:** chạy thử, đối chiếu và đề xuất; chưa sửa code, prompt hoặc dữ liệu.
 
 Đọc nhanh: mục 1 xem kết quả; mục 2 xem nguyên nhân và đề xuất; mục 5 xem câu hỏi cụ thể cùng đáp án đã nhận.
@@ -2809,7 +2811,7 @@ backend/app/api/routes/chat.py               ← Nhận POST /api/chat và ánh 
     └── rag/citations.py                     ← Kiểm tra và hiển thị nguồn
 ```
 
-Đọc báo cáo này trước, rồi [query_planner.py](../backend/app/rag/query_planner.py), [repositories.py](../backend/app/storage/postgres/repositories.py), [chat_service.py](../backend/app/services/chat_service.py), [retriever.py](../backend/app/rag/retriever.py) và [generator.py](../backend/app/rag/generator.py). Sơ đồ import đầy đủ: [code-guide.md](code-guide.md).
+Đọc báo cáo này trước, rồi `query_planner.py` (đã xóa), [repositories.py](../backend/app/storage/postgres/repositories.py), [chat_service.py](../backend/app/services/chat_service.py), [retriever.py](../backend/app/rag/retriever.py) và [generator.py](../backend/app/rag/generator.py). Sơ đồ import đầy đủ: [code-guide.md](code-guide.md).
 
 **Trạng thái cuối:** hoàn thành kiểm tra và đề xuất; chờ duyệt trước khi sửa code/prompt hoặc dữ liệu.
 
