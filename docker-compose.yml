@@ -1,5 +1,5 @@
 # Mặc định chỉ chạy hạ tầng; profile app/discord dành cho ứng dụng sau này.
-# Các cổng chỉ publish trên localhost, theo thứ tự host:container.
+# Các cổng chỉ publish trên localhost (trừ web khi đặt WEB_BIND), theo thứ tự host:container.
 name: ${COMPOSE_PROJECT_NAME:-ashen-wan}
 
 services:
@@ -126,8 +126,16 @@ services:
     environment:
       BACKEND_INTERNAL_URL: http://backend:18000
       VITE_API_BASE_URL: /api
+      WEB_PUBLIC_URL: http://localhost:${WEB_PORT:-25173}
     ports:
-      - "127.0.0.1:${WEB_PORT:-25173}:15173"
+      # WEB_BIND=0.0.0.0 cho máy khác (LAN/Radmin VPN) vào web; backend vẫn chỉ qua proxy nội bộ.
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-25173}:15173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:15173/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     depends_on:
       backend:
         condition: service_healthy

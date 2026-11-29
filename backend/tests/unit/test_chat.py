@@ -50,6 +50,68 @@ def test_no_evidence_or_no_source_skips_gemini(dependencies):
     generate.assert_not_called()
 
 
+@pytest.mark.parametrize("query", ["Bạn là ai?", "bạn tên gì", "Tên của bạn là gì?", "Mày là ai vậy",
+                                   "Who are you?", "What's your name?"])
+def test_identity_question_answers_ashen_wan_without_retrieval(dependencies, query):
+    retrieve, generate = dependencies
+    result = chat_service.answer_question(None, None, query)
+    assert "Ashen Wan" in result.answer
+    assert not result.insufficient_evidence and not result.sources
+    retrieve.assert_not_called()
+    generate.assert_not_called()
+
+
+@pytest.mark.parametrize("query", ["Rosaria là ai?", "Who is Rosaria?", "Ashen Estus Flask là gì?"])
+def test_entity_questions_are_not_identity_questions(query):
+    assert chat_service.identity_answer(query) is None
+
+
+HISTORY = [{"question": "Sword là gì?", "answer": "Sword là vũ khí."},
+           {"question": "Sword Heavy +10 damage?", "answer": "Damage là 190."}]
+
+
+def test_follow_up_without_entity_retrieves_with_latest_question(dependencies):
+    retrieve, generate = dependencies
+    unanchored = {"items": [evidence()], "mode": "semantic", "warnings": []}
+    anchored = {"items": [evidence()], "mode": "structured", "warnings": []}
+    retrieve.side_effect = [unanchored, anchored]
+    chat_service.answer_question(None, None, "Nó nặng bao nhiêu?", history=HISTORY)
+    assert retrieve.call_args_list[1].args[2] == "Sword Heavy +10 damage?\nNó nặng bao nhiêu?"
+    assert generate.call_args.args[0] == "Nó nặng bao nhiêu?"
+    assert generate.call_args.kwargs == {"history": HISTORY, "follow_up_of": "Sword Heavy +10 damage?"}
+    generate.assert_called_once()
+
+
+def test_follow_up_falls_back_to_older_question_then_original(dependencies):
+    retrieve, _ = dependencies
+    empty = {"items": [], "mode": "structured", "warnings": ["Entity name not found"]}
+    retrieve.side_effect = [empty, empty, {"items": [evidence()], "mode": "hybrid", "warnings": []}]
+    result = chat_service.answer_question(None, None, "+10 thì sao?", history=HISTORY)
+    assert retrieve.call_args_list[2].args[2] == "Sword là gì?\n+10 thì sao?"
+    assert result.mode == "hybrid"
+    retrieve.side_effect = [empty, empty, empty]
+    result = chat_service.answer_question(None, None, "+10 thì sao?", history=HISTORY)
+    assert result.insufficient_evidence and result.warnings == ["Entity name not found"]
+
+
+def test_question_naming_its_own_entity_ignores_history_for_retrieval(dependencies):
+    retrieve, _ = dependencies
+    chat_service.answer_question(None, None, "Rosaria ở đâu?", history=HISTORY)
+    retrieve.assert_called_once()
+    # Câu tổng quát (không có từ tiếp nối) mà tìm được bằng chứng ngữ nghĩa thì cũng không ghép lịch sử.
+    retrieve.reset_mock()
+    retrieve.return_value = {"items": [evidence()], "mode": "semantic", "warnings": []}
+    chat_service.answer_question(None, None, "Vũ khí nào mạnh nhất?", history=HISTORY)
+    retrieve.assert_called_once()
+
+
+def test_history_is_trimmed_to_last_two_turns_and_bounded():
+    turns = [{"question": f"Q{index}", "answer": "x" * 5000} for index in range(4)]
+    recent = chat_service.recent_history(turns)
+    assert [turn["question"] for turn in recent] == ["Q2", "Q3"]
+    assert all(len(turn["answer"]) == chat_service.MAX_HISTORY_ANSWER_CHARS for turn in recent)
+
+
 def test_gemini_can_report_insufficient_evidence(dependencies):
     _, generate = dependencies
     generate.return_value = draft("Cannot answer", [], True)

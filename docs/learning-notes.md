@@ -21,7 +21,7 @@ Ashen-Wan
 
 Web và bot sẽ gọi cùng backend. Không xây hai hệ thống RAG riêng.
 
-Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini. Web, bot và lịch sử hội thoại chưa triển khai.
+Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini; web đã có màn chat. Bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai. Lịch sử trong web chỉ giữ ở bộ nhớ của phiên trang, không đồng nghĩa backend đã nhớ hội thoại. Xem [frontend.md](frontend.md).
 
 ## 2. Docker, image, container và Compose
 

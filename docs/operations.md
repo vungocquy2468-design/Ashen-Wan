@@ -4,7 +4,9 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 ## Phạm vi hiện tại
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp một lượt bằng Gemini. Chưa triển khai web, bot hoặc lịch sử chat; trang preview asset trong suu-tap chưa phải frontend chính. Hướng dẫn hiện tại chạy backend và ba dịch vụ lưu trữ.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp một lượt bằng Gemini. Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
+
+Mở chat: `make dev` → **http://localhost:25173**. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` loại dữ liệu, model, tài liệu, secret và dependency trên máy khỏi context. Image chứa bản sao code tại thời điểm build, không bind mount source hoặc tự cập nhật code từ host.
 

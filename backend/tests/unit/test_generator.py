@@ -32,6 +32,19 @@ def completed(draft):
     ]}
 
 
+def test_generate_sends_history_only_when_present(gemini):
+    install, requests = gemini
+    install(lambda request: httpx.Response(200, json=completed(
+        {"answer": "Ok [1].", "citations": [1], "insufficient_evidence": False})))
+    generator.generate("Question", [])
+    assert "history" not in json.loads(json.loads(requests[0].content)["input"])
+    history = [{"question": "Sword?", "answer": "A weapon."}]
+    generator.generate("It weighs?", [], history=history, follow_up_of="Sword?")
+    payload = json.loads(json.loads(requests[1].content)["input"])
+    assert payload["history"] == history and payload["follow_up_of"] == "Sword?"
+    assert list(payload) == ["question", "history", "follow_up_of", "evidence"]
+
+
 def test_generate_sends_stateless_bounded_request_and_parses_json(gemini):
     install, requests = gemini
     install(lambda request: httpx.Response(200, json=completed(

@@ -6,8 +6,8 @@ WORKDIR /app
 RUN chown node:node /app
 USER node
 
-COPY --chown=node:node web/package.json ./package.json
-RUN npm install --package-lock=false --no-audit --no-fund
+COPY --chown=node:node web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
 COPY --chown=node:node web/tsconfig.json web/vite.config.ts web/index.html ./
 COPY --chown=node:node web/src ./src

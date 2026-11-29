@@ -4,6 +4,26 @@ Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
+## Mở giao diện chat
+
+Đã có dữ liệu và vector, chạy tại gốc dự án:
+
+```powershell
+make dev
+```
+
+Mở **http://localhost:25173**. Lệnh gọi `up`, sau đó build/bật backend CPU và web, chờ healthcheck rồi in địa chỉ web ra terminal. Không nạp CSV hoặc tạo lại vector.
+
+| Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
+| --- | --- | --- |
+| `make dev` | Build/bật màn chat cùng API CPU và hạ tầng, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
+| `make logs-api` | Theo dõi lượt gọi API, mỗi lượt một dòng: giờ, địa chỉ khách đã mở (localhost/Wi-Fi/Radmin), mã khách theo trình duyệt, request, mã trả về, thời gian, câu hỏi chat. Docker Desktop không giữ IP thật của khách nên không hiện IP | Giữ |
+| `make urls` | In địa chỉ mọi cổng đang mở; `make dev` tự gọi ở cuối. Khi `WEB_BIND=0.0.0.0` (trong `.env`) in thêm IP LAN/Radmin cho máy khác | Giữ |
+| `make stop-web` | Chỉ dừng web, API vẫn chạy | Giữ |
+| `make logs-web` | Theo dõi log web; Ctrl+C thoát xem log | Giữ |
+
+`make backend` vẫn chỉ bật API và hạ tầng. `make stop` dừng cả web nếu đang chạy. Khi sửa frontend chạy lại `make dev`; thư viện trong image được cài từ `web/package-lock.json` bằng `npm ci`. Hướng dẫn npm, sơ đồ import và giới hạn hiện tại ở [frontend.md](frontend.md).
+
 ## 1. Chạy lệnh ở đâu?
 
 Chạy tại **gốc dự án**, nơi có Makefile và docker-compose.yml. Máy cần GNU Make và Docker đang chạy. Python và các thư viện chạy trong container, không cần tạo môi trường Python trên máy.

@@ -35,4 +35,5 @@ COPY --chown=app:app backend/alembic.ini ./alembic.ini
 
 USER app
 EXPOSE 18000
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "18000"]
+# app.middleware in log truy cập gọn hơn (có IP thật, câu hỏi chat); tắt access log mặc định để không lặp.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "18000", "--no-access-log"]

@@ -36,8 +36,19 @@ def test_chat_passes_trimmed_query(client, monkeypatch):
     monkeypatch.setattr(chat, "answer_question", answer)
     response = client.post("/api/chat", json={"query": "  Fire Keeper  ", "limit": 3, "table_name": "npcs"})
     assert response.status_code == 200
-    answer.assert_called_once_with(None, None, "Fire Keeper", 3, "npcs")
+    answer.assert_called_once_with(None, None, "Fire Keeper", 3, "npcs", history=[])
     assert "ChatResponse" in str(client.get("/openapi.json").json())
+
+
+def test_chat_passes_history_and_limits_it_to_two_turns(client, monkeypatch):
+    answer = Mock(return_value={"answer": "Ok", "sources": [], "insufficient_evidence": True,
+                                "mode": "semantic", "warnings": []})
+    monkeypatch.setattr(chat, "answer_question", answer)
+    history = [{"question": "Fire Keeper ở đâu?", "answer": "Ở Firelink Shrine."}]
+    assert client.post("/api/chat", json={"query": "Nó bán gì?", "history": history}).status_code == 200
+    assert answer.call_args.kwargs["history"] == history
+    too_many = [{"question": f"Q{index}"} for index in range(3)]
+    assert client.post("/api/chat", json={"query": "x", "history": too_many}).status_code == 422
 
 
 def test_chat_exposes_clarification_options(client, monkeypatch):

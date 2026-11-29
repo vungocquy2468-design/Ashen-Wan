@@ -284,6 +284,16 @@ Quyết định:
 
 Kiểm tra: unit test và integration chỉ đọc (TEST_POSTGRES=1) đạt; chưa chạy lại `make evaluate-chat` vì hết hạn mức. File: [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), [answer.md](../backend/app/rag/prompts/answer.md), [test_chat.py](../backend/tests/unit/test_chat.py).
 
+## 29/11/2026 — Màn hình chat Dark Souls III
+
+Triển khai frontend React/TypeScript/Vite theo bố cục chat của Index-Beast; đổi nhận diện sang Dark Souls III. Dùng đúng ảnh Firelink Shrine do người dùng cung cấp, PNG Darksign có sẵn và Noto Serif hỗ trợ tiếng Việt, có OFL đi kèm. Font/ảnh được phục vụ local, không lấy font riêng hoặc code đăng nhập của Index-Beast. Chữ ngà trên nền tro và ảnh game là chủ đích từ reference, không dùng theme rút ngẫu nhiên.
+
+Frontend gọi chung `POST /api/chat` qua Vite proxy. Không sửa pipeline RAG hoặc schema backend, không thêm streaming hay truyền lịch sử chưa được API hỗ trợ. Lịch sử trong bộ nhớ trang phục vụ điều hướng; reload sẽ mất. Dừng chờ chỉ hủy fetch phía client, không cam kết dừng tác vụ backend.
+
+Lệnh chạy web hiện là `make dev` (đổi tên từ `make web` theo yêu cầu người dùng); các lệnh `make stop-web`, `make logs-web` giữ nguyên. Chỉ đổi tên tác vụ Make, giữ nguyên recipe build/bật web, backend CPU và hạ tầng, không nhập dữ liệu hoặc tạo lại vector. Web Docker dùng Node 24.22.2 và `npm ci` từ lockfile; vẫn là môi trường development cho local. Chi tiết file, sơ đồ gọi hàm, giới hạn và cách kiểm tra nằm trong [frontend.md](frontend.md).
+
+Bổ sung giao diện ngày 29/11/2026: tiếp tục áp dụng Taste Skill theo reference đã chọn; sao chép 8 asset thực dùng từ `suu-tap/` vào `web/public/ui/ds3/` (hai PNG vật phẩm, sáu SVG tái tạo cho khung/nút/menu/phím). Giữ Darksign và nền Firelink Shrine hiện có; không dùng đường dẫn runtime sang kho sưu tầm. SHA-256 và nguồn từng file nằm trong README của thư mục asset. Chi tiết tích hợp và ngoại lệ texture theo menu game ở [frontend.md](frontend.md#ảnh-và-font).
+
 ## Bước tiếp theo
 
 Mở rộng đánh giá tên dịch/biệt danh, quan hệ và câu so sánh phức tạp; bổ sung đánh giá câu trả lời Gemini và mức hỗ trợ của nguồn. Lịch sử hội thoại/streaming làm khi cần cho sản phẩm. Chỉ thêm reranker khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).

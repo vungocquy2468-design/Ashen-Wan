@@ -12,6 +12,7 @@ Chưa biết backend gồm những phần nào thì đọc [sơ đồ tổng qua
 - [4. Embedding, index Qdrant và tra cứu kết hợp](#vectors)
 - [4.3. Đánh giá 40 câu và phân biệt các file kiểm thử](#43-đọc-phần-kiểm-tra)
 - [5. Hỏi đáp một lượt bằng Gemini](#chat)
+- [6. Giao diện chat React](#frontend)
 - [Tạo bảng bằng migration](#migration)
 
 Cây dùng các ký hiệu `├──`, `└──`, `│`, đọc trực tiếp trong file Markdown hoặc Preview. File dùng chung có thể xuất hiện ở nhiều nhánh; chỉ cần đọc kỹ lần đầu.
@@ -359,6 +360,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [operations.md](operations.md) | Docker, cổng, volume và dừng dịch vụ |
 | [data-format.md](data-format.md) | Hiểu bốn bảng và dữ liệu nguồn |
 | [api.md](api.md) | Thử tìm tên, xem chi tiết, phân trang và mã lỗi |
+| [frontend.md](frontend.md) | Chạy web, sơ đồ import React và luồng gửi câu hỏi |
 | [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
 | [learning-notes.md — mục 12](learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì) | Hiểu bộ 40 câu JSON, điều kiện đạt/sai và báo cáo đánh giá |
 | [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner) |
@@ -431,3 +433,11 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |
 
 </details>
+
+<a id="frontend"></a>
+
+## 6. Giao diện chat React
+
+Đọc `web/index.html` → `web/src/main.tsx` → `App.tsx` → `pages/ChatPage.tsx`. Trang dùng `useChat()` quản lý request và truyền callback cho các component. Luồng gửi: `MessageInput.submit()` → `ChatPage.send()` → `useChat.send()` → `api/chat.ts: askQuestion()` → `api/client.ts: apiRequest()` → backend `/api/chat`.
+
+Sơ đồ nhánh đầy đủ có dấu `←`, vai trò từng file, luồng tham số và lệnh chạy nằm trong [frontend.md](frontend.md#đọc-file-theo-import-và-hàm-gọi). Phần này dùng đường dẫn từ `web/`, khác với các cây backend ở trên.

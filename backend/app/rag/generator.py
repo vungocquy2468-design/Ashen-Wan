@@ -42,8 +42,13 @@ def answer_prompt() -> str:
     return Path(__file__).with_name("prompts").joinpath("answer.md").read_text(encoding="utf-8")
 
 
-def generate(query: str, evidence: list[dict[str, Any]]) -> GeneratedAnswer:
-    return request_json(answer_prompt(), {"question": query, "evidence": evidence}, GeneratedAnswer)
+def generate(query: str, evidence: list[dict[str, Any]], *, history: list[dict[str, str]] | None = None,
+             follow_up_of: str | None = None) -> GeneratedAnswer:
+    # history chỉ để hiểu "nó", "cái đó"; follow_up_of là câu hỏi trước mà backend đã dùng để tra bằng chứng.
+    # Trường rỗng bị bỏ; evidence dài đặt cuối.
+    payload = {"question": query, "history": history or None, "follow_up_of": follow_up_of, "evidence": evidence}
+    return request_json(answer_prompt(), {key: value for key, value in payload.items() if value is not None},
+                        GeneratedAnswer)
 
 
 def models() -> list[str]:

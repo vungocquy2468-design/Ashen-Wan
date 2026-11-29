@@ -5,6 +5,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.schemas.source import Source
 
 
+MAX_HISTORY_TURNS = 2
+
+
+class HistoryTurn(BaseModel):
+    """Một lượt trước trong cùng phiên chat; chỉ dùng để hiểu câu hỏi tiếp, không phải bằng chứng."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=4000)
+    answer: str = Field(default="", max_length=12000)
+
+
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True,
                               json_schema_extra={"examples": [{"query": "Rosaria có thể giúp gì cho người chơi?"}]})
@@ -12,6 +23,8 @@ class ChatRequest(BaseModel):
     query: str = Field(min_length=1, max_length=4000)
     limit: int = Field(default=5, ge=1, le=5)
     table_name: str | None = Field(default=None, min_length=1, max_length=64)
+    # Tối đa 2 lượt gần nhất, cũ trước mới sau.
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
 
 
 class ClarificationOption(BaseModel):

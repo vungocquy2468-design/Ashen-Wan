@@ -114,7 +114,7 @@ Ví dụ nhập query trong Swagger:
 | Hỏi thông số nhưng thiếu cấp, ví dụ `Lothric Knight Sword Heavy có sát thương bao nhiêu?` | Lấy cấp thấp nhất và cao nhất có thật của infusion đó (Heavy +0 và +10) |
 | Có cấp nhưng thiếu infusion, ví dụ `Claymore +10 physical damage?` | Lấy nhánh nâng cấp chuẩn (Physical/Default/Unique…); không có thì tối đa 3 infusion |
 | Biến thể không tồn tại, ví dụ `Heavy +99` | Từ chối, không thay bằng cấp gần giống |
-| Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Trường hợp duy nhất còn hỏi lại (needs_clarification=true, không có lựa chọn) |
+| Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Có `history` thì hiểu theo 2 câu trước; không có hoặc lịch sử không rõ mới hỏi lại (needs_clarification=true, không có lựa chọn) |
 
 **Mỗi câu hỏi gọi Gemini đúng một lần.** `answer_question()` dùng `retrieve()` với câu gốc (quy tắc + vector, giống `GET /api/search`), rồi gọi Gemini một lần để viết đáp án. Không có bước Gemini phân tích câu hỏi trước tra cứu. Câu không có đối tượng nào được hỏi lại trong chính lượt viết đáp án: model trả `needs_clarification=true` và `answer` là câu hỏi lại.
 
@@ -127,6 +127,9 @@ Bước viết đáp án được trả lời một phần và nói rõ phần t
 | `query` | Bắt buộc, 1–4.000 ký tự sau khi bỏ khoảng trắng hai đầu |
 | `limit` | Số chunk tối đa lấy làm bằng chứng; mặc định 5, từ 1 đến 5 |
 | `table_name` | Lọc danh mục, khi có phải dài 1–64 ký tự |
+| `history` | Tùy chọn, tối đa 2 lượt trước trong cùng phiên `[{question, answer}]`, cũ trước mới sau; nhiều hơn 2 trả 422 |
+
+**Nhớ 2 câu trước.** Web gửi `history` gồm 2 lượt gần nhất đã có trả lời. Backend tra câu gốc trước; nếu câu không tự tìm ra đối tượng (không có bằng chứng, hoặc chỉ có kết quả vector mà câu có từ tiếp nối như "nó", "cái đó", "còn … thì sao", "it", "what about"), backend tra lại với câu hỏi trước ghép vào, mới nhất trước. Tra được thì gửi Gemini thêm `follow_up_of` là câu hỏi đã dùng. `history` chỉ để hiểu câu hỏi, không phải bằng chứng; vẫn gọi Gemini đúng một lần. Câu tự nêu tên đối tượng thì bỏ qua lịch sử khi tra cứu.
 
 Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị từ chối với 422.
 

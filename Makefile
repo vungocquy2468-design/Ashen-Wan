@@ -22,6 +22,7 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 # Các tên dưới đây là tác vụ, không phải file; luôn chạy dù có file trùng tên.
 .PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate evaluate-chat
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
+.PHONY: dev urls logs-api stop-web logs-web
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
@@ -30,6 +31,11 @@ help:
 	@echo "make up               - Start PostgreSQL, Qdrant and Redis"
 	@echo "make build            - Build backend CPU image (alias: build-backend)"
 	@echo "make backend          - Build and start backend CPU with storage"
+	@echo "make dev              - Build and start chat web with backend CPU and storage"
+	@echo "make urls             - Show addresses of all open ports (incl. LAN/VPN for web)"
+	@echo "make logs-api         - Watch API calls: time, visitor IP, request, status, chat question"
+	@echo "make stop-web         - Stop web only, keep backend and data"
+	@echo "make logs-web         - Follow web logs"
 	@echo "make migrate          - Create/update PostgreSQL tables"
 	@echo "make validate-data    - Check CSV files without importing"
 	@echo "make ingest           - Import CSV into PostgreSQL"
@@ -106,6 +112,32 @@ build-backend:
 backend: up
 	$(COMPOSE) up -d --build --wait backend
 	@$(COMPOSE) exec -T backend python -c "from app.config import settings; print('API docs: ' + settings.api_public_url.rstrip('/') + '/docs')"
+
+# Bật web cùng backend CPU, in địa chỉ rồi theo dõi lượt gọi API; không nạp lại CSV hoặc tạo vector.
+# Ctrl+C chỉ thoát xem log, web và API vẫn chạy.
+dev: up
+	$(COMPOSE) up -d --build --wait backend web
+	@$(MAKE) --no-print-directory urls
+	@$(MAKE) --no-print-directory logs-api
+
+# Mỗi lượt gọi một dòng: giờ, IP người gọi, request, mã trả về, thời gian, câu hỏi chat.
+logs-api:
+	@echo API calls - Ctrl+C stops watching, web keeps running:
+	@$(COMPOSE) logs -f --tail=0 --no-log-prefix backend
+
+# In địa chỉ mọi cổng đang mở; Windows in thêm IP LAN/Radmin khi WEB_BIND=0.0.0.0.
+urls:
+ifeq ($(OS),Windows_NT)
+	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts/urls.ps1
+else
+	@$(COMPOSE) --profile app --profile discord ps --format "table {{.Service}}\t{{.Ports}}"
+endif
+
+stop-web:
+	$(COMPOSE) stop web
+
+logs-web:
+	$(COMPOSE) logs --tail=100 -f web
 
 # Cần image CPU đã build. Alembic chỉ áp dụng revision chưa chạy, không nạp CSV.
 # run --rm xóa container tác vụ khi xong, không xóa volume; -T không cấp terminal TTY.

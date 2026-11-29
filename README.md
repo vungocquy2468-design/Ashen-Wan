@@ -4,7 +4,7 @@
 
 Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](#docker-gpu) dành riêng cho máy của author, dùng chung code, cache model và dữ liệu. Người clone dự án dùng hướng dẫn CPU mặc định.
 
-Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp một lượt bằng Gemini có nguồn. Web, bot và lịch sử hội thoại chưa triển khai.
+Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp một lượt bằng Gemini có nguồn. Web đã có màn hình chat; bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai.
 
 Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. `/api/search` trả bằng chứng, còn `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
 
@@ -52,6 +52,20 @@ Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-co
 <a id="daily-use"></a>
 
 ## 1. Bật lại khi đã có dữ liệu
+
+### Mở giao diện chat
+
+Khi đã có dữ liệu, vector và cache model, chạy tại gốc dự án:
+
+```powershell
+make dev
+```
+
+Mở **http://localhost:25173**. Lệnh build/bật web, backend CPU và ba dịch vụ lưu trữ; không nhập CSV hoặc tạo lại vector. Giao diện dùng ảnh Firelink Shrine làm nền và PNG Darksign làm favicon. Lịch sử chỉ giữ trong phiên trang đang mở; mỗi câu hỏi được backend xử lý độc lập. Chi tiết: [hướng dẫn frontend](docs/frontend.md).
+
+Dừng riêng web bằng `make stop-web`; dừng toàn bộ bằng `make stop`. Cả hai giữ database và vector.
+
+### Chỉ bật API
 
 Khi PostgreSQL đã có dữ liệu, Qdrant đã có vector và `models/huggingface/` đã có cache model:
 
@@ -323,6 +337,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
+| Giao diện chat, cách chạy npm/Docker và sơ đồ import frontend | [docs/frontend.md](docs/frontend.md) |
 | Báo cáo lịch sử: kiểm tra 90 câu chat, lỗi đã tái hiện và cách đã sửa (thời điểm còn planner) | [docs/chat-evaluation.md](docs/chat-evaluation.md) |
 | Bảng PostgreSQL và payload Qdrant | [docs/data-format.md](docs/data-format.md) |
 | Cổng host/container, mount và vận hành | [docs/operations.md](docs/operations.md) |

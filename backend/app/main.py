@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from app.api.router import router
 from app.api.dependencies import engine
 from app.config import settings
+from app.middleware import log_requests, setup_access_log
 from app.storage.qdrant.client import close_client
 
 
@@ -20,7 +21,9 @@ async def lifespan(_app: FastAPI):
         close_client()
 
 
+setup_access_log()
 app = FastAPI(title="Ashen Wan API", version="0.1.0", lifespan=lifespan)
+app.middleware("http")(log_requests)
 app.include_router(router)
 
 
