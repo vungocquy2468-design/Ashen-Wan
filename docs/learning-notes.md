@@ -422,17 +422,15 @@ Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho t�
 Swagger: POST /api/chat, nhập query
 └── routes/chat.py                   ← Kiểm tra request
     └── services/chat_service.py     ← Điều phối một lượt hỏi đáp
-        ├── rag/query_planner.py     ← Hiểu câu tự nhiên hoặc hỏi lại trước khi tra cứu
-        │   └── prompts/query_planner.md ← Meta prompt, không viết đáp án
         ├── rag/retriever.py         ← Lấy bằng chứng SQL/vector hiện có
-        ├── rag/generator.py         ← Gửi câu hỏi/bằng chứng cho Gemini
+        ├── rag/generator.py         ← Gọi Gemini đúng một lần với câu hỏi/bằng chứng
         │   └── prompts/answer.md    ← Yêu cầu chỉ dựa vào bằng chứng
         └── rag/citations.py         ← Đối chiếu ID nguồn rồi trả response
 ```
 
 Trong `.env`, API key dùng để xác thực, `GEMINI_MODEL` chọn model; hai thứ khác nhau. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi cần; Gemini sinh câu trả lời trên hạ tầng Google.
 
-Không có bằng chứng thì trả insufficient_evidence=true và không gọi lượt Gemini viết đáp án; bước planner có thể đã gọi model để hiểu câu hỏi. Nếu model tự báo không đủ thông tin sau khi đọc bằng chứng thì trả cùng cờ này. Có câu trả lời thì `[1]` trỏ tới sources có id=1. Backend kiểm tra ID/URL, nhưng cần đánh giá thêm nội dung mọi phát biểu. Chưa có lịch sử chat, streaming hoặc công cụ tìm web. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
+Không có bằng chứng thì trả insufficient_evidence=true và không gọi Gemini. Nếu model tự báo không đủ thông tin sau khi đọc bằng chứng thì trả cùng cờ này. Có câu trả lời thì `[1]` trỏ tới sources có id=1. Backend kiểm tra ID/URL, nhưng cần đánh giá thêm nội dung mọi phát biểu. Chưa có lịch sử chat, streaming hoặc công cụ tìm web. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
 
 Danh sách `citations` trong JSON model là đầu vào để backend định dạng nguồn. Model có thể viết `[1, 2]` hoặc chỉ gửi danh sách ID; backend chuẩn hóa thành `[1] [2]` sau khi kiểm tra ID tồn tại. Nếu không có danh sách hợp lệ hoặc có tham chiếu mâu thuẫn/URL tự tạo thì vẫn trả lỗi, không tự đoán nguồn.
 
@@ -442,17 +440,13 @@ Danh sách `citations` trong JSON model là đầu vào để backend định d�
 
 Ví dụ tên lưu là `Rosaria, Mother of Rebirth`, còn người dùng hỏi “Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ”. Module [entity_resolution.py](../backend/app/rag/entity_resolution.py) nhận tên ngắn từ ứng viên trong PostgreSQL; dấu hiệu dịch vụ/phân bổ giúp chọn NPC và đoạn thông tin chung. Cách này cũng áp dụng cho những tên như Andre hoặc Siegward, không lập riêng một câu trả lời mẫu cho Rosaria.
 
-Nếu chỉ hỏi “Rosaria”, có nhiều đối tượng cùng tên gọi: NPC, linh hồn, covenant. Chat có thể dùng planner để trả needs_clarification=true với câu hỏi và tối đa 3 lựa chọn từ ứng viên thật, bỏ lượt viết đáp án. GET /api/search vẫn hỏi lại bằng quy tắc và không gọi Gemini. Người dùng gửi lại câu hỏi có tên/ngữ cảnh rõ hơn. Hai request độc lập, chưa phải lịch sử chat. insufficient_evidence=true trong nhánh làm rõ nghĩa là chưa thể trả lời khi đối tượng chưa rõ; xem needs_clarification để phân biệt với thiếu bằng chứng thật.
+Nếu chỉ hỏi “Rosaria”, có nhiều đối tượng cùng tên gọi: NPC, linh hồn, covenant. Chat lấy bằng chứng cho tối đa 3 đối tượng (NPC trước) và trả lời từng cái, không hỏi lại. Chỉ câu không nêu đối tượng nào (“cái đó dùng ở đâu?”) mới nhận needs_clarification=true, do chính lượt viết đáp án sinh câu hỏi lại. insufficient_evidence=true đi kèm để client biết chưa có câu trả lời; xem needs_clarification để phân biệt với thiếu bằng chứng thật.
 
 Tên ngắn được suy ra bằng quy tắc, chưa phải nhận diện mọi biệt danh, tên dịch hoặc lỗi chính tả. Nếu hỏi vật phẩm liên quan tới một NPC, hệ thống vẫn cần bằng chứng của vật phẩm đó; nhận diện Andre không có nghĩa mọi kết quả phải bị khóa vào NPC.
 
-### Meta prompt và planner hoạt động thế nào?
+### Vì sao mỗi câu chỉ gọi Gemini một lần?
 
-Meta prompt trong [query_planner.md](../backend/app/rag/prompts/query_planner.md) hướng dẫn model hiểu ý định trước khi tra cứu. Python lấy câu hỏi, danh mục và ứng viên thật, gọi Gemini rồi kiểm tra kế hoạch. Câu chưa rõ thì hỏi lại; câu đủ rõ tạo tối đa 3 truy vấn, lấy bằng chứng bằng retriever hiện có và gộp bỏ trùng. Lượt Gemini tiếp theo dùng answer.md để viết đáp án. Câu +N đủ điều kiện dùng đường quy tắc; trước đó backend kiểm tra câu thông số còn thiếu cấp/infusion dựa trên biến thể thật. Vì chưa có lịch sử chat, history luôn rỗng và câu như “cái đó” cần hỏi lại.
-
-Ví dụ Heavy chưa nói cấp thì chưa thể chọn một sát thương duy nhất; có +10 nhưng chưa nói infusion cũng có thể còn nhiều kết quả khác nhau. Backend hỏi một điều kiện còn thiếu thay vì phụ thuộc vào việc Gemini có tự phát hiện được hay không. Gửi câu hỏi đầy đủ ở lượt tiếp theo, chẳng hạn tên vũ khí + Heavy +10, vì lựa chọn trước chưa được nhớ.
-
-Planner không được tự kết luận database thiếu dữ liệu trước khi truy hồi, không tự tạo ID hoặc thay phạm vi người dùng đã đặt. Đây là trợ giúp lập yêu cầu tìm kiếm, không chứng minh mọi câu được hiểu đúng. Tăng thêm một lượt API cho câu tự nhiên nên tốn thời gian/quota hơn; bộ 40 câu vẫn chỉ chấm retriever, chưa phải đánh giá chất lượng planner/Gemini đầy đủ.
+Hạn mức Gemini tính theo **số request** (RPM/RPD), không theo độ dài câu trả lời (TPM). Trước đây câu tự nhiên có thể tốn 2–3 request: một lượt planner phân tích câu hỏi, một lượt sửa kế hoạch nếu sai, rồi một lượt viết đáp án. Đo trên 36 câu chat, planner chỉ chạy ở 2 câu và quy tắc + vector đã tìm đúng bằng chứng cho câu có đối tượng, nên planner bị bỏ. Hiện tại quy tắc + vector chọn bằng chứng (không tốn request), Gemini viết đáp án một lần, và cũng trong lượt đó hỏi lại khi câu không nêu đối tượng nào. Đánh đổi: câu rất mơ hồ không được viết lại thành truy vấn tốt hơn trước khi tìm.
 
 ### Không biết tên NPC thì hỏi như thế nào?
 
@@ -605,7 +599,7 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 ├── API hỏi đáp một lượt bằng Gemini, có nguồn và xử lý lỗi
 ├── Nhận tên ngắn NPC, ưu tiên dịch vụ và hỏi lại khi thực thể còn mơ hồ
 ├── Tìm người dạy phép theo ý học/dạy và thuật ngữ nhóm phép, dù chưa biết tên NPC
-├── Planner hiểu câu tự nhiên, kiểm tra kế hoạch, hỏi lại hoặc gộp tối đa 3 truy vấn
+├── Mỗi câu hỏi gọi Gemini đúng một lần; hỏi lại khi câu không nêu đối tượng
 └── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
 
 Cần làm tiếp

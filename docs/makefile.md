@@ -306,7 +306,7 @@ Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `m
 
 Đặt key thật vào `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL=gemini-3.5-flash-lite`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động Gemini riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình Gemini; CPU/GPU chỉ quyết định thiết bị embedding local.
 
-Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key cho planner hoặc lượt viết đáp án, thiếu key ở lượt cần gọi sẽ trả 503. Câu tự nhiên có thể dùng hai lượt API, mỗi lượt timeout 30 giây. Xem [request/response và mã lỗi](api.md#hỏi-đáp-một-lượt-có-nguồn). Không cần migrate, ingest hoặc index lại.
+Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key cho lượt viết đáp án, thiếu key thì trả 503. Mỗi câu hỏi gọi Gemini tối đa một lượt, timeout 30 giây. Xem [request/response và mã lỗi](api.md#hỏi-đáp-một-lượt-có-nguồn). Không cần migrate, ingest hoặc index lại.
 
 ### Xóa container và image để build lại
 

@@ -7,8 +7,7 @@ from sqlalchemy import text
 
 from app.rag.retriever import retrieve
 from app.storage.postgres.connection import get_engine
-from app.rag.query_planner import PlannedSearch, inserted_names
-from app.storage.postgres.repositories import find_alias_candidates, find_named_chunks, find_teaching_chunks, get_planner_context
+from app.storage.postgres.repositories import find_alias_candidates, find_named_chunks, find_teaching_chunks
 
 pytestmark = pytest.mark.skipif(os.getenv("TEST_POSTGRES") != "1", reason="Set TEST_POSTGRES=1")
 
@@ -155,15 +154,6 @@ def test_learning_intent_respects_explicit_table_filter(connection, monkeypatch)
     assert filters == ["weapons"]
 
 
-def test_planner_context_contains_only_real_candidate_ids(connection):
-    result = get_planner_context(connection, "Rosaria")
-    assert "npcs" in result["allowed_tables"] and 0 < len(result["candidates"]) <= 20
-    assert any(row["name"] == "Rosaria, Mother of Rebirth" for row in result["candidates"])
-    for row in result["candidates"]:
-        assert connection.scalar(text("SELECT count(*) FROM entities WHERE table_name=:table AND entity_id=:id AND name=:name"),
-                                 {"table": row["table_name"], "id": row["entity_id"], "name": row["name"]}) == 1
-
-
 @pytest.mark.parametrize("query,expected", [
     # Thiếu cấp: lấy cấp thấp nhất và cao nhất của infusion đã nêu.
     ("Lothric Knight Sword Heavy có sát thương bao nhiêu?", {("+0", "Heavy"), ("+10", "Heavy")}),
@@ -174,25 +164,6 @@ def test_missing_stat_condition_is_answered_with_real_variants(connection, query
     result = retrieve(connection, None, query)
     assert result["mode"] == "structured" and result["items"]
     assert {(item["level"], item["infusion"]) for item in result["items"]} == expected
-
-
-def test_planner_context_keeps_full_names_from_question(connection):
-    # C01: Fire/Keeper là từ chung nên alias token không tìm ra Fire Keeper.
-    result = get_planner_context(connection, "Fire Keeper giúp Ashen One như thế nào?")
-    rows = [(row["name"], row["table_name"]) for row in result["candidates"]]
-    assert rows[0] == ("Fire Keeper", "npcs")
-    assert ("Fire Keeper", "npcs_stats") not in rows and ("Fire", "infusions") not in rows
-
-
-@pytest.mark.parametrize("query,table_name,known,expected", [
-    ("Fire Keeper level up function role", "npcs", {"Fire Keeper"}, set()),
-    ("Pharis's Hat armor set leather armor", "armor_sets", {"Pharis's Hat"}, set()),
-    ("Yoel of Londor draw out true strength", "npcs", {"Yoel of Londor"}, set()),
-    ("Fallen Knight lore knights disbanded fled", None, {"Fallen Knight"}, set()),
-    ("pyromancy teacher Cornyx of the Great Swamp", "npcs", set(), {"Cornyx of the Great Swamp"}),
-])
-def test_inserted_names_ignore_descriptions_but_catch_new_identities(connection, query, table_name, known, expected):
-    assert inserted_names(connection, PlannedSearch(query=query, table_name=table_name, entity_ids=[]), known) == expected
 
 
 def test_phrase_without_entity_finds_chunks_that_mention_it(connection):

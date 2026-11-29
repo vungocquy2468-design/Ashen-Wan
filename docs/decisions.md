@@ -2,7 +2,7 @@
 
 Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Tại thời điểm đó backend tìm đoạn văn có nguồn, chưa có LLM, web hoặc bot.
 
-**Hiện tại — 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat có planner hiểu câu tự nhiên/hỏi lại và Gemini 3.5 Flash-Lite viết đáp án có nguồn; chưa có lịch sử chat, web hoặc bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
+**Hiện tại — 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng); chưa có lịch sử chat, web hoặc bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
 
 ## Lựa chọn đang dùng
 
@@ -269,6 +269,20 @@ Thay đổi, giữ code ngắn:
 - [answer.md](../backend/app/rag/prompts/answer.md): nhiều đối tượng/biến thể thì nêu từng cái, không hỏi người dùng; câu tiếng Việt viết tiếng Việt có dấu, giữ tên game tiếng Anh.
 
 Kiểm tra: 242 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT). `make evaluate-chat` với Gemini thật (model chính đã hết hạn mức ngày nên chạy bằng model dự phòng): 34/36 lượt đầu; hai câu sai (C04 trả Wolf Ring +1, C68 trả lore từ Fallen Knight) là đáp án đúng nhưng kỳ vọng quá hẹp, đã nới kỳ vọng và chạy lại: 36/36. Chưa chạy lại bằng model chính sau khi hạn mức hồi; chưa chạy lại toàn bộ 90 payload cũ.
+
+## 29/11/2026 — Bỏ planner Gemini: mỗi câu hỏi đúng một request
+
+Vấn đề: hạn mức Gemini 3.5 Flash-Lite tính theo request (15 RPM, 500 RPD), và đã hết trong ngày. Planner có thể thêm 1–2 request cho mỗi câu (lập kế hoạch, sửa kế hoạch) trước lượt viết đáp án.
+
+Đo không gọi Gemini (thay `request_json` bằng hàm báo hiệu) trên 36 câu `chat_cases.json`: planner chỉ chạy ở 2 câu (C66, T02). Với C66, `retrieve()` câu gốc đã có `Leather Set` trong top 5. T02 (“Cái đó dùng ở đâu?”) là câu duy nhất cần planner, để hỏi lại.
+
+Quyết định:
+- Xóa `query_planner.py`, `prompts/query_planner.md`, `get_planner_context()` và nhánh `retrieve_planned`/`locked_query`/`locked_items` trong chat service. `answer_question()` gọi `retrieve()` với câu gốc rồi `generate()` đúng một lần.
+- `GeneratedAnswer` thêm `needs_clarification` (mặc định false); answer.md chỉ cho hỏi lại khi câu không nêu đối tượng nào và dựa vào đại từ chưa rõ. Response API giữ `needs_clarification` và `clarification_options` (luôn rỗng) để tương thích.
+
+Đánh đổi: câu rất mơ hồ không được Gemini viết lại thành truy vấn tốt hơn trước khi tìm; vẫn cần một lượt Gemini cho T02 nhưng không còn 2–3 lượt. Model dự phòng vẫn có thể thêm một request khi model chính trả 429/503.
+
+Kiểm tra: unit test và integration chỉ đọc (TEST_POSTGRES=1) đạt; chưa chạy lại `make evaluate-chat` vì hết hạn mức. File: [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), [answer.md](../backend/app/rag/prompts/answer.md), [test_chat.py](../backend/tests/unit/test_chat.py).
 
 ## Bước tiếp theo
 

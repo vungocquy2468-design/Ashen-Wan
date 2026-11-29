@@ -109,9 +109,7 @@ Ví dụ nhập query trong Swagger:
 | Biến thể không tồn tại, ví dụ `Heavy +99` | Từ chối, không thay bằng cấp gần giống |
 | Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Trường hợp duy nhất còn hỏi lại (needs_clarification=true, không có lựa chọn) |
 
-**Planner chỉ chạy khi quy tắc không nhận ra đối tượng.** Câu có tên đầy đủ, cấp/infusion, tên gọi ngắn của NPC, chủ đề học phép hoặc cụm tên như Coiled Sword đi thẳng vào `retrieve()` với câu gốc, không gọi Gemini để phân tích. Như vậy đa số câu chỉ tốn 1 lượt Gemini (viết đáp án) và không bị planner hiểu sai.
-
-Câu còn lại gọi planner với câu hỏi gốc và tối đa 20 ứng viên name/table_name/entity_id thật. Planner chỉ được lập 1–3 truy vấn tìm kiếm, hoặc hỏi lại khi câu không có đối tượng nào; không được bắt người dùng chọn giữa các đối tượng. Backend kiểm tra bảng/ID, tên thực thể bị chèn thêm, con số và cấp/infusion so với câu gốc. Kế hoạch sai được gửi lại planner một lượt kèm `plan_feedback`; vẫn sai thì tra cứu câu gốc. Mỗi truy vấn con dùng `retrieve()`; entity_ids chỉ loại các danh tính khác planner đã thấy; câu gốc cũng được tra cứu làm bằng chứng dự phòng. Bằng chứng được xen kẽ, bỏ trùng, tối đa `limit` chunk.
+**Mỗi câu hỏi gọi Gemini đúng một lần.** `answer_question()` dùng `retrieve()` với câu gốc (quy tắc + vector, giống `GET /api/search`), rồi gọi Gemini một lần để viết đáp án. Không có bước Gemini phân tích câu hỏi trước tra cứu. Câu không có đối tượng nào được hỏi lại trong chính lượt viết đáp án: model trả `needs_clarification=true` và `answer` là câu hỏi lại.
 
 Bước viết đáp án được trả lời một phần và nói rõ phần thiếu; nhiều đối tượng hoặc nhiều biến thể thì nêu từng cái. Tên gần giống (Coiled Sword và Coiled Sword Fragment) là hai đối tượng khác nhau.
 
@@ -138,11 +136,11 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `needs_clarification` | Mặc định false; true chỉ khi câu không có đối tượng nào để tìm (ví dụ “Cái đó dùng ở đâu?”) |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
 
-Mỗi đoạn gửi bước viết đáp án giới hạn 8.000 ký tự; giữ tên, cấp và infusion trong ngữ cảnh. Không có chunk với text và URL HTTP/HTTPS hợp lệ thì không gọi lượt viết đáp án; planner có thể đã dùng một lượt API trước đó. Nếu model đã nhận bằng chứng nhưng báo không trả lời được thì lượt đó vẫn tiêu thụ hạn mức.
+Mỗi đoạn gửi bước viết đáp án giới hạn 8.000 ký tự; giữ tên, cấp và infusion trong ngữ cảnh. Không có chunk với text và URL HTTP/HTTPS hợp lệ thì không gọi Gemini, nên không tốn hạn mức. Nếu model đã nhận bằng chứng nhưng báo không trả lời được thì lượt đó vẫn tiêu thụ hạn mức.
 
 Gemini trả nội dung và danh sách ID trích dẫn; backend lấy URL từ PostgreSQL. Backend hiển thị các ID hợp lệ dưới dạng `[1] [2]`: nếu model chỉ ghi ID trong JSON thì thêm ký hiệu ở cuối câu trả lời; nếu model ghi `[1, 2]` thì tách thành `[1] [2]`. ID lạ, ký hiệu không khớp danh sách JSON hoặc URL tự sinh trong câu trả lời bị từ chối với 502. Kiểm tra này bảo đảm tham chiếu trỏ tới bằng chứng đã cấp, chưa chứng minh nội dung mọi phát biểu được nguồn hỗ trợ.
 
-Gửi câu hỏi/ngữ cảnh planner hoặc bằng chứng tới Google bằng HTTPS, timeout 30 giây mỗi lượt; chỉ chuyển sang model dự phòng khi 429/503. Tổng request chat có thể lâu hơn 30 giây vì gồm planner, tra cứu và viết đáp án. `store=false` tắt lưu interaction để tiếp tục hội thoại phía Gemini; không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [structured output](https://aistudio.google.com/docs/structured-output).
+Gửi câu hỏi và bằng chứng tới Google bằng HTTPS, timeout 30 giây mỗi lượt; chỉ chuyển sang model dự phòng khi 429/503. Tổng request chat có thể lâu hơn 30 giây vì gồm tra cứu (embedding) và viết đáp án. `store=false` tắt lưu interaction để tiếp tục hội thoại phía Gemini; không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [structured output](https://aistudio.google.com/docs/structured-output).
 
 ### Khi API hỏi lại
 

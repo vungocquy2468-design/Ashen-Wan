@@ -72,32 +72,6 @@ def find_alias_candidates(connection, query, table_name=None):
         entities.c.table_name, entities.c.name)).mappings()]
 
 
-def get_planner_context(connection, query, table_name=None):
-    from app.rag.search_query import parse_query
-
-    allowed = connection.execute(select(entities.c.table_name).distinct().order_by(entities.c.table_name)).scalars().all()
-    # Tên đầy đủ nêu trong câu đứng trước; alias token bỏ từ chung nên có thể không tìm ra chúng.
-    full_names = parse_query(query, find_query_names(connection, query, table_name)).names
-    role = func.coalesce(entities.c.metadata["record_role"].astext, "")
-    named = [dict(row) for row in connection.execute(select(entities.c.name, entities.c.table_name).distinct().where(
-        entities.c.name.in_(full_names), role.not_in(("view", "detail")),
-        *([entities.c.table_name == table_name] if table_name else []),
-    ).order_by(entities.c.table_name, entities.c.name)).mappings()] if full_names else []
-    aliases = sorted(find_alias_candidates(connection, query, table_name),
-                     key=lambda row: (row["table_name"] != "npcs", row["table_name"], row["name"]))
-    candidates = list({(row["table_name"], row["name"]): row for row in [
-        *sorted(named, key=lambda row: row["table_name"] != "npcs"), *aliases]}.values())[:20]
-    if not candidates:
-        return {"allowed_tables": allowed, "candidates": []}
-    order = {(row["table_name"], row["name"]): index for index, row in enumerate(candidates)}
-    statement = select(entities.c.name, entities.c.table_name, entities.c.entity_id).where(or_(*(
-        and_(entities.c.name == row["name"], entities.c.table_name == row["table_name"]) for row in candidates
-    )), role.not_in(("view", "detail")))
-    rows = sorted((dict(row) for row in connection.execute(statement).mappings()),
-                  key=lambda row: (order[(row["table_name"], row["name"])], row["entity_id"]))
-    return {"allowed_tables": allowed, "candidates": rows[:20]}
-
-
 def get_upgrade_variants(connection, names):
     if connection is None or not names:
         return []

@@ -3,7 +3,6 @@ from unittest.mock import Mock
 import pytest
 
 from app.rag.generator import GeneratedAnswer, GeminiError
-from app.rag.query_planner import QueryPlan
 from app.services import chat_service
 
 
@@ -13,9 +12,9 @@ def evidence():
             "text": "physical_damage: 190", "source_url": "https://example.com/sword"}
 
 
-def draft(answer="Damage is 190 [1].", citations=None, insufficient=False):
+def draft(answer="Damage is 190 [1].", citations=None, insufficient=False, clarify=False):
     return GeneratedAnswer(answer=answer, citations=[1] if citations is None else citations,
-                           insufficient_evidence=insufficient)
+                           insufficient_evidence=insufficient, needs_clarification=clarify)
 
 
 @pytest.fixture
@@ -24,7 +23,6 @@ def dependencies(monkeypatch):
     generate = Mock(return_value=draft())
     monkeypatch.setattr(chat_service, "retrieve", retrieve)
     monkeypatch.setattr(chat_service, "generate", generate)
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: None)
     return retrieve, generate
 
 
@@ -101,120 +99,16 @@ def test_backend_formats_valid_citations_from_json(dependencies, answer):
     assert [source.id for source in result.sources] == [1, 2]
 
 
-def planned(**changes):
-    return QueryPlan(**{"action": "retrieve", "resolved_question": "Two questions",
-        "search_queries": [{"query": "first", "table_name": None, "entity_ids": []},
-                           {"query": "second", "table_name": None, "entity_ids": []}],
-        "clarifying_question": None, "options": [], "reason": "Two requests", **changes})
-
-
-def test_planner_can_ask_before_retrieval_or_answering(dependencies, monkeypatch):
+def test_each_question_calls_gemini_exactly_once(dependencies):
     retrieve, generate = dependencies
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: planned(action="clarify", search_queries=[],
-        clarifying_question="Bạn đang nói đến vật phẩm nào?"))
-    result = chat_service.answer_question(None, None, "Cái đó dùng ở đâu?")
-    assert result.needs_clarification and "vật phẩm nào" in result.answer
-    retrieve.assert_not_called()
-    generate.assert_not_called()
+    chat_service.answer_question(None, None, "What can be burned to increase the level of Estus Flasks?")
+    retrieve.assert_called_once()
+    generate.assert_called_once()
 
 
-def test_planned_queries_are_interleaved_deduplicated_and_keep_original_question(dependencies, monkeypatch):
-    retrieve, generate = dependencies
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: planned())
-    retrieve.side_effect = [
-        {"items": [evidence(), {**evidence(), "chunk_id": "a2"}], "mode": "structured", "warnings": []},
-        {"items": [{**evidence(), "chunk_id": "b1"}, evidence()], "mode": "semantic", "warnings": []},
-        {"items": [{**evidence(), "chunk_id": "orig"}], "mode": "semantic", "warnings": []}]
-    generate.return_value = draft("Both claims [1] [2].", [1, 2])
-    chat_service.answer_question(None, None, "Original wording", 3)
-    assert [call.args[2] for call in retrieve.call_args_list] == ["first", "second", "Original wording"]
-    assert generate.call_args.args[0] == "Original wording"
-    assert len(generate.call_args.args[1]) == 3
-
-
-def test_original_question_evidence_backs_up_planned_queries(dependencies, monkeypatch):
-    # C59: planner đoán Estus Shard; tra cứu câu gốc vẫn đưa Undead Bone Shard vào bằng chứng.
-    retrieve, generate = dependencies
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: planned(search_queries=[
-        {"query": "Estus Shard burn bonfire", "table_name": "items", "entity_ids": []}]))
-    guess = [{**evidence(), "chunk_id": f"s{index}", "entity_name": "Estus Shard"} for index in range(5)]
-    retrieve.side_effect = [{"items": guess, "mode": "hybrid", "warnings": []},
-                            {"items": [{**evidence(), "chunk_id": "bone", "entity_name": "Undead Bone Shard"}],
-                             "mode": "hybrid", "warnings": []}]
-    chat_service.answer_question(None, None, "What can be burned at the bonfire to increase the level of Estus Flasks?")
-    assert retrieve.call_args_list[1].args[2:] == ("What can be burned at the bonfire to increase the level of Estus Flasks?", 5, None)
-    names = [item["entity_name"] for item in generate.call_args.args[1]]
-    assert names[:2] == ["Estus Shard", "Undead Bone Shard"] and len(names) == 5
-
-
-@pytest.mark.parametrize("backup", [
-    {"items": [], "mode": "structured", "warnings": [], "needs_clarification": True,
-     "clarification_options": [{"name": "Other", "table_name": "npcs"}]},
-    {"items": [{**evidence(), "chunk_id": "warned"}], "mode": "structured", "warnings": ["No exact variant found"]},
-])
-def test_original_question_backup_never_overrides_the_plan(dependencies, monkeypatch, backup):
-    retrieve, generate = dependencies
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: planned(search_queries=[
-        {"query": "first", "table_name": None, "entity_ids": []}]))
-    retrieve.side_effect = [{"items": [evidence()], "mode": "structured", "warnings": []}, backup]
-    result = chat_service.answer_question(None, None, "Question")
-    assert not result.needs_clarification and result.warnings == []
-    assert [source.chunk_id for source in result.sources] == ["chunk-1"]
-
-
-def offered(plan, *keys):
-    plan.offered_entities = frozenset(keys)
-    return plan
-
-
-def test_entity_ids_from_plan_drop_other_offered_identities(dependencies, monkeypatch):
-    # Planner đã thấy sword-1 trong candidates nhưng chọn thực thể khác: loại sword-1.
+def test_answer_step_can_ask_back_without_sources(dependencies):
     _, generate = dependencies
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: offered(planned(search_queries=[
-        {"query": "first", "table_name": "weapons_upgrades", "entity_ids": ["different-id"]}]),
-        ("weapons_upgrades", "sword-1"), ("weapons_upgrades", "different-id")))
-    result = chat_service.answer_question(None, None, "Question")
-    assert result.insufficient_evidence and result.sources == []
-    generate.assert_not_called()
-
-
-def test_entity_lock_keeps_answers_the_planner_did_not_know(dependencies, monkeypatch):
-    # C59: khóa vào Estus Flask (ngữ cảnh) không được loại Undead Bone Shard (đáp án).
-    retrieve, generate = dependencies
-    flask = {**evidence(), "chunk_id": "flask", "entity_name": "Estus Flask", "entity_id": "flask", "table_name": "items"}
-    shard = {**evidence(), "chunk_id": "bone", "entity_name": "Undead Bone Shard", "entity_id": "bone", "table_name": "items"}
-    other = {**evidence(), "chunk_id": "estus-shard", "entity_name": "Estus Shard", "entity_id": "estus-shard", "table_name": "items"}
-    retrieve.return_value = {"items": [flask, other, shard], "mode": "hybrid", "warnings": []}
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: offered(planned(search_queries=[
-        {"query": "Estus Flask burn bonfire", "table_name": "items", "entity_ids": ["flask"]}]),
-        ("items", "flask"), ("items", "estus-shard")))
-    generate.return_value = draft("Undead Bone Shard [2].", [2])
-    result = chat_service.answer_question(None, None, "What can be burned to increase the level of Estus Flasks?")
-    assert [item["entity_name"] for item in generate.call_args.args[1]] == ["Estus Flask", "Undead Bone Shard"]
-    assert result.sources[0].entity_name == "Undead Bone Shard"
-
-
-def test_entity_lock_keeps_identities_named_in_question(dependencies, monkeypatch):
-    # C72: người dùng nêu "Seeker of the Spurned"; planner chỉ khóa Alva vẫn không được loại lore đó.
-    retrieve, generate = dependencies
-    lore = {**evidence(), "chunk_id": "lore", "entity_name": "Seeker of the Spurned", "entity_id": "seeker", "table_name": "npcs"}
-    alva = {**evidence(), "chunk_id": "alva", "entity_name": "Alva, Seeker of the Spurned", "entity_id": "alva", "table_name": "npcs"}
-    retrieve.return_value = {"items": [lore, alva], "mode": "hybrid", "warnings": []}
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: offered(planned(search_queries=[
-        {"query": "Alva lore", "table_name": "npcs", "entity_ids": ["alva"]}]), ("npcs", "alva"), ("npcs", "seeker")))
-    chat_service.answer_question(None, None, "Câu chuyện của Alva, Seeker of the Spurned là gì?")
-    assert [item["entity_name"] for item in generate.call_args.args[1]] == ["Seeker of the Spurned", "Alva, Seeker of the Spurned"]
-
-
-def test_locked_entity_name_is_added_to_planned_query(dependencies, monkeypatch):
-    # C33: planner viết "Rosaria Mother of Rebirth ... pale tongue" (mất dấu phẩy); "pale" lại khớp
-    # Londor Pale Shade. Thêm tên đầy đủ đã khóa để tra cứu không hỏi lại điều planner đã chọn.
-    retrieve, _ = dependencies
-    plan = planned(search_queries=[
-        {"query": "Rosaria Mother of Rebirth reallocate stats pale tongue", "table_name": "npcs", "entity_ids": ["rosaria"]},
-        {"query": "Karla spells", "table_name": "npcs", "entity_ids": ["karla"]}])
-    plan.offered_entities = {("npcs", "rosaria"): "Rosaria, Mother of Rebirth", ("npcs", "karla"): "Karla"}
-    monkeypatch.setattr(chat_service, "plan_question", lambda *args: plan)
-    chat_service.answer_question(None, None, "bà Rosaria đổi chỉ số được không?")
-    queries = [call.args[2] for call in retrieve.call_args_list]
-    assert queries[:2] == ["Rosaria, Mother of Rebirth: Rosaria Mother of Rebirth reallocate stats pale tongue", "Karla spells"]
+    generate.return_value = draft("Bạn đang nói đến vật phẩm nào?", [], insufficient=True, clarify=True)
+    result = chat_service.answer_question(None, None, "Cái đó dùng ở đâu?")
+    assert result.needs_clarification and result.insufficient_evidence
+    assert result.answer == "Bạn đang nói đến vật phẩm nào?" and result.sources == []

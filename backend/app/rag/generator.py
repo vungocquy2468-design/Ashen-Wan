@@ -33,6 +33,8 @@ class GeneratedAnswer(BaseModel):
     answer: str = Field(min_length=1, max_length=12000)
     citations: list[Annotated[int, Field(ge=1)]] = Field(max_length=5)
     insufficient_evidence: bool
+    # True: câu hỏi không nêu đối tượng nào ("cái đó dùng ở đâu?"); answer là câu hỏi lại người dùng.
+    needs_clarification: bool = False
 
 
 @lru_cache(maxsize=1)
