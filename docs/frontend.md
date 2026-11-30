@@ -154,7 +154,9 @@ npm test
 npm run build
 ```
 
-`npm test` dùng test runner có sẵn của Node: gửi đúng payload, phân biệt hỏi lại, lỗi quota không tự retry, dữ liệu sai định dạng, hủy request và URL nguồn. Build gồm TypeScript check và Vite bundle. Không thêm framework kiểm thử frontend khác.
+`npm test` dùng test runner có sẵn của Node (9 test): gửi đúng payload, phân biệt hỏi lại, lỗi quota không tự retry, dữ liệu sai định dạng, hủy request, URL nguồn, nhận `stats` và `mode="agentic"` (stats sai kiểu thì báo lỗi), backend cũ không có `stats` vẫn dùng được.
+
+Xem thử trong Browser của Claude Code qua [.claude/launch.json](../.claude/launch.json): `web` (Vite dev, cổng 15173), `web-preview` (bản build, cổng 4173) và `web-alt` (Vite dev, cổng 15174, dùng khi cổng 15173 đang bận). Build gồm TypeScript check và Vite bundle. Không thêm framework kiểm thử frontend khác.
 
 Kiểm tra trình duyệt được thực hiện bằng Chrome headless với profile riêng, dùng response giả chỉ trong phiên kiểm tra để thử loading, retry, cancel, hỏi lại, mở trích dẫn và chặn HTML/script; không đưa câu trả lời giả vào ứng dụng. Có kiểm tra giao diện ở 1440, 768, 390 và 320px. Bố cục theo reference Index-Beast và ảnh menu Dark Souls III; ngoại lệ thiết kế có chủ đích là ảnh game thật và chữ trắng ngà trên nền tối.
 

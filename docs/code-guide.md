@@ -361,6 +361,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | File | Dùng khi nào? |
 | --- | --- |
 | [README.md](../README.md) | Quy trình Docker + Make: chuẩn bị, nhập PostgreSQL, tạo vector, chạy API và dừng |
+| [architecture.md](architecture.md) | Xem nhanh toàn dự án bằng 10 sơ đồ Mermaid trước khi đọc từng file |
 | [makefile.md](makefile.md) | Tra lệnh Make, thứ tự gọi Docker và lỗi thường gặp |
 | **code-guide.md** — trang này | Xem sơ đồ import và tra vai trò file Python |
 | [operations.md](operations.md) | Docker, cổng, volume và dừng dịch vụ |
@@ -438,7 +439,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Kiểm tra chọn nhánh SQL, không gọi embedding với biến thể rõ ràng, gộp kết quả và bỏ vector lỗi thời, sửa tên gõ sai chỉ với câu hỏi biến thể, bỏ infusion giả với NPC nhưng giữ với vũ khí; mô phỏng các phụ thuộc (fixture autouse tắt khớp mờ mặc định). |
 | [backend/tests/unit/test_evaluate.py](../backend/tests/unit/test_evaluate.py) | Truyền case/items tự tạo vào check_case(); kiểm tra không chấm nhầm cấp, thông số, danh sách kết quả lẫn biến thể, hoặc câu nhiều đối tượng chỉ có bằng chứng cho một. Xem mục 4.3. |
 | [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP Gemini, kiểm tra JSON, key/header, store=false, lỗi provider, timeout và phản hồi không hợp lệ; không dùng key thật. |
-| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Mô phỏng retrieve/generate để kiểm tra nguồn, giới hạn ngữ cảnh, thiếu bằng chứng, ID trích dẫn sai, mỗi câu gọi Gemini đúng một lần, hỏi lại từ lượt viết đáp án, câu hỏi tên "Ashen Wan" và câu tiếp nối dùng 2 lượt trước. |
+| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Mô phỏng retrieve/generate để kiểm tra nguồn, giới hạn ngữ cảnh, thiếu bằng chứng, ID trích dẫn sai, mỗi câu gọi Gemini đúng một lần, hỏi lại từ lượt viết đáp án, câu hỏi tên "Ashen Wan", câu tiếp nối dùng 2 lượt trước; câu agentic: `stats` gửi Gemini và trả trong response, lược câu có số không có nguồn (kèm ghi chú), lược hết thì báo thiếu bằng chứng, số chỉ có trong bảng chỉ số vẫn được tính là có nguồn. |
 | [backend/tests/unit/test_middleware.py](../backend/tests/unit/test_middleware.py) | Kiểm tra dòng log truy cập: địa chỉ khách, mã khách, mã trả về, câu hỏi cắt ngắn, lỗi 500 và header không chèn được dòng log giả. |
 | [backend/tests/unit/test_evaluate_chat.py](../backend/tests/unit/test_evaluate_chat.py) | Kiểm tra check_case() của evaluate_chat (gồm câu so sánh thiếu nguồn một đối tượng, sai mode, thiếu bảng chỉ số), cách thử lại lỗi tạm thời và định dạng chat_cases.json; không gọi Gemini thật. |
 | [backend/tests/unit/test_chat_route.py](../backend/tests/unit/test_chat_route.py) | TestClient kiểm tra POST /api/chat, validation/OpenAPI, truyền history và giới hạn 2 lượt, mã lỗi; không kết nối database/Gemini. |

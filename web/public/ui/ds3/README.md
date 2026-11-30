@@ -1,8 +1,8 @@
-# Asset giao di?n Dark Souls III ?? l?y t? suu-tap
+# Asset giao diện Dark Souls III đã lấy từ suu-tap
 
-T?m file d??i ??y l? b?n sao nguy?n file, d?ng tr?c ti?p trong frontend. Kh?ng ph? thu?c ???ng d?n suu-tap khi ch?y.
+Tám file dưới đây là bản sao nguyên file, dùng trực tiếp trong frontend. Không phụ thuộc đường dẫn suu-tap khi chạy.
 
-| File trong th? m?c n?y | Ngu?n trong d? ?n | SHA-256 |
+| File trong thư mục này | Nguồn trong dự án | SHA-256 |
 | --- | --- | --- |
 | `panel-frame.svg` | `suu-tap/dark-souls-iii-ui/recreated/assets/panel-frame.svg` | `3ca06615ed25cfb19435c6cdbf36ca9795257e0f9d4813f524f01f9542765779` |
 | `button-idle.svg` | `suu-tap/dark-souls-iii-ui/recreated/assets/button-idle.svg` | `62592ca26397b8b61ee0888bd23bfeda03f6f83c65f0d0818a290f7564d4feef` |
@@ -13,13 +13,13 @@ T?m file d??i ??y l? b?n sao nguy?n file, d?ng tr?c ti?p trong frontend. Kh?ng p
 | `white-sign-soapstone.png` | `suu-tap/dark-souls-iii-icons/00_items/MENU_Knowledge_00001 - White Sign Soapstone.png` | `1c56602503c089552f7f484ccbb956ad7df59aea1a9735940785380b68f8e137` |
 | `great-swamp-pyromancy-tome.png` | `suu-tap/dark-souls-iii-icons/00_items/MENU_Knowledge_00164 - Great Swamp Pyromancy Tome.png` | `2b3e83447c4ad64c4b168daa2fbf97738da23e8f11d0141af24ff85ed2c59354` |
 
-Hai PNG l? icon v?t ph?m game trong b? s?u t?m do JoshSEdwards chia s?; ?nh game thu?c FromSoftware/Bandai Namco. Ngu?n b? icon: https://www.reddit.com/r/darksouls3/comments/1ucuys6/highres_ds3_item_icon_archive/ .
+Hai PNG là icon vật phẩm game trong bộ sưu tầm do JoshSEdwards chia sẻ; ảnh game thuộc FromSoftware/Bandai Namco. Nguồn bộ icon: https://www.reddit.com/r/darksouls3/comments/1ucuys6/highres_ds3_item_icon_archive/ .
 
-S?u SVG thu?c b? t? t?i t?o theo ?nh tham kh?o trong suu-tap/dark-souls-iii-ui/recreated/, kh?ng ph?i texture ???c tr?ch xu?t t? game. Kh?ng thay ??i n?i dung SVG khi sao ch?p.
+Sáu SVG thuộc bộ tự tái tạo theo ảnh tham khảo trong suu-tap/dark-souls-iii-ui/recreated/, không phải texture được trích xuất từ game. Không thay đổi nội dung SVG khi sao chép.
 
-PNG Darksign ?? c? ri?ng t?i web/public/darksign.png v? ?nh n?n Firelink Shrine t?i web/public/images/firelink-shrine.png. Font Noto Serif c?ng OFL n?m trong web/public/fonts/.
+PNG Darksign đã có riêng tại web/public/darksign.png và ảnh nền Firelink Shrine tại web/public/images/firelink-shrine.jpg (bản nén JPG từ 30/11/2026). Font Noto Serif cùng OFL nằm trong web/public/fonts/.
 
-Xem docs/frontend.md ?? bi?t file n?o d?ng asset n?o, c?ch ch?y v? k?t qu? ki?m tra Taste Skill.
+Xem docs/frontend.md để biết file nào dùng asset nào, cách chạy và kết quả kiểm tra Taste Skill.
 
 ## Bổ sung 29/11/2026: icon thu nhỏ, hoa văn, font tiêu đề
 

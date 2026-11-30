@@ -76,6 +76,8 @@ Câu hỏi
 └── Validator (code, 0 request)         ← câu có số/tên không nằm trong bằng chứng thì bỏ, kèm ghi chú
 ```
 
+Sơ đồ chữ chi tiết của luồng đang chạy (đã nối B5, có đánh dấu `[AGENT]`): [architecture.md — mục 0](architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh).
+
 Không làm multi-agent hay vòng lặp agent: tốn nhiều request, dữ liệu chỉ một nguồn, và mỗi lần chuyển tay dễ sai tên/biến thể. Đánh đổi: planner chỉ hiểu các dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại (vẫn trả lời, kém chi tiết hơn), chi phí vẫn 1 request.
 
 ### Trạng thái Phần B

@@ -116,7 +116,7 @@ Ví dụ nhập query trong Swagger:
 | Biến thể không tồn tại, ví dụ `Heavy +99` | Từ chối, không thay bằng cấp gần giống |
 | Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Có `history` thì hiểu theo 2 câu trước; không có hoặc lịch sử không rõ mới hỏi lại (needs_clarification=true, không có lựa chọn) |
 
-**Mỗi câu hỏi gọi Gemini đúng một lần.** `answer_question()` dùng `retrieve()` với câu gốc (quy tắc + vector, giống `GET /api/search`), rồi gọi Gemini một lần để viết đáp án. Không có bước Gemini phân tích câu hỏi trước tra cứu. Câu không có đối tượng nào được hỏi lại trong chính lượt viết đáp án: model trả `needs_clarification=true` và `answer` là câu hỏi lại.
+**Mỗi câu hỏi gọi Gemini đúng một lần.** `answer_question()` dùng `retrieve()` với câu gốc (quy tắc + vector, giống `GET /api/search`); câu phức thêm planner bằng code (không gọi Gemini, xem đoạn "Câu phức" bên dưới), rồi gọi Gemini một lần để viết đáp án. Không có bước Gemini phân tích câu hỏi trước tra cứu. Câu không có đối tượng nào được hỏi lại trong chính lượt viết đáp án: model trả `needs_clarification=true` và `answer` là câu hỏi lại.
 
 Bước viết đáp án được trả lời một phần và nói rõ phần thiếu; nhiều đối tượng hoặc nhiều biến thể thì nêu từng cái. Tên gần giống (Coiled Sword và Coiled Sword Fragment) là hai đối tượng khác nhau.
 

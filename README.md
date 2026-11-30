@@ -43,9 +43,9 @@ routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
     └── citations.py                    ← Kiểm tra ID nguồn, chặn URL Gemini tự bịa
 ```
 
-Mỗi câu hỏi tốn **đúng 1 request Gemini**. Response có thêm `stats`: bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn, web hiện thành bảng dưới câu trả lời. Tắt planner bằng `AGENTIC_CHAT=false` trong `.env`.
+Luồng đầy đủ dạng chữ, có đánh dấu đoạn nào là agent: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Mỗi câu hỏi tốn **đúng 1 request Gemini**. Response có thêm `stats`: bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn, web hiện thành bảng dưới câu trả lời. Tắt planner bằng `AGENTIC_CHAT=false` trong `.env`.
 
-Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md).
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 
@@ -276,7 +276,7 @@ Chạy `make backend`, mở **http://localhost:28000/docs** → **POST /api/chat
 {"query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?"}
 ```
 
-Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode`, `warnings`. Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Không có bằng chứng thì trả thiếu thông tin và không gọi Gemini. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
+Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode`, `warnings` và `stats` (bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn). Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Không có bằng chứng thì trả thiếu thông tin và không gọi Gemini. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
 
 Tên gọi ngắn của NPC được đối chiếu với tên trong PostgreSQL. Ví dụ `Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ` nhận diện NPC Rosaria, Mother of Rebirth và ưu tiên thông tin dịch vụ. Nếu chỉ nhập `Rosaria`, câu trả lời nêu lần lượt NPC, vật phẩm và covenant cùng tên (tối đa 3, NPC trước) thay vì hỏi lại. Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`. Ví dụ mặc định trong Swagger chỉ điền query, không còn giá trị mẫu `table_name="string"`.
 
@@ -286,11 +286,13 @@ Có thể hỏi không nêu tên NPC, chẳng hạn `tôi muốn học phép thu
 
 `POST /api/chat` không có bước phân tích câu hỏi bằng Gemini. Quy tắc (tên đầy đủ, tên ngắn, cấp/infusion, chủ đề học phép) và tìm kiếm vector chọn bằng chứng giống `GET /api/search`; sau đó Gemini được gọi **đúng một lần** để viết đáp án theo [answer.md](backend/app/rag/prompts/answer.md). Không có bằng chứng dùng được thì không gọi Gemini.
 
+Câu phức (so sánh, nhiều đối tượng, xếp hạng, nhiều bước) đi thêm **planner bằng code** ([evidence.py](backend/app/rag/evidence.py), [agent/](backend/app/rag/agent/)): router nhận dạng câu bằng quy tắc, planner tra từng đối tượng/biến thể/bước trong PostgreSQL rồi gộp với bằng chứng tra cứu, `mode="agentic"`. Phần này không gọi Gemini, nên vẫn đúng 1 request. Tắt bằng `AGENTIC_CHAT=false` trong `.env` rồi `make backend`.
+
 Câu chưa rõ được trả lời thay vì hỏi lại: `Rosaria` nêu từng đối tượng trùng tên (NPC trước); `Lothric Knight Sword Heavy có sát thương bao nhiêu?` trả sát thương ở +0 và +10; `Claymore +10 physical damage?` dùng nhánh nâng cấp chuẩn. Chỉ câu không có đối tượng nào như `Cái đó dùng ở đâu?` mới được hỏi lại, và chính lượt viết đáp án trả `needs_clarification=true`. Khi model chính hết hạn mức (429) hoặc quá tải (503), backend dùng `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` trong `.env`.
 
-Compose truyền rõ hai biến Gemini vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây, không tự thử lại, `store=false`. Bước trả lời nhận tối đa 5 đoạn bằng chứng, mỗi đoạn tối đa 8.000 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Lời gọi tiêu thụ hạn mức/chi phí của project Google. Mỗi câu gọi Gemini một lượt; backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
+Compose truyền rõ hai biến Gemini vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây, không tự thử lại, `store=false`. Bước trả lời nhận tối đa 5 đoạn bằng chứng (câu phức có planner: tối đa 12), mỗi đoạn tối đa 8.000 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Lời gọi tiêu thụ hạn mức/chi phí của project Google. Mỗi câu gọi Gemini một lượt; backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
 
-Backend kiểm tra JSON và ID nguồn, lấy URL từ dữ liệu PostgreSQL; điều này chưa chứng minh mọi phát biểu của LLM đều đúng. Bộ 40 câu hiện đánh giá tra cứu, chưa đánh giá đầy đủ chất lượng câu trả lời LLM.
+Backend kiểm tra JSON và ID nguồn, lấy URL từ dữ liệu PostgreSQL. Với câu phức, validator còn lược những câu có số hoặc tên không nằm trong nguồn đã trích (ghi chú trong `warnings`). Điều này vẫn chưa chứng minh mọi phát biểu của LLM đều đúng. Bộ 40 câu hiện đánh giá tra cứu, chưa đánh giá đầy đủ chất lượng câu trả lời LLM.
 
 ## 5. Theo dõi và dừng
 
@@ -347,6 +349,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | --- | --- |
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
+| Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, planner, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
 | Giao diện chat, cách chạy npm/Docker và sơ đồ import frontend | [docs/frontend.md](docs/frontend.md) |

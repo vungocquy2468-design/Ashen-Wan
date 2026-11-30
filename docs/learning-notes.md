@@ -451,7 +451,9 @@ Swagger: POST /api/chat, nhập query
 └── routes/chat.py                   ← Kiểm tra request
     └── services/chat_service.py     ← Điều phối một lượt hỏi đáp
         ├── rag/retriever.py         ← Lấy bằng chứng SQL/vector hiện có
+        ├── rag/evidence.py          ← Câu phức: planner bằng code tra thêm; bảng chỉ số từ facts (0 request)
         ├── rag/generator.py         ← Gọi Gemini đúng một lần với câu hỏi/bằng chứng
+        ├── rag/agent/validator.py   ← Câu phức: lược câu có số/tên không có nguồn
         │   └── prompts/answer.md    ← Yêu cầu chỉ dựa vào bằng chứng
         └── rag/citations.py         ← Đối chiếu ID nguồn rồi trả response
 ```
@@ -474,7 +476,7 @@ Tên ngắn được suy ra bằng quy tắc, chưa phải nhận diện mọi b
 
 ### Vì sao mỗi câu chỉ gọi Gemini một lần?
 
-Hạn mức Gemini tính theo **số request** (RPM/RPD), không theo độ dài câu trả lời (TPM). Trước đây câu tự nhiên có thể tốn 2–3 request: một lượt planner phân tích câu hỏi, một lượt sửa kế hoạch nếu sai, rồi một lượt viết đáp án. Đo trên 36 câu chat, planner chỉ chạy ở 2 câu và quy tắc + vector đã tìm đúng bằng chứng cho câu có đối tượng, nên planner bị bỏ. Hiện tại quy tắc + vector chọn bằng chứng (không tốn request), Gemini viết đáp án một lần, và cũng trong lượt đó hỏi lại khi câu không nêu đối tượng nào. Đánh đổi: câu rất mơ hồ không được viết lại thành truy vấn tốt hơn trước khi tìm.
+Hạn mức Gemini tính theo **số request** (RPM/RPD), không theo độ dài câu trả lời (TPM). Trước đây câu tự nhiên có thể tốn 2–3 request: một lượt planner phân tích câu hỏi, một lượt sửa kế hoạch nếu sai, rồi một lượt viết đáp án. Đo trên 36 câu chat, planner chỉ chạy ở 2 câu và quy tắc + vector đã tìm đúng bằng chứng cho câu có đối tượng, nên planner bị bỏ. Hiện tại quy tắc + vector chọn bằng chứng, câu phức thêm planner bằng code (Phần B, đều không tốn request), Gemini viết đáp án một lần, và cũng trong lượt đó hỏi lại khi câu không nêu đối tượng nào. Đánh đổi: câu rất mơ hồ không được viết lại thành truy vấn tốt hơn trước khi tìm.
 
 ### Không biết tên NPC thì hỏi như thế nào?
 
