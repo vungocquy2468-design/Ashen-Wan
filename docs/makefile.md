@@ -100,7 +100,7 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
 | `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `AGENTIC=1` chấm bằng chứng gộp pipeline + planner như `/api/chat` | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với Gemini thật; `ONLY="C26 C33"` chạy riêng vài câu; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức Gemini |
+| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với Gemini thật, 42 câu, mỗi câu 1 request; `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức (agentic); trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức Gemini |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |

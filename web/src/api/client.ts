@@ -9,7 +9,7 @@ export function safeSourceUrl(value: string): string | undefined {
 
 /** Mã ngắn ngẫu nhiên cho mỗi trình duyệt, chỉ để log backend phân biệt khách; không chứa thông tin cá nhân. */
 function visitorId(): string {
-  const make = () => Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const make = () => Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join(''); // taste-skill-ignore: mã hex, không phải đánh số
   try {
     const saved = localStorage.getItem('visitor-id');
     if (saved) return saved;

@@ -182,7 +182,7 @@ Response thêm trường `stats`: `[{entity, table, level, infusion, attributes,
 | Thời gian tra cứu (CPU, chưa gồm Gemini) | median 0,17–0,20 s | median 0,14–0,25 s, p95 ≤ 0,33 s |
 | Request Gemini mỗi câu | 1 | **1** (planner, bảng chỉ số, validator đều là code) |
 
-Thử `/api/chat` thật (Docker, Gemini thật): so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 so với 190, bảng 4 dòng; "Vũ khí Heavy +10 nào mạnh nhất?" → top 5, đầu là Great Mace 320; chuỗi Moonlight Greatsword → Soul of Consumed Oceiros → Consumed King's Garden; câu đơn "Claymore sát thương bao nhiêu?" → +0 và +10 kèm bảng. Giao diện web hiện bảng dưới câu trả lời, không lỗi console. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Chưa chạy `make evaluate-chat` cả bộ (tốn hạn mức): nên chạy khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược.
+Thử `/api/chat` thật (Docker, Gemini thật): so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 so với 190, bảng 4 dòng; "Vũ khí Heavy +10 nào mạnh nhất?" → top 5, đầu là Great Mace 320; chuỗi Moonlight Greatsword → Soul of Consumed Oceiros → Consumed King's Garden; câu đơn "Claymore sát thương bao nhiêu?" → +0 và +10 kèm bảng. Giao diện web hiện bảng dưới câu trả lời, không lỗi console. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Chưa chạy `make evaluate-chat` cả bộ (tốn hạn mức): nên chạy khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược. Bộ chat đã có thêm 6 câu nhóm `agentic` (A01–A06: so sánh, xếp hạng, nhiều bước, người dạy → vị trí); kiểm ở bước tra cứu (không gọi Gemini) cả 6 đều có đủ đối tượng, đủ số và bảng chỉ số khi cần.
 
 ### File dự kiến
 

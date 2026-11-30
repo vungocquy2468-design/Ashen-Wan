@@ -635,7 +635,7 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 └── Phần B: router, planner bằng code, bảng chỉ số từ facts, validator — đã nối vào /api/chat, vẫn 1 request
 
 Cần làm tiếp (chi tiết trong roadmap.md)
-├── Chạy make evaluate-chat cả bộ, thêm câu so sánh/xếp hạng vào bộ chat
+├── Chạy make evaluate-chat cả bộ (đã có 6 câu agentic A01–A06)
 ├── Mở rộng đánh giá câu trả lời Gemini, độ đúng và mức hỗ trợ của nguồn
 ├── Lịch sử hội thoại và streaming khi cần cho sản phẩm
 ├── Cache câu trả lời bằng Redis để câu lặp lại không tốn request Gemini

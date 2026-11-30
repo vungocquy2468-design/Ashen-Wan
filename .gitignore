@@ -27,3 +27,6 @@
 *.log
 .DS_Store
 Thumbs.db
+
+# Thư mục làm việc của Taste Skill (screenshot, báo cáo inspector)
+.taste-skill/

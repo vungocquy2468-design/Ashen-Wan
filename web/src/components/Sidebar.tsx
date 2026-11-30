@@ -29,10 +29,10 @@ export default function Sidebar({ open, busy, conversations, activeId, onNew, on
     <div className="sidebar-scroll">
     <nav className="main-nav" aria-label="Điều hướng chính">
       <button type="button" className="menu-row" onClick={onNew} disabled={busy}>
-        <img className="menu-icon" src="/ui/ds3/icons/white-sign-soapstone.png" alt="" width="28" height="28" />Trò chuyện mới
+        <img className="menu-icon" src={icon('white-sign-soapstone')} alt="" width="28" height="28" />Trò chuyện mới
       </button>
       <button type="button" className="menu-row" onClick={onAbout} disabled={busy}>
-        <img className="menu-icon" src="/ui/ds3/icons/great-swamp-pyromancy-tome.png" alt="" width="28" height="28" />
+        <img className="menu-icon" src={icon('great-swamp-pyromancy-tome')} alt="" width="28" height="28" />
         Về dự án
       </button>
     </nav>

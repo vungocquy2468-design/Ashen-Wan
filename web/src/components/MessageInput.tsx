@@ -43,11 +43,12 @@ export default function MessageInput({ value, busy, onChange, onSend, onStop }: 
   }, [busy, onStop]);
 
   function submit() {
-    if (!busy && value.trim() && value.trim().length <= 4000) onSend(value.trim());
+    const question = value.trim();
+    if (!busy && question && question.length <= 4000) onSend(question);
   }
 
   return <div className="input-area">
-    <form className="composer" onSubmit={(event) => { event.preventDefault(); submit(); }}
+    <form className="composer menu-frame" onSubmit={(event) => { event.preventDefault(); submit(); }}
       onClick={(event) => {
         if (event.target instanceof Element && !event.target.closest('textarea,button') && !window.getSelection()?.toString())
           textarea.current?.focus();

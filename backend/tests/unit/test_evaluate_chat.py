@@ -7,9 +7,19 @@ from scripts import evaluate_chat
 from scripts.evaluate_chat import check_case
 
 
-def response(answer="Damage is 190 [1].", names=("Sword",), clarify=False, insufficient=False):
+def response(answer="Damage is 190 [1].", names=("Sword",), clarify=False, insufficient=False, mode="structured",
+             stats=()):
     return {"answer": answer, "needs_clarification": clarify, "insufficient_evidence": insufficient,
-            "sources": [{"entity_name": name} for name in names]}
+            "sources": [{"entity_name": name} for name in names], "mode": mode, "stats": list(stats)}
+
+
+def test_comparison_needs_a_source_for_every_entity_agentic_mode_and_stats():
+    case = {"expect": "answer", "entities": ["Sword", "Axe"], "expect_all_entities": True,
+            "mode": "agentic", "expect_stats": True}
+    assert check_case(case, response(names=("Sword", "Axe"), mode="agentic", stats=[{"entity": "Sword"}])) == []
+    assert check_case(case, response(names=("Sword",), mode="agentic", stats=[{}])) == ["sources ['Sword'] miss ['Axe']"]
+    assert check_case(case, response(names=("Sword", "Axe"), stats=[{}])) == ["mode structured instead of agentic"]
+    assert check_case(case, response(names=("Sword", "Axe"), mode="agentic")) == ["no stat table"]
 
 
 def test_answer_needs_expected_source_and_values():
@@ -52,3 +62,4 @@ def test_fixture_cases_are_well_formed():
     for case in cases:
         assert case["expect"] in ("answer", "clarify", "insufficient") and case["query"].strip()
         assert case["expect"] != "answer" or case.get("entities")
+        assert case.get("mode") in (None, "structured", "hybrid", "semantic", "agentic")

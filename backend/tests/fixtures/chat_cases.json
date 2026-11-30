@@ -38,5 +38,11 @@
   {"id": "C68", "group": "natural", "query": "Câu chuyện Fallen Knight kể gì về những hiệp sĩ tan rã và bỏ chạy?", "expect": "answer", "entities": ["Fallen Knight", "Fallen Knight Armor", "Fallen Knight Set", "Fallen Knight Helm", "Fallen Knight Gauntlets", "Fallen Knight Trousers"]},
   {"id": "C70", "group": "natural", "query": "Tại sao chiếc khiên của Hawkwood lại là dấu hiệu cho sự thất bại của anh ta?", "expect": "answer", "entities": ["Hawkwood the Deserter"]},
   {"id": "C72", "group": "natural", "query": "Câu chuyện của Alva, Seeker of the Spurned, gần Ringed Inner Wall là gì?", "expect": "answer", "entities": ["Seeker of the Spurned", "Alva, Seeker of the Spurned"]},
-  {"id": "C26", "group": "natural", "query": "Coiled Sword dùng ở đâu và có công dụng gì?", "expect": "answer", "entities": ["Iudex Gundyr", "Cemetery of Ash"]}
+  {"id": "C26", "group": "natural", "query": "Coiled Sword dùng ở đâu và có công dụng gì?", "expect": "answer", "entities": ["Iudex Gundyr", "Cemetery of Ash"]},
+  {"id": "A01", "group": "agentic", "query": "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?", "expect": "answer", "entities": ["Claymore", "Lothric Knight Sword"], "expect_all_entities": true, "contains": ["255", "190"], "mode": "agentic", "expect_stats": true},
+  {"id": "A02", "group": "agentic", "query": "Vũ khí Heavy +10 nào mạnh nhất?", "expect": "answer", "entities": ["Great Mace"], "contains": ["Great Mace", "320"], "mode": "agentic", "expect_stats": true},
+  {"id": "A03", "group": "agentic", "query": "Linh hồn boss nào dùng để tạo Moonlight Greatsword và boss đó ở đâu?", "expect": "answer", "entities": ["Moonlight Greatsword", "Oceiros, The Consumed King"], "expect_all_entities": true, "contains": ["Oceiros"], "mode": "agentic"},
+  {"id": "A04", "group": "agentic", "query": "Karla và Cornyx dạy những loại phép nào?", "expect": "answer", "entities": ["Karla", "Cornyx of the Great Swamp"], "expect_all_entities": true, "mode": "agentic"},
+  {"id": "A05", "group": "agentic", "query": "Which is better for poise, Wolf Ring +3 or Dragonscale Ring?", "expect": "answer", "entities": ["Wolf Ring +3", "Dragonscale Ring"], "expect_all_entities": true, "mode": "agentic", "expect_stats": true},
+  {"id": "A06", "group": "agentic", "query": "Ai dạy pyromancy và người đó ở khu vực nào?", "expect": "answer", "entities": ["Cornyx of the Great Swamp"], "mode": "agentic"}
 ]

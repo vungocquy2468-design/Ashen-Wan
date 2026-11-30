@@ -1,6 +1,8 @@
 """Bộ hồi quy cho POST /api/chat: chạy toàn bộ câu hỏi sau mỗi lần sửa RAG.
 
-Mỗi case khai báo kết quả mong đợi (answer, clarify hoặc insufficient). Lỗi dịch vụ
+Mỗi case khai báo kết quả mong đợi (answer, clarify hoặc insufficient). Trường tùy chọn:
+entities/contains (nguồn và chữ/số phải có), expect_all_entities (nguồn có mọi đối tượng),
+mode (ví dụ "agentic"), expect_stats (phải có bảng chỉ số). Lỗi dịch vụ
 Gemini (429/5xx) được thử lại có giới hạn và báo riêng, không tính là sai.
 """
 import argparse
@@ -35,8 +37,16 @@ def check_case(case, response):
         if insufficient or not response["sources"]:
             problems.append("refused although evidence exists")
         names = {source["entity_name"] for source in response["sources"]}
-        if case.get("entities") and not names & set(case["entities"]):
+        if case.get("expect_all_entities"):
+            # Câu so sánh/nhiều bước: phải trích nguồn của TỪNG đối tượng, không chỉ một.
+            if missing := sorted(set(case["entities"]) - names):
+                problems.append(f"sources {sorted(names)} miss {missing}")
+        elif case.get("entities") and not names & set(case["entities"]):
             problems.append(f"sources {sorted(names)} miss {case['entities']}")
+        if case.get("mode") and response["mode"] != case["mode"]:
+            problems.append(f"mode {response['mode']} instead of {case['mode']}")
+        if case.get("expect_stats") and not response.get("stats"):
+            problems.append("no stat table")
         answer = response["answer"].lower()
         problems += [f"answer lacks {value!r}" for value in case.get("contains", []) if value.lower() not in answer]
     return problems

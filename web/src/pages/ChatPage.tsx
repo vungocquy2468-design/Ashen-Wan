@@ -11,17 +11,20 @@ const suggestions = [
   { question: 'Claymore Heavy +10 có sát thương vật lý bao nhiêu?', icon: 'claymore', tag: 'Vũ khí' },
 ];
 
+/** Màn hẹp: thanh bên thành menu trượt (khớp @media (max-width: 900px) trong index.css). */
+const SMALL_SCREEN = '(max-width: 900px)';
+
 export default function ChatPage() {
   const chat = useChat();
   const [draft, setDraft] = useState('');
-  const [smallScreen, setSmallScreen] = useState(() => matchMedia('(max-width: 900px)').matches);
-  const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 900px)').matches);
+  const [smallScreen, setSmallScreen] = useState(() => matchMedia(SMALL_SCREEN).matches);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia(SMALL_SCREEN).matches);
   const toggle = useRef<HTMLButtonElement>(null);
   const about = useRef<HTMLDialogElement>(null);
   const empty = chat.conversation.turns.length === 0;
 
   useEffect(() => {
-    const media = matchMedia('(max-width: 900px)');
+    const media = matchMedia(SMALL_SCREEN);
     function resize() { setSmallScreen(media.matches); setSidebarOpen(!media.matches); }
     media.addEventListener('change', resize);
     return () => media.removeEventListener('change', resize);
@@ -72,9 +75,9 @@ export default function ChatPage() {
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={sidebarOpen ? 'M16 6l-6 6 6 6M5 5v14' : 'm8 6 6 6-6 6M19 5v14'} /></svg>
     </button>
     {!sidebarOpen && <button type="button" className="rail-new" onClick={newChat} disabled={chat.busy}
-      aria-label="Trò chuyện mới" title="Trò chuyện mới"><img src="/ui/ds3/icons/white-sign-soapstone.png" alt="" width="28" height="28" /></button>}
+      aria-label="Trò chuyện mới" title="Trò chuyện mới"><img src={icon('white-sign-soapstone')} alt="" width="28" height="28" /></button>}
     <div className="mobile-topbar" inert={smallScreen && sidebarOpen}>
-      <span>ASHEN <strong>WAN</strong></span><button type="button" onClick={newChat} disabled={chat.busy} aria-label="Trò chuyện mới"><img src="/ui/ds3/icons/white-sign-soapstone.png" alt="" width="28" height="28" /></button>
+      <span>ASHEN <strong>WAN</strong></span><button type="button" onClick={newChat} disabled={chat.busy} aria-label="Trò chuyện mới"><img src={icon('white-sign-soapstone')} alt="" width="28" height="28" /></button>
     </div>
     {sidebarOpen && smallScreen && <button className="sidebar-scrim" type="button" aria-label="Đóng menu điều hướng"
       tabIndex={-1} onClick={closeSidebar} />}
@@ -107,7 +110,7 @@ export default function ChatPage() {
       </div>
       {!empty && <div className="conversation-composer"><p className="independent-note">Ashen Wan nhớ 2 câu hỏi gần nhất trong cuộc trò chuyện này; đổi chủ đề thì nên nêu rõ tên.</p>{composer}</div>}
     </main>
-    <dialog className="about-dialog" ref={about} aria-labelledby="about-title" onClose={() => toggle.current?.focus()}>
+    <dialog className="about-dialog menu-frame" ref={about} aria-labelledby="about-title" onClose={() => toggle.current?.focus()}>
       <h2 id="about-title">Về Ashen Wan</h2>
       <p>Kho hỏi đáp về Dark Souls III: nhân vật, vật phẩm, trang bị và thế giới Lothric. Câu trả lời được tổng hợp từ tư liệu đã nhập và kèm nguồn để bạn đối chiếu.</p>
       <p>Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang. Các lượt hỏi hiện độc lập, chưa có đăng nhập hay đồng bộ tài khoản.</p>

@@ -9,7 +9,10 @@ function rowName(row: StatRow): string {
 /** Nhóm theo loại dữ liệu (vũ khí, giáp, phép…) vì mỗi loại có cột riêng; giữ thứ tự backend trả. */
 function groupByTable(rows: StatRow[]): StatRow[][] {
   const groups = new Map<string, StatRow[]>();
-  for (const row of rows) groups.set(row.table, [...(groups.get(row.table) ?? []), row]);
+  for (const row of rows) {
+    const group = groups.get(row.table);
+    if (group) group.push(row); else groups.set(row.table, [row]);
+  }
   return [...groups.values()];
 }
 

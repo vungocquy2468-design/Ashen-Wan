@@ -76,7 +76,8 @@ index.html                                      ← HTML, favicon PNG và nạp 
             │   └── src/api/types.ts             ← Conversation/Turn cho trạng thái giao diện
             ├── src/components/Sidebar.tsx       ← Chọn cuộc trò chuyện hoặc tạo mới
             ├── src/components/MessageInput.tsx  ← Nhập câu, gửi hoặc dừng chờ
-            └── src/components/MessageList.tsx   ← Câu hỏi, đáp án, trạng thái và trích dẫn
+            └── src/components/MessageList.tsx   ← Câu hỏi, đáp án, trạng thái
+                ├── src/components/AnswerBody.tsx← Markdown câu trả lời + nút trích dẫn [n]; chunk tải lười, có memo
                 ├── src/components/StatTable.tsx ← Bảng chỉ số (stats) đọc từ database, nhóm theo loại, mỗi dòng có nguồn
                 ├── src/components/SourceList.tsx← Mở từng bằng chứng và link nguồn
                 └── src/api/client.ts           ← safeSourceUrl() chặn URL chạy script
@@ -105,21 +106,20 @@ MessageInput.submit() hoặc bấm gợi ý
 | File | Vai trò và nguồn |
 | --- | --- |
 | `web/public/darksign.png` | PNG Darksign đã sưu tầm trong `suu-tap/dark-souls-iii-icons/00_items/`; dùng cho favicon và dấu nhận diện. Giữ nguyên dữ liệu PNG và độ trong suốt. Nguồn bộ icon: [bài chia sẻ](https://www.reddit.com/r/darksouls3/comments/1ucuys6/highres_ds3_item_icon_archive/). |
-| `web/public/images/firelink-shrine.png` | Bản sao nguyên file screenshot Firelink Shrine do người dùng cung cấp ngày 29/11/2026; SHA-256 `3839E21E4A9795914B5D9D830019AE4E988E43FA42E480FA2EEA3EE3EF3B9965`. |
+| `web/public/images/firelink-shrine.jpg` | Screenshot Firelink Shrine do người dùng cung cấp ngày 29/11/2026 (PNG gốc 1324×746, 1.3 MB, SHA-256 `3839E21E…9965`). Từ 30/11/2026 nén sang JPEG chất lượng 86 (152 KB, SHA-256 `ed7f89ff56c87c9b4264b87fd8f8d7bbb64ce61bf0951b3cc4af07236c44c93d`) vì nằm dưới lớp phủ tối, không thấy khác biệt; PNG gốc còn trong lịch sử Git. |
 | `web/public/fonts/noto-serif-regular.ttf` | Noto Serif regular từ Google Fonts, có chữ tiếng Việt. |
 | `web/public/fonts/noto-serif-semibold.ttf` | Noto Serif semibold từ Google Fonts. |
 | `web/public/fonts/OFL.txt` | Bản quyền và giấy phép SIL Open Font License của Noto Serif. |
 | `web/public/fonts/cinzel/cinzel-variable.ttf` | Cinzel variable (400–900) từ [google/fonts](https://github.com/google/fonts/tree/main/ofl/cinzel), tải ngày 29/11/2026; chỉ dùng cho wordmark ASHEN WAN ở sidebar (kèm filter SVG `#brand-wear` và đường kẻ ngang). Cinzel chỉ có chữ hoa (chữ thường hiển thị dạng small caps), nên không dùng cho nội dung. |
 | `web/public/fonts/cinzel/OFL.txt` | Giấy phép SIL Open Font License của Cinzel. |
-| `web/public/ui/ds3/white-sign-soapstone.png` | Icon White Sign Soapstone từ bộ items trong `suu-tap/`, dùng cho Trò chuyện mới ở sidebar, thanh thu gọn và mobile. |
-| `web/public/ui/ds3/great-swamp-pyromancy-tome.png` | Icon sách Great Swamp Pyromancy Tome từ bộ items, dùng cho Về dự án. |
-| `web/public/ui/ds3/panel-frame.svg` | Khung tự tái tạo trong `suu-tap/dark-souls-iii-ui/recreated/`, dùng border-image cho ô nhập và hộp giới thiệu. |
+| `web/public/ui/ds3/icons/*.png` | Icon vật phẩm 128px (bản cắt) cho menu, Khám phá, thẻ gợi ý, nguồn và lịch sử; gọi qua `icon('tên')` trong `src/ui/icons.ts`. `white-sign-soapstone` cho Trò chuyện mới, `great-swamp-pyromancy-tome` cho Về dự án. |
+| `web/public/ui/ds3/menu-frame/corner-{tl,tr,bl,br}.png` | Khung menu DS3 (30/11/2026) cho khung câu trả lời, hộp Về dự án và (từ 01/12/2026) ô nhập Hỏi ASHEN WAN, qua lớp `.menu-frame`. Ô nhập không vẽ viền khi focus (từ 01/12/2026, theo yêu cầu chỉ thấy họa tiết khung); con trỏ trong ô là dấu hiệu đang nhập. Từ 01/12/2026 nền khung là `rgb(23 21 19 / var(--panel-alpha))` (60%), cùng độ trong suốt với thẻ gợi ý. Bốn góc 320×320 cắt từ ảnh khung menu cộng đồng, nền chuyển trong suốt; mỗi góc mang sẵn đoạn viền mờ dần nên được ghim vào 4 góc bằng background nhiều lớp, không kéo giãn. Cỡ mỗi góc là `--frame-size` (240px, 170px khi ≤540px). Nguồn và SHA-256 trong README của bộ asset. |
 | `web/public/ui/ds3/button-idle.svg`, `button-selected.svg` | Nền/viền nút gợi ý và Gửi/Dừng chờ; bản selected dùng khi hover/focus. |
-| `web/public/ui/ds3/selection-strip.svg` | Thanh cam tự tái tạo cho menu hover và cuộc trò chuyện đang chọn. |
 | `web/public/ui/ds3/separator.svg` | Đường phân cách ở chân sidebar và phần nguồn tham khảo. |
-| `web/public/ui/ds3/keycap.svg` | Nền phím Enter/Shift trong hướng dẫn dưới ô nhập. |
 
 Tám asset bổ sung được sao chép nguyên file từ `suu-tap/`; bảng nguồn và SHA-256 nằm trong [README của bộ asset web](../web/public/ui/ds3/README.md). PNG Darksign đã được sao chép từ bộ sưu tầm ở bước frontend trước. Chỉ đưa các asset thực dùng vào web, không chép toàn bộ kho ảnh. SVG tái tạo được ghi rõ nguồn gốc, không trình bày như texture gốc của game.
+
+**Fire Keeper trong ảnh nền (01/12/2026).** Cô ngồi ở khoảng (1000, 315) trên ảnh gốc 1324×746, tức ~73% ngang, ~42% dọc của khung chat ở 1440×900, đúng chỗ ô nhập từng che. Đã: dời tâm sáng của lớp che (`.chat-panel::before`) về 73% 40% và làm nhạt (màn chào 8% → 80% ở rìa; khi đang trò chuyện 35% → 85%); đặt cụm ô nhập + thẻ gợi ý ở màn chào thấp hơn giữa (`.welcome { margin: auto auto 13vh }` trên desktop, sát đáy khi ≤900px); mép trên ô nhập gần ngang chân Fire Keeper: cách 9px ở 1920×950, chồng 12px lên chân (khung trong suốt) ở 1440×900; ≤900px đặt `background-position: 80% center`; ≤540px (điện thoại) theo mẫu người dùng: ảnh căn giữa (vòm cổng và đống lửa ở trung tâm), tâm sáng lớp che về 50% 40%, không cần thấy Fire Keeper. Đã xem ở 1440, 768 và 375px; Taste Skill lint và inspector vẫn 0 FAIL, 0 WARN.
 
 Ảnh chỉ nằm trên nền `.chat-panel`, không trải dưới sidebar. `background-size: cover` giữ tỷ lệ, chấp nhận cắt mép khi khung hẹp; không kéo giãn ảnh. Lớp phủ tối phẳng giúp giữ chữ dễ đọc. Không đổi ảnh game hoặc thay bằng ảnh AI. Tài nguyên được đóng gói cùng web, không cần thư mục `suu-tap/` trên máy người clone.
 
@@ -132,6 +132,19 @@ Tám asset bổ sung được sao chép nguyên file từ `suu-tap/`; bảng ngu
 Đã sử dụng `design-taste-frontend` (Taste Skill), luồng **app screen**: đọc reference, xem ảnh thật, kiểm tra layout/state, chạy inspector rồi xem screenshot desktop/tablet/mobile. Bố cục và palette theo yêu cầu tham khảo Index-Beast + menu Dark Souls III, không đổi sang một theme rút ngẫu nhiên. Đặc trưng riêng là Darksign, nền Firelink Shrine và khung/nút/ảnh vật phẩm lấy từ kho sưu tầm.
 
 Ngoại lệ có chủ đích với bộ quy tắc giao diện tối giản: giữ texture khung, thanh cam và nền nút SVG để thể hiện menu Dark Souls III. Các hiệu ứng nằm trong asset tham khảo, không thêm animation/glow toàn trang. Chữ Việt dùng Noto Serif có giấy phép, còn ảnh và asset trang trí được giữ tỷ lệ, góc khung dùng border-image.
+
+**Lượt áp dụng lại ngày 01/12/2026** (skill ở `C:\Users\Riley\.codex\skills\design-taste-frontend`, luồng app screen, chạy trên bản build production qua `vite preview` cổng 4173, cấu hình `web-preview` trong `.claude/launch.json`):
+
+| Đo | Trước | Sau |
+| --- | --- | --- |
+| `lint.mjs --app` | 7 FAIL, 17 WARN | 0 FAIL, 0 WARN |
+| `inspect.mjs --app` (1440/768/390) | 4 FAIL, 2 WARN | 0 FAIL, 0 WARN |
+
+Đã sửa: thanh bên bỏ gradient và làm mờ nền (glass), thành nền phẳng 92%; bỏ `text-shadow` (quầng chữ) ở ô nhập, ghi chú và logo; bỏ bóng đổ của ô nhập, khung câu trả lời, tin nhắn người dùng, viền bóng trong của ô Khám phá và drop-shadow của icon; tin nhắn người dùng nền phẳng; nhãn nhỏ viết hoa giãn chữ ("Khám phá", "Trong phiên này", "Bạn", "Thông số", "Nguồn tham khảo", nhãn thẻ gợi ý) thành chữ thường 12–13px; h1 24px; ghi chú dưới ô nhập ngắt dòng cân đối (`text-wrap: balance`). Bảng Thông số: bỏ dải nền tiêu đề, cột số căn phải với chữ số đều.
+
+Giữ có chủ đích, đánh dấu `taste-skill-ignore` kèm lý do: đường kẻ đứt của logo ASHEN WAN (thương hiệu), ánh vàng nhấp nháy khi chọn mục (hiệu ứng chọn của menu DS3, người dùng yêu cầu), lớp che tối trung tính trên ảnh nền (scrim, skill cho phép), `padStart` trong mã khách (mã hex, không phải đánh số). Khung menu và ảnh game là ngoại lệ phong cách DS3 như trên.
+
+Giới hạn: inspector chỉ đo màn hình chào; phần hội thoại (câu trả lời, bảng, nguồn) được xem bằng mẫu chèn tạm trong trình duyệt, không gọi Gemini. Screenshot trước/sau ở `.taste-skill/before` và `.taste-skill/after` (không đưa lên Git).
 
 Trong `web/`:
 
@@ -150,14 +163,26 @@ Kết quả ngày 29/11/2026: 6 test API đạt; 8 nhóm tương tác Chrome đ�
 
 Web Docker hiện dùng Vite development server cho chạy local. `npm run build` tạo bản static ở `web/dist`; chưa thiết lập hosting production hoặc đăng nhập.
 
+## Tối ưu frontend (30/11/2026)
+
+| Việc | Trước → sau |
+| --- | --- |
+| Ảnh nền Firelink Shrine PNG → JPEG q86 | 1.3 MB → 152 KB |
+| Xóa 7 asset không còn dùng (`panel-frame.svg`, `ornament-corner.svg`, `item-banner.svg`, `keycap.svg`, `selection-strip.svg`, hai PNG 512px cũ ở `ui/ds3/`) | −340 KB |
+| Tách Markdown (`react-markdown` + `remark-gfm`) sang `AnswerBody.tsx`, tải lười bằng `lazy` | JS lúc mở trang 408 KB → 245 KB (gzip 127 → 77 KB); chunk Markdown 166 KB bắt đầu tải khi có lượt hỏi đầu tiên, trong lúc chờ backend |
+| `AnswerBody` bọc `memo` | Gõ phím không còn phân tích lại Markdown của mọi câu trả lời |
+| Gọn code: hằng `SMALL_SCREEN` thay 3 chuỗi media query; icon qua `icon()` thay đường dẫn viết cứng; `groupByTable` không chép mảng mỗi dòng; gộp CSS trùng (`.ai-note`, tiêu đề `.stats`/`.sources`) | Không đổi giao diện |
+
+Chưa làm: font Noto Serif vẫn là TTF (2 × 444 KB). Chuyển sang WOFF2 cần tải công cụ hoặc file mới, nên chờ người dùng đồng ý.
+
 ## File đã thay đổi và thứ tự nên đọc
 
 1. `README.md` → `docs/makefile.md` → tài liệu này: cách mở/dừng web và giới hạn hiện tại.
 2. `web/index.html` → `src/main.tsx` → `src/App.tsx` → `src/pages/ChatPage.tsx`: điểm bắt đầu và ghép màn hình.
 3. `src/hooks/useChat.ts` → `src/api/chat.ts` → `src/api/client.ts` → `src/api/types.ts`: request, trạng thái và hợp đồng dữ liệu.
-4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `StatTable.tsx`, `SourceList.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
+4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `AnswerBody.tsx`, `StatTable.tsx`, `SourceList.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
 5. `web/tests/api.test.ts`: các trường hợp kiểm tra lớp API. `web/package.json`, `package-lock.json`, `vite.config.ts`, `Dockerfile`, `Makefile`, `docker-compose.yml`: thư viện và cách chạy.
-6. `web/public/darksign.png`, `images/firelink-shrine.png`, hai font và `fonts/OFL.txt`: tài nguyên thực dùng.
+6. `web/public/darksign.png`, `images/firelink-shrine.jpg`, hai font và `fonts/OFL.txt`: tài nguyên thực dùng.
 7. `docs/code-guide.md`, `docs/operations.md`, `docs/learning-notes.md`, `docs/decisions.md`: cập nhật liên kết, tiến độ và quyết định.
 
 Lượt bổ sung asset từ `suu-tap/`: thêm `web/public/ui/ds3/` (8 ảnh/SVG + README nguồn); sửa `Sidebar.tsx`, `MessageInput.tsx`, `ChatPage.tsx`, `index.css`, tài liệu này và `docs/decisions.md`. Đọc bảng Ảnh và font trước, rồi xem CSS và các component dùng chúng.

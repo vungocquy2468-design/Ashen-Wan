@@ -63,3 +63,42 @@ Mọi PNG trong `icons/` được tạo lại từ ảnh 512px gốc trong `suu-
 `icons/boss-soul.png` (29/11/2026): cắt từ `suu-tap/dark-souls-iii-icons/00_items/MENU_Knowledge_00089 - Soul of Champion Gundyr.png` theo cùng cách trên; dùng cho ô Boss và nguồn thuộc bảng boss/enemies.
 
 `icons/young-white-branch.png` (29/11/2026): cắt từ `suu-tap/dark-souls-iii-icons/00_items/MENU_Knowledge_00101 - Young White Branch.png`; icon cho từng dòng lịch sử "Trong phiên này".
+
+## Khung ô nhập kiểu băng nhặt vật phẩm DS3 (30/11/2026)
+
+Người dùng muốn ô "Hỏi ASHEN WAN" giống khung nhặt vật phẩm DS3 ("Blue Sentinels") và không cho dùng tài nguyên Elden Ring. Không tìm thấy texture DS3 công khai trên mạng: Spriters Resource chặn truy cập tự động, các trang PNG chỉ có icon; texture thật nằm trong `menu/01_common.tpf.dcx` của game (cần UXM + WitchyBND giải nén).
+
+Vì vậy khung được tự vẽ theo ảnh người dùng gửi (không phải texture game):
+
+| File | Vai trò |
+| --- | --- |
+| `frame-band.svg` (1000×120, `preserveAspectRatio="none"`) | Băng tối #1a1a19 có hạt (feTurbulence), hai mép mờ nhanh trong ~4.5% bề rộng. |
+| `frame-ornament.svg` (44×14) | Hoa văn giữa vạch: hai nét mảnh vồng lên gặp nhau ở giữa, cặp lọn xoắn chúc vào trong băng. |
+| `frame-notch.svg` (12×14) | Cặp hạt sáng trên vạch, đặt ở 23% và 77% chiều dài vạch. |
+
+Vạch bạc 2px (kèm 1px bóng tối bên dưới) vẽ bằng CSS gradient trong `.composer`, chạy từ 3% đến 97% bề rộng, đầu vạch gần như cắt gọn. Bản vẽ lại lần 2 (30/11/2026) theo ảnh chụp có cả băng "Đồng ý".
+
+Lưu ý: thư mục `D:\Workspace\NLP\IndexBeast\item\hi_01_common-tpf-dcx_split\` là texture **Elden Ring** (có `MENU_BR_40051_A_Margit.png`, `MENU_BR_40056_A_Malenia.png`, `MENU_Title_EldenRing_01.png`). Bản thử dùng texture Elden Ring cho khung này đã bị gỡ.
+
+## Khung menu DS3 cho khung câu trả lời và hộp Về dự án (30/11/2026)
+
+Người dùng gửi ảnh màn hình cài đặt phím của DS3 và yêu cầu áp dụng khung này. Khung khớp với `suu-tap/dark-souls-iii-ui/community-reference/character-creator-background.png` (960×1037, SHA-256 `e39dc462e916c7463d7012f4915c1d16387f4ffab4e504c7a1b25026676fda2c`), tải ngày 28/11/2026 từ [nick-cothran/ds3AutoSliders](https://github.com/nick-cothran/ds3AutoSliders/blob/master/assets/images/ui/background.png). Đây là ảnh của công cụ cộng đồng; chưa xác minh là trích xuất từ game. Không phải tài nguyên Elden Ring.
+
+Cắt 4 góc 320×320 (khung chỉ hiện gần góc, mờ hết sau ~300px theo mỗi cạnh). Nền đặc (13,13,15) được chuyển thành trong suốt: alpha theo kênh màu sáng nhất vượt nền (đỉnh 97), màu được khử trộn nền. Cắt bằng System.Drawing, không đổi hình nét.
+
+| File | Vùng cắt trong ảnh gốc | SHA-256 |
+| --- | --- | --- |
+| `menu-frame/corner-tl.png` | x 0–319, y 0–319 | `ac26c4de976fd3a240e3dae4a25f2cd175d513d48bf5d485f86f7b7a0a3a89cf` |
+| `menu-frame/corner-tr.png` | x 640–959, y 0–319 | `25502ba75f84a3b37c6765149277fe506f83ee7c5dcdbb8824953b77a621d837` |
+| `menu-frame/corner-bl.png` | x 0–319, y 717–1036 | `c86564dd34619f085485cfc93bcb462327560d82abe3bb70825a2e05f3abbadd` |
+| `menu-frame/corner-br.png` | x 640–959, y 717–1036 | `b21d7813f6729d6427bf5e458c45a18a3b7de3812de69197e4b72d5c8cade03e` |
+
+`panel-frame.svg` và `ornament-corner.svg` không còn được dùng trong giao diện (đã xóa, xem mục dưới).
+
+## Dọn asset không dùng (30/11/2026)
+
+Đã xóa khỏi thư mục này vì giao diện không còn tham chiếu: `panel-frame.svg`, `ornament-corner.svg`, `item-banner.svg`, `keycap.svg`, `selection-strip.svg`, cùng `white-sign-soapstone.png` và `great-swamp-pyromancy-tome.png` bản 512px (menu dùng bản cắt 128px trong `icons/`). Các bảng nguồn phía trên vẫn giữ để biết lịch sử; file còn trong Git và bản gốc vẫn ở `suu-tap/`.
+
+## Ô nhập dùng khung menu (01/12/2026)
+
+Theo yêu cầu người dùng, ô nhập "Hỏi ASHEN WAN" đổi từ khung băng nhặt vật phẩm sang khung menu (`menu-frame/`), giống khung câu trả lời. `frame-band.svg`, `frame-ornament.svg`, `frame-notch.svg` không còn được dùng và đã xóa theo yêu cầu người dùng (chưa từng commit nên không còn bản trong Git).
