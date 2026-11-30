@@ -247,8 +247,15 @@ tr:hover td { background: #ffffff06; }
 .source-content { padding: 0 8px 16px 82px; font-size: 13px; line-height: 1.8; }
 .source-content blockquote { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow-y: auto; color: var(--muted); }
 .thinking { display: flex; align-items: center; gap: 12px; color: var(--muted); min-height: 52px; }
-.thinking-mark { width: 28px; height: 28px; object-fit: contain; animation: flicker 1.4s ease-in-out infinite; }
-@keyframes flicker { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.05); } }
+/* Bonfire như màn hình load map DS3 (PNG nền trong suốt): lửa bập bùng bằng độ sáng và ánh cam, không phóng to. */
+.thinking-mark { width: 64px; height: 45px; object-fit: contain; animation: flicker 1.6s ease-in-out infinite; }
+@keyframes flicker {
+  0%, 100% { filter: brightness(.85) drop-shadow(0 0 3px #d9946755); }
+  30% { filter: brightness(1.15) drop-shadow(0 0 9px #f0a56fa0); }
+  55% { filter: brightness(.95) drop-shadow(0 0 5px #d9946777); }
+  80% { filter: brightness(1.1) drop-shadow(0 0 8px #f0a56f88); }
+}
+@media (prefers-reduced-motion: reduce) { .thinking-mark { animation: none; } }
 .request-error { color: var(--error); font-size: 15px; line-height: 1.7; }
 .request-error button { min-height: 44px; padding: 0 12px; color: var(--accent); }
 .response-notice { color: var(--accent); font-size: 13px; }

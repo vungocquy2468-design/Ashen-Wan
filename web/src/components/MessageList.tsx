@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import type { Turn } from '../api/types';
 import SourceList from './SourceList';
 import StatTable from './StatTable';
-import { icon } from '../ui/icons';
 
 // Markdown nằm ở chunk riêng (xem AnswerBody.tsx). Bắt đầu tải ngay khi có lượt hỏi đầu tiên,
 // trong lúc chờ backend trả lời, nên thường đã sẵn khi câu trả lời về.
@@ -21,7 +20,7 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
       <div className="user-message"><span className="message-author">Bạn</span><p>{turn.question}</p></div>
       <div className="assistant-message menu-frame">
         <h2 className="assistant-heading"><img src="/darksign.png" alt="" width="28" height="28" /><span className="wordmark">ASHEN WAN</span></h2>
-        {turn.pending && <div className="thinking" role="status"><img className="thinking-mark" src={icon('ember')} alt="" width="32" height="32" />Đang lần giở tư liệu…</div>}
+        {turn.pending && <div className="thinking" role="status"><img className="thinking-mark" src="/ui/ds3/bonfire.png" alt="" width="64" height="45" />Đang lần giở tư liệu…</div>}
         {turn.error && <div className="request-error" role="alert"><p>{turn.error}</p>
           <button type="button" disabled={busy} onClick={() => onRetry(turn)}>Thử lại</button></div>}
         {turn.response && <>

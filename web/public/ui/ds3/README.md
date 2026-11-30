@@ -102,3 +102,9 @@ Cắt 4 góc 320×320 (khung chỉ hiện gần góc, mờ hết sau ~300px theo
 ## Ô nhập dùng khung menu (01/12/2026)
 
 Theo yêu cầu người dùng, ô nhập "Hỏi ASHEN WAN" đổi từ khung băng nhặt vật phẩm sang khung menu (`menu-frame/`), giống khung câu trả lời. `frame-band.svg`, `frame-ornament.svg`, `frame-notch.svg` không còn được dùng và đã xóa theo yêu cầu người dùng (chưa từng commit nên không còn bản trong Git).
+
+## Bonfire khi đang chờ trả lời (01/12/2026)
+
+`bonfire.png` (116×81, PNG nền trong suốt, SHA-256 `83d905f6a0cdf18abcd3479bfb1798b17b3852f53fd3423be22422c6b1f6b650`) là đống lửa ở góc màn hình load map Dark Souls III. Nguồn: ảnh chụp màn hình do người dùng cung cấp ngày 01/12/2026 (nền đen đặc, SHA-256 `66ea1b4dcc5e906e7b10a8ed48a2c56e56d2098926e6cb505403daa825227f7d`); không tìm được bản PNG gốc trong `suu-tap/` hay trên wiki. Nền đen được tách bằng System.Drawing: alpha = kênh màu sáng nhất của từng điểm ảnh, màu chia lại theo alpha (điểm gần đen thành trong suốt), nên viền lửa và tro vẫn mềm. Ảnh thuộc FromSoftware/Bandai Namco.
+
+Dùng ở dòng "Đang lần giở tư liệu…" trong `MessageList.tsx`, thay `icons/ember.png`; CSS `.thinking-mark` hiện 64×45 và cho lửa bập bùng bằng `brightness` + ánh cam `drop-shadow` (tắt khi người dùng chọn giảm chuyển động). `icons/ember.png` vẫn là icon nguồn mặc định trong `sourceIcon()`.

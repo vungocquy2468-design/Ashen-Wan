@@ -22,6 +22,12 @@
         "preview"
       ],
       "port": 4173
+    },
+    {
+      "name": "web-alt",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["web/node_modules/vite/bin/vite.js", "web", "--port", "15174", "--strictPort"],
+      "port": 15174
     }
   ]
 }
