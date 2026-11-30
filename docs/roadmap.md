@@ -11,6 +11,20 @@ Trạng thái: ☐ chưa làm · ◐ đang làm · ☑ xong · ⊘ bỏ qua theo
 
 ---
 
+## Kiến trúc — sửa dần
+
+Nguyên tắc: **API → service → RAG → storage**, tầng trên chỉ gọi tầng dưới. [test_architecture.py](../backend/tests/unit/test_architecture.py) kiểm tra bằng cách đọc import, nên vi phạm mới làm test đỏ; nợ còn lại được ghi tên trong test.
+
+| # | Trạng thái | Việc |
+|---|---|---|
+| K1 | ☑ | Storage PostgreSQL không import RAG: hàm chữ chuyển sang [app/text.py](../backend/app/text.py); `find_alias_candidates` nhận token, `find_named_chunks` nhận thứ tự section từ `query_intent.section_priority()`. Kết quả 86 câu đánh giá không đổi. |
+| K2 | ☐ | Qdrant (`collections.py`, `vector_store.py`) import `embedding_id`/`embedding_config` từ `rag/embeddings.py`: tách cấu hình embedding ra module không phụ thuộc model. |
+| K3 | ☐ | `rag/citations.py` và `services/chat_service.py` import schema của tầng API (`Source`, `ChatResponse`): chuyển kiểu dữ liệu dùng chung xuống tầng dưới hoặc để service tự đổi kiểu. |
+| K4 | ☐ | File rỗng `rag/pipeline.py`, `rag/reranker.py`: xóa, hoặc giữ đến khi có code. |
+| K5 | ☑ | Thu thập tên cho router: `planner.recognized_names()` bỏ tên đầy đủ khỏi câu rồi mới tìm tên ngắn NPC (Karla và Cornyx). |
+
+---
+
 ## Phần A — Tối ưu tra cứu
 
 | # | Trạng thái | Việc | Cụ thể | Điều kiện hoàn thành |
@@ -46,98 +60,142 @@ Chi tiết: [decisions.md — A1](decisions.md#30112026--a1-bộ-đánh-giá-tra
 
 ---
 
-## Phần B — Agentic RAG (single-agent, có router)
+## Phần B — Agentic RAG, đúng 1 request LLM mỗi câu
 
-Không thay pipeline hiện tại. Câu đơn vẫn đi đường cũ (1 request Gemini); agent chỉ xử lý câu phức. Không làm multi-agent vì tốn request gấp nhiều lần, dữ liệu chỉ một nguồn và càng nhiều lần chuyển tay giữa agent càng dễ sai tên/biến thể.
+**Ràng buộc (30/11/2026):** mỗi câu hỏi tốn **đúng 1 request Gemini**, câu trả lời phải đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính và có nguồn. Vì vậy **code lên kế hoạch và chạy tool, Gemini chỉ viết phần giải thích**: function calling cần ít nhất 2 request (chọn tool, rồi viết đáp án) nên không dùng. Số liệu không đi qua LLM: code dựng **bảng chỉ số** thẳng từ bảng `facts`, mỗi dòng có nguồn.
 
 ### Kiến trúc
 
 ```
 Câu hỏi
-   │
-   ▼
-Router (rule, không gọi LLM)
-   ├── Câu đơn ──────► Pipeline hiện tại (1 request Gemini)
-   │                       └── nếu "thiếu bằng chứng" ──┐
-   └── Câu phức ─────────────────────────────────────────┤
-                                                         ▼
-                                    Vòng lặp agent (tối đa 4 bước)
-                                    Gemini function calling ⇄ Tools
-                                                         ▼
-                                    Validator (code, không gọi LLM)
-                                       ├── đạt ──► trả lời, mode="agentic"
-                                       └── lỗi/429/timeout ──► kết quả pipeline cũ
+├── Router (rule, 0 request)            ← simple / comparison / multiple_entities / ranking / multi_step
+├── Planner bằng code (0 request)       ← chạy tool B1 cho từng đối tượng/biến thể theo lý do của router
+│   └── simple: pipeline tra cứu hiện tại
+├── Bảng chỉ số từ facts (0 request)    ← đủ thuộc tính theo loại (vũ khí, khiên, giáp, phép, nhẫn), mỗi dòng có nguồn
+├── Gemini (1 request)                  ← nhận bằng chứng + bảng chỉ số, viết giải thích/so sánh có [n]
+└── Validator (code, 0 request)         ← câu có số/tên không nằm trong bằng chứng thì bỏ, kèm ghi chú
 ```
 
-### B1. Lớp tool
+Không làm multi-agent hay vòng lặp agent: tốn nhiều request, dữ liệu chỉ một nguồn, và mỗi lần chuyển tay dễ sai tên/biến thể. Đánh đổi: planner chỉ hiểu các dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại (vẫn trả lời, kém chi tiết hơn), chi phí vẫn 1 request.
 
-Bọc hàm sẵn có; tham số có cấu trúc, luôn trả `chunk_id` để trích dẫn. Quy tắc an toàn nằm trong code tool, không dựa vào prompt.
+### Trạng thái Phần B
+
+| # | Trạng thái | Việc |
+|---|---|---|
+| B1 | ☑ | Lớp tool — [tools.py](../backend/app/rag/agent/tools.py) |
+| B2 | ☑ | Router — [router.py](../backend/app/rag/agent/router.py) |
+| B3a | ☑ | Bảng chỉ số từ facts — [stats.py](../backend/app/rag/stats.py), `get_facts()` |
+| B3b | ☑ | Planner bằng code — [planner.py](../backend/app/rag/agent/planner.py); tool `related_entities`, `find_mentions` |
+| B4 | ☑ | Validator — [validator.py](../backend/app/rag/agent/validator.py); B4b ☑: `drop_unsupported` bỏ câu không có nguồn thay vì thử lại |
+| B5 | ☑ | Nối vào chat_service qua [evidence.py](../backend/app/rag/evidence.py), prompt nhận bảng chỉ số, fallback (savepoint) và trace; cờ `AGENTIC_CHAT` |
+| B6 | ☑ | API thêm trường `stats` và `mode="agentic"`; frontend [StatTable.tsx](../web/src/components/StatTable.tsx) |
+| B7 | ☑ | Đánh giá: `make evaluate AGENTIC=1` + thử `/api/chat` thật; bật `AGENTIC_CHAT=true` |
+
+### B1. Lớp tool (☑ 30/11/2026)
+
+Bọc hàm sẵn có; tham số có cấu trúc, luôn trả `chunk_id` để trích dẫn. Quy tắc an toàn nằm trong code tool, không dựa vào prompt. Chưa gọi LLM nào; chưa nối vào API.
 
 ```python
-resolve_entity(name, table=None)            # find_alias_candidates + resolve_entities (+ pg_trgm)
-get_entity_info(name, aspect)               # find_named_chunks; aspect: general|lore|stats|location|dialogue
-list_variants(name)                         # get_upgrade_variants
-get_variant_stats(name, level, infusion)    # không tồn tại → rỗng + cảnh báo, không thay biến thể khác
-find_teachers(topic)                        # find_teaching_chunks
-rank_variants(stat, level, infusion, limit) # SQL xếp hạng facts, ví dụ top vũ khí theo physical_damage ở Heavy +10
-search_text(query, table=None)              # semantic_items (+ BM25 nếu làm A4)
+resolve_entity(name, table=None)                     # khớp đúng → tên ngắn (resolve_entities) → gần đúng (pg_trgm)
+get_entity_info(name, aspect="general", table, limit) # find_named_chunks; aspect: general|lore|stats|service
+list_variants(name)                                  # get_upgrade_variants, nhóm cấp theo infusion
+get_variant_stats(name, level, infusion)             # không tồn tại → rỗng + cảnh báo, không thay biến thể khác
+find_teachers(topic, limit)                          # find_teaching_chunks; topic: pyromancy|sorcery|miracles
+search_text(query, table=None, limit)                # semantic_items (vector, đã bỏ dòng nâng cấp)
+rank_variants(stat, level, infusion, table, limit)   # rank_upgrade_facts: top biến thể theo chỉ số trong danh sách cho phép
 ```
 
-Kết quả tool lưu trong `EvidenceStore` phía server; model chỉ thấy text rút gọn kèm `chunk_id`.
+Kết quả tool lưu trong `EvidenceStore` phía server; bản rút gọn (tối đa 600 ký tự) kèm `chunk_id` là phần đưa vào prompt. `run_tool(ctx, name, arguments)` gọi tool theo tên; sai tên tool, thiếu/thừa tham số hoặc giá trị không hợp lệ trả `{"error": ...}`. Từ khi chọn thiết kế 1 request, planner bằng code (B3b) là bên gọi tool, không phải model. Tên nhận cả khác hoa thường (`claymore` → `Claymore`), cấp nhận `10` hoặc `+10`.
 
-### B2. Router (rule)
+### B2. Router (rule) (☑ 30/11/2026)
 
-Câu **phức** khi có ít nhất một dấu hiệu: từ 2 thực thể trở lên; từ so sánh ("so sánh", "hơn", "khác nhau", "vs", "nên chọn"); chuỗi bước ("rồi", "sau đó", "ở đâu… ai"); lọc điều kiện ("những vũ khí nào", "tất cả"); hoặc pipeline cũ trả "thiếu bằng chứng" (nâng lên agent một lần).
+`route(query, entity_names)` trả `Route(use_agent, reason)`. Câu **phức** khi có ít nhất một dấu hiệu:
+- `multiple_entities`: từ 2 tên thực thể trở lên **và** có từ nối (và/and/or/hay/với/vs). Thiếu từ nối thì tên thứ hai thường chỉ là ngữ cảnh ("đưa gì cho Andre để tăng Estus Flask?").
+- `comparison`: so sánh, hơn, khác nhau, nên chọn, compare, better, stronger…
+- `multi_step`: rồi, sau đó, người đó, boss đó, and then, and where…
+- `ranking`: mạnh nhất, cao nhất, tất cả, những vũ khí…, highest, best, top N…
 
-### B3. Vòng lặp agent
+Tiếng Việt khớp trên chữ **còn dấu** vì bỏ dấu thì "hơn" trùng "hồn", "rồi" trùng "rơi". `escalate(retrieval)` nâng lên agent sau pipeline cũ khi không có bằng chứng hoặc bị từ chối vì nhiều biến thể; câu biến thể không tồn tại (+99) giữ câu trả lời rỗng có cảnh báo.
 
-```
-evidence = EvidenceStore()
-for step in range(4):
-    response = gemini(agent.md + câu hỏi + evidence, tools=TOOLS)
-    if response có function_calls: chạy tool song song → thêm vào evidence
-    else: draft = response.text; break
-else:
-    draft = gemini(answer prompt + evidence)   # hết lượt: buộc trả lời với bằng chứng đang có
-```
+Đo trên 86 câu của hai bộ đánh giá: 7/8 câu multi_hop đi agent; chỉ 1/78 câu còn lại đi agent ("Pharis's Hat **and** leather armor" — thật sự hỏi hai thứ). Bỏ sót "Karla và Cornyx…" vì tên ngắn Cornyx không được nhận khi câu đã có tên đầy đủ Karla — sửa ở phần thu thập tên khi nối router (B3).
 
-Ngân sách: câu đơn 1 request, câu phức ≤ 5 request, tổng ~20 giây. Dùng function calling của SDK Gemini sẵn có, không thêm framework.
+### B3. Planner bằng code và bảng chỉ số
 
-### B4. Validator (code)
+**B3a — bảng chỉ số (☑ 30/11/2026).** Khai báo thuộc tính hiển thị theo bảng dữ liệu (vũ khí: loại, sát thương 5 hệ, yêu cầu và scaling STR/DEX/INT/FAI, critical, weight, durability, skill…; biến thể nâng cấp: sát thương, hiệu ứng, scaling kèm %, souls; khiên thêm stability và giảm sát thương; giáp: phòng thủ, poise, kháng; phép: FP, attunement, yêu cầu). Hàm thuần `stat_rows()` dựng các dòng `{entity, table, level, infusion, attributes, source_url}` từ dòng `facts`; `get_facts(connection, keys)` (storage) lấy facts theo `(table_name, entity_id)` của bằng chứng. Scaling kèm phần trăm khi dữ liệu có (`D (40.00%)`); giá trị rỗng bị bỏ, `-` được giữ vì là dữ liệu (không scale). Khai báo cho weapons, shields, hai bảng nâng cấp, armor, rings, 4 bảng phép và bosses. Không gọi LLM.
 
-Mọi con số và tên thực thể trong câu trả lời phải có trong bằng chứng; mọi `chunk_id` trích dẫn phải có trong `EvidenceStore`. Không đạt: thử lại một lần, vẫn lỗi thì dùng kết quả pipeline cũ.
+**B3b — planner (☑ 30/11/2026).** `make_plan(ctx, query)` trả `Plan(reason, names, steps, evidence)` hoặc None (câu đơn/không tìm được gì). Theo lý do router:
 
-### B5. Fallback và trace
+| Lý do | Tool chạy (0 request) |
+|---|---|
+| comparison / multiple_entities | `resolve_entity` từng tên → `get_variant_stats` nếu có cấp/infusion, không thì `get_entity_info` |
+| ranking | `rank_variants` (chỉ số, cấp, infusion đọc từ câu hỏi) |
+| multi_step | `get_entity_info` đối tượng đầu → `related_entities` (bảng `relations`, bỏ upgrade_of/stats_of/view_of) → `find_mentions` (chunk của thực thể khác nhắc tên, ví dụ item_drops của boss) → `get_entity_info` (aspect `location` khi hỏi "ở đâu"); không có tên mà hỏi người dạy → `find_teachers` → từng người |
+| simple | pipeline tra cứu hiện tại |
 
-429 → model dự phòng → pipeline cũ. Ghi trace mỗi bước (tool, tham số, số kết quả, thời gian). Cấu hình: `agentic_chat=False`, `agentic_max_steps=4`, `agentic_timeout_s=20`.
+**Planner bổ sung, không thay pipeline.** Bằng chứng gửi Gemini = bằng chứng planner + bằng chứng pipeline (`combined_evidence`, bỏ trùng). Lý do: câu "bộ giáp nào có Pharis's Hat **and** leather armor" đi planner (hai tên có từ nối) nhưng đáp án là bộ giáp mà pipeline đã tìm đúng; chỉ dùng planner thì câu này sai.
 
-### B6. API/Frontend
+Đo bằng `check_case` trên 86 câu (pipeline một mình → pipeline + planner): bộ cũ 40/40 → 40/40; bộ mở rộng **42/46 → 45/46**, multi_hop 5/8 → **8/8**. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Planner chỉ chạy cho 9/86 câu, câu còn lại không thêm truy vấn nào.
 
-`mode` thêm `"agentic"`; trường tùy chọn `steps` (trace rút gọn) khi bật debug. Frontend tùy chọn hiển thị các bước.
+### B4. Validator (code) (☑ 30/11/2026)
 
-### B7. Đánh giá
+`validate_answer(answer, cited_ids, evidence, question, known_names)` trả `Validation(ok, problems)`:
+- Phải trích dẫn ít nhất một chunk; mọi `chunk_id` trích dẫn phải có trong `EvidenceStore`.
+- Mọi con số phải có trong **chunk đã trích** (không phải bất kỳ chunk nào trong kho) hoặc trong câu hỏi. Đọc được `9,5` và `10.000`/`10,000`; bỏ qua ký hiệu nguồn `[1]`.
+- Tên thực thể (từ danh sách tên database, ≥ 4 ký tự) nhắc trong câu trả lời phải có trong chunk đã trích.
+
+`problems` là lỗi cụ thể (`number_not_in_evidence: 320`). Với ràng buộc 1 request, không cho viết lại: **B4b** bỏ câu chứa số/tên không có nguồn và thêm ghi chú "một phần thông tin bị lược vì không có nguồn". Bảng chỉ số do code dựng nên không cần kiểm.
+
+### B5. Nối vào chat và fallback (☑ 30/11/2026)
+
+`chat_service` gọi router → planner → bảng chỉ số → `generate()` (vẫn 1 request) → validator. Prompt nhận thêm bảng chỉ số, được nhắc không chép lại toàn bộ bảng mà dẫn số quan trọng kèm [n]. Lỗi planner/tool thì dùng pipeline hiện tại; 429 → model dự phòng như hiện nay. Ghi trace (lý do router, tool đã chạy, số bằng chứng, thời gian). Cờ `agentic_chat=False` cho đến khi B7 đạt.
+
+**Đã làm.** [evidence.py](../backend/app/rag/evidence.py) (tầng RAG): `gather_evidence()` chạy planner trong savepoint (lỗi SQL/tool → ghi log, dùng pipeline; transaction của request vẫn dùng được), gộp bằng chứng (tối đa 12), dựng bảng chỉ số theo `(table_name, entity_id)` (tối đa 10 dòng; câu chỉ tìm theo nghĩa thì không dựng). `build_sources()` gắn `stats` vào bằng chứng gửi Gemini; prompt dặn dẫn đúng số cần thiết, không chép cả bảng. Sau request duy nhất, câu agentic đi qua `check_answer()` → `drop_unsupported()` (B4b): bỏ câu có số không nằm trong bằng chứng đã trích (gồm `stats` của nó) hoặc tên nhiều chữ không có trong đó, ghi chú vào `warnings`; bỏ hết thì trả insufficient_evidence. Chỉ kiểm tên nhiều chữ vì 131 tên một chữ trong database phần lớn là từ thường (Fire, Heavy, Souls, Strength…). `citations` tối đa 5 → 10 cho câu nhiều đối tượng. Trace planner ghi bằng `logger.info`.
+
+**Sửa sau khi thử thật.** Câu "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" có đủ hai biến thể trong bằng chứng nhưng Gemini Flash-Lite báo thiếu số Claymore: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn thông tin chung. Planner đổi thứ tự: biến thể của mọi đối tượng trước, thông tin chung sau và chỉ 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion → trả lời đúng 255 so với 190. Khi planner chạy, cảnh báo "tra từng đối tượng" của pipeline bị bỏ vì không còn đúng.
+
+### B6. API/Frontend (☑ 30/11/2026)
+
+Response thêm trường `stats`: `[{entity, table, level, infusion, attributes, source_url}]`; các trường cũ giữ nguyên. `mode` thêm `"agentic"` khi đi planner. Frontend hiện `stats` thành bảng dưới câu trả lời. Câu đơn cũng có bảng (hỏi "Claymore Heavy +10" nhận đủ thuộc tính, không chỉ phần Gemini tóm tắt).
+
+### B7. Đánh giá (☑ 30/11/2026)
 
 | Chỉ số | Mục tiêu |
 |---|---|
 | Độ chính xác nhóm câu phức | Tăng rõ |
 | Nhóm câu đơn/biến thể | Không giảm |
-| Request Gemini mỗi câu | Câu đơn = 1, câu phức ≤ 5 |
+| Request Gemini mỗi câu | **Đúng 1** cho mọi loại câu |
 | Độ trễ p50/p95 | Chấp nhận được |
 | Tỉ lệ fallback | Thấp |
+| Câu hỏi chỉ số có bảng chỉ số kèm nguồn | 100% khi dữ liệu có facts |
 
 Đạt hết mới bật `AGENTIC_CHAT=true`.
+
+**Kết quả (30/11/2026).** `make evaluate AGENTIC=1` chấm đúng bằng chứng `/api/chat` gửi Gemini (pipeline + planner, cắt 12):
+
+| Đo | Pipeline một mình | Pipeline + planner |
+|---|---|---|
+| Bộ cũ (40 câu) | 40/40 | **40/40** (planner chạy 1 câu) |
+| Bộ mở rộng (46 câu) | 42/46 | **45/46** (planner chạy 8 câu) |
+| multi_hop | 5/8 | **8/8** |
+| Nhóm khác của bộ mở rộng | chat_regression 13/13, typo 8/9, rare_keyword 9/9, infusion_word 7/7 | không đổi |
+| Câu hỏi chỉ số có bảng chỉ số kèm nguồn | — | **16/16** câu có expected_facts/expected_fields |
+| Thời gian tra cứu (CPU, chưa gồm Gemini) | median 0,17–0,20 s | median 0,14–0,25 s, p95 ≤ 0,33 s |
+| Request Gemini mỗi câu | 1 | **1** (planner, bảng chỉ số, validator đều là code) |
+
+Thử `/api/chat` thật (Docker, Gemini thật): so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 so với 190, bảng 4 dòng; "Vũ khí Heavy +10 nào mạnh nhất?" → top 5, đầu là Great Mace 320; chuỗi Moonlight Greatsword → Soul of Consumed Oceiros → Consumed King's Garden; câu đơn "Claymore sát thương bao nhiêu?" → +0 và +10 kèm bảng. Giao diện web hiện bảng dưới câu trả lời, không lỗi console. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Chưa chạy `make evaluate-chat` cả bộ (tốn hạn mức): nên chạy khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược.
 
 ### File dự kiến
 
 ```
-backend/app/rag/agent/{tools,router,loop,validator}.py
-backend/app/rag/prompts/agent.md
-backend/app/services/chat_service.py      # nối router, fallback
-backend/app/config.py                     # cờ cấu hình
-backend/app/api/schemas/chat.py           # mode "agentic", steps
-backend/tests/unit/test_agent_*.py
-backend/tests/integration/test_agent_tools.py
-backend/scripts/evaluate_chat.py          # --agentic
+backend/app/rag/agent/{tools,router,validator}.py   # đã có
+backend/app/rag/stats.py                            # B3a: thuộc tính theo loại, dựng bảng chỉ số
+backend/app/rag/agent/planner.py                    # B3b
+backend/app/rag/evidence.py                         # B5: gather_evidence, check_answer
+backend/app/services/chat_service.py                # B5: nối router, planner, bảng chỉ số
+backend/app/rag/prompts/answer.md                   # B5: nhận bảng chỉ số
+backend/app/api/schemas/chat.py                     # B6: trường stats, mode "agentic"
+backend/scripts/evaluate.py --agentic               # B7
+web/src/components/StatTable.tsx                    # B6
 ```
 
-Thứ tự: B1 → B2, B4 (không cần LLM) → B3 → B5 → B7 → B6.
+Thứ tự: B1, B2, B4 → B3a → B3b → B4b → B5 → B6 → B7 — **đã xong toàn bộ Phần B (30/11/2026)**.

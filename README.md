@@ -34,12 +34,18 @@ routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
     │   ├── query_intent.py             ← Nhận câu "học phép ở ai"
     │   ├── PostgreSQL (SQL)            ← Khớp chính xác tên/biến thể; pg_trgm sửa tên gõ sai
     │   └── Qdrant (vector)             ← Tìm theo nghĩa
-    ├── build_sources()                 ← Giữ đoạn có URL hợp lệ, đánh số [1] [2]…
+    ├── evidence.py: gather_evidence()  ← Câu phức (so sánh, xếp hạng, nhiều bước): planner bằng code
+    │   │                                  tra thêm từng đối tượng; dựng bảng chỉ số từ facts (0 request)
+    │   └── agent/ (router, planner, tools)
+    ├── build_sources()                 ← Giữ đoạn có URL hợp lệ, đánh số [1] [2]…, kèm chỉ số
     ├── generator.py: generate()        ← GỌI GEMINI 1 LẦN, chỉ dựa vào bằng chứng
+    ├── agent/validator.py              ← Câu phức: lược câu có số/tên không có nguồn
     └── citations.py                    ← Kiểm tra ID nguồn, chặn URL Gemini tự bịa
 ```
 
-Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới. `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md).
+Mỗi câu hỏi tốn **đúng 1 request Gemini**. Response có thêm `stats`: bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn, web hiện thành bảng dưới câu trả lời. Tắt planner bằng `AGENTIC_CHAT=false` trong `.env`.
+
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md).
 
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 

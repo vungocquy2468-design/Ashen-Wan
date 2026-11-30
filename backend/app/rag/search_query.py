@@ -1,7 +1,9 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 import re
-import unicodedata
+
+# Hàm chuẩn hóa chữ nằm ở app/text.py để storage dùng chung; import lại ở đây cho các module RAG.
+from app.text import contains_name, intent_text, normalize, term_pattern
 
 
 INFUSIONS = ("Blessed", "Blood", "Chaos", "Crystal", "Dark", "Deep", "Fire", "Heavy",
@@ -12,24 +14,6 @@ LEVEL_PATTERN = re.compile(r"(?<!\w)\+\s*(\d+)(?!\d)")
 INFUSION_PATTERNS = {name: re.compile(r"\b" + name.lower() + r"\b(?!\s+(?:damage|defense|resistance)\b)")
                      for name in INFUSIONS}
 MULTIPLE_TARGETS = "Multiple entities or variants requested; search one entity/variant at a time"
-
-
-def normalize(value: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", value).replace("’", "'").lower().split())
-
-
-def intent_text(query: str) -> str:
-    """Bỏ dấu tiếng Việt để regex ý định khớp cả câu có dấu lẫn không dấu."""
-    return "".join(char for char in unicodedata.normalize("NFD", normalize(query))
-                   if unicodedata.category(char) != "Mn").replace("đ", "d")
-
-
-def term_pattern(term: str) -> str:
-    return r"(?<!\w)" + re.escape(term) + r"(?!\w)"
-
-
-def contains_name(text: str, name: str) -> bool:
-    return re.search(term_pattern(name), text) is not None
 
 
 @dataclass(frozen=True, slots=True)

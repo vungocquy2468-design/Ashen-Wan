@@ -630,15 +630,100 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 ├── Nhận tên ngắn NPC, ưu tiên dịch vụ và trả lời từng đối tượng khi tên còn mơ hồ
 ├── Tìm người dạy phép theo ý học/dạy và thuật ngữ nhóm phép, dù chưa biết tên NPC
 ├── Mỗi câu hỏi gọi Gemini đúng một lần; hỏi lại khi câu không nêu đối tượng
-└── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
+├── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
+├── Phần A roadmap: bộ đánh giá mở rộng, bỏ infusion giả, khớp tên gõ sai (pg_trgm), lọc dòng nâng cấp khỏi vector
+└── Phần B: router, planner bằng code, bảng chỉ số từ facts, validator — đã nối vào /api/chat, vẫn 1 request
 
-Cần làm tiếp
-├── Mở rộng đánh giá tra cứu kết hợp, alias/tên dịch và câu so sánh phức tạp
+Cần làm tiếp (chi tiết trong roadmap.md)
+├── Chạy make evaluate-chat cả bộ, thêm câu so sánh/xếp hạng vào bộ chat
 ├── Mở rộng đánh giá câu trả lời Gemini, độ đúng và mức hỗ trợ của nguồn
 ├── Lịch sử hội thoại và streaming khi cần cho sản phẩm
 ├── Cache câu trả lời bằng Redis để câu lặp lại không tốn request Gemini
-├── Reranker xếp hạng lại bằng chứng (reranker.py đang trống)
+├── BM25 và reranker chỉ khi đánh giá cho thấy cần (reranker.py đang trống)
 └── Web và Discord bot cùng gọi backend
 ```
 
 Những ghi chép này giải thích kiến thức; trạng thái container và số lượng dữ liệu thực tế phải kiểm tra lại khi cần. Hướng dẫn chạy theo thứ tự nằm trong [README](../README.md), còn quan hệ import/hàm nằm trong [code-guide.md](code-guide.md).
+
+## 14. Agent và tool là gì?
+
+Pipeline hiện tại đi **một đường cố định**: rule chọn bằng chứng → Gemini viết đáp án một lần. Câu "Karla và Cornyx dạy phép gì?" cần tra **hai** đối tượng; "Linh hồn boss nào tạo Moonlight Greatsword, boss đó ở đâu?" cần tra **nối tiếp** (tìm ra boss rồi mới tra vị trí). Đường cố định không làm được.
+
+**Agent** là vòng lặp trong đó LLM tự chọn bước tiếp theo: gọi một **tool** (hàm code có tên, mô tả và tham số), đọc kết quả, rồi gọi tool khác hoặc trả lời. Gemini hỗ trợ việc này qua *function calling*: model không tự chạy code, nó chỉ trả về "gọi tool X với tham số Y"; code của mình chạy tool rồi gửi kết quả lại.
+
+```text
+Câu hỏi ──► Gemini: "gọi resolve_entity(name='Cornyx')"
+             └─ code chạy tool ──► {"matches": [Cornyx of the Great Swamp]}
+        ──► Gemini: "gọi get_entity_info(name='Cornyx of the Great Swamp', aspect='service')"
+             └─ code chạy tool ──► bằng chứng có chunk_id
+        ──► Gemini: viết đáp án, trích dẫn chunk_id
+```
+
+Sơ đồ trên là agent **kiểu phổ biến** và tốn nhiều request (mỗi mũi tên tới Gemini là một request). Dự án yêu cầu đúng 1 request mỗi câu, nên dùng biến thể khác: **code** là bên chọn và chạy tool (planner), Gemini chỉ được gọi một lần ở cuối để viết câu trả lời — xem phần "Vì sao chỉ 1 request mà vẫn đủ số liệu" bên dưới. Lớp tool giữ nguyên trong cả hai cách.
+
+Ba nguyên tắc của lớp tool trong dự án ([tools.py](../backend/app/rag/agent/tools.py)):
+
+| Nguyên tắc | Vì sao |
+| --- | --- |
+| Tham số có cấu trúc (tên, cấp, infusion), không nhận câu tự do | Planner cũ viết lại câu và làm sai tên (Rosaria); tham số rõ ràng dễ kiểm tra |
+| Quy tắc an toàn nằm trong code tool | Prompt có thể bị model bỏ qua; code thì không. Ví dụ +99 không tồn tại → tool trả rỗng, không thay +10 |
+| Bằng chứng lưu theo `chunk_id` ở server | Câu trả lời chỉ được trích chunk có trong kho; số liệu không có trong kho là bịa |
+
+Lỗi tham số (tên tool sai, cấp "ten") được trả về dạng `{"error": ...}` thay vì làm hỏng cả câu trả lời.
+
+### Router và validator
+
+Agent tốn nhiều request hơn, nên không phải câu nào cũng đưa cho agent. **Router** ([router.py](../backend/app/rag/agent/router.py)) quyết định bằng rule: câu có hai đối tượng nối bằng "và/and", câu so sánh ("hơn", "better"), nhiều bước ("rồi", "người đó") hoặc xếp hạng ("mạnh nhất") mới đi agent; còn lại đi pipeline cũ với đúng một request Gemini.
+
+Bẫy khi viết rule tiếng Việt: bỏ dấu cho dễ so khớp thì "hơn" thành "hon" — trùng "hồn" trong "linh hồn"; "rồi" thành "roi" — trùng "rơi" trong "rơi ở đâu". Vì vậy rule tiếng Việt khớp trên chữ còn dấu.
+
+**Validator** ([validator.py](../backend/app/rag/agent/validator.py)) kiểm tra câu trả lời bằng code trước khi gửi người dùng: số liệu và tên phải nằm trong đúng các chunk được trích dẫn. Ví dụ agent viết "Claymore Heavy +10 có 320 sát thương" và trích chunk Claymore — 320 có trong kho nhưng là của Great Mace, nên bị bắt (`number_not_in_evidence: 320`). LLM không tự kiểm được lỗi kiểu này một cách chắc chắn; code thì kiểm được.
+
+## 15. Kiến trúc tầng và vì sao phải giữ chiều phụ thuộc
+
+Backend chia tầng **API → service → RAG → storage**: tầng trên gọi tầng dưới, không ngược lại. Ví dụ đã sửa (K1 trong [roadmap](roadmap.md)): `repositories.py` (storage, chỉ nên chạy SQL) từng import hàm của tầng RAG để tự đoán câu hỏi là hỏi lore hay hỏi chỉ số. Hậu quả:
+
+- Phải giấu import trong thân hàm để tránh **import vòng** (RAG import storage, storage import RAG).
+- Muốn đổi cách hiểu câu hỏi phải sửa file SQL; muốn test SQL phải kéo theo logic ngôn ngữ.
+
+Cách sửa: tầng RAG quyết định (`section_priority(query)` trả thứ tự section), tầng storage chỉ nhận kết quả và chạy SQL. Hàm chữ dùng chung chuyển sang `app/text.py` — module không phụ thuộc gì.
+
+Để lỗi không quay lại, [test_architecture.py](../backend/tests/unit/test_architecture.py) đọc câu lệnh import của từng file bằng `ast` (không chạy code) và báo đỏ khi tầng dưới import tầng trên. Nợ còn lại được ghi tên trong test, nên vừa không chặn công việc, vừa không bị quên.
+
+### Vì sao chỉ 1 request mà vẫn đủ số liệu
+
+Yêu cầu của dự án: mỗi câu hỏi tốn **đúng 1 request** Gemini, nhưng câu trả lời phải đủ chỉ số và có nguồn. Agent kiểu function calling không đáp ứng được, vì nó cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết). Cách giải:
+
+| Phần việc | Ai làm | Request |
+| --- | --- | --- |
+| Chọn câu nào phức, tra những gì | Router + planner bằng code | 0 |
+| Bảng chỉ số (sát thương, scaling, phòng thủ…) | Code đọc thẳng bảng `facts` ([stats.py](../backend/app/rag/stats.py)) | 0 |
+| Giải thích, so sánh, gợi ý | Gemini | 1 |
+| Kiểm số liệu/tên trong phần chữ | Validator | 0 |
+
+Nguyên tắc rút ra: **thứ gì code làm được chính xác thì đừng nhờ LLM làm.** Chép 20 con số từ bằng chứng sang câu trả lời là việc LLM dễ làm sai (thiếu, làm tròn, nhầm dòng), còn code đọc JSON thì không sai. LLM dành cho phần cần ngôn ngữ.
+
+### Planner: code làm phần "agent" mà không tốn request
+
+Planner ([planner.py](../backend/app/rag/agent/planner.py)) thay cho "LLM chọn tool". Mỗi lý do của router có một kế hoạch viết sẵn: so sánh thì tra từng đối tượng; xếp hạng thì đọc chỉ số/cấp/infusion trong câu rồi chạy SQL xếp hạng; nhiều bước thì đi theo quan hệ trong database. Ví dụ "Linh hồn boss nào tạo Moonlight Greatsword và boss đó ở đâu?":
+
+```text
+Moonlight Greatsword ──requires_input──► Soul of Consumed Oceiros                    (bảng relations)
+Soul of Consumed Oceiros ◄── nhắc trong item_drops ── Oceiros, The Consumed King     (tìm chunk nhắc tên)
+Oceiros, The Consumed King → đọc phần location                                       (câu hỏi có "ở đâu")
+```
+
+Hai bài học từ bước này:
+
+- **Bổ sung, đừng thay thế.** Lúc đầu câu đi planner chỉ dùng bằng chứng của planner, và một câu pipeline cũ trả lời đúng bị sai. Gộp bằng chứng planner với bằng chứng pipeline thì kết quả không bao giờ tệ hơn pipeline.
+- **Bẫy bỏ dấu lặp lại.** Lần này là "tối" (hệ Dark) trùng "tôi": câu "Tôi muốn khiên tốt nhất" suýt bị xếp theo sát thương Dark. Quy tắc chung cho dự án: từ khóa tiếng Việt luôn khớp trên chữ còn dấu.
+
+### Nối vào chat: thứ tự bằng chứng cũng là "prompt"
+
+Khi nối planner vào `/api/chat` ([evidence.py](../backend/app/rag/evidence.py)), bộ đánh giá tra cứu vẫn đạt, nhưng thử thật thì một câu so sánh bị Gemini báo "thiếu bằng chứng" — dù cả hai số 255 và 190 đều có trong bằng chứng. Nguyên nhân: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn mô tả chung; model nhỏ đọc lướt và bỏ sót. Sửa bằng cách đặt đoạn quan trọng lên đầu và bớt đoạn phụ.
+
+Ba bài học:
+
+- **Đánh giá tra cứu chưa đủ.** `make evaluate` chỉ hỏi "bằng chứng có đúng không", không hỏi "model có dùng được không". Sau khi đổi luồng, luôn thử vài câu thật.
+- **Thứ tự và độ dài bằng chứng ảnh hưởng câu trả lời** như chính prompt: ít đoạn, đúng đoạn, đặt trước.
+- **Validator sau 1 request: bỏ câu, không hỏi lại.** `drop_unsupported()` tách câu; câu nào có số/tên không nằm trong nguồn đã trích thì bỏ và ghi chú. Bảng chỉ số do code dựng nên không cần kiểm: số trong bảng luôn đúng.

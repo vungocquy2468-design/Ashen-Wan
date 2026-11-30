@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { safeSourceUrl } from '../api/client';
 import type { Source, Turn } from '../api/types';
 import SourceList from './SourceList';
+import StatTable from './StatTable';
 import { icon } from '../ui/icons';
 
 function CitedText({ children, sources, turnId }: { children: ReactNode; sources: Source[]; turnId: string }) {
@@ -56,6 +57,7 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
           </div>}
           {turn.response.warnings.length > 0 && <details className="warnings"><summary>Lưu ý tra cứu</summary>
             <ul>{turn.response.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></details>}
+          <StatTable rows={turn.response.stats} />
           <SourceList sources={turn.response.sources} turnId={turn.id} />
         </>}
       </div>

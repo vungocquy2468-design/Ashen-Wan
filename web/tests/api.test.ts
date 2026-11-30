@@ -11,7 +11,7 @@ const answer = {
   sources: [{ id: 1, chunk_id: 'chunk-1', entity_id: 'entity-1', table_name: 'items',
     entity_name: 'Estus Shard', source_url: 'https://darksouls3.wikidot.com/tool:estus-shard', text: 'Evidence' }],
   insufficient_evidence: false, needs_clarification: false,
-  clarification_options: [], warnings: [], mode: 'hybrid',
+  clarification_options: [], warnings: [], mode: 'hybrid', stats: [],
 };
 
 test('gửi đúng câu hỏi, không gửi lịch sử giả hoặc key', async () => {
@@ -74,4 +74,21 @@ test('chỉ mở nguồn HTTP/HTTPS, chặn URL chạy script', () => {
   for (const value of ['javascript:alert(1)', 'data:text/html,bad', '/relative', 'invalid']) {
     assert.equal(safeSourceUrl(value), undefined);
   }
+});
+
+test('nhận bảng chỉ số và mode agentic; stats sai kiểu thì báo lỗi', async () => {
+  const stats = [{ entity: 'Claymore', table: 'weapons_upgrades', level: '+10', infusion: 'Heavy',
+    attributes: { Physical: '255', 'STR scaling': 'A' }, source_url: 'https://darksouls3.wikidot.com/weapon:claymore' }];
+  globalThis.fetch = async () => Response.json({ ...answer, mode: 'agentic', stats });
+  const result = await askQuestion('Claymore Heavy +10 và Lothric Knight Sword Heavy +10?');
+  assert.equal(result.mode, 'agentic');
+  assert.deepEqual(result.stats, stats);
+  globalThis.fetch = async () => Response.json({ ...answer, stats: [{ ...stats[0], attributes: { Physical: 255 } }] });
+  await assert.rejects(askQuestion('Claymore?'), /không hợp lệ/);
+});
+
+test('backend cũ không có stats vẫn dùng được', async () => {
+  const { stats: _, ...oldAnswer } = answer;
+  globalThis.fetch = async () => Response.json(oldAnswer);
+  assert.deepEqual((await askQuestion('Estus Shard?')).stats, []);
 });

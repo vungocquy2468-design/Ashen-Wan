@@ -376,6 +376,90 @@ Vector đã tìm đúng; lỗi là lọc **sau** khi lấy top K. BM25 cũng ch�
 
 Giới hạn có từ trước, không liên quan A4: câu xếp hạng trên toàn bộ vũ khí ("Heavy +10 weapon with highest physical damage") trả rỗng; cần truy vấn tổng hợp, hợp với tool SQL ở Phần B.
 
+## 30/11/2026 — Kết thúc Phần A, sang Phần B
+
+A4b (BM25) hoãn và A5 (reranker) bỏ qua: 4 câu còn lỗi đều là thiếu bằng chứng (tên đảo chữ, câu nhiều đối tượng), không phải lỗi từ khóa hay xếp sai thứ tự. multi_hop vẫn 5/8 nên qua cổng sang Phần B theo [roadmap.md](roadmap.md).
+
+## 30/11/2026 — B1: lớp tool cho agent
+
+Thêm package [app/rag/agent/](../backend/app/rag/agent/) với [tools.py](../backend/app/rag/agent/tools.py): 7 tool bọc hàm tra cứu sẵn có (`resolve_entity`, `get_entity_info`, `list_variants`, `get_variant_stats`, `find_teachers`, `search_text`, `rank_variants`), `EvidenceStore`, `ToolContext` và `run_tool()`. Chưa có LLM, router hay API — chỉ là lớp chạy được và test được độc lập.
+
+**Thiết kế.**
+- Tham số có cấu trúc (tên, cấp, infusion, chủ đề) thay vì câu tự do: tránh lỗi planner cũ viết lại sai tên (ca C33 Rosaria).
+- Quy tắc an toàn trong code: `get_variant_stats` không có đúng biến thể thì trả `found=false` kèm cảnh báo, không thay bản khác; `rank_variants` chỉ nhận chỉ số trong danh sách cho phép (không đưa tên cột tùy ý vào SQL).
+- Bằng chứng lưu theo `chunk_id` trong `EvidenceStore`; model chỉ nhận bản rút gọn ≤ 600 ký tự. Validator (B4) sẽ chỉ chấp nhận trích dẫn có trong kho này.
+- `run_tool()` kiểm tra tham số bằng `inspect.signature().bind()` trước khi chạy, nên lỗi `TypeError` thật trong code không bị che thành "sai tham số". Lỗi tham số trả `{"error": ...}` để model tự sửa; lỗi hạ tầng (database) vẫn ném ra để B5 xử lý fallback.
+- Tên được chuẩn hóa hoa thường bằng `find_entity_tables()`; cấp nhận `10` hoặc `+10`.
+
+**SQL mới** trong [repositories.py](../backend/app/storage/postgres/repositories.py): `find_entity_tables()` (bảng có thực thể đúng tên) và `rank_upgrade_facts()` (xếp biến thể theo chỉ số số học, bỏ giá trị `-`/`?`). Ví dụ Heavy +10 theo physical_damage: Great Mace 320, Greatsword 294, Flamberge 292, Great Club 281, Cathedral Knight Greatsword 275.
+
+**Kiểm tra.** 14 unit test ([test_agent_tools.py](../backend/tests/unit/test_agent_tools.py)) và 7 integration test PostgreSQL thật ([test_agent_tools.py](../backend/tests/integration/test_agent_tools.py)): khớp tên đúng/hoa thường/tên ngắn/gõ sai, chỉ số Claymore Heavy +10 = 255, +99 không thay biến thể, xếp hạng giảm dần, Karla/Cornyx. Toàn bộ: 210 unit, 46 integration đạt. Không đổi API, schema hay dữ liệu.
+
+## 30/11/2026 — K1: storage không còn phụ thuộc ngược lên RAG
+
+**Vấn đề.** Nguyên tắc tầng là API → service → RAG → storage, nhưng `storage/postgres/repositories.py` import tầng RAG 5 lần (`normalize`, `alias_tokens`, `is_service_query`), đặt trong thân hàm để né import vòng. `find_named_chunks()` còn tự đoán ý định câu hỏi (lore/chỉ số/dịch vụ) — việc của RAG, không phải của SQL.
+
+**Sửa (không đổi hành vi).**
+- Hàm chữ `normalize`, `intent_text`, `term_pattern`, `contains_name` chuyển sang [app/text.py](../backend/app/text.py) — module không import gì của dự án. `search_query.py` import lại để các module RAG không phải sửa.
+- `find_alias_candidates(connection, tokens, …)` nhận token đã tách; bên gọi dùng `alias_tokens(query)`.
+- `find_named_chunks(connection, names, sections, …)` nhận thứ tự section; logic chọn chuyển thành `section_priority(query, level, infusion)` trong [query_intent.py](../backend/app/rag/query_intent.py), giữ nguyên điều kiện cũ. Tool agent `get_entity_info` nay ánh xạ thẳng aspect → hằng số section, không cần câu hỏi giả.
+- Thêm [test_architecture.py](../backend/tests/unit/test_architecture.py): đọc import bằng `ast`, chặn storage import rag/services/api và rag import services. Nợ còn lại (Qdrant import cấu hình embedding) được ghi tên trong test và trong roadmap (K2–K4).
+
+**Kiểm tra.** 86 câu của hai bộ đánh giá cho top entity và biến thể giống hệt trước khi sửa; 42/46 và 40/40. Thêm 7 test `section_priority` và 3 test kiến trúc.
+
+## 30/11/2026 — B2: router; B4: validator
+
+Cả hai là hàm thuần, không gọi database hay LLM; B3 sẽ dùng chúng.
+
+**Router** ([router.py](../backend/app/rag/agent/router.py)): `route(query, entity_names)` và `escalate(retrieval)`. Bản đầu đo trên 86 câu bắt nhầm 3 câu đơn có hai tên làm ngữ cảnh ("Which item can I give **Blacksmith Andre** to increase the **Estus Flask** count?") — pipeline cũ đã trả lời đúng nên đi agent chỉ tốn request. Sửa: hai tên chỉ tính khi có từ nối. Phát hiện thêm khi viết rule: bỏ dấu thì "hơn" trùng "hồn" và "rồi" trùng "rơi" — "Linh hồn boss…" sẽ bị coi là so sánh, "Claymore rơi ở đâu" bị coi là nhiều bước; tiếng Việt vì vậy khớp trên chữ còn dấu, chỉ cụm không nhập nhằng ("so sanh", "manh nhat") được nhận không dấu. Kết quả: 7/8 multi_hop đi agent, 1/78 câu khác đi agent (Pharis's Hat **and** leather armor — thật sự hỏi hai thứ). Bỏ sót "Karla và Cornyx…" do phần thu thập tên (K5, làm cùng B3).
+
+**Validator** ([validator.py](../backend/app/rag/agent/validator.py)): `validate_answer()` kiểm tra trích dẫn có thật và không rỗng, số liệu nằm trong **chunk đã trích** (số đúng nhưng lấy từ chunk khác vẫn bị bắt), tên thực thể nhắc tới có trong chunk đã trích. Số trong câu hỏi được phép (người dùng hỏi +15). `number_values()` đọc cả `9,5`, `10.000` và `10,000`.
+
+**Kiểm tra.** 15 test router, 11 test validator; toàn bộ 246 unit và 46 integration test đạt. Chưa nối vào API, không đổi hành vi hệ thống.
+
+## 30/11/2026 — Phần B đổi thiết kế: đúng 1 request LLM mỗi câu
+
+**Yêu cầu.** Mỗi câu hỏi tốn đúng 1 request Gemini; câu trả lời đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính, có nguồn.
+
+**Hệ quả.** Agent kiểu function calling cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết đáp án) nên bỏ vòng lặp agent. Thay bằng: router (rule) → **planner bằng code** chạy tool B1 → **bảng chỉ số do code dựng từ facts** → Gemini viết phần giải thích (1 request) → validator. Số liệu không đi qua LLM nên luôn đủ và đúng; validator chỉ còn kiểm phần chữ, và không được thử lại (B4b: bỏ câu không có nguồn, kèm ghi chú). B1, B2, B4 dùng lại nguyên vẹn. Đánh đổi: planner chỉ hiểu dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại, vẫn 1 request. Chi tiết trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu).
+
+## 30/11/2026 — B3a: bảng chỉ số từ facts
+
+[stats.py](../backend/app/rag/stats.py) khai báo thuộc tính hiển thị theo loại (`ATTRIBUTES`: weapons, shields, weapons_upgrades, shields_upgrades, armor, rings, spells/sorceries/pyromancies/miracles, bosses) và hàm thuần `stat_row()`/`stat_rows()` dựng dòng `{entity, table, level, infusion, attributes, source_url}`. Khóa và nhãn được đối chiếu với facts thật của từng loại trước khi khai báo. `get_facts()` trong [repositories.py](../backend/app/storage/postgres/repositories.py) lấy facts theo `(table_name, entity_id)`, giữ thứ tự bằng chứng. Module đặt ở tầng RAG, không import gì của dự án; truy vấn database nằm ở storage — giữ đúng chiều tầng (test kiến trúc vẫn đạt).
+
+Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không scale"); scaling kèm phần trăm khi có (`D (40.00%)`). Lưu ý dữ liệu: biến thể infusion như Claymore Heavy +10 có scaling chữ (`A`) nhưng không có phần trăm — bản đầu của test tự điền phần trăm, đã sửa lại bằng giá trị thật.
+
+**Kiểm tra.** 6 unit test ([test_stats.py](../backend/tests/unit/test_stats.py)) và 9 integration test ([test_stats_facts.py](../backend/tests/integration/test_stats_facts.py)): "Claymore Heavy +10" qua retriever → facts → một dòng đủ 5 hệ sát thương, hiệu ứng, scaling, souls (Physical 255) và nguồn; "Claymore sát thương bao nhiêu?" → +0 và +10 Physical; mỗi loại (vũ khí, giáp, nhẫn, phép, khiên nâng cấp, boss) ra đúng giá trị thật. Toàn bộ 252 unit, 55 integration đạt. Chưa nối vào API.
+
+## 30/11/2026 — B3b: planner bằng code; K5: thu thập tên
+
+**Planner** ([planner.py](../backend/app/rag/agent/planner.py)): `make_plan()` lấy tên (`recognized_names`), hỏi router, chạy kế hoạch theo lý do — so sánh/nhiều đối tượng tra từng đối tượng (kèm `pick_variants` → `get_variant_stats` khi hỏi chỉ số hoặc có cấp/infusion); xếp hạng đọc chỉ số/cấp/infusion/bảng từ câu (mặc định physical_damage hoặc stability, +10, Physical — ghi trong trace); nhiều bước đi theo quan hệ rồi chunk nhắc tên. Mỗi lời gọi tool ghi một dòng trace. 0 request LLM.
+
+**Hai tool mới** ([tools.py](../backend/app/rag/agent/tools.py)): `related_entities` (SQL mới `find_related_entities`, chỉ các loại quan hệ có nghĩa — bỏ upgrade_of 22.433 dòng, stats_of, view_of) và `find_mentions` (dùng lại `find_phrase_chunks`, bỏ chunk của chính thực thể). Thêm aspect `location` (`LOCATION_SECTIONS` trong query_intent). Chuỗi Moonlight Greatsword: `requires_input` → Soul of Consumed Oceiros → chunk item_drops của boss Oceiros → vị trí boss; bước "linh hồn → boss" không có trong bảng relations nên phải đi qua chunk nhắc tên.
+
+**K5.** `recognized_names()` bỏ tên đầy đủ đã khớp khỏi câu rồi mới tìm tên ngắn NPC, nên "Karla và Cornyx" nhận đủ hai NPC (trước đây `resolve_entities` thấy tên đầy đủ Karla thì bỏ tên ngắn).
+
+**Bẫy bỏ dấu lần hai.** Từ khóa chỉ số khi xếp hạng ban đầu khớp không dấu: "tối" (Dark) trùng "tôi", "độc" trùng "đọc", "sét" trùng "set". Sửa sang khớp có dấu; test "Tôi muốn khiên chặn lửa tốt nhất" → fire_reduction, không phải Dark.
+
+**Planner bổ sung, không thay pipeline.** Chỉ dùng planner thì câu "Which armor set includes Pharis's Hat and leather armor?" sai (tra từng món, mất Leather Set mà pipeline đã tìm đúng). `combined_evidence()` gộp planner trước, pipeline sau, bỏ trùng — không tệ hơn pipeline theo cách xây. Đo bằng `check_case` trên 86 câu: bộ cũ 40/40 → 40/40; bộ mở rộng 42/46 → **45/46** (multi_hop 5/8 → 8/8).
+
+**Kiểm tra.** 9 unit test planner (đọc chỉ số/cấp/bảng khi xếp hạng, tra từng đối tượng, câu đơn không gọi tool, không có bằng chứng → None, K5, gộp bằng chứng), 2 unit test tool mới, 6 integration test trên PostgreSQL thật (Karla+Cornyx, hai vũ khí Heavy +10, chuỗi Moonlight → Oceiros có section location, người dạy → vị trí, xếp hạng giảm dần, câu đơn → None). Toàn bộ 263 unit, 61 integration đạt. Chưa nối vào API.
+
+## 30/11/2026 — B4b, B5, B6, B7: nối Agentic RAG vào chat, vẫn 1 request
+
+**Luồng.** `answer_question()` → pipeline (như cũ) → `gather_evidence()` ([evidence.py](../backend/app/rag/evidence.py)): planner cho câu phức, gộp bằng chứng (tối đa 12), bảng chỉ số từ facts (tối đa 10 dòng) → `generate()` (1 request; bằng chứng có `stats`) → với câu agentic, `check_answer()` bỏ câu không có nguồn (B4b) → `ChatResponse` thêm `stats`, `mode="agentic"`.
+
+**Quyết định.**
+- Đặt phần gom bằng chứng ở tầng RAG (`evidence.py`), không ở service: service chỉ điều phối, không gọi storage. Test kiến trúc vẫn đạt.
+- Planner chạy trong **savepoint**: một câu SQL lỗi trong planner sẽ làm hỏng cả transaction PostgreSQL nếu không có savepoint; có savepoint thì chỉ rollback phần planner và dùng tiếp bằng chứng pipeline.
+- Validator chỉ áp cho câu agentic: câu đơn đã có bộ hồi quy chat riêng; áp cho mọi câu là đổi hành vi chưa đo.
+- Chỉ kiểm **tên nhiều chữ**: 131 tên một chữ trong database (Fire, Heavy, Souls, Strength…) là từ thường, kiểm sẽ bỏ nhầm câu đúng.
+- `citations` tối đa 10 (trước 5) để câu so sánh/xếp hạng trích đủ đối tượng.
+- **Thứ tự bằng chứng quan trọng với model nhỏ**: thử thật cho thấy Flash-Lite bỏ sót số của đối tượng thứ hai khi đoạn biến thể nằm sau 10 đoạn thông tin chung. Planner đưa biến thể lên đầu, thông tin chung còn 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion.
+- `AGENTIC_CHAT=true` mặc định sau khi B7 đạt; `false` để quay về luồng cũ.
+
+**Đo.** `make evaluate AGENTIC=1`: bộ cũ 40/40, bộ mở rộng 42/46 → 45/46 (multi_hop 5/8 → 8/8), 16/16 câu hỏi chỉ số có bảng kèm nguồn, tra cứu p95 ≤ 0,33 s, đúng 1 request mỗi câu. Thử thật qua Docker và web: so sánh, xếp hạng, nhiều bước, câu đơn đều đúng số và có bảng. Toàn bộ 269 unit, 65 integration, 9 test web đạt.
+
 ## Bước tiếp theo
 
-Mở rộng đánh giá tên dịch/biệt danh, quan hệ và câu so sánh phức tạp; bổ sung đánh giá câu trả lời Gemini và mức hỗ trợ của nguồn. Lưu lịch sử hội thoại (localStorage hoặc server)/streaming làm khi cần cho sản phẩm. Chỉ thêm reranker khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).
+Phần B đã xong. Nên chạy `make evaluate-chat` cả bộ khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược; thêm câu so sánh/xếp hạng vào [chat_cases.json](../backend/tests/fixtures/chat_cases.json). Kiến trúc: K2–K4. Sửa `Sunset Sheild` (đảo chữ). Mở rộng đánh giá tên dịch/biệt danh, quan hệ; lưu lịch sử hội thoại/streaming khi cần cho sản phẩm; cache câu trả lời bằng Redis. Chỉ thêm reranker/BM25 khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).

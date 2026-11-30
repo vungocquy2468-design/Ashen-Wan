@@ -31,7 +31,8 @@ class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
 
     answer: str = Field(min_length=1, max_length=12000)
-    citations: list[Annotated[int, Field(ge=1)]] = Field(max_length=5)
+    # Câu so sánh/nhiều bước cần trích nhiều đối tượng cùng lúc.
+    citations: list[Annotated[int, Field(ge=1)]] = Field(max_length=10)
     insufficient_evidence: bool
     # True: câu hỏi không nêu đối tượng nào ("cái đó dùng ở đâu?"); answer là câu hỏi lại người dùng.
     needs_clarification: bool = False

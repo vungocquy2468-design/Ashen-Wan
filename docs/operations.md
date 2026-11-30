@@ -72,7 +72,7 @@ Model được tải vào `models/huggingface/` khi index. Compose bind mount `.
 
 Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](api.md) để hiểu điểm số và giới hạn nhận diện.
 
-Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
+Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `AGENTIC=1` để chấm bằng chứng có planner như `/api/chat`; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
 
 **Từ 30/11/2026 (A3) cần chạy `make migrate` một lần trên database đã có**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`. Bước A4 (tìm vector bỏ bảng nâng cấp) chỉ đổi code: chạy `make backend`, không cần migrate hoặc index lại.
 

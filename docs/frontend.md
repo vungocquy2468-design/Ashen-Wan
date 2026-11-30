@@ -72,11 +72,12 @@ index.html                                      ← HTML, favicon PNG và nạp 
             ├── src/hooks/useChat.ts             ← Giữ cuộc trò chuyện và request đang chạy; newId() tạo mã
             │   ├── src/api/chat.ts              ← askQuestion(query, {signal, history}), chatHistory(), kiểm tra JSON
             │   │   ├── src/api/client.ts        ← apiRequest(), header X-Visitor-Id, timeout, ánh xạ lỗi HTTP
-            │   │   └── src/api/types.ts         ← Hợp đồng ChatResponse/Source/HistoryTurn
+            │   │   └── src/api/types.ts         ← Hợp đồng ChatResponse/Source/StatRow/HistoryTurn
             │   └── src/api/types.ts             ← Conversation/Turn cho trạng thái giao diện
             ├── src/components/Sidebar.tsx       ← Chọn cuộc trò chuyện hoặc tạo mới
             ├── src/components/MessageInput.tsx  ← Nhập câu, gửi hoặc dừng chờ
             └── src/components/MessageList.tsx   ← Câu hỏi, đáp án, trạng thái và trích dẫn
+                ├── src/components/StatTable.tsx ← Bảng chỉ số (stats) đọc từ database, nhóm theo loại, mỗi dòng có nguồn
                 ├── src/components/SourceList.tsx← Mở từng bằng chứng và link nguồn
                 └── src/api/client.ts           ← safeSourceUrl() chặn URL chạy script
 ```
@@ -96,6 +97,8 @@ MessageInput.submit() hoặc bấm gợi ý
 ```
 
 `MessageInput` chỉ gọi `onSend`; `useChat` quản lý request bằng `AbortController`. `stop()` abort tín hiệu, rồi nhánh catch ghi “Đã dừng chờ”. Retry dùng lại ID của lượt lỗi để không nhân đôi câu hỏi. Không đổi cuộc trò chuyện khi một request còn đang chạy.
+
+**Bảng chỉ số (B6, 30/11/2026).** Response có thêm `stats` (xem [api.md](api.md)). `isChatResponse()` chấp nhận `mode="agentic"` và kiểm tra mọi giá trị trong `stats` là chuỗi; backend cũ không có `stats` thì coi là rỗng. `StatTable` nhóm dòng theo `table` (vũ khí, khiên, giáp… có cột khác nhau). Cột đầu là tên kèm infusion và cấp (`Claymore Heavy +10`; infusion Physical bị ẩn), cột cuối là link nguồn qua `safeSourceUrl()`, ô thiếu giá trị hiện `–`. Bảng nằm giữa câu trả lời và danh sách nguồn.
 
 ## Ảnh và font
 
@@ -152,7 +155,7 @@ Web Docker hiện dùng Vite development server cho chạy local. `npm run build
 1. `README.md` → `docs/makefile.md` → tài liệu này: cách mở/dừng web và giới hạn hiện tại.
 2. `web/index.html` → `src/main.tsx` → `src/App.tsx` → `src/pages/ChatPage.tsx`: điểm bắt đầu và ghép màn hình.
 3. `src/hooks/useChat.ts` → `src/api/chat.ts` → `src/api/client.ts` → `src/api/types.ts`: request, trạng thái và hợp đồng dữ liệu.
-4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `SourceList.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
+4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `StatTable.tsx`, `SourceList.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
 5. `web/tests/api.test.ts`: các trường hợp kiểm tra lớp API. `web/package.json`, `package-lock.json`, `vite.config.ts`, `Dockerfile`, `Makefile`, `docker-compose.yml`: thư viện và cách chạy.
 6. `web/public/darksign.png`, `images/firelink-shrine.png`, hai font và `fonts/OFL.txt`: tài nguyên thực dùng.
 7. `docs/code-guide.md`, `docs/operations.md`, `docs/learning-notes.md`, `docs/decisions.md`: cập nhật liên kết, tiến độ và quyết định.

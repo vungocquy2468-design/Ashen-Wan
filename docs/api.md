@@ -142,9 +142,14 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `answer` | Câu trả lời, có ký hiệu `[1]`, `[2]` trỏ tới ID nguồn |
 | `sources` | Chỉ những chunk được trích dẫn: id, chunk_id, table_name, entity_id, entity_name, source_url và text đã gửi cho model |
 | `insufficient_evidence` | `true` khi không có bằng chứng dùng được hoặc model báo không đủ thông tin; khi đó sources rỗng |
-| `mode`, `warnings` | Nhánh tra cứu và cảnh báo từ retriever, không phải điểm tin cậy của Gemini |
+| `mode`, `warnings` | Nhánh tra cứu (`structured`, `hybrid`, `semantic`; `agentic` khi planner đã tra thêm cho câu phức) và cảnh báo từ retriever, không phải điểm tin cậy của Gemini. Khi validator lược câu không có nguồn, `warnings` có thêm ghi chú kèm số câu đã lược |
+| `stats` | Bảng chỉ số đọc thẳng từ bảng `facts` (không qua Gemini): `[{entity, table, level, infusion, attributes, source_url}]`, `attributes` là nhãn → giá trị theo thứ tự hiển thị. Tối đa 10 dòng; rỗng khi không có facts, khi câu chỉ tìm theo nghĩa, hoặc khi không trả lời được |
 | `needs_clarification` | Mặc định false; true chỉ khi câu không có đối tượng nào để tìm (ví dụ “Cái đó dùng ở đâu?”) |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
+
+**Câu phức (agentic, `AGENTIC_CHAT=true` mặc định).** Câu so sánh, nhiều đối tượng, xếp hạng hoặc nhiều bước được router nhận ra bằng rule; planner bằng code tra thêm từng đối tượng/biến thể/bước rồi gộp với bằng chứng của pipeline (tối đa 12 đoạn). Vẫn **đúng 1 request Gemini**. Bằng chứng có facts được gửi kèm `stats` để Gemini dẫn đúng số. Sau khi Gemini trả lời, validator bỏ từng câu có số hoặc tên (nhiều chữ) không nằm trong bằng chứng đã trích; bỏ hết thì trả `insufficient_evidence`. Planner lỗi thì dùng bằng chứng pipeline như trước.
+
+Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` trả `mode=agentic` và `stats` có hai dòng (Physical 255 và 190…), mỗi dòng có `source_url`.
 
 Mỗi đoạn gửi bước viết đáp án giới hạn 8.000 ký tự; giữ tên, cấp và infusion trong ngữ cảnh. Không có chunk với text và URL HTTP/HTTPS hợp lệ thì không gọi Gemini, nên không tốn hạn mức. Nếu model đã nhận bằng chứng nhưng báo không trả lời được thì lượt đó vẫn tiêu thụ hạn mức.
 

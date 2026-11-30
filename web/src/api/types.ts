@@ -8,14 +8,26 @@ export interface Source {
   text: string;
 }
 
+/** Một dòng bảng chỉ số, backend đọc thẳng từ database (không qua Gemini). */
+export interface StatRow {
+  entity: string;
+  table: string;
+  level: string;
+  infusion: string;
+  attributes: Record<string, string>;
+  source_url: string;
+}
+
 export interface ChatResponse {
   answer: string;
   sources: Source[];
   insufficient_evidence: boolean;
   needs_clarification: boolean;
   clarification_options: { name: string; table_name: string }[];
-  mode: 'structured' | 'hybrid' | 'semantic';
+  /** agentic: câu phức, backend đã tra thêm từng đối tượng/bước (vẫn 1 request Gemini). */
+  mode: 'structured' | 'hybrid' | 'semantic' | 'agentic';
   warnings: string[];
+  stats: StatRow[];
 }
 
 /** Một lượt trước gửi kèm câu hỏi mới để backend hiểu "nó", "cái đó"... */

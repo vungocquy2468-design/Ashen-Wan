@@ -32,11 +32,23 @@ class ClarificationOption(BaseModel):
     table_name: str
 
 
+class StatRow(BaseModel):
+    """Một dòng bảng chỉ số, đọc thẳng từ bảng facts (không qua Gemini)."""
+    entity: str
+    table: str
+    level: str
+    infusion: str
+    attributes: dict[str, str]  # nhãn -> giá trị, giữ thứ tự hiển thị
+    source_url: str
+
+
 class ChatResponse(BaseModel):
     answer: str
     sources: list[Source]
     insufficient_evidence: bool
-    mode: Literal["structured", "hybrid", "semantic"]
+    # agentic: câu phức, planner bằng code đã gom thêm bằng chứng cho từng đối tượng/bước.
+    mode: Literal["structured", "hybrid", "semantic", "agentic"]
     warnings: list[str]
     needs_clarification: bool = False
     clarification_options: list[ClarificationOption] = Field(default_factory=list)
+    stats: list[StatRow] = Field(default_factory=list)

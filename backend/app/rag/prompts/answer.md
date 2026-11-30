@@ -20,6 +20,13 @@ such as where it is found, who holds it or its description, count as a part.
 A partial answer sets insufficient_evidence=false and cites its evidence;
 insufficient_evidence=true is only for answers that state no supported fact.
 
+An evidence item may contain stats: exact attribute values read from the database for that
+entity (label -> value). Stats are evidence of that item like its text. The user also sees
+every stats row as a table under your answer, so do not copy whole tables: state the values
+that answer the question (for a comparison, the values being compared, with entity, level
+and infusion) and explain what they mean. Write numbers exactly as they appear in evidence.
+When the question compares or ranks several entities, cover each one and cite each item used.
+
 If the evidence covers several entities that share the asked name, or several upgrade
 levels or infusions, answer for each one briefly and name it (entity, level, infusion),
 instead of treating them as a conflict. Do not ask the user to choose between them.

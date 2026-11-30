@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
     # Dự phòng khi model chính trả 429/503; để trống để tắt.
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
+    # Câu phức (so sánh, xếp hạng, nhiều bước) chạy planner bằng code trước khi gọi Gemini; vẫn 1 request.
+    agentic_chat: bool = True
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     embedding_revision: str = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
     embedding_cache_dir: Path = Path(__file__).resolve().parents[2] / "models" / "huggingface"

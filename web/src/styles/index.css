@@ -222,6 +222,13 @@ th { color: var(--accent); font-weight: 400; background: #2a221b80; }
 tr:hover td { background: #ffffff06; }
 .citation { color: #f1c58f; font-size: 12px; white-space: nowrap; padding: 0 4px; margin: 0 1px; text-decoration: none; border: 1px solid #8a795180; background: #3a2a1c80; vertical-align: 1px; }
 .citation:hover { background: #5a3e24; color: #e3d9c8; }
+.stats { margin-top: 24px; }
+.stats h3 { font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+.stats h3 > span { margin-left: 6px; font-size: 12px; }
+.stats .table-scroll + .table-scroll { margin-top: 12px; }
+.stats th[scope="row"] { color: var(--text); background: none; white-space: nowrap; }
+.stats td { font-variant-numeric: tabular-nums; }
+.stats a { color: var(--accent); white-space: nowrap; }
 .sources { background: url('/ui/ds3/separator.svg') center top / 100% 4px no-repeat; margin-top: 24px; padding-top: 16px; }
 .sources h3 { font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
 .sources h3 > span { margin-left: 6px; font-size: 12px; }

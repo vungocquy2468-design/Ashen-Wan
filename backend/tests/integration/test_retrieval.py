@@ -5,6 +5,8 @@ import re
 import pytest
 from sqlalchemy import text
 
+from app.rag.entity_resolution import alias_tokens
+from app.rag.query_intent import section_priority
 from app.rag.retriever import retrieve
 from app.storage.postgres.connection import get_engine
 from app.storage.postgres.repositories import (find_alias_candidates, find_named_chunks, find_similar_name,
@@ -67,7 +69,7 @@ def test_table_filter_is_respected(connection):
 @pytest.mark.parametrize("query", ["What services does Blacksmith Andre provide?",
                                    "Blacksmith Andre giúp người chơi làm những gì?"])
 def test_general_npc_questions_include_service_evidence(connection, query):
-    rows = find_named_chunks(connection, ["Blacksmith Andre"], query, 5)
+    rows = find_named_chunks(connection, ["Blacksmith Andre"], section_priority(query), 5)
     assert rows[0]["section"] == "general_information"
     assert "Repair of broken equipment" in rows[0]["text"]
     assert "Allotment of Estus" in rows[0]["text"]
@@ -75,7 +77,7 @@ def test_general_npc_questions_include_service_evidence(connection, query):
 
 @pytest.mark.parametrize("query", ["Blacksmith Andre HP stats", "Thông số HP của Blacksmith Andre"])
 def test_explicit_stat_questions_keep_stats_first(connection, query):
-    rows = find_named_chunks(connection, ["Blacksmith Andre"], query, 5)
+    rows = find_named_chunks(connection, ["Blacksmith Andre"], section_priority(query), 5)
     assert rows[0]["section"] == "stats"
     assert "hp:" in rows[0]["text"]
 
@@ -111,13 +113,13 @@ def test_table_filter_can_disambiguate_short_name(connection, monkeypatch):
 
 
 def test_alias_candidates_exclude_stats_and_view_rows(connection):
-    rows = find_alias_candidates(connection, "Rosaria")
+    rows = find_alias_candidates(connection, alias_tokens("Rosaria"))
     assert any(row["table_name"] == "npcs" for row in rows)
     assert not any(row["table_name"] in ("npcs_stats", "consumables", "covenant_items") for row in rows)
 
 
 def test_service_intent_has_priority_over_generic_stat_word(connection):
-    rows = find_named_chunks(connection, ["Rosaria, Mother of Rebirth"], "Rosaria phân bổ lại thông số", 5)
+    rows = find_named_chunks(connection, ["Rosaria, Mother of Rebirth"], section_priority("Rosaria phân bổ lại thông số"), 5)
     assert rows[0]["section"] == "general_information"
 
 

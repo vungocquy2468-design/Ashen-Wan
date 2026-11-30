@@ -2,6 +2,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from app.rag.agent.validator import drop_unsupported
+from app.rag.evidence import Gathered
 from app.rag.generator import GeneratedAnswer, GeminiError
 from app.services import chat_service
 
@@ -174,3 +176,51 @@ def test_answer_step_can_ask_back_without_sources(dependencies):
     result = chat_service.answer_question(None, None, "Cái đó dùng ở đâu?")
     assert result.needs_clarification and result.insufficient_evidence
     assert result.answer == "Bạn đang nói đến vật phẩm nào?" and result.sources == []
+
+
+def stat_row():
+    return {"entity": "Sword", "table": "weapons_upgrades", "level": "+10", "infusion": "Heavy",
+            "attributes": {"Physical": "190", "Weight": "9.5"}, "source_url": "https://example.com/sword"}
+
+
+@pytest.fixture
+def agentic(monkeypatch, dependencies):
+    """gather_evidence giả: planner đã chạy (agentic) và có bảng chỉ số cho Sword."""
+    gathered = Gathered([evidence()], {("weapons_upgrades", "sword-1"): stat_row()}, agentic=True)
+    monkeypatch.setattr(chat_service, "gather_evidence", Mock(return_value=gathered))
+    monkeypatch.setattr(chat_service, "check_answer", lambda connection, answer, cited, question:
+                        drop_unsupported(answer, list(cited), cited, question))
+    return dependencies
+
+
+def test_stats_go_to_gemini_and_to_response_as_table(agentic):
+    _, generate = agentic
+    result = chat_service.answer_question(None, None, "Sword Heavy +10 so với Axe?")
+    assert generate.call_args.args[1][0]["stats"] == {"Physical": "190", "Weight": "9.5"}
+    assert result.mode == "agentic"
+    assert result.stats[0].attributes["Physical"] == "190"
+    assert result.stats[0].source_url == "https://example.com/sword"
+
+
+def test_agentic_answer_drops_sentence_with_number_outside_evidence(agentic):
+    _, generate = agentic
+    generate.return_value = draft("Sword Heavy +10 có 190 sát thương [1]. Axe có 999 sát thương [1].")
+    result = chat_service.answer_question(None, None, "Sword Heavy +10 so với Axe?")
+    assert result.answer == "Sword Heavy +10 có 190 sát thương [1]."
+    assert result.warnings == [f"{chat_service.DROPPED_NOTE} (1 câu)"]
+    assert [source.id for source in result.sources] == [1]
+
+
+def test_agentic_answer_with_nothing_supported_is_insufficient(agentic):
+    _, generate = agentic
+    generate.return_value = draft("Axe có 999 sát thương.")
+    result = chat_service.answer_question(None, None, "Sword so với Axe?")
+    assert result.insufficient_evidence and result.answer == chat_service.INSUFFICIENT and not result.stats
+
+
+def test_number_from_stats_counts_as_evidence(agentic):
+    _, generate = agentic
+    # 9.5 chỉ có trong bảng chỉ số, không có trong văn bản chunk.
+    generate.return_value = draft("Sword nặng 9.5.")
+    result = chat_service.answer_question(None, None, "Sword Heavy +10 so với Axe?")
+    assert result.answer == "Sword nặng 9.5. [1]" and not result.warnings

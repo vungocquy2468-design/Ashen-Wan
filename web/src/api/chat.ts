@@ -19,15 +19,24 @@ export async function askQuestion(query: string,
     body: JSON.stringify(history.length ? { query, history } : { query }), signal,
   });
   if (!isChatResponse(data)) throw new Error('Máy chủ trả dữ liệu không hợp lệ. Vui lòng thử lại.');
-  return data;
+  return { ...data, stats: data.stats ?? [] };
 }
 
-function isChatResponse(value: unknown): value is ChatResponse {
+const isText = (value: unknown) => typeof value === 'string';
+
+/** stats có thể vắng (backend cũ); nếu có thì mọi giá trị phải là chuỗi. */
+function isStats(value: unknown): boolean {
+  return value === undefined || Array.isArray(value) && value.every((row) => row && typeof row === 'object'
+    && ['entity', 'table', 'level', 'infusion', 'source_url'].every((key) => isText(row[key]))
+    && row.attributes && typeof row.attributes === 'object' && Object.values(row.attributes).every(isText));
+}
+
+function isChatResponse(value: unknown): value is Omit<ChatResponse, 'stats'> & { stats?: ChatResponse['stats'] } {
   if (!value || typeof value !== 'object') return false;
   const data = value as Record<string, unknown>;
   return typeof data.answer === 'string' && typeof data.insufficient_evidence === 'boolean'
     && typeof data.needs_clarification === 'boolean'
-    && ['structured', 'hybrid', 'semantic'].includes(String(data.mode))
+    && ['structured', 'hybrid', 'semantic', 'agentic'].includes(String(data.mode)) && isStats(data.stats)
     && Array.isArray(data.warnings) && data.warnings.every((item) => typeof item === 'string')
     && Array.isArray(data.clarification_options) && data.clarification_options.every((item) =>
       item && typeof item.name === 'string' && typeof item.table_name === 'string')

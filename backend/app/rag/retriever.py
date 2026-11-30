@@ -8,8 +8,8 @@ from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
 from app.rag.embeddings import encode
-from app.rag.entity_resolution import expand_query, is_service_query, name_phrase, resolve_entities
-from app.rag.query_intent import learning_topic
+from app.rag.entity_resolution import alias_tokens, expand_query, is_service_query, name_phrase, resolve_entities
+from app.rag.query_intent import learning_topic, section_priority
 from app.rag.search_query import INFUSION_NAMES, SearchQuery, intent_text, normalize, parse_query
 from app.storage.postgres.repositories import (find_alias_candidates, find_named_chunks, find_phrase_chunks,
                                                find_query_names, find_similar_name, find_teaching_chunks,
@@ -152,13 +152,14 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
     parsed = parse_query(query, names)
     candidates = []
     if connection is not None and (not parsed.names or service):
-        candidates = find_alias_candidates(connection, query, table_name)
+        candidates = find_alias_candidates(connection, alias_tokens(query), table_name)
         matches = resolve_entities(query, candidates)
         if len(matches) > 1:
             # Không hỏi lại: lấy bằng chứng cho tối đa 3 đối tượng trùng tên, NPC trước.
             chosen = list({match.name: match for match in sorted(
                 matches, key=lambda match: match.table_name != "npcs")}.values())[:MAX_AMBIGUOUS_ENTITIES]
-            groups = [find_named_chunks(connection, [match.name], query, limit, match.table_name) for match in chosen]
+            groups = [find_named_chunks(connection, [match.name], section_priority(query), limit, match.table_name)
+                      for match in chosen]
             return _result([format_item(row) for row in interleave(groups, limit)], limit, "structured",
                            "Ambiguous name; evidence covers: " + "; ".join(match.name for match in chosen))
         if matches:
@@ -186,12 +187,13 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
             picks = pick_variants(get_upgrade_variants(connection, parsed.names), parsed.level, parsed.infusion)
             strict = strict or bool(picks)
         if picks:
-            structured = interleave([find_named_chunks(connection, parsed.names, query, limit, table_name, *pick)
-                                     for pick in picks], limit)
+            structured = interleave([find_named_chunks(connection, parsed.names, section_priority(query, *pick), limit,
+                                                       table_name, *pick) for pick in picks], limit)
         elif strict and not fully_specified:
             structured = []  # Không có biến thể khớp điều kiện đã nêu; không thay bằng biến thể khác.
         else:
-            structured = find_named_chunks(connection, parsed.names, query, limit, table_name,
+            sections = section_priority(query, parsed.level, parsed.infusion)
+            structured = find_named_chunks(connection, parsed.names, sections, limit, table_name,
                                            parsed.level, parsed.infusion)
     else:
         # Tên không có bản ghi riêng vẫn có thể được nhắc trong chunk của thực thể khác (C26).
