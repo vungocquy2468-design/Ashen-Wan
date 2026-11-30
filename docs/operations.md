@@ -44,13 +44,15 @@ Ctrl+C thoát xem log, không dừng API. Sau khi sửa code hoặc prompt backe
 | Redis | 26379 | 16379 |
 | Backend | 28000 | 18000 |
 
-Cổng host chỉ publish trên localhost. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
+Cổng host chỉ publish trên localhost, trừ web khi đặt `WEB_BIND=0.0.0.0` trong `.env` để máy khác trong LAN/Radmin VPN vào (`make dev` in sẵn địa chỉ). Khi mở như vậy, chưa có đăng nhập: ai vào được đều chat được và dùng chung hạn mức Gemini. Windows Firewall cần cho phép cổng 25173 (Docker Desktop thường đã có luật cho `com.docker.backend.exe` ở profile Public). Đặt lại `127.0.0.1` khi không cần chia sẻ. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
 
 PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `123456`. `.env.example` là file tham khảo, không tự được nạp; không cần tạo `.env` để chạy cấu hình mặc định. `config.py` đọc cấu hình từ môi trường khi ứng dụng khởi động.
 
 Riêng hỏi đáp Gemini cần `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Compose đọc file và truyền rõ hai biến vào backend; key dùng kiểu SecretStr trong settings. Chạy `make backend` sau khi đổi key; không cần tạo lại bảng/vector. Không đưa `.env` vào Git hoặc image, không in `docker compose config` đầy đủ vì có thể hiện giá trị key; `make config` chỉ kiểm tra với `--quiet`.
 
-`POST /api/chat` gọi Gemini đúng một lượt để viết đáp án từ bằng chứng (thêm một lượt model dự phòng chỉ khi model chính trả 429/503). Lượt HTTPS timeout 30 giây, không tự retry, không bật tools/web search, store=false. Generator nhận tối đa 5 đoạn, mỗi đoạn 8.000 ký tự. Không có bằng chứng thì không gọi Gemini. Hỏi đáp không ghi lịch sử vào database. Các lỗi 429/502/503/504 nằm trong [API](api.md#hỏi-đáp-một-lượt-có-nguồn). Hiện chỉ publish localhost, chưa bổ sung xác thực/hạn mức cho public.
+`POST /api/chat` gọi Gemini đúng một lượt để viết đáp án từ bằng chứng (thêm một lượt model dự phòng chỉ khi model chính trả 429/503). Lượt HTTPS timeout 30 giây, không tự retry, không bật tools/web search, store=false. Generator nhận tối đa 5 đoạn, mỗi đoạn 8.000 ký tự. Không có bằng chứng thì không gọi Gemini. Hỏi đáp không ghi lịch sử vào database; web gửi kèm tối đa 2 lượt trước trong mỗi request. Các lỗi 429/502/503/504 nằm trong [API](api.md#hỏi-đáp-một-lượt-có-nguồn). Chưa có xác thực/hạn mức theo người dùng; không mở web ra Internet.
+
+Log truy cập: mỗi lượt gọi API là một dòng (giờ, địa chỉ khách đã mở, mã khách theo trình duyệt, request, mã trả về, thời gian, câu hỏi chat), xem bằng `make logs-api` hoặc ở cuối `make dev`. Log có ghi câu hỏi của người dùng. Docker Desktop trên Windows không giữ IP thật của khách nên log không có IP.
 
 Câu không có đối tượng nào ("Cái đó dùng ở đâu?") trả HTTP 200 với needs_clarification=true; câu hỏi lại do chính lượt viết đáp án sinh ra. Tên ngắn nhiều danh tính được trả lời cho từng đối tượng, không hỏi lại. GET /api/search chỉ dùng quy tắc/vector. Thay đổi này không cần migrate, ingest hoặc index lại; chạy make backend để cập nhật code.
 
@@ -70,7 +72,9 @@ Model được tải vào `models/huggingface/` khi index. Compose bind mount `.
 
 Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](api.md) để hiểu điểm số và giới hạn nhận diện.
 
-Chạy `make evaluate` để đánh giá bộ 40 câu; chỉ đọc PostgreSQL/Qdrant. Không cần migrate, ingest hoặc index lại vì thay đổi lần này không đổi schema/model/collection. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md).
+Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
+
+**Từ 30/11/2026 (A3) cần chạy `make migrate` một lần trên database đã có**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`.
 
 ## Nơi lưu dữ liệu
 

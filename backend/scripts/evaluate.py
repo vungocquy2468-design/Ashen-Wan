@@ -35,6 +35,10 @@ def check_case(case, items):
 
     if case.get("expect_empty"):
         hit = not items
+    elif case.get("expect_all_entities"):
+        # Câu so sánh/nhiều bước: phải có bằng chứng cho từng đối tượng, không chỉ một.
+        found = {item["entity_name"] for item in items if matches(item)}
+        hit = set(names) <= found
     elif fields:
         hit = bool(items) and all(matches(item) for item in items)
     else:

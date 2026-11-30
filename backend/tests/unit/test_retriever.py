@@ -14,6 +14,12 @@ def row(identifier="a", level="+10", infusion="Heavy"):
                 facts={"physical_damage": "190", "level": level, "infusion": infusion})
 
 
+@pytest.fixture(autouse=True)
+def no_fuzzy_name(monkeypatch):
+    # Mặc định không có tên gần đúng; test khớp mờ tự ghi đè.
+    monkeypatch.setattr(retriever, "find_similar_name", lambda *args: None)
+
+
 @pytest.fixture
 def lookup(monkeypatch):
     monkeypatch.setattr(retriever, "find_query_names", lambda *args: ["Lothric Knight Sword"])
@@ -44,6 +50,58 @@ def test_ambiguous_comparison_returns_warning_before_lookup(lookup):
     result = retriever.retrieve(Mock(), None, "Lothric Knight Sword Heavy +9 và +10")
     assert result["items"] == []
     assert result["warnings"]
+
+
+def test_infusion_word_is_ignored_for_entity_without_upgrades(monkeypatch):
+    # 'dark' là từ thường vì Karla không có biến thể nâng cấp; không được trả rỗng.
+    monkeypatch.setattr(retriever, "find_query_names", lambda *args: ["Karla"])
+    monkeypatch.setattr(retriever, "find_alias_candidates", lambda *args: [])
+    monkeypatch.setattr(retriever, "get_upgrade_variants", lambda *args: [])
+    named = Mock(return_value=[dict(row(), entity_id="karla", table_name="npcs",
+                                    metadata={"entity_name": "Karla"})])
+    monkeypatch.setattr(retriever, "find_named_chunks", named)
+    monkeypatch.setattr(retriever, "semantic_items", lambda *args: [])
+    result = retriever.retrieve(Mock(), None, "Karla dark sorceries")
+    assert result["items"][0]["entity_name"] == "Karla"
+    assert not result["warnings"]
+    infusion = named.call_args.args[6]
+    assert infusion is None
+
+
+def test_infusion_is_kept_for_weapon_with_upgrades(lookup):
+    # Vũ khí có biến thể nâng cấp nhưng không có bản Dark: vẫn trả rỗng, không thay bản khác.
+    lookup.setattr(retriever, "get_upgrade_variants", lambda *args: [{"level": "+10", "infusion": "Heavy"}])
+    lookup.setattr(retriever, "find_named_chunks", Mock(side_effect=AssertionError("No Dark variant")))
+    result = retriever.retrieve(Mock(), None, "Lothric Knight Sword Dark")
+    assert result["items"] == []
+    assert result["warnings"]
+
+
+def test_typo_name_is_corrected_and_keeps_level_and_infusion(monkeypatch):
+    # 'Claymor' chỉ khớp được tên infusion 'Heavy'; khớp mờ đổi thành 'Claymore' rồi tra đúng biến thể.
+    monkeypatch.setattr(retriever, "find_query_names", lambda *args: ["Heavy"])
+    monkeypatch.setattr(retriever, "find_similar_name", lambda *args: "Claymore")
+    named = Mock(return_value=[row()])
+    monkeypatch.setattr(retriever, "find_named_chunks", named)
+    result = retriever.retrieve(Mock(), None, "Claymor Heavy +10")
+    assert result["mode"] == "structured"
+    names, level, infusion = named.call_args.args[1], named.call_args.args[5], named.call_args.args[6]
+    assert (names, level, infusion) == (("Claymore",), "+10", "Heavy")
+
+
+def test_plain_question_without_variant_skips_fuzzy_lookup(monkeypatch):
+    # Câu không hỏi biến thể để vector xử lý, không khớp mờ thành tên gần giống.
+    monkeypatch.setattr(retriever, "find_query_names", lambda *args: [])
+    monkeypatch.setattr(retriever, "find_alias_candidates", lambda *args: [])
+    monkeypatch.setattr(retriever, "find_similar_name", Mock(side_effect=AssertionError("No variant asked")))
+    monkeypatch.setattr(retriever, "semantic_items", lambda *args: [])
+    assert retriever.retrieve(Mock(), None, "What weapon is made from the soul of Oceiros?")["mode"] == "semantic"
+
+
+def test_exact_name_skips_fuzzy_lookup(lookup):
+    lookup.setattr(retriever, "find_similar_name", Mock(side_effect=AssertionError("Exact name found")))
+    lookup.setattr(retriever, "find_named_chunks", lambda *args, **kwargs: [row()])
+    assert retriever.retrieve(Mock(), None, "Lothric Knight Sword Heavy +10")["items"]
 
 
 def test_name_without_entity_uses_mentions_and_drops_longer_name_vectors(monkeypatch):

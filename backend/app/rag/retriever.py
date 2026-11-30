@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from itertools import zip_longest
 import re
 from typing import Any, Literal, TypedDict
@@ -9,10 +10,10 @@ from sqlalchemy.engine import Connection
 from app.rag.embeddings import encode
 from app.rag.entity_resolution import expand_query, is_service_query, name_phrase, resolve_entities
 from app.rag.query_intent import learning_topic
-from app.rag.search_query import intent_text, normalize, parse_query
+from app.rag.search_query import INFUSION_NAMES, SearchQuery, intent_text, normalize, parse_query
 from app.storage.postgres.repositories import (find_alias_candidates, find_named_chunks, find_phrase_chunks,
-                                               find_query_names, find_teaching_chunks, get_chunks_by_ids,
-                                               get_upgrade_variants)
+                                               find_query_names, find_similar_name, find_teaching_chunks,
+                                               get_chunks_by_ids, get_upgrade_variants)
 from app.storage.qdrant.collections import ensure_collection
 from app.storage.qdrant.vector_store import content_hash, search_vectors
 
@@ -39,6 +40,36 @@ class Retrieval(TypedDict):
 
 def _result(items: list[Item], limit: int, mode: Mode = "structured", *warnings: str) -> Retrieval:
     return {"items": items, "limit": limit, "mode": mode, "warnings": list(warnings)}
+
+
+def correct_typo_name(connection: Connection | None, query: str, parsed: SearchQuery,
+                      table_name: str | None) -> SearchQuery:
+    """Sửa tên gõ sai trong câu hỏi biến thể khi chưa nhận ra thực thể thật nào.
+
+    'Claymor Heavy +10' chỉ khớp được tên 'Heavy' (một infusion); khớp mờ cho ra 'Claymore'.
+    Đặt tên đúng lên đầu câu để parse_query đọc lại cấp/infusion người dùng đã viết.
+    Chỉ áp dụng khi câu có cấp +N hoặc từ infusion: câu thường đã có vector chịu lỗi chính tả,
+    khớp mờ ở đó dễ kéo nhầm tên (ví dụ 'soul of Oceiros' -> 'Soul of Consumed Oceiros').
+    """
+    if connection is None or any(normalize(name) not in INFUSION_NAMES for name in parsed.names):
+        return parsed
+    if parsed.level is None and not parsed.names:
+        return parsed
+    similar = find_similar_name(connection, query, table_name)
+    return parse_query(similar + " " + query, [similar]) if similar else parsed
+
+
+def drop_infusion_word(connection: Connection | None, parsed: SearchQuery) -> SearchQuery:
+    """Bỏ infusion khi đối tượng được hỏi không có biến thể nâng cấp nào.
+
+    'Dark' trong 'Karla dark sorceries' là từ thường: Karla là NPC, không có bản Dark.
+    Câu có cấp (+N) giữ nguyên, để quy tắc "không thay biến thể" vẫn áp dụng cho vũ khí.
+    """
+    if parsed.infusion is None or parsed.level is not None or not parsed.names or parsed.warnings:
+        return parsed
+    if get_upgrade_variants(connection, parsed.names):
+        return parsed
+    return replace(parsed, infusion=None)
 
 
 def interleave(groups: Iterable[Sequence[Row]], limit: int) -> list[Row]:
@@ -130,6 +161,8 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
             parsed = parse_query(expand_query(query, match), [match.name])
             if match.table_name != "npcs" or service:
                 table_name = match.table_name
+    parsed = correct_typo_name(connection, query, parsed, table_name)
+    parsed = drop_infusion_word(connection, parsed)
     strict = parsed.level is not None or parsed.infusion is not None
     if parsed.warnings:
         return _result([], limit, "structured", *parsed.warnings)

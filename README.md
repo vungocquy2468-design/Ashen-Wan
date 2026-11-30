@@ -6,7 +6,7 @@ Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](
 
 Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp một lượt bằng Gemini có nguồn. Web đã có màn hình chat; bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai.
 
-Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. `/api/search` trả bằng chứng, còn `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
+Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. Gõ sai tên như `Claymor Heavy +10` vẫn được sửa thành Claymore. `/api/search` trả bằng chứng, còn `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
 
 <a id="architecture"></a>
 
@@ -32,7 +32,7 @@ routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
     │   ├── search_query.py             ← Tách tên, cấp +N, infusion
     │   ├── entity_resolution.py        ← Hiểu tên ngắn ("Andre" → Blacksmith Andre)
     │   ├── query_intent.py             ← Nhận câu "học phép ở ai"
-    │   ├── PostgreSQL (SQL)            ← Khớp chính xác tên/biến thể
+    │   ├── PostgreSQL (SQL)            ← Khớp chính xác tên/biến thể; pg_trgm sửa tên gõ sai
     │   └── Qdrant (vector)             ← Tìm theo nghĩa
     ├── build_sources()                 ← Giữ đoạn có URL hợp lệ, đánh số [1] [2]…
     ├── generator.py: generate()        ← GỌI GEMINI 1 LẦN, chỉ dựa vào bằng chứng
@@ -61,7 +61,7 @@ Khi đã có dữ liệu, vector và cache model, chạy tại gốc dự án:
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh build/bật web, backend CPU và ba dịch vụ lưu trữ; không nhập CSV hoặc tạo lại vector. Giao diện dùng ảnh Firelink Shrine làm nền và PNG Darksign làm favicon. Lịch sử chỉ giữ trong phiên trang đang mở; mỗi câu hỏi được backend xử lý độc lập. Chi tiết: [hướng dẫn frontend](docs/frontend.md).
+Mở **http://localhost:25173**. Lệnh build/bật web, backend CPU và ba dịch vụ lưu trữ; không nhập CSV hoặc tạo lại vector. Giao diện dùng ảnh Firelink Shrine làm nền và PNG Darksign làm favicon. Lịch sử chỉ giữ trong phiên trang đang mở; mỗi câu hỏi gửi kèm 2 lượt trước để hỏi tiếp được ("Tìm nó ở đâu?"). Sau khi bật, lệnh in địa chỉ các cổng rồi theo dõi lượt gọi API; Ctrl+C chỉ thoát xem log. Muốn máy khác trong LAN/Radmin VPN vào, đặt `WEB_BIND=0.0.0.0` trong `.env`. Chi tiết: [hướng dẫn frontend](docs/frontend.md).
 
 Dừng riêng web bằng `make stop-web`; dừng toàn bộ bằng `make stop`. Cả hai giữ database và vector.
 
@@ -276,7 +276,7 @@ Có thể hỏi không nêu tên NPC, chẳng hạn `tôi muốn học phép thu
 
 Câu chưa rõ được trả lời thay vì hỏi lại: `Rosaria` nêu từng đối tượng trùng tên (NPC trước); `Lothric Knight Sword Heavy có sát thương bao nhiêu?` trả sát thương ở +0 và +10; `Claymore +10 physical damage?` dùng nhánh nâng cấp chuẩn. Chỉ câu không có đối tượng nào như `Cái đó dùng ở đâu?` mới được hỏi lại, và chính lượt viết đáp án trả `needs_clarification=true`. Khi model chính hết hạn mức (429) hoặc quá tải (503), backend dùng `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` trong `.env`.
 
-Compose truyền rõ hai biến Gemini vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây, không tự thử lại, `store=false`. Bước trả lời nhận tối đa 5 đoạn bằng chứng, mỗi đoạn tối đa 8.000 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Lời gọi tiêu thụ hạn mức/chi phí của project Google. Đây là hỏi đáp một lượt, chưa lưu lịch sử hoặc stream câu trả lời.
+Compose truyền rõ hai biến Gemini vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây, không tự thử lại, `store=false`. Bước trả lời nhận tối đa 5 đoạn bằng chứng, mỗi đoạn tối đa 8.000 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Lời gọi tiêu thụ hạn mức/chi phí của project Google. Mỗi câu gọi Gemini một lượt; backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
 
 Backend kiểm tra JSON và ID nguồn, lấy URL từ dữ liệu PostgreSQL; điều này chưa chứng minh mọi phát biểu của LLM đều đúng. Bộ 40 câu hiện đánh giá tra cứu, chưa đánh giá đầy đủ chất lượng câu trả lời LLM.
 

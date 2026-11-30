@@ -70,7 +70,7 @@ Response giữ `items`, `limit`, bổ sung:
 
 Mỗi item vẫn có chunk_id, table_name, entity_id, entity_name, section, text và source_url. Không so sánh trực tiếp retrieval_score với score. Endpoint `/api/search` chỉ trả bằng chứng; `/api/chat` mới gọi LLM viết câu trả lời.
 
-Nhận diện hiện hỗ trợ tên tiếng Anh có trong database, không phân biệt hoa thường, cấp dạng `+N` và các infusion tiếng Anh như Heavy, Sharp, Chaos. Chưa hiểu toàn bộ tên dịch/viết tắt, phủ định hoặc câu so sánh phức tạp; nên hỏi một thực thể/biến thể mỗi lần. Quan hệ đầy đủ, có phân trang vẫn lấy qua endpoint chi tiết thực thể ở trên.
+Nhận diện hiện hỗ trợ tên tiếng Anh có trong database, không phân biệt hoa thường, cấp dạng `+N` và các infusion tiếng Anh như Heavy, Sharp, Chaos. Câu hỏi biến thể gõ sai tên vẫn được sửa khi đủ giống (`Claymor Heavy +10` → Claymore; dùng pg_trgm, không đoán khi hai tên giống ngang nhau). Từ trùng tên infusion với đối tượng không có biến thể nâng cấp được hiểu là từ thường (`Karla dark sorceries` không bị lọc thành bản Dark). Chưa hiểu toàn bộ tên dịch/viết tắt, phủ định hoặc câu so sánh phức tạp; nên hỏi một thực thể/biến thể mỗi lần. Quan hệ đầy đủ, có phân trang vẫn lấy qua endpoint chi tiết thực thể ở trên.
 
 Đã bổ sung nhận diện tên ngắn NPC từ tên đầy đủ trong PostgreSQL, ví dụ Rosaria, Andre, Siegward. Bỏ các từ gọi chung như mother, soul, knight; xét từ tên dài ít nhất 4 ký tự, theo ranh giới từ và tối đa 16 từ có nghĩa trong câu. Không có bảng alias viết riêng cho từng nhân vật. Biệt danh/tên dịch không nằm trong tên đầy đủ và lỗi chính tả chưa được giải quyết đầy đủ.
 
@@ -97,7 +97,7 @@ Ví dụ nhập query trong Swagger:
 
 ## Hỏi đáp một lượt có nguồn
 
-`POST /api/chat` nhận JSON, dùng chung `retrieve()` với `/api/search`, rồi gọi Gemini 3.5 Flash-Lite viết đáp án. Chưa lưu lịch sử hội thoại hoặc streaming.
+`POST /api/chat` nhận JSON, dùng chung `retrieve()` với `/api/search`, rồi gọi Gemini 3.5 Flash-Lite viết đáp án. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`. Câu hỏi về chính bot ("Bạn là ai?", "Bạn tên gì?", "Who are you?") được trả lời cố định "Tôi là Ashen Wan…" mà không tra cứu hay gọi Gemini.
 
 ```text
 1. retrieve(câu hỏi)            ← Tìm bằng chứng bằng SQL/vector, không gọi Gemini
@@ -154,7 +154,7 @@ Gửi câu hỏi và bằng chứng tới Google bằng HTTPS, timeout 30 giây 
 
 ### Khi API hỏi lại
 
-Chỉ còn một trường hợp: câu không nêu đối tượng nào, ví dụ `{"query": "Cái đó dùng ở đâu?"}` khi chưa có lịch sử. Response có needs_clarification=true, insufficient_evidence=true, sources rỗng. Gửi lại câu hỏi kèm tên đối tượng. Backend chưa nhớ request trước.
+Chỉ còn một trường hợp: câu không nêu đối tượng nào, ví dụ `{"query": "Cái đó dùng ở đâu?"}` khi không có `history` hoặc lịch sử không cho biết "cái đó" là gì. Response có needs_clarification=true, insufficient_evidence=true, sources rỗng. Gửi lại câu hỏi kèm tên đối tượng. Backend không tự nhớ request trước; chỉ dùng `history` có trong request.
 
 Câu như `{"query": "Rosaria"}` không còn bị hỏi lại: đáp án nêu NPC Rosaria, Mother of Rebirth và các đối tượng cùng tên (Rosaria's Fingers…). Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`.
 

@@ -2,7 +2,7 @@
 
 Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Tại thời điểm đó backend tìm đoạn văn có nguồn, chưa có LLM, web hoặc bot.
 
-**Hiện tại — 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng); chưa có lịch sử chat, web hoặc bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
+**Hiện tại — 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng), nhớ 2 lượt trước do web gửi kèm; câu hỏi tên trả cố định "Ashen Wan". Web chat đã có, mở được cho LAN/Radmin VPN qua `WEB_BIND`; chưa lưu lịch sử trên server, chưa có bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
 
 ## Lựa chọn đang dùng
 
@@ -294,6 +294,57 @@ Lệnh chạy web hiện là `make dev` (đổi tên từ `make web` theo yêu c
 
 Bổ sung giao diện ngày 29/11/2026: tiếp tục áp dụng Taste Skill theo reference đã chọn; sao chép 8 asset thực dùng từ `suu-tap/` vào `web/public/ui/ds3/` (hai PNG vật phẩm, sáu SVG tái tạo cho khung/nút/menu/phím). Giữ Darksign và nền Firelink Shrine hiện có; không dùng đường dẫn runtime sang kho sưu tầm. SHA-256 và nguồn từng file nằm trong README của thư mục asset. Chi tiết tích hợp và ngoại lệ texture theo menu game ở [frontend.md](frontend.md#ảnh-và-font).
 
+## 29/11/2026 — Nhớ 2 câu trước, tên Ashen Wan, chia sẻ qua LAN/Radmin và log truy cập
+
+**Nhớ 2 câu trước.** Web gửi kèm `history` (tối đa 2 lượt đã có trả lời); backend không lưu gì. Tra câu gốc trước; chỉ khi câu không tự tìm ra đối tượng mới ghép câu hỏi trước để tra lại, nên câu tự nêu tên hoặc câu hỏi chung không bị kéo về chủ đề cũ. Vẫn đúng một lượt Gemini mỗi câu, không thêm bước Gemini viết lại câu hỏi. Lần thử đầu, model lite có lúc vẫn hỏi lại dù đã có history; vì vậy backend gửi thêm `follow_up_of` (câu hỏi trước đã dùng để tra) và prompt cấm hỏi lại khi có trường này. Sau đó 3/3 lần thử thật trả lời đúng.
+
+**Tên Ashen Wan.** Câu hỏi về chính bot được nhận bằng regex có đại từ ngôi thứ hai (bạn/mày/cậu/em/bot, you) và trả câu cố định, không tra cứu hay gọi Gemini. Chỉ sửa prompt là không đủ vì câu này không có bằng chứng nên Gemini không được gọi.
+
+**Chia sẻ web.** Thêm `WEB_BIND` (mặc định `127.0.0.1`) cho cổng web; backend và database vẫn chỉ ở localhost vì trình duyệt gọi qua proxy Vite. Mở qua IP thì trang trắng do `crypto.randomUUID()` chỉ có trong secure context (localhost/HTTPS); đổi sang dự phòng `crypto.getRandomValues()`. `make urls` in địa chỉ mọi cổng và IP LAN/Radmin cho web.
+
+**Log truy cập.** Docker Desktop trên Windows không giữ IP thật của khách (mọi request đến từ gateway `172.20.0.1`), nên log ghi địa chỉ khách đã mở (`X-Forwarded-Host` từ proxy Vite `xfwd`) và mã khách `X-Visitor-Id` do web tạo, đã lọc ký tự để không chèn được dòng log giả. Tắt access log mặc định của uvicorn để không in trùng. `make dev` kết thúc bằng theo dõi log này.
+
+## 30/11/2026 — A1: bộ đánh giá tra cứu mở rộng và baseline
+
+Bộ 40 câu cũ đạt 40/40 nên không còn đo được cải tiến. Thêm bộ riêng [retrieval_queries_extended.json](../backend/tests/fixtures/retrieval_queries_extended.json) (40 câu, 5 nhóm) thay vì sửa bộ cũ, để bộ cũ vẫn là hồi quy cố định. Tên đáp án đối chiếu với PostgreSQL hiện tại. Script thêm tiêu chí `expect_all_entities`: câu so sánh/nhiều bước chỉ đạt khi top 5 có bằng chứng cho **mọi** đối tượng. `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mới. Không đổi logic tra cứu. Kế hoạch tổng thể ở [roadmap.md](roadmap.md).
+
+Baseline (CPU, trung vị 0,225 giây/câu; chi tiết [retrieval-evaluation-extended.json](retrieval-evaluation-extended.json)):
+
+| Nhóm | Đạt | Câu lỗi |
+| --- | --- | --- |
+| chat_regression (câu lỗi cũ của chat-evaluation) | 13/13 | — |
+| typo | 5/7 | `Lothric Knigt Sword Heavy +10`, `Claymor Heavy +10` trả rỗng |
+| rare_keyword | 4/5 | Velka → trả `Halberd` thay vì `Red Hilted Halberd` |
+| infusion_word | 4/7 | `Karla dark sorceries`, `Karla dạy dark sorcery nào?`, `Cornyx dạy fire pyromancy nào?` trả rỗng |
+| multi_hop | 5/8 | Hai vũ khí có cấp → rỗng; Karla + Cornyx chỉ ra Karla; Moonlight Greatsword không kèm Oceiros |
+| **Tổng** | **31/40** | Bộ cũ vẫn 40/40 |
+
+Nhận xét: lỗi infusion_word và typo có cấp/infusion đều là "trả rỗng" — đúng mục tiêu A2 và A3. Hai câu typo không cấp vẫn đạt nhờ vector, nên A3 nên tập trung câu có cấp/infusion. Câu nhiều đối tượng phụ thuộc giới hạn top 5 dùng chung; xem lại ở cổng sang Phần B.
+
+## 30/11/2026 — A2: không hiểu nhầm từ thường là infusion
+
+**Lỗi.** "Karla dark sorceries" và "Cornyx dạy fire pyromancy nào?" trả rỗng. `parse_query()` thấy chữ "dark"/"fire" nên đặt infusion Dark/Fire; retriever coi đó là câu biến thể chính xác (nhánh `strict`) và tìm bản Dark của Karla, vốn không tồn tại.
+
+**Sửa.** Thêm `drop_infusion_word()` trong [retriever.py](../backend/app/rag/retriever.py), gọi ngay trước khi tính `strict`: nếu câu có infusion nhưng **không có cấp +N**, và đối tượng được hỏi **không có biến thể nâng cấp nào** (`get_upgrade_variants` rỗng — NPC, phép, vật phẩm), thì bỏ infusion và tra cứu như câu thường. Giữ nguyên khi: câu có cấp, câu đã có cảnh báo nhiều biến thể, hoặc đối tượng là vũ khí/khiên có biến thể nâng cấp — nên "Lothric Knight Sword Dark" vẫn trả rỗng kèm cảnh báo, không thay bằng bản khác. Không sửa `parse_query()` vì hàm này không truy cập database; quyết định cần dữ liệu đặt ở retriever, nơi đã có kết nối.
+
+**Kết quả.** infusion_word 4/7 → 7/7; bộ mở rộng 31/40 → 34/40; bộ cũ giữ 40/40; trung vị ~0,25 giây/câu. 190 unit test đạt, thêm 2 test (bỏ infusion cho NPC, giữ infusion cho vũ khí có biến thể).
+
+## 30/11/2026 — A3: khớp tên gõ sai bằng pg_trgm
+
+**Lỗi.** `Lothric Knigt Sword Heavy +10` và `Claymor Heavy +10` trả rỗng. Tên gõ sai không khớp `find_query_names()` (so chuỗi nguyên văn), nên chỉ nhận ra tên infusion "Heavy"/"Physical" — câu bị coi là hỏi biến thể của chính infusion, hoặc mơ hồ.
+
+**Sửa.**
+- Migration `7d2e9a1c3b5f` bật extension `pg_trgm`.
+- `find_similar_name()` trong [repositories.py](../backend/app/storage/postgres/repositories.py): `strict_word_similarity(tên, câu)` ≥ 0,65; bỏ tên đã có nguyên văn trong câu, tên < 6 ký tự, bản ghi view/detail; hai tên hòa điểm thì trả None, không đoán.
+- `correct_typo_name()` trong [retriever.py](../backend/app/rag/retriever.py), gọi trước `drop_infusion_word()`: chỉ chạy khi chưa nhận ra thực thể thật (không tên, hoặc chỉ tên infusion) **và** câu có cấp +N hoặc từ infusion. Tìm được thì đặt tên đúng lên đầu câu rồi `parse_query()` lại, nên cấp/infusion người dùng viết được giữ nguyên.
+
+**Đã thử và bỏ.**
+- `word_similarity` thường chọn `Lothric Knight` (0,80) thay vì `Lothric Knight Sword` (0,78); `strict_word_similarity` cho thứ tự đúng (0,71 và 0,78).
+- Index GIN `gin_trgm_ops` trên `lower(name)`: EXPLAIN vẫn Seq Scan, vì index chỉ hỗ trợ tìm chuỗi ngắn **bên trong cột**, còn ở đây là tìm tên (cột) bên trong câu. Đã gỡ khỏi migration. Truy vấn quét tuần tự mất ~16 ms nhờ lọc view/detail trước.
+- Bản đầu khớp mờ cho mọi câu không có tên: làm hỏng "What weapon is made from the soul of Oceiros?" (khớp thành `Soul of Consumed Oceiros`, rare_keyword 4/5 → 3/5). Thu hẹp về câu hỏi biến thể; câu thường để vector xử lý lỗi chính tả.
+
+**Kết quả.** typo 5/7 → 7/7; bộ mở rộng 34/40 → 36/40; không nhóm nào giảm; bộ cũ 40/40, top kết quả không đổi; trung vị ~0,25 giây/câu. 193 unit test (thêm 3) và 28 integration test PostgreSQL thật (thêm 5) đạt. Database đã có cần chạy `make migrate` một lần.
+
 ## Bước tiếp theo
 
-Mở rộng đánh giá tên dịch/biệt danh, quan hệ và câu so sánh phức tạp; bổ sung đánh giá câu trả lời Gemini và mức hỗ trợ của nguồn. Lịch sử hội thoại/streaming làm khi cần cho sản phẩm. Chỉ thêm reranker khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).
+Mở rộng đánh giá tên dịch/biệt danh, quan hệ và câu so sánh phức tạp; bổ sung đánh giá câu trả lời Gemini và mức hỗ trợ của nguồn. Lưu lịch sử hội thoại (localStorage hoặc server)/streaming làm khi cần cho sản phẩm. Chỉ thêm reranker khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).

@@ -1,0 +1,1485 @@
+{
+  "date": "2026-11-30",
+  "step": "A3",
+  "cases_file": "backend/tests/fixtures/retrieval_queries_extended.json",
+  "mode": "hybrid",
+  "groups": {
+    "chat_regression": {
+      "cases": 13,
+      "passed": 13
+    },
+    "typo": {
+      "cases": 7,
+      "passed": 7
+    },
+    "rare_keyword": {
+      "cases": 5,
+      "passed": 4
+    },
+    "infusion_word": {
+      "cases": 7,
+      "passed": 7
+    },
+    "multi_hop": {
+      "cases": 8,
+      "passed": 5
+    }
+  },
+  "cases": 40,
+  "hits_at_5": 36,
+  "hit_rate_at_5": 0.9,
+  "model_load_seconds": 11.292,
+  "median_query_seconds": 0.247,
+  "results": [
+    {
+      "query": "Coiled Sword dùng ở đâu và có công dụng gì?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Cemetery of Ash",
+        "Iudex Gundyr",
+        "Long Sword",
+        "Iudex Gundyr",
+        "Iudex Gundyr"
+      ],
+      "top_variants": [
+        {
+          "table_name": "locations",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "bà Rosaria đổi chỉ số được không?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria, Mother of Rebirth"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Karla có thể giúp người chơi học những loại phép nào?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Cornyx giúp gì cho người chơi và cần đưa vật phẩm gì để học thêm phép?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Yoel có thể giúp người chơi tăng sức mạnh như thế nào và có điều kiện gì?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Yoel of Londor",
+        "Yoel of Londor",
+        "Yoel of Londor",
+        "Yoel of Londor",
+        "Yoel of Londor"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Greirat có thể làm gì cho người chơi ngoài việc bán đồ?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Greirat of the Undead Settlement",
+        "Greirat of the Undead Settlement",
+        "Greirat of the Undead Settlement",
+        "Greirat of the Undead Settlement",
+        "Greirat of the Undead Settlement"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "where can I learn pyromancies?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Cornyx of the Great Swamp",
+        "Karla",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Bộ giáp nào có mũ Pharis và giáp da?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Pharis's Hat",
+        "Pharis's Hat",
+        "Leather Set",
+        "Black Bow of Pharis",
+        "Pharis's Hat"
+      ],
+      "top_variants": [
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor_sets",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Câu chuyện Fallen Knight kể gì về những hiệp sĩ tan rã và bỏ chạy?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Fallen Knight",
+        "Fallen Knight",
+        "Fallen Knight",
+        "Fallen Knight",
+        "Fallen Knight"
+      ],
+      "top_variants": [
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Tại sao chiếc khiên của Hawkwood lại là dấu hiệu cho sự thất bại của anh ta?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Hawkwood the Deserter",
+        "Hawkwood the Deserter",
+        "Hawkwood the Deserter",
+        "Hawkwood the Deserter",
+        "Hawkwood the Deserter"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Câu chuyện của Alva, Seeker of the Spurned, gần Ringed Inner Wall là gì?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Alva, Seeker of the Spurned",
+        "Alva, Seeker of the Spurned",
+        "Alva, Seeker of the Spurned",
+        "Seeker of the Spurned",
+        "Seeker of the Spurned"
+      ],
+      "top_variants": [
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "What services does Blacksmith Andre provide?",
+      "group": "chat_regression",
+      "hit": true,
+      "top_entities": [
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Lothric Knigt Sword Heavy +10 physical damage?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Lothric Knight Sword"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+10",
+          "infusion": "Heavy"
+        }
+      ]
+    },
+    {
+      "query": "Claymor Heavy +10 có sát thương vật lý bao nhiêu?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Claymore"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+10",
+          "infusion": "Heavy"
+        }
+      ]
+    },
+    {
+      "query": "Blacksmith Andree làm được gì?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre",
+        "Blacksmith Andre"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "firekeeper giúp gì cho người chơi?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Fire Keeper",
+        "Fire Keeper",
+        "Fire Keeper",
+        "Fire Keeper",
+        "Fire Keeper"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "rosaria mother of rebirth là ai",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Rosaria, Mother of Rebirth",
+        "Rosaria's Fingers",
+        "Rosaria's Fingers Sigil",
+        "Rosaria, Mother of Rebirth",
+        "Rosaria's Fingers"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "covenants",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "covenants",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Yoel Londor tăng level thế nào?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Level",
+        "Yoel of Londor",
+        "Level",
+        "Yoel of Londor",
+        "Yoel of Londor"
+      ],
+      "top_variants": [
+        {
+          "table_name": "character_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "character_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Cornix dạy phép gì?",
+      "group": "typo",
+      "hit": true,
+      "top_entities": [
+        "Cornyx of the Great Swamp",
+        "Cornyx's Ashes",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Which armor was worn by Zullie the witch?",
+      "group": "rare_keyword",
+      "hit": true,
+      "top_entities": [
+        "Black Witch Set",
+        "Black Witch Set",
+        "Black Witch Trousers",
+        "Black Witch Wrappings",
+        "Black Witch Veil"
+      ],
+      "top_variants": [
+        {
+          "table_name": "armor_sets",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor_sets",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "armor",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Which halberd is associated with Velka?",
+      "group": "rare_keyword",
+      "hit": false,
+      "top_entities": [
+        "Halberd",
+        "Halberd",
+        "Halberd"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Vũ khí nào của Elfriede?",
+      "group": "rare_keyword",
+      "hit": true,
+      "top_entities": [
+        "Onyx Blade",
+        "Zweihander",
+        "Zweihander",
+        "Farron Flashsword",
+        "Flamberge"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+0",
+          "infusion": "Sharp"
+        },
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+0",
+          "infusion": "Fire"
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+0",
+          "infusion": "Sharp"
+        }
+      ]
+    },
+    {
+      "query": "Miracle nào liên quan tới Gertrude?",
+      "group": "rare_keyword",
+      "hit": true,
+      "top_entities": [
+        "Divine Pillars of Light",
+        "Bountiful Light",
+        "Gertrude's Knight",
+        "Gertrude's Knight",
+        "Gertrude's Knight"
+      ],
+      "top_variants": [
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies_stats",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "What weapon is made from the soul of Oceiros?",
+      "group": "rare_keyword",
+      "hit": true,
+      "top_entities": [
+        "Soul of Consumed Oceiros",
+        "Soul of Consumed Oceiros",
+        "Moonlight Greatsword",
+        "Oceiros, The Consumed King",
+        "Soul of Consumed Oceiros"
+      ],
+      "top_variants": [
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "soul_transposition",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Karla dark sorceries",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Karla dạy dark sorcery nào?",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Dark Sword stats",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Dark Sword",
+        "Dark Sword"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+0",
+          "infusion": "Physical"
+        },
+        {
+          "table_name": "weapons_upgrades",
+          "level": "+10",
+          "infusion": "Physical"
+        }
+      ]
+    },
+    {
+      "query": "Lightning Blade miracle làm gì?",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Lightning Blade",
+        "Lightning Blade",
+        "Lightning Blade",
+        "Lightning Blade",
+        "Lightning Stake"
+      ],
+      "top_variants": [
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "spells",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Crystal Sage boss ở đâu?",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Crystal Sage",
+        "Crystal Sage",
+        "Crystal Sage",
+        "Crystal Sage",
+        "Crystal Sage"
+      ],
+      "top_variants": [
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "bosses",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Blessed Gem dùng làm gì?",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Blessed Gem",
+        "Blessed Gem",
+        "Blessed Gem",
+        "Blessed Gem",
+        "Blessed Gem"
+      ],
+      "top_variants": [
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "items",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Cornyx dạy fire pyromancy nào?",
+      "group": "infusion_word",
+      "hit": true,
+      "top_entities": [
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "So sánh Claymore và Lothric Knight Sword",
+      "group": "multi_hop",
+      "hit": true,
+      "top_entities": [
+        "Lothric Knight Sword",
+        "Claymore",
+        "Lothric Knight Sword",
+        "Lothric Knight Sword",
+        "Lothric Knight Greatsword"
+      ],
+      "top_variants": [
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào sát thương cao hơn?",
+      "group": "multi_hop",
+      "hit": false,
+      "top_entities": [],
+      "top_variants": []
+    },
+    {
+      "query": "Karla và Cornyx dạy những loại phép nào?",
+      "group": "multi_hop",
+      "hit": false,
+      "top_entities": [
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla",
+        "Karla"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Irina of Carim và Orbeck of Vinheim khác nhau thế nào?",
+      "group": "multi_hop",
+      "hit": true,
+      "top_entities": [
+        "Irina of Carim",
+        "Irina of Carim",
+        "Irina of Carim",
+        "Irina of Carim",
+        "Orbeck of Vinheim"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Anri of Astora và Hawkwood the Deserter có liên quan gì nhau?",
+      "group": "multi_hop",
+      "hit": true,
+      "top_entities": [
+        "Anri of Astora",
+        "Anri of Astora",
+        "Hawkwood the Deserter",
+        "Hawkwood the Deserter",
+        "Anri of Astora"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "enemies",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Which is better for poise, Wolf Ring +3 or Dragonscale Ring?",
+      "group": "multi_hop",
+      "hit": true,
+      "top_entities": [
+        "Wolf Ring +3",
+        "Poise",
+        "Wolf Ring +3",
+        "Dragonscale Ring",
+        "Wolf Ring +1"
+      ],
+      "top_variants": [
+        {
+          "table_name": "rings",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "character_stats",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "rings",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "rings",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "rings",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Ai dạy pyromancy và người đó ở khu vực nào?",
+      "group": "multi_hop",
+      "hit": true,
+      "top_entities": [
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Cornyx of the Great Swamp",
+        "Karla"
+      ],
+      "top_variants": [
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "npcs",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    },
+    {
+      "query": "Linh hồn boss nào dùng để tạo Moonlight Greatsword và boss đó ở đâu?",
+      "group": "multi_hop",
+      "hit": false,
+      "top_entities": [
+        "Moonlight Greatsword",
+        "Moonlight Greatsword",
+        "Moonlight Greatsword",
+        "Moonlight Greatsword",
+        "Moonlight Greatsword"
+      ],
+      "top_variants": [
+        {
+          "table_name": "soul_transposition",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "soul_transposition",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        },
+        {
+          "table_name": "weapons",
+          "level": "",
+          "infusion": ""
+        }
+      ]
+    }
+  ]
+}

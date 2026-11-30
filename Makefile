@@ -13,6 +13,8 @@ COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 # DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa retrieval_queries.json.
 DATA_DIR ?= $(CURDIR)/data
 CASES_DIR ?= $(CURDIR)/backend/tests/fixtures
+# Bộ câu cho make evaluate; RETRIEVAL_CASES=retrieval_queries_extended.json để chạy bộ mở rộng.
+RETRIEVAL_CASES ?= retrieval_queries.json
 
 # Không truyền LIMIT: index toàn bộ.
 # INDEX_ARGS sinh --limit khi LIMIT có giá trị; script kiểm tra số nguyên dương.
@@ -163,7 +165,7 @@ index: up
 # Cần image CPU, model cache và vector đã index. Đọc bộ câu hỏi từ /cases chỉ đọc.
 # Đo điều kiện đạt ở top 5, đúng biến thể/thông số và thời gian; chỉ đọc dữ liệu.
 evaluate: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/retrieval_queries.json
+	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES)
 
 # Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi Gemini nên tốn hạn mức.
 # Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.

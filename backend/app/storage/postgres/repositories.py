@@ -55,6 +55,31 @@ def find_query_names(connection, query, table_name=None):
     return connection.execute(statement.order_by(entities.c.name)).scalars().all()
 
 
+def find_similar_name(connection, query, table_name=None, min_score=0.65):
+    """Tên thực thể gần đúng nhất với câu gõ sai chính tả, ví dụ 'Claymor' -> 'Claymore'.
+
+    Dùng strict_word_similarity của pg_trgm: so tên với đoạn khớp nhất trong câu.
+    Trả None khi không đủ giống hoặc hai tên hòa điểm, để không đoán bừa.
+    """
+    from app.rag.search_query import normalize
+
+    text = normalize(query)
+    name = func.lower(func.replace(entities.c.name, "’", "'"))
+    score = func.max(func.strict_word_similarity(name, text)).label("score")
+    statement = select(entities.c.name, score).where(
+        name.op("<%")(text),  # Lọc sơ bộ: word_similarity >= 0,6 (ngưỡng mặc định của pg_trgm).
+        func.strpos(text, name) == 0,  # Tên đã có nguyên văn trong câu thì không cần khớp mờ.
+        func.length(name) >= 6,  # Tên quá ngắn dễ khớp nhầm.
+        func.coalesce(entities.c.metadata["record_role"].astext, "").not_in(("view", "detail")),
+    )
+    if table_name:
+        statement = statement.where(entities.c.table_name == table_name)
+    rows = connection.execute(statement.group_by(entities.c.name).order_by(score.desc()).limit(2)).all()
+    if not rows or rows[0].score < min_score or (len(rows) > 1 and rows[1].score == rows[0].score):
+        return None
+    return rows[0].name
+
+
 def find_alias_candidates(connection, query, table_name=None):
     from app.rag.entity_resolution import alias_tokens
 

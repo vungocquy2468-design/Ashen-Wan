@@ -7,7 +7,8 @@ from sqlalchemy import text
 
 from app.rag.retriever import retrieve
 from app.storage.postgres.connection import get_engine
-from app.storage.postgres.repositories import find_alias_candidates, find_named_chunks, find_teaching_chunks
+from app.storage.postgres.repositories import (find_alias_candidates, find_named_chunks, find_similar_name,
+                                               find_teaching_chunks)
 
 pytestmark = pytest.mark.skipif(os.getenv("TEST_POSTGRES") != "1", reason="Set TEST_POSTGRES=1")
 
@@ -33,6 +34,23 @@ def test_variant_uses_exact_postgres_facts(connection, infusion, level, damage):
         assert (item["level"], item["infusion"]) == (level, infusion)
         assert item["facts"]["physical_damage"] == damage
         assert item["source_url"]
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("Claymor Heavy +10", "Claymore"),
+    ("Lothric Knigt Sword Heavy +10 physical damage?", "Lothric Knight Sword"),
+    ("Claymore Heavy +10", None),  # Tên đúng nguyên văn: không cần khớp mờ.
+    ("karla dark sorceries", None),  # Không tên nào đủ giống: không đoán.
+])
+def test_similar_name_uses_trigram_match(connection, query, expected):
+    assert find_similar_name(connection, query) == expected
+
+
+def test_typo_variant_returns_exact_facts(connection):
+    result = retrieve(connection, None, "Claymor Heavy +10 có sát thương vật lý bao nhiêu?")
+    assert result["mode"] == "structured"
+    assert result["items"]
+    assert all(item["entity_name"] == "Claymore" and item["level"] == "+10" for item in result["items"])
 
 
 def test_missing_and_ambiguous_variants_never_substitute(connection):

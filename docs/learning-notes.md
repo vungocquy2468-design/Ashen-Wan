@@ -21,7 +21,7 @@ Ashen-Wan
 
 Web và bot sẽ gọi cùng backend. Không xây hai hệ thống RAG riêng.
 
-Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini; web đã có màn chat. Bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai. Lịch sử trong web chỉ giữ ở bộ nhớ của phiên trang, không đồng nghĩa backend đã nhớ hội thoại. Xem [frontend.md](frontend.md).
+Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini; web đã có màn chat. Bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai. Lịch sử trong web chỉ giữ ở bộ nhớ của phiên trang. Backend không nhớ hội thoại: web gửi kèm 2 lượt trước trong mỗi request để hỏi tiếp được. Xem [frontend.md](frontend.md).
 
 ## 2. Docker, image, container và Compose
 
@@ -218,7 +218,7 @@ Healthcheck là một phép kiểm tra định kỳ, không phải yêu cầu ng
 
 Healthcheck backend hiện thử mở TCP port 18000 để tránh sinh access log HTTP liên tục. `/api/health` xác nhận API phản hồi; `/api/health/connections` kiểm tra PostgreSQL, Qdrant và Redis.
 
-Log `GET ... 200 OK` cho biết đã có HTTP request thành công. Request có thể đến từ người dùng hoặc công cụ kiểm tra. Trước đây healthcheck HTTP gây nhiều dòng log; hiện kiểm tra TCP nên không tạo loại access log đó.
+Mỗi lượt gọi API in một dòng như `14:32:55  26.208.111.151  khách f5409b POST /api/chat → 200 (0.2s)  "Bạn là ai?"`: giờ, địa chỉ khách đã mở (localhost, IP Wi-Fi hay IP Radmin), mã khách theo trình duyệt, request, mã trả về, thời gian và câu hỏi. Request có thể đến từ người dùng hoặc công cụ kiểm tra (curl không có mã khách nên hiện `-`). Trước đây healthcheck HTTP gây nhiều dòng log; hiện kiểm tra TCP nên không tạo loại log đó. Xem bằng `make logs-api`.
 
 PostgreSQL lần khởi tạo đầu có thể chạy server tạm, tắt rồi bật server chính. Cần đọc các dòng sau cùng, như `ready to accept connections`, để xác định trạng thái. Không kết luận lỗi chỉ vì có dòng shutdown trong quá trình khởi tạo.
 
@@ -414,6 +414,15 @@ Câu hỏi
 
 Vector tìm theo nghĩa gần giống nên hợp với câu mô tả, nhưng với con số thì nguy hiểm: hỏi `+10` có thể nhận `+9` vì văn bản trông giống nhau. Vì vậy câu có cấp/infusion luôn đi SQL và từ chối nếu không có đúng biến thể.
 
+**Hai lỗi của nhánh SQL và cách sửa (A2, A3 trong [roadmap](roadmap.md)):**
+
+| Lỗi | Ví dụ | Vì sao sai | Cách sửa |
+| --- | --- | --- | --- |
+| Từ thường bị hiểu là infusion | `Karla dark sorceries` | Chữ "dark" trùng infusion Dark → tìm bản Dark của Karla, không có → rỗng | Đối tượng không có biến thể nâng cấp nào (NPC, phép) thì bỏ infusion |
+| Gõ sai tên trong câu biến thể | `Claymor Heavy +10` | Không khớp tên đúng nên chỉ nhận ra "Heavy" → rỗng | Khớp mờ bằng pg_trgm → Claymore, rồi tra đúng biến thể |
+
+Khớp mờ (fuzzy matching) so hai chuỗi theo các **bộ ba ký tự** (trigram): "claymor" và "claymore" chung gần hết các bộ ba nên điểm cao. `strict_word_similarity(tên, câu)` đo tên giống đoạn nào trong câu nhất, từ 0 đến 1. Khớp mờ chỉ chạy cho câu hỏi biến thể: câu thường đã có vector chịu lỗi chính tả, còn khớp mờ ở đó dễ kéo nhầm tên gần giống (`soul of Oceiros` → `Soul of Consumed Oceiros`). Bài học: một cải tiến có thể làm hỏng nhóm câu khác, nên mỗi bước phải chạy lại toàn bộ bộ đánh giá.
+
 Payload là thông tin đi cùng vector để nhận diện/lọc kết quả; không phải bản thân vector. Retriever hiện lấy văn bản trả về từ PostgreSQL và bỏ kết quả vector nếu hash văn bản không còn khớp.
 
 - `limit=5` là số kết quả tối đa yêu cầu, không chứng minh chỉ có 5 chunk trong database.
@@ -440,7 +449,7 @@ Swagger: POST /api/chat, nhập query
 
 Trong `.env`, API key dùng để xác thực, `GEMINI_MODEL` chọn model; hai thứ khác nhau. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi cần; Gemini sinh câu trả lời trên hạ tầng Google.
 
-Không có bằng chứng thì trả insufficient_evidence=true và không gọi Gemini. Nếu model tự báo không đủ thông tin sau khi đọc bằng chứng thì trả cùng cờ này. Có câu trả lời thì `[1]` trỏ tới sources có id=1. Backend kiểm tra ID/URL, nhưng cần đánh giá thêm nội dung mọi phát biểu. Chưa có lịch sử chat, streaming hoặc công cụ tìm web. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
+Không có bằng chứng thì trả insufficient_evidence=true và không gọi Gemini. Nếu model tự báo không đủ thông tin sau khi đọc bằng chứng thì trả cùng cờ này. Có câu trả lời thì `[1]` trỏ tới sources có id=1. Backend kiểm tra ID/URL, nhưng cần đánh giá thêm nội dung mọi phát biểu. Chưa lưu lịch sử chat (chỉ dùng 2 lượt trước do web gửi kèm), chưa có streaming hoặc công cụ tìm web. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
 
 Danh sách `citations` trong JSON model là đầu vào để backend định dạng nguồn. Model có thể viết `[1, 2]` hoặc chỉ gửi danh sách ID; backend chuẩn hóa thành `[1] [2]` sau khi kiểm tra ID tồn tại. Nếu không có danh sách hợp lệ hoặc có tham chiếu mâu thuẫn/URL tự tạo thì vẫn trả lỗi, không tự đoán nguồn.
 

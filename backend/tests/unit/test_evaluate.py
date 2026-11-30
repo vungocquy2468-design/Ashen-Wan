@@ -19,6 +19,12 @@ def test_nonexistent_variant_requires_empty_results():
     assert not check_case(case, [{"entity_name": "Sword"}])["hit"]
 
 
+def test_multi_entity_case_requires_evidence_for_every_entity():
+    case = {"query": "A vs B", "expected_entities": ["A", "B"], "expect_all_entities": True}
+    assert check_case(case, [{"entity_name": "A"}, {"entity_name": "B"}])["hit"]
+    assert not check_case(case, [{"entity_name": "A"}, {"entity_name": "A"}])["hit"]
+
+
 def test_one_correct_result_does_not_hide_contaminating_variants():
     case = {"query": "Sword +10", "expected_entities": ["Sword"], "expected_fields": {"level": "+10"}}
     result = check_case(case, [{"entity_name": "Sword", "level": "+10"}, {"entity_name": "Sword", "level": "+9"}])
