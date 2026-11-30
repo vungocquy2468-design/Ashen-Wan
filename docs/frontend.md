@@ -10,7 +10,9 @@ Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Ind
 - Có trạng thái đang suy nghĩ, thiếu bằng chứng, cần làm rõ, lỗi và nút thử lại. Không tự gửi lại khi lỗi hạn mức.
 - **Dừng chờ** hủy request phía trình duyệt; không đảm bảo tác vụ đang chạy trên backend đã dừng.
 - Sidebar có lịch sử trong bộ nhớ của trang. Tải lại hoặc đóng trang sẽ mất lịch sử; chưa lưu database/localStorage, chưa đồng bộ tài khoản.
-- Mỗi request chỉ gửi câu hiện tại. Lịch sử hiển thị không được dùng làm ngữ cảnh bởi backend; khi hỏi tiếp cần nhắc lại tên và điều kiện.
+- Mỗi request gửi câu hiện tại kèm tối đa **2 lượt trước đã có trả lời** của cuộc trò chuyện đang mở (`history`), nên hỏi tiếp kiểu "Tìm nó ở đâu?" được hiểu theo câu trước. Đổi chủ đề thì nên nêu rõ tên. Cách backend dùng `history`: [API](api.md#hỏi-đáp-một-lượt-có-nguồn).
+- Mỗi request gửi header `X-Visitor-Id`: mã ngẫu nhiên 6 ký tự cho mỗi trình duyệt (lưu localStorage), chỉ để log backend phân biệt khách, không chứa thông tin cá nhân.
+- Mở được qua IP (LAN/Radmin VPN), không chỉ `localhost`: mã cuộc trò chuyện dùng `crypto.getRandomValues()` khi trình duyệt không có `crypto.randomUUID()` (hàm này chỉ có trên localhost/HTTPS).
 - Responsive; menu màn nhỏ khóa tương tác vùng chat khi mở, hỗ trợ Tab/Escape và trả focus về nút mở menu.
 
 Backend hiện trả JSON hoàn chỉnh, nên frontend không giả lập streaming, phần trăm tiến độ hay quá trình suy luận. Web dùng chung backend, PostgreSQL và Qdrant; không tạo hệ thống RAG riêng.
@@ -23,7 +25,9 @@ Backend hiện trả JSON hoàn chỉnh, nên frontend không giả lập stream
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh bật hạ tầng, build/bật backend CPU và web; không chạy ingest/index. Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
+Mở **http://localhost:25173**. Lệnh bật hạ tầng, build/bật backend CPU và web; không chạy ingest/index; in địa chỉ các cổng rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log). Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
+
+Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Mọi người vào được đều dùng chung hạn mức Gemini; chi tiết ở [vận hành](operations.md).
 
 ```powershell
 make stop-web
@@ -65,10 +69,10 @@ index.html                                      ← HTML, favicon PNG và nạp 
     ├── src/styles/index.css                    ← Màu, font, nền và responsive
     └── src/App.tsx                             ← Render ChatPage
         └── src/pages/ChatPage.tsx               ← Ghép sidebar, vùng chat, ô nhập và hộp giới thiệu
-            ├── src/hooks/useChat.ts             ← Giữ cuộc trò chuyện và request đang chạy
-            │   ├── src/api/chat.ts              ← askQuestion(query, signal), kiểm tra JSON trả về
-            │   │   ├── src/api/client.ts        ← apiRequest(), timeout và ánh xạ lỗi HTTP
-            │   │   └── src/api/types.ts         ← Hợp đồng ChatResponse/Source
+            ├── src/hooks/useChat.ts             ← Giữ cuộc trò chuyện và request đang chạy; newId() tạo mã
+            │   ├── src/api/chat.ts              ← askQuestion(query, {signal, history}), chatHistory(), kiểm tra JSON
+            │   │   ├── src/api/client.ts        ← apiRequest(), header X-Visitor-Id, timeout, ánh xạ lỗi HTTP
+            │   │   └── src/api/types.ts         ← Hợp đồng ChatResponse/Source/HistoryTurn
             │   └── src/api/types.ts             ← Conversation/Turn cho trạng thái giao diện
             ├── src/components/Sidebar.tsx       ← Chọn cuộc trò chuyện hoặc tạo mới
             ├── src/components/MessageInput.tsx  ← Nhập câu, gửi hoặc dừng chờ
@@ -83,10 +87,11 @@ Luồng gửi một câu:
 MessageInput.submit() hoặc bấm gợi ý
 └── ChatPage.send(value)
     └── useChat.send(question)
+        ├── chatHistory(turns, retryId) lấy tối đa 2 lượt trước đã có trả lời
         ├── Thêm Turn pending=true, khóa gửi trùng
-        └── askQuestion(question, controller.signal)
-            └── apiRequest('/chat', ...)
-                └── POST /api/chat { "query": "..." }
+        └── askQuestion(question, { signal, history })
+            └── apiRequest('/chat', ...)            ← kèm header X-Visitor-Id
+                └── POST /api/chat { "query": "...", "history": [...] }  (bỏ history khi rỗng)
                     └── Nhận JSON → cập nhật đúng Turn → MessageList/SourceList render lại
 ```
 
