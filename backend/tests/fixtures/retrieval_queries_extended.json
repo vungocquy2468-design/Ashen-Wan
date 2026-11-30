@@ -15,6 +15,8 @@
 
   {"query": "Lothric Knigt Sword Heavy +10 physical damage?", "group": "typo", "expected_entities": ["Lothric Knight Sword"], "expected_fields": {"table_name": "weapons_upgrades", "level": "+10", "infusion": "Heavy"}, "expected_facts": {"physical_damage": "190"}},
   {"query": "Claymor Heavy +10 có sát thương vật lý bao nhiêu?", "group": "typo", "expected_entities": ["Claymore"], "expected_fields": {"table_name": "weapons_upgrades", "level": "+10", "infusion": "Heavy"}, "expected_facts": {"physical_damage": "255"}},
+  {"query": "Claymor sát thương bao nhiêu?", "group": "typo", "expected_entities": ["Claymore"], "expected_fields": {"table_name": "weapons_upgrades", "infusion": "Physical"}},
+  {"query": "Sunset Sheild defense stats", "group": "typo", "expected_entities": ["Sunset Shield"], "expected_fields": {"table_name": "shields_upgrades"}},
   {"query": "Blacksmith Andree làm được gì?", "group": "typo", "expected_entities": ["Blacksmith Andre"]},
   {"query": "firekeeper giúp gì cho người chơi?", "group": "typo", "expected_entities": ["Fire Keeper"]},
   {"query": "rosaria mother of rebirth là ai", "group": "typo", "expected_entities": ["Rosaria, Mother of Rebirth"]},
@@ -26,6 +28,10 @@
   {"query": "Vũ khí nào của Elfriede?", "group": "rare_keyword", "expected_entities": ["Friede's Great Scythe", "Onyx Blade", "Sister Friede (Boss)"]},
   {"query": "Miracle nào liên quan tới Gertrude?", "group": "rare_keyword", "expected_entities": ["Divine Pillars of Light", "Bountiful Light", "Rapport"]},
   {"query": "What weapon is made from the soul of Oceiros?", "group": "rare_keyword", "expected_entities": ["Moonlight Greatsword"]},
+  {"query": "Which spear is linked to Filianore?", "group": "rare_keyword", "expected_entities": ["Halflight, Spear of the Church", "Filianore's Spear Ornament"]},
+  {"query": "Which greatsword is made from the soul of Oceiros?", "group": "rare_keyword", "expected_entities": ["Moonlight Greatsword"]},
+  {"query": "What weapons did Gotthard use?", "group": "rare_keyword", "expected_entities": ["Gotthard Twinswords"]},
+  {"query": "Which straight sword belonged to Anri?", "group": "rare_keyword", "expected_entities": ["Anri's Straight Sword"]},
 
   {"query": "Karla dark sorceries", "group": "infusion_word", "expected_entities": ["Karla"]},
   {"query": "Karla dạy dark sorcery nào?", "group": "infusion_word", "expected_entities": ["Karla"]},

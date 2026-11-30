@@ -39,11 +39,14 @@ def upsert_vectors(client, rows, vectors):
         client.upsert(settings.qdrant_collection, points=points, wait=True)
 
 
-def search_vectors(client, vector, limit, table_name=None):
+def search_vectors(client, vector, limit, table_name=None, exclude_tables=()):
     conditions = [models.FieldCondition(key="embedding_id", match=models.MatchValue(value=embedding_id()))]
     if table_name:
         conditions.append(models.FieldCondition(key="table_name", match=models.MatchValue(value=table_name)))
+    # Loại bảng ngay trong Qdrant để chúng không chiếm chỗ trong top `limit`.
+    excluded = [models.FieldCondition(key="table_name", match=models.MatchAny(any=list(exclude_tables)))]
     return client.query_points(
         settings.qdrant_collection, query=vector, limit=limit,
-        query_filter=models.Filter(must=conditions), with_payload=True, with_vectors=False,
+        query_filter=models.Filter(must=conditions, must_not=excluded if exclude_tables else None),
+        with_payload=True, with_vectors=False,
     ).points

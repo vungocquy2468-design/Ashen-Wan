@@ -345,6 +345,37 @@ Nhận xét: lỗi infusion_word và typo có cấp/infusion đều là "trả r
 
 **Kết quả.** typo 5/7 → 7/7; bộ mở rộng 34/40 → 36/40; không nhóm nào giảm; bộ cũ 40/40, top kết quả không đổi; trung vị ~0,25 giây/câu. 193 unit test (thêm 3) và 28 integration test PostgreSQL thật (thêm 5) đạt. Database đã có cần chạy `make migrate` một lần.
 
+## 30/11/2026 — A4: lọc dòng nâng cấp khỏi vector thay cho BM25
+
+**Chẩn đoán.** Câu còn lỗi "Which halberd is associated with Velka?" trả 3 item, toàn `Halberd`. Lần theo từng nhánh:
+
+| Nhánh | Kết quả |
+| --- | --- |
+| SQL khớp tên | Entity `Halberd` (chữ "halberd" trong câu) — đúng thiết kế |
+| Vector top 200 | 191/200 là dòng `weapons_upgrades` của Halberd; top 15 bị `retrieve()` bỏ hết vì có level |
+| Vector, chỉ dòng không có level | `Red Hilted Halberd` hạng 1 (0,632) |
+| Thử full-text PostgreSQL | `Red Hilted Halberd` hạng 1 |
+
+Vector đã tìm đúng; lỗi là lọc **sau** khi lấy top K. BM25 cũng chữa được câu này nhưng là thêm một nhánh tìm kiếm (cột `tsvector`, migration, danh sách RRF thứ ba) cho lỗi nằm ở bước lọc.
+
+**Sửa.** `search_vectors()` trong [vector_store.py](../backend/app/storage/qdrant/vector_store.py) nhận `exclude_tables`, đưa vào `must_not` của filter Qdrant. `semantic_items()` trong [retriever.py](../backend/app/rag/retriever.py) truyền `UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")`, trừ khi người gọi lọc đúng bảng đó. Payload đã có `table_name` nên không index lại. Câu hỏi biến thể không bị ảnh hưởng vì đi nhánh SQL. Dòng `retrieve()` bỏ item có level sau khi gộp vẫn giữ (còn bảng `*_stats` có level).
+
+**Trước khi sửa** thêm 4 câu rare_keyword dùng tên loại vũ khí chung (spear, greatsword) và tên riêng hiếm (Filianore, Oceiros, Gotthard, Anri); cả 4 đạt ngay, baseline 40/44.
+
+**Kết quả.** rare_keyword 8/9 → 9/9; bộ mở rộng 40/44 → 41/44; bộ cũ 40/40 (chỉ hai câu Estus đổi thứ tự trong top 5, vẫn đạt). Thay đổi phụ có lợi: câu Elfriede lên `Friede's Great Scythe` hạng 1; câu Velka trả đủ 5 item thay vì 3; "So sánh Claymore và Lothric Knight Sword" có thêm bằng chứng Claymore. Lưu ý: "Which greatsword is made from the soul of Oceiros?" đưa `Moonlight Greatsword` từ hạng 4 xuống 5, vẫn đạt. Trung vị ~0,25 giây/câu. 195 unit test (thêm 2) và 28 integration test đạt. Không đổi schema, model hay collection; không cần migrate/ingest/index lại.
+
+**Không làm BM25** (A4b hoãn) vì không còn ca lỗi nào cần đến nó.
+
+## 30/11/2026 — A3b: khớp tên gõ sai cho câu hỏi chỉ số
+
+**Kiểm tra sau A4.** Chạy 11 kiểu câu hỏi chỉ số vũ khí/khiên (đủ cấp + infusion, thiếu cấp, thiếu infusion, thiếu cả hai, khiên, gõ sai tên, lọc `table_name=weapons_upgrades`) bằng code trước và sau A4: 10/11 giống hệt, vì câu có tên đúng đi nhánh SQL. Ngoại lệ: `Claymor sát thương bao nhiêu?` (gõ sai, không có cấp/infusion). A3 chỉ khớp mờ khi có cấp/infusion nên câu này đi vector; trước A4 vector tình cờ nhặt Claymore +0 ở 5 infusion ngẫu nhiên, sau A4 chỉ còn đoạn mô tả/moveset của bảng `weapons`, không có số sát thương.
+
+**Sửa.** `correct_typo_name()` chạy thêm khi câu hỏi chỉ số (`STATS_QUESTION`: damage, sát thương, scaling, stats, thông số, chỉ số…). Câu sau khi sửa tên đi đúng đường của `Claymore sát thương bao nhiêu?`: `pick_variants()` lấy Physical +0 và +10.
+
+**Kết quả.** Thêm 2 câu typo vào bộ mở rộng (46 câu): `Claymor sát thương bao nhiêu?` đạt; `Sunset Sheild defense stats` vẫn sai — trước sửa trả giáp `armor`, sau sửa trả `Sunset Set`, không xấu hơn. Nguyên nhân: trigram yếu với lỗi đảo chữ ("sheild"/"shield"), `strict_word_similarity` cho `Sunset Set` 0,88 và `Sunset Shield` 0,54. Không hạ ngưỡng 0,65 vì dễ khớp nhầm câu khác; giữ câu này làm lỗi đã biết. Bộ mở rộng 41/46 → 42/46; các câu cũ trong bộ mở rộng và bộ 40 câu không đổi kết quả. 196 unit test (thêm 1) và 28 integration test đạt. Chỉ đổi code: `make backend`, không migrate/index lại.
+
+Giới hạn có từ trước, không liên quan A4: câu xếp hạng trên toàn bộ vũ khí ("Heavy +10 weapon with highest physical damage") trả rỗng; cần truy vấn tổng hợp, hợp với tool SQL ở Phần B.
+
 ## Bước tiếp theo
 
 Mở rộng đánh giá tên dịch/biệt danh, quan hệ và câu so sánh phức tạp; bổ sung đánh giá câu trả lời Gemini và mức hỗ trợ của nguồn. Lưu lịch sử hội thoại (localStorage hoặc server)/streaming làm khi cần cho sản phẩm. Chỉ thêm reranker khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).

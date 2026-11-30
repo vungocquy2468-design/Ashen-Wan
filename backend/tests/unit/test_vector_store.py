@@ -64,6 +64,22 @@ def test_search_filters_category(client, rows):
     assert [hit.payload["chunk_id"] for hit in hits] == [rows[1]["chunk_id"]]
 
 
+def test_search_excludes_tables_before_limit(client, rows):
+    # Vector [0, 1, 0] gần bản weapons nhất, nhưng bảng bị loại nên chỉ còn bản npcs.
+    upsert_vectors(client, rows, [[1, 0, 0], [0, 1, 0]])
+    hits = search_vectors(client, [0, 1, 0], 1, exclude_tables=("weapons",))
+    assert [hit.payload["chunk_id"] for hit in hits] == [rows[0]["chunk_id"]]
+
+
+def test_retriever_skips_upgrade_tables_unless_asked(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(retriever, "encode", lambda *args, **kwargs: [[1, 0, 0]])
+    monkeypatch.setattr(retriever, "search_vectors", lambda *args: calls.append(args[4]) or [])
+    retriever.semantic_items(None, client, "halberd", 5, None)
+    retriever.semantic_items(None, client, "halberd", 5, "weapons_upgrades")
+    assert calls == [retriever.UPGRADE_TABLES, ()]
+
+
 def test_retriever_returns_current_text_and_skips_stale_vectors(client, rows, monkeypatch):
     upsert_vectors(client, rows, [[1, 0, 0], [0, 1, 0]])
     monkeypatch.setattr(retriever, "encode", lambda *args, **kwargs: [[1, 0, 0]])

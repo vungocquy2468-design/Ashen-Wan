@@ -238,6 +238,12 @@ Riêng truy vấn biến thể chính xác lấy trực tiếp PostgreSQL, khôn
 make evaluate
 ```
 
+Bộ mở rộng (gõ sai tên, từ khóa hiếm, từ trùng infusion, câu nhiều đối tượng) dùng để đo từng bước cải tiến trong [docs/roadmap.md](docs/roadmap.md):
+
+```powershell
+make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
+```
+
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
 **Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại và câu tự nhiên/mơ hồ; mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật: mỗi câu khoảng 1 request, cả bộ khoảng 36 request trên hạn mức 500 request/ngày của Gemini 3.5 Flash-Lite, nên khi chỉ sửa một phần nhỏ hãy chạy riêng vài câu bằng `ONLY`. Lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.

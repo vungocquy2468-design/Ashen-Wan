@@ -20,6 +20,7 @@ from app.storage.qdrant.vector_store import content_hash, search_vectors
 
 # Nhánh nâng cấp không phải infusion; dùng làm mặc định khi người dùng không nêu infusion.
 STANDARD_PATHS = ("physical", "default", "unique", "boss", "bow")
+UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")
 STATS_QUESTION = re.compile(r"(?:damage|sat thuong|scaling|stats?|thong so|attack power|chi so)")
 ITEM_KEYS = ("chunk_id", "table_name", "entity_id", "section", "text", "source_url")
 MAX_AMBIGUOUS_ENTITIES = 3
@@ -48,12 +49,13 @@ def correct_typo_name(connection: Connection | None, query: str, parsed: SearchQ
 
     'Claymor Heavy +10' chỉ khớp được tên 'Heavy' (một infusion); khớp mờ cho ra 'Claymore'.
     Đặt tên đúng lên đầu câu để parse_query đọc lại cấp/infusion người dùng đã viết.
-    Chỉ áp dụng khi câu có cấp +N hoặc từ infusion: câu thường đã có vector chịu lỗi chính tả,
+    Chỉ áp dụng khi câu có cấp +N, từ infusion hoặc hỏi chỉ số ('Claymor sát thương bao nhiêu?'):
+    chỉ số nằm ở dòng nâng cấp mà vector không tìm. Câu thường đã có vector chịu lỗi chính tả,
     khớp mờ ở đó dễ kéo nhầm tên (ví dụ 'soul of Oceiros' -> 'Soul of Consumed Oceiros').
     """
     if connection is None or any(normalize(name) not in INFUSION_NAMES for name in parsed.names):
         return parsed
-    if parsed.level is None and not parsed.names:
+    if parsed.level is None and not parsed.names and not STATS_QUESTION.search(intent_text(query)):
         return parsed
     similar = find_similar_name(connection, query, table_name)
     return parse_query(similar + " " + query, [similar]) if similar else parsed
@@ -113,7 +115,10 @@ def semantic_items(connection: Connection | None, client: QdrantClient, query: s
                    table_name: str | None) -> list[Item]:
     ensure_collection(client)
     vector = encode([query], query=True)[0]
-    hits = search_vectors(client, vector, limit, table_name)
+    # ~22.000 dòng nâng cấp (+0…+15, mỗi infusion) gần như trùng chữ, nên chiếm hết top vector
+    # rồi bị bỏ sau đó. Câu hỏi biến thể đã đi nhánh SQL, nên vector không cần các bảng này.
+    excluded = () if table_name in UPGRADE_TABLES else UPGRADE_TABLES
+    hits = search_vectors(client, vector, limit, table_name, excluded)
     rows = get_chunks_by_ids(connection, [hit.payload["chunk_id"] for hit in hits])
     # Bỏ vector cũ nếu văn bản PostgreSQL đã thay đổi hoặc bị xóa.
     return [format_item(row, hit.score, "semantic") for hit in hits

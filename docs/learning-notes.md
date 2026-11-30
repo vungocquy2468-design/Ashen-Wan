@@ -421,7 +421,16 @@ Vector tìm theo nghĩa gần giống nên hợp với câu mô tả, nhưng v�
 | Từ thường bị hiểu là infusion | `Karla dark sorceries` | Chữ "dark" trùng infusion Dark → tìm bản Dark của Karla, không có → rỗng | Đối tượng không có biến thể nâng cấp nào (NPC, phép) thì bỏ infusion |
 | Gõ sai tên trong câu biến thể | `Claymor Heavy +10` | Không khớp tên đúng nên chỉ nhận ra "Heavy" → rỗng | Khớp mờ bằng pg_trgm → Claymore, rồi tra đúng biến thể |
 
-Khớp mờ (fuzzy matching) so hai chuỗi theo các **bộ ba ký tự** (trigram): "claymor" và "claymore" chung gần hết các bộ ba nên điểm cao. `strict_word_similarity(tên, câu)` đo tên giống đoạn nào trong câu nhất, từ 0 đến 1. Khớp mờ chỉ chạy cho câu hỏi biến thể: câu thường đã có vector chịu lỗi chính tả, còn khớp mờ ở đó dễ kéo nhầm tên gần giống (`soul of Oceiros` → `Soul of Consumed Oceiros`). Bài học: một cải tiến có thể làm hỏng nhóm câu khác, nên mỗi bước phải chạy lại toàn bộ bộ đánh giá.
+Khớp mờ (fuzzy matching) so hai chuỗi theo các **bộ ba ký tự** (trigram): "claymor" và "claymore" chung gần hết các bộ ba nên điểm cao. `strict_word_similarity(tên, câu)` đo tên giống đoạn nào trong câu nhất, từ 0 đến 1. Khớp mờ chỉ chạy cho câu hỏi biến thể hoặc hỏi chỉ số (`Claymor sát thương bao nhiêu?`), vì chỉ số nằm ở dòng nâng cấp mà vector không tìm; câu thường đã có vector chịu lỗi chính tả, còn khớp mờ ở đó dễ kéo nhầm tên gần giống (`soul of Oceiros` → `Soul of Consumed Oceiros`). Giới hạn: trigram yếu với lỗi **đảo chữ** — "sheild" và "shield" khác gần hết bộ ba, nên `Sunset Sheild` chỉ được 0,54 cho `Sunset Shield` nhưng 0,88 cho `Sunset Set`. Bài học: một cải tiến có thể làm hỏng nhóm câu khác, nên mỗi bước phải chạy lại toàn bộ bộ đánh giá.
+
+**Chẩn đoán trước khi thêm thành phần (A4).** Câu `Which halberd is associated with Velka?` trả `Halberd` thay vì `Red Hilted Halberd`. Kế hoạch ban đầu là thêm BM25 (tìm theo từ khóa). Lần theo từng nhánh thì thấy vector **đã xếp đúng đáp án hạng 1**, nhưng 191/200 kết quả vector là dòng nâng cấp của Halberd (+0…+10 × mỗi infusion, chữ gần như trùng nhau). Code bỏ dòng nâng cấp **sau khi** lấy top 15, nên đáp án đúng không bao giờ lọt vào. Sửa: loại bảng nâng cấp **ngay trong truy vấn Qdrant** (`must_not`), không cần index lại.
+
+```text
+Trước: Qdrant top 15 ──► 15 dòng Halberd +N ──► bỏ dòng có level ──► còn 0
+Sau:   Qdrant (loại bảng nâng cấp) top 15 ──► Red Hilted Halberd, Halberd, ... ──► giữ
+```
+
+Bài học: "lọc sau khi lấy top K" có thể làm mất hết kết quả tốt; lọc nên đặt **trong** truy vấn. Và đo từng nhánh rẻ hơn nhiều so với thêm một hệ thống tìm kiếm mới.
 
 Payload là thông tin đi cùng vector để nhận diện/lọc kết quả; không phải bản thân vector. Retriever hiện lấy văn bản trả về từ PostgreSQL và bỏ kết quả vector nếu hash văn bản không còn khớp.
 
@@ -478,6 +487,8 @@ Quy tắc nằm trong [query_intent.py](../backend/app/rag/query_intent.py). Đ�
 Bộ câu hỏi nằm trong [backend/tests/fixtures/retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json). Mỗi phần tử là một **ca đánh giá**: câu hỏi đầu vào đi kèm điều kiện mà kết quả tra cứu phải đáp ứng.
 
 Mục đích là kiểm tra sau khi sửa code, hệ thống còn tìm đúng dữ liệu hay không. Bộ này không dùng để huấn luyện model, không phải dữ liệu đưa vào PostgreSQL/Qdrant và không giới hạn người dùng chỉ được hỏi 40 câu đó. Bộ này đánh giá **bằng chứng tìm được**, chưa chấm chất lượng câu trả lời Gemini ở `/api/chat`.
+
+Bộ 40 câu đã đạt 40/40 nên giữ cố định làm **bộ hồi quy** (mọi thay đổi phải giữ 40/40). Để đo cải tiến, có thêm [bộ mở rộng](../backend/tests/fixtures/retrieval_queries_extended.json) 46 câu chia 5 nhóm: chat_regression (câu từng lỗi khi chat), typo (gõ sai tên), rare_keyword (từ khóa hiếm trong nội dung), infusion_word (từ trùng tên infusion) và multi_hop (so sánh/nhiều đối tượng, chấm bằng `expect_all_entities`: phải có bằng chứng cho **mọi** đối tượng). Chạy `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json`; kết quả từng bước nằm trong [roadmap](roadmap.md).
 
 ### Bao quát cả 40 câu theo bốn nhóm
 

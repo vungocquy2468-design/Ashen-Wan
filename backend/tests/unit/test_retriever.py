@@ -89,6 +89,22 @@ def test_typo_name_is_corrected_and_keeps_level_and_infusion(monkeypatch):
     assert (names, level, infusion) == (("Claymore",), "+10", "Heavy")
 
 
+def test_typo_stats_question_without_level_picks_real_variants(monkeypatch):
+    # Hỏi chỉ số nhưng gõ sai tên và không nêu cấp: sửa tên rồi lấy +0 và +10 như câu đúng chính tả.
+    monkeypatch.setattr(retriever, "find_query_names", lambda *args: [])
+    monkeypatch.setattr(retriever, "find_alias_candidates", lambda *args: [])
+    monkeypatch.setattr(retriever, "find_similar_name", lambda *args: "Claymore")
+    monkeypatch.setattr(retriever, "get_upgrade_variants", lambda *args: [
+        {"level": "+0", "infusion": "Physical"}, {"level": "+10", "infusion": "Physical"},
+        {"level": "+10", "infusion": "Heavy"}])
+    named = Mock(return_value=[row()])
+    monkeypatch.setattr(retriever, "find_named_chunks", named)
+    result = retriever.retrieve(Mock(), None, "Claymor sát thương bao nhiêu?")
+    assert result["mode"] == "structured"
+    picked = [(call.args[1], call.args[5], call.args[6]) for call in named.call_args_list]
+    assert picked == [(("Claymore",), "+0", "Physical"), (("Claymore",), "+10", "Physical")]
+
+
 def test_plain_question_without_variant_skips_fuzzy_lookup(monkeypatch):
     # Câu không hỏi biến thể để vector xử lý, không khớp mờ thành tên gần giống.
     monkeypatch.setattr(retriever, "find_query_names", lambda *args: [])

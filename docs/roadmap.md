@@ -18,8 +18,9 @@ Trạng thái: ☐ chưa làm · ◐ đang làm · ☑ xong · ⊘ bỏ qua theo
 | A1 | ☑ | Mở rộng bộ đánh giá | Thêm câu lỗi từ [chat-evaluation.md](chat-evaluation.md), sai chính tả/viết tắt, từ khóa hiếm, từ trùng infusion, câu nhiều bước/so sánh. Gắn nhóm từng câu, chạy baseline. | Có baseline theo nhóm |
 | A2 | ☑ | Sửa nhận nhầm infusion | Chỉ coi "Dark/Fire…" là infusion khi đi kèm tên vũ khí có biến thể đó (`get_upgrade_variants`). | Ca `Karla dark sorceries` đạt; nhóm cũ không giảm |
 | A3 | ☑ | Khớp tên mờ `pg_trgm` | Migration bật extension (không cần index GIN: chiều so khớp này index không hỗ trợ); chỉ dùng cho câu hỏi biến thể khi khớp chính xác thất bại; hòa điểm thì không đoán. | Nhóm sai chính tả cải thiện, nhóm khác không giảm |
-| A4 | ☐ | BM25 (Postgres FTS) — *có điều kiện* | Chỉ làm khi nhóm từ khóa hiếm vẫn lỗi. Cột `tsvector` cho `chunks`, thêm làm danh sách thứ ba của RRF ở nhánh `hybrid`/`semantic`. | Nhóm từ khóa hiếm cải thiện, độ trễ tăng ít |
-| A5 | ☐ | Reranker — *có điều kiện* | Chỉ làm khi còn lỗi xếp hạng. `Qwen3-Reranker-0.6B` cho top 15–20, sau cờ cấu hình. | Độ chính xác tăng rõ, độ trễ chấp nhận được |
+| A4 | ☑ | Lọc dòng nâng cấp khỏi vector (thay cho BM25) | Chẩn đoán cho thấy lỗi từ khóa hiếm không do thiếu BM25: vector đã xếp đúng đáp án, nhưng ~22.000 dòng nâng cấp chiếm hết top rồi bị bỏ. Loại `weapons_upgrades`/`shields_upgrades` ngay trong truy vấn Qdrant (`must_not`); không index lại. | Nhóm từ khóa hiếm cải thiện, nhóm khác không giảm |
+| A4b | ⊘ | BM25 (Postgres FTS) — *hoãn* | Sau A4, rare_keyword 9/9 nên chưa cần. Làm lại khi bộ đánh giá có lỗi tìm theo từ khóa mà vector không xếp đúng. Cột `tsvector` cho `chunks`, thêm làm danh sách thứ ba của RRF. | Có ca lỗi cần đến nó |
+| A5 | ⊘ | Reranker — *bỏ qua theo số liệu* | Chỉ làm khi còn lỗi xếp hạng. Sau A3b, 4 câu còn lỗi đều là thiếu bằng chứng (tên đảo chữ, câu nhiều đối tượng), không phải xếp sai thứ tự — reranker chỉ sắp lại cái đã tìm được. Làm lại nếu đánh giá chat cho thấy Gemini dùng nhầm bằng chứng do thứ tự. | Có ca lỗi xếp hạng |
 
 ### Kết quả theo bước
 
@@ -30,12 +31,18 @@ Chạy `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json`; bộ cũ
 | Baseline (A1, 30/11) | 13/13 | 5/7 | 4/5 | 4/7 | 5/8 | **31/40** | 40/40 |
 | A2 — bỏ infusion giả (30/11) | 13/13 | 5/7 | 4/5 | **7/7** | 5/8 | **34/40** | 40/40 |
 | A3 — khớp tên mờ (30/11) | 13/13 | **7/7** | 4/5 | 7/7 | 5/8 | **36/40** | 40/40 |
+| Thêm 4 câu rare_keyword, trước A4 | 13/13 | 7/7 | 8/9 | 7/7 | 5/8 | 40/44 | 40/40 |
+| A4 — lọc vector (30/11) | 13/13 | 7/7 | **9/9** | 7/7 | 5/8 | **41/44** | 40/40 |
+| Thêm 2 câu typo hỏi chỉ số, trước A3b | 13/13 | 7/9 | 9/9 | 7/7 | 5/8 | 41/46 | 40/40 |
+| A3b — khớp mờ cho câu hỏi chỉ số (30/11) | 13/13 | **8/9** | 9/9 | 7/7 | 5/8 | **42/46** | 40/40 |
 
-Chi tiết: [decisions.md — A1](decisions.md#30112026--a1-bộ-đánh-giá-tra-cứu-mở-rộng-và-baseline), [A2](decisions.md#30112026--a2-không-hiểu-nhầm-từ-thường-là-infusion), [A3](decisions.md#30112026--a3-khớp-tên-gõ-sai-bằng-pg_trgm).
+Chi tiết: [decisions.md — A1](decisions.md#30112026--a1-bộ-đánh-giá-tra-cứu-mở-rộng-và-baseline), [A2](decisions.md#30112026--a2-không-hiểu-nhầm-từ-thường-là-infusion), [A3](decisions.md#30112026--a3-khớp-tên-gõ-sai-bằng-pg_trgm), [A4](decisions.md#30112026--a4-lọc-dòng-nâng-cấp-khỏi-vector-thay-cho-bm25), [A3b](decisions.md#30112026--a3b-khớp-tên-gõ-sai-cho-câu-hỏi-chỉ-số).
 
-**Còn lại sau A3 (4 câu):** 1 rare_keyword (Velka → `Halberd` thay vì `Red Hilted Halberd`) — ứng viên cho A4; 3 multi_hop (hai vũ khí có cấp bị coi là mơ hồ; Karla + Cornyx chỉ ra Karla; Moonlight Greatsword không kèm Oceiros) — thuộc cổng sang Phần B. File [retrieval-evaluation-extended.json](retrieval-evaluation-extended.json) luôn giữ kết quả của bước mới nhất.
+**Còn lại sau A3b (4 câu):** 1 typo đã biết, chưa sửa — `Sunset Sheild defense stats` (lỗi đảo chữ, trigram chấm `Sunset Set` cao hơn `Sunset Shield`); 3 multi_hop: hai vũ khí có cấp bị coi là mơ hồ và trả rỗng; Karla + Cornyx chỉ ra Karla; Moonlight Greatsword không kèm Oceiros. Câu multi_hop là câu nhiều đối tượng/nhiều bước — thuộc cổng sang Phần B. A5 (reranker) chưa có ca lỗi xếp hạng nào để giải quyết. File [retrieval-evaluation-extended.json](retrieval-evaluation-extended.json) luôn giữ kết quả của bước mới nhất.
 
 **Cổng sang Phần B:** chạy lại toàn bộ bộ đánh giá. Nhóm câu nhiều bước/so sánh vẫn kém thì làm Phần B; nếu đã ổn thì dừng.
+
+**Kết luận cổng (30/11/2026): sang Phần B.** Phần A đưa bộ mở rộng từ 31/40 lên 42/46, bộ cũ giữ 40/40. multi_hop vẫn 5/8 và cả 3 câu lỗi cần tra nhiều đối tượng hoặc nhiều bước — đúng loại agent xử lý. Ngoài ra câu xếp hạng trên toàn bộ vũ khí ("Heavy +10 nào mạnh nhất") cần tool SQL tổng hợp `rank_variants`.
 
 ---
 
@@ -72,6 +79,7 @@ get_entity_info(name, aspect)               # find_named_chunks; aspect: general
 list_variants(name)                         # get_upgrade_variants
 get_variant_stats(name, level, infusion)    # không tồn tại → rỗng + cảnh báo, không thay biến thể khác
 find_teachers(topic)                        # find_teaching_chunks
+rank_variants(stat, level, infusion, limit) # SQL xếp hạng facts, ví dụ top vũ khí theo physical_damage ở Heavy +10
 search_text(query, table=None)              # semantic_items (+ BM25 nếu làm A4)
 ```
 
