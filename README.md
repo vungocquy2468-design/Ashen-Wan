@@ -28,19 +28,34 @@ CSV Dark Souls III ──► PostgreSQL: bảng entities (tên, bảng, ID) + ch
 ```text
 routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
 └── chat_service.py     ← Giao câu hỏi cho agent, dựng response
+    ├── chat_cache.py              ← Redis: hit trả đáp án đã kiểm; miss/bypass chạy agent bên dưới
     ├── agent/loop.py               ← VÒNG LẶP AGENT: tối đa 3 lượt, mỗi lượt 1 request Gemini
     │   ├── generator.py: call_agent()  ← Gemini TỰ CHỌN công cụ (function calling)
     │   └── agent/tools.py              ← Server chỉ chạy công cụ agent gọi (0 request):
     │       ├── search                  ←   full-text PostgreSQL + vector Qdrant, gộp RRF
-    │       ├── find_entity             ←   tên ngắn / gõ sai → tên thật (pg_trgm)
-    │       ├── get_entity              ←   đoạn văn của một đối tượng (lọc section)
+    │       ├── find_entity             ←   tên ngắn / gõ sai → tên thật + bằng chứng
+    │       ├── get_entity              ←   đoạn văn một đối tượng; nhiều section lấy luân phiên trong limit
     │       ├── get_variant · rank      ←   chỉ số đúng cấp/infusion, xếp hạng
     │       ├── related                 ←   quan hệ (tạo từ gì, rơi ra gì…)
     │       └── final_answer            ←   câu trả lời + trích dẫn; lượt cuối chỉ được gọi cái này
     └── agent/answer.py             ← Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số từ facts
 ```
 
-Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Chi phí: **1 request** cho câu chào hỏi/"bạn là ai?", thường **2–3 request** cho câu tra cứu, **tối đa 3** (đặt bằng `AGENT_MAX_ROUNDS`). Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số request đã dùng) và `steps` (công cụ agent đã gọi).
+Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Mục tiêu: **lượt 1 lấy bằng chứng, lượt 2 trả lời**, lượt 3 chỉ dự phòng khi thiếu thông tin. **Trần cứng 3 lượt**, cấu hình `AGENT_MAX_ROUNDS` chỉ nhận 1–3. Chào hỏi có thể kết thúc ở lượt 1. Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số lượt agent, chưa cộng riêng HTTP request do model dự phòng) và `steps` (công cụ agent đã gọi).
+
+Đo chọn lọc 8 câu ngày 01/12/2026: 7/8 câu kết thúc ở lượt 2 (trước sửa 1/8), tổng lượt 23 → 17; 8/8 đạt bộ kiểm tra nguồn/chỉ số hiện có. Đây là mẫu nhỏ, chưa chấm toàn bộ câu chữ hoặc bộ 42 câu. Chi tiết và các vòng trung gian: [kết quả C9](docs/roadmap.md#01122026--c9-ưu-tiên-kết-thúc-ở-lượt-2), [báo cáo JSON](docs/chat-two-turn-evaluation.json).
+
+Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP Gemini kể cả retry/fallback; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md).
+
+Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi Gemini chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
+
+Sau câu trả lời AI, web hiển thị Thông số (nếu có), Nguồn tham khảo giữ bản gốc rồi khung **Trích nội dung** gộp bản dịch tiếng Việt toàn bộ văn bản các nguồn đang hiển thị. Gemini dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
+
+**Nguồn tham khảo** và **Trích nội dung** mặc định thu gọn; bấm tiêu đề để mở, bấm lại để đóng. Hai khối hoạt động độc lập. Bấm số nguồn `[n]` trong câu trả lời tự mở cả khối Nguồn tham khảo và mục nguồn tương ứng.
+
+Tin nhắn người hỏi mang nhãn **Ashen One**; trợ lý vẫn là **Ashen Wan**. Câu hỏi chỉ xác định nhân vật chính/Ashen One được trả lời từ quy ước vai của ứng dụng: đó là nhân vật người chơi điều khiển, “chính là bạn”. Câu hỏi về cốt truyện, nhiệm vụ, chỉ số… vẫn tra và trích nguồn.
+
+Khi dịch lời thoại Fire Keeper nói với người chơi, dùng **“người”** thay cho **“ngươi”**, cả trong câu trả lời và Trích nội dung. Văn bản nguồn và quote dùng để kiểm chứng vẫn giữ nguyên.
 
 Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi Gemini; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 
@@ -275,13 +290,15 @@ Chạy `make backend`, mở **http://localhost:28000/docs** → **POST /api/chat
 
 Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode` (`agentic`), `warnings`, `stats` (bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn), `requests` và `steps`. Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
 
-Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví dụ `Rosaria ở đâu?` → agent gọi `find_entity("Rosaria")`, chọn NPC Rosaria, Mother of Rebirth rồi đọc phần `location`; `tôi muốn học phép thuật hỏa thì học ở ai` → agent tự viết chuỗi tìm kiếm tiếng Anh cho `search`. Câu hỏi chỉ số thiếu cấp thì `get_variant` trả cấp thấp nhất và cao nhất; cấp không tồn tại (`+99`) thì agent trả `insufficient_evidence` kèm các cấp có thật, không thay bằng cấp khác.
+Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví dụ `Rosaria ở đâu?` → agent gọi `find_entity(name="Rosaria", table="npcs", sections=["location"])`, nhận tên và bằng chứng ngay trong cùng kết quả. `get_entity` cũng tìm tên gần đúng nếu tên chính xác không có. Câu hỏi tìm người/vật và vị trí dùng `search(read_sections=["location"])` để lấy cả ngữ cảnh trong lần tra đầu. Yêu cầu STR/DEX lấy từ chỉ số gốc của `get_entity`; sát thương/scaling phụ thuộc cấp dùng `get_variant`. Cấp không tồn tại (`+99`) trả `insufficient_evidence` kèm các cấp có thật, không thay bằng cấp khác.
 
 ### Agent và ngân sách request
 
 `POST /api/chat` chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Mỗi lượt Gemini **bắt buộc gọi ít nhất một công cụ** (có thể gọi song song, tối đa `AGENT_MAX_TOOL_CALLS=4`); ở lượt cuối chỉ được gọi `final_answer`, nên hết ngân sách vẫn luôn có câu trả lời. Câu chào hỏi hoặc "bạn là ai?" được agent trả lời ngay ở lượt 1 (1 request). Khi model chính hết hạn mức (429) hoặc quá tải (503), request đó được gửi lại cho `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite`.
 
-Compose truyền các biến Gemini và `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS` vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây mỗi request, `store=false` (mỗi request gửi lại toàn bộ hội thoại của câu hỏi này). Mỗi đoạn văn gửi Gemini được rút còn 400 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
+Compose truyền các biến Gemini và `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS` vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx`, timeout 120 giây mỗi lượt agent, `store=false` (mỗi request gửi lại hội thoại của câu hỏi này). Công cụ gửi preview 400 ký tự và `source_text` tối đa 8.000 ký tự, cùng giới hạn nguồn hiển thị; mỗi chunk chỉ bổ sung toàn văn một lần vào lịch sử. Agent có trần đầu ra 65.536 token để đủ chỗ dịch các nguồn trong `final_answer`; bộ chấm offline giữ 2.048 token/30 giây. Không gửi toàn bộ database hoặc API key trong prompt. Backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
+
+Lỗi tạm thời (mạng, timeout, HTTP 5xx, vỏ response JSON hỏng/không hoàn tất) được tự thử lại tối đa một lần trong lượt đang lỗi, chờ 1 giây. HTTP 429/5xx ưu tiên model dự phòng trước; cả hai dùng chung một lần retry, tối đa 3 HTTP/lượt. Không retry cùng model khi hết quota, sai key/quyền/cấu hình hoặc gọi thêm lượt để sửa trích dẫn. Lượt agent vẫn tối đa 3; công cụ đã chạy không bị chạy lại. Cửa sổ thời gian chung là 120 + 30 giây/lượt (offline 30 + 30 giây); lần sau dùng timeout còn lại. Web chờ tối đa 500 giây và không tự gửi lại toàn câu hỏi. Chi tiết ở [API](docs/api.md#hỏi-đáp-có-nguồn-agent).
 
 Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ nguồn có đoạn trích không khớp bằng chứng công cụ đã trả (ghi chú trong `warnings`), lấy URL từ PostgreSQL. Điều này chưa chứng minh mọi câu chữ của LLM đều đúng; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
 
@@ -338,6 +355,8 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 
 | Cần đọc | File |
 | --- | --- |
+| Giải thích từ 5 ảnh: 3 lượt Gemini, 7 công cụ, nhiều lời gọi trong một lượt và cách đếm request | [docs/gemini-turns-and-tools.md](docs/gemini-turns-and-tools.md) |
+| Lịch sử các phiên làm việc và mẫu ghi chép session | [docs/history-session/README.md](docs/history-session/README.md) |
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, vòng lặp agent, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |

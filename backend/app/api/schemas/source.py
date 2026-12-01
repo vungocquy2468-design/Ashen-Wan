@@ -9,3 +9,4 @@ class Source(BaseModel):
     entity_name: str
     source_url: str
     text: str
+    text_vi: str = ""

@@ -125,7 +125,7 @@ dev: up
 	@$(MAKE) --no-print-directory urls
 	@$(MAKE) --no-print-directory logs-api
 
-# Mỗi lượt gọi một dòng: giờ, IP người gọi, request, mã trả về, thời gian, câu hỏi chat.
+# Mỗi lượt API một dòng: giờ, địa chỉ khách, HTTP, trạng thái, thời gian, số lượt agent, câu hỏi.
 logs-api:
 	@echo API calls - Ctrl+C stops watching, web keeps running:
 	@$(COMPOSE) logs -f --tail=0 --no-log-prefix backend

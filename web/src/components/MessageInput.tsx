@@ -53,6 +53,7 @@ export default function MessageInput({ value, busy, onChange, onSend, onStop }: 
         if (event.target instanceof Element && !event.target.closest('textarea,button') && !window.getSelection()?.toString())
           textarea.current?.focus();
       }}>
+      <span className="frame-backdrop" aria-hidden="true" />
       <label className="sr-only" htmlFor="question">Câu hỏi về Dark Souls III</label>
       <textarea id="question" ref={textarea} value={value} rows={1} maxLength={4000} disabled={busy}
         placeholder="Hỏi ASHEN WAN…" onChange={(event) => onChange(event.target.value)}

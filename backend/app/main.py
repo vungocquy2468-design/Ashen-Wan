@@ -22,6 +22,11 @@ async def lifespan(_app: FastAPI):
 
 
 setup_access_log()
+# JSON measurements use the same visible terminal handler as access logs.
+metrics_logger = logging.getLogger("ashen_wan.metrics")
+metrics_logger.handlers = list(logging.getLogger("ashen_wan.access").handlers)
+metrics_logger.setLevel(logging.INFO)
+metrics_logger.propagate = False
 app = FastAPI(title="Ashen Wan API", version="0.1.0", lifespan=lifespan)
 app.middleware("http")(log_requests)
 app.include_router(router)

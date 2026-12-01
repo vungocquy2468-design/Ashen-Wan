@@ -13,13 +13,15 @@ from app.api.schemas.source import Source
 from app.config import settings
 from app.rag.agent.answer import check_answer
 from app.rag.agent.loop import run_agent
-from app.rag.agent.tools import ToolContext
+from app.rag.agent.tools import SOURCE_TEXT_CHARS, ToolContext
+from app.services.chat_cache import answer_cached
+from app.telemetry import chat_measurement
 
 INSUFFICIENT = "Chưa đủ bằng chứng trong dữ liệu hiện có để trả lời câu hỏi này."
 # Agent có trả lời nhưng không trích dẫn nào khớp nguyên văn bằng chứng: lỗi trích dẫn, không phải thiếu dữ liệu.
 UNVERIFIED = "Không xác minh được nguồn cho câu trả lời nên Ashen Wan không đưa ra. Hãy thử hỏi lại."
 DROPPED_NOTE = "Đã bỏ trích dẫn không khớp nguyên văn bằng chứng"
-MAX_SOURCE_CHARS = 8000
+MAX_SOURCE_CHARS = SOURCE_TEXT_CHARS
 MAX_HISTORY_ANSWER_CHARS = 1500
 SOURCE_KEYS = ("chunk_id", "table_name", "entity_id", "entity_name", "source_url")
 
@@ -32,7 +34,18 @@ def recent_history(history: Sequence[Mapping[str, str]] | None) -> list[dict[str
 
 def answer_question(connection: Connection, client: QdrantClient | None, query: str, limit: int = 5,
                     table_name: str | None = None, *,
-                    history: Sequence[Mapping[str, str]] | None = None) -> ChatResponse:
+                    history: Sequence[Mapping[str, str]] | None = None, use_cache: bool = True) -> ChatResponse:
+    recent = recent_history(history)
+    with chat_measurement() as metrics:
+        answer = answer_cached(lambda: _generate_answer(connection, client, query, limit, table_name, history=recent),
+                               query, recent, table_name, limit, use_cache=use_cache)
+        answer.http_requests = metrics.http_requests
+        return answer
+
+
+def _generate_answer(connection: Connection, client: QdrantClient | None, query: str, limit: int = 5,
+                     table_name: str | None = None, *,
+                     history: Sequence[Mapping[str, str]] | None = None) -> ChatResponse:
     """table_name: bộ lọc mặc định cho công cụ search. limit giữ cho tương thích API cũ: số nguồn do
     agent tự chọn (tối đa 10 trích dẫn)."""
     run = run_agent(ToolContext(connection, client, table_name), query, recent_history(history),
@@ -51,7 +64,8 @@ def answer_question(connection: Connection, client: QdrantClient | None, query: 
         # Không còn nguồn nào khớp: không đưa ra khẳng định thiếu căn cứ, nhưng báo rõ là lỗi trích dẫn.
         return ChatResponse(answer=UNVERIFIED, sources=[], insufficient_evidence=True, unverified=True,
                             warnings=warnings, **base)
-    sources = [Source(id=index, **{key: item[key] for key in SOURCE_KEYS}, text=item["text"][:MAX_SOURCE_CHARS])
+    sources = [Source(id=index, **{key: item[key] for key in SOURCE_KEYS}, text=item["text"][:MAX_SOURCE_CHARS],
+                      text_vi=item.get("text_vi", ""))
                for index, item in enumerate(checked.sources, 1)]
     return ChatResponse(answer=checked.answer, sources=sources, insufficient_evidence=False,
                         stats=checked.stats, warnings=warnings, **base)

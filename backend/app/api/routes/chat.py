@@ -11,6 +11,7 @@ from app.middleware import note_query
 from app.rag.generator import GeminiError
 from app.services.chat_service import answer_question
 from app.storage.qdrant.client import get_client
+from app.telemetry import chat_measurement
 
 router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -20,9 +21,20 @@ logger = logging.getLogger(__name__)
 def chat(request: ChatRequest, http_request: Request, connection: Connection = Depends(get_connection),
          client: QdrantClient = Depends(get_client)) -> ChatResponse:
     note_query(http_request, request.query)
+    with chat_measurement() as metrics:
+        http_request.state.chat_metrics = metrics
+        return _chat(request, http_request, connection, client)
+
+
+def _chat(request: ChatRequest, http_request: Request, connection: Connection,
+          client: QdrantClient) -> ChatResponse:
     try:
-        return answer_question(connection, client, request.query, request.limit, request.table_name,
-                               history=[turn.model_dump() for turn in request.history])
+        answer = answer_question(connection, client, request.query, request.limit, request.table_name,
+                                 history=[turn.model_dump() for turn in request.history],
+                                 **({"use_cache": False} if not request.use_cache else {}))
+        http_request.state.agent_requests = answer.requests
+        answer.http_requests = http_request.state.chat_metrics.http_requests
+        return answer
     except GeminiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from None
     except ValueError as error:

@@ -42,6 +42,7 @@ function isChatResponse(value: unknown): value is Omit<ChatResponse, 'stats'> & 
     && Array.isArray(data.clarification_options) && data.clarification_options.every((item) =>
       item && typeof item.name === 'string' && typeof item.table_name === 'string')
     && Array.isArray(data.sources) && data.sources.every((item) => item && Number.isInteger(item.id) && item.id > 0
+      && (item.text_vi === undefined || isText(item.text_vi))
       && ['chunk_id', 'table_name', 'entity_id', 'entity_name', 'source_url', 'text']
         .every((key) => typeof item[key] === 'string'));
 }

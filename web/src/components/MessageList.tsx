@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import type { Turn } from '../api/types';
 import SourceList from './SourceList';
+import SourceContent from './SourceContent';
 import StatTable from './StatTable';
 
 // Markdown nằm ở chunk riêng (xem AnswerBody.tsx). Bắt đầu tải ngay khi có lượt hỏi đầu tiên,
@@ -17,10 +18,11 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [turns.length, last?.pending]);
   return <div className="messages" aria-label="Nội dung trò chuyện">
     {turns.map((turn) => <section className="turn" key={turn.id} aria-label="Một lượt hỏi đáp">
-      <div className="user-message"><span className="message-author">Bạn</span><p>{turn.question}</p></div>
+      <div className="user-message"><span className="message-author">Ashen One</span><p>{turn.question}</p></div>
       <div className="assistant-message menu-frame">
+        <span className="frame-backdrop" aria-hidden="true" />
         <h2 className="assistant-heading"><img src="/darksign.png" alt="" width="28" height="28" /><span className="wordmark">ASHEN WAN</span></h2>
-        {turn.pending && <div className="thinking" role="status"><img className="thinking-mark" src="/ui/ds3/bonfire.png" alt="" width="64" height="45" />Đang lần giở tư liệu…</div>}
+        {turn.pending && <div className="thinking" role="status"><img className="thinking-mark" src="/ui/ds3/bonfire.png" alt="" width="64" height="45" />Đang nhen lửa....</div>}
         {turn.error && <div className="request-error" role="alert"><p>{turn.error}</p>
           <button type="button" disabled={busy} onClick={() => onRetry(turn)}>Thử lại</button></div>}
         {turn.response && <>
@@ -39,6 +41,7 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
             <ul>{turn.response.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></details>}
           <StatTable rows={turn.response.stats} />
           <SourceList sources={turn.response.sources} turnId={turn.id} />
+          <SourceContent sources={turn.response.sources} />
         </>}
       </div>
     </section>)}

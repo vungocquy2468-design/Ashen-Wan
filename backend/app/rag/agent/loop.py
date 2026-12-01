@@ -3,7 +3,8 @@
     lượt 1..N-1: Gemini chọn công cụ bất kỳ (kể cả final_answer để trả lời ngay)
     lượt N     : chỉ cho phép final_answer, nên hết ngân sách vẫn luôn có câu trả lời
 
-Mỗi lượt là một request Gemini. Ngân sách (số lượt, số công cụ mỗi lượt) nằm trong code, không
+Mỗi lượt là một lần gọi transport; retry/fallback có thể phát sinh thêm HTTP trong cùng lượt.
+Ngân sách (số lượt, số công cụ mỗi lượt) nằm trong code, không
 nằm trong prompt. Gemini 3 cần thấy lại nguyên văn các step trước (thought, function_call) nên
 vòng lặp gửi lại đúng những gì nhận được.
 """
@@ -22,6 +23,7 @@ from sqlalchemy.engine import Connection
 from app.rag.agent.tools import FINAL_ANSWER, TOOLS, Evidence, FinalAnswer, ToolContext, catalog, run_tool
 from app.rag.generator import GeminiError, Step, call_agent
 from app.storage.postgres.repositories import list_entity_tables, list_section_groups
+from app.telemetry import current_metrics, measure
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +36,7 @@ TOOL_NAMES = [tool.name for tool in TOOLS]
 class AgentRun:
     final: FinalAnswer
     evidence: Evidence
-    requests: int  # Số request Gemini đã gửi cho câu hỏi này.
+    requests: int  # Số lượt điều phối; chưa cộng HTTP phát sinh do retry/fallback.
     steps: list[str] = field(default_factory=list)  # Trace: công cụ đã gọi, để đọc log/đánh giá.
 
 
@@ -71,14 +73,22 @@ def _trace(call: Step) -> str:
 
 def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, str]], *,
               max_rounds: int, max_calls: int) -> AgentRun:
-    if max_rounds < 1:
-        raise ValueError("max_rounds must be at least 1")
+    if not 1 <= max_rounds <= 3:
+        raise ValueError("max_rounds must be between 1 and 3")
     started, steps = perf_counter(), []
     prompt = system_prompt(ctx.connection, max_rounds)
     inputs: list[Step] = [user_input(question, history)]
     for round_no in range(1, max_rounds + 1):
         last = round_no == max_rounds
-        reply = call_agent(prompt, inputs, DECLARATIONS, [FINAL_ANSWER] if last else TOOL_NAMES)
+        turn_prompt = prompt
+        if round_no == 2 and not last:
+            turn_prompt += ("\nThis is turn 2. Review the evidence and stats already returned. Call final_answer "
+                            "now if they cover the question. Use another tool only for a specific missing fact, "
+                            "not to confirm information already present. The third turn remains a reserve.")
+        if metrics := current_metrics():
+            metrics.agent_rounds = round_no
+        with measure("gemini_turn", round=round_no):
+            reply = call_agent(turn_prompt, inputs, DECLARATIONS, [FINAL_ANSWER] if last else TOOL_NAMES)
         inputs += [step for step in reply if step.get("type") != "user_input"]
         calls = [step for step in reply if step.get("type") == "function_call"]
         if final := next((call for call in calls if call.get("name") == FINAL_ANSWER), None):
@@ -91,8 +101,15 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
         rounds_left = max_rounds - round_no
         for index, call in enumerate(calls):
             steps.append(_trace(call))
-            result = (run_tool(ctx, call["name"], call.get("arguments") or {}) if index < max_calls
-                      else {"error": f"Skipped: at most {max_calls} tool calls per turn"})
+            if index < max_calls:
+                if metrics := current_metrics():
+                    metrics.tool_calls += 1
+                # Log only known tool names, never model-supplied arguments.
+                tool_name = call["name"] if call["name"] in TOOL_NAMES else "unknown"
+                with measure("tool", tool=tool_name, round=round_no):
+                    result = run_tool(ctx, call["name"], call.get("arguments") or {})
+            else:
+                result = {"error": f"Skipped: at most {max_calls} tool calls per turn"}
             inputs.append(function_result(call, {**result, "turns_left": rounds_left}))
     raise AssertionError("unreachable: the last turn only allows final_answer")
 

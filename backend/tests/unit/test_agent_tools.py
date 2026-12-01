@@ -39,9 +39,18 @@ def test_evidence_keeps_chunk_once_shortens_text_and_exposes_stat_id():
     summaries = evidence.add([item, item], with_stats=True)
     assert list(evidence.items) == ["a"]
     assert len(summaries[0]["text"]) == tools.TEXT_CHARS + 1  # Thêm dấu "…".
+    assert summaries[0]["source_text"] == item["text"]
+    assert "source_text" not in summaries[1]
+    assert "source_text" not in evidence.add([item])[0]
     assert summaries[0]["stat_id"] == "weapons_upgrades:claymore"
     assert summaries[0]["stats"]["Physical"] == "255"
     assert "stats" not in evidence.add([item])[0]  # Mặc định không gửi cả bảng chỉ số cho model.
+
+
+def test_full_source_for_translation_uses_the_same_display_limit():
+    item = tools.format_item(row(text="x" * 9000))
+    summary = Evidence().add([item])[0]
+    assert summary["source_text"] == item["text"][:8000]
 
 
 def test_unknown_tool_bad_arguments_and_final_answer_are_rejected(ctx):
@@ -118,3 +127,140 @@ def test_get_variant_without_level_returns_lowest_and_highest_per_infusion(ctx, 
     monkeypatch.setattr(tools, "find_variant_chunks", Mock(return_value=rows))
     result = run_tool(ctx, "get_variant", {"name": "Claymore", "infusion": None})
     assert [item["chunk_id"] for item in result["evidence"]] == ["h0", "h10", "s0"]
+
+
+def test_find_entity_returns_evidence_without_discarding_alternative_matches(ctx, monkeypatch):
+    matches = [{"name": "Claymore", "table_name": "weapons", "score": 0.9},
+               {"name": "Other", "table_name": "weapons", "score": 0.6}]
+    monkeypatch.setattr(tools, "search_entity_names", lambda *args: matches)
+    reader = Mock(side_effect=lambda connection, name, table, sections, limit: [row(name)])
+    monkeypatch.setattr(tools, "find_entity_chunks", reader)
+
+    result = run_tool(ctx, "find_entity", {"name": "Claymor", "sections": ["location"], "limit": 2})
+
+    assert result["matches"] == matches
+    assert {item["chunk_id"] for item in result["evidence"]} == {"Claymore", "Other"}
+    assert result["evidence"][0]["stats"]["Physical"] == "255"
+    assert reader.call_count == 2 and "Claymore" in ctx.evidence.items
+
+
+def test_find_entity_reads_at_most_three_candidates_and_prefers_exact_matches(ctx, monkeypatch):
+    matches = [{"name": f"Candidate {index}", "table_name": "npcs", "score": 1.0} for index in range(5)]
+    monkeypatch.setattr(tools, "search_entity_names", lambda *args: matches)
+    reader = Mock(side_effect=lambda connection, name, *args: [row(name)])
+    monkeypatch.setattr(tools, "find_entity_chunks", reader)
+    result = run_tool(ctx, "find_entity", {"name": "Candidate"})
+    assert len(result["evidence"]) == 3 and result["matches"] == matches
+    assert reader.call_count == 3
+    matches[0]["score"] = 2.0
+    reader.reset_mock()
+    result = run_tool(ctx, "find_entity", {"name": "Candidate 0"})
+    assert len(result["evidence"]) == 1 and reader.call_count == 1
+
+
+def test_find_entity_without_matches_does_not_read_another_entity(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "search_entity_names", lambda *args: [])
+    reader = Mock()
+    monkeypatch.setattr(tools, "find_entity_chunks", reader)
+    result = run_tool(ctx, "find_entity", {"name": "Nobody"})
+    assert result["matches"] == [] and result["evidence"] == []
+    reader.assert_not_called()
+
+
+def test_get_entity_exposes_stats_beyond_the_text_preview(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "find_entity_chunks", lambda *args: [row(text="x" * 1000)])
+    result = run_tool(ctx, "get_entity", {"name": "Claymore"})
+    assert len(result["evidence"][0]["text"]) == tools.TEXT_CHARS + 1
+    assert result["evidence"][0]["stats"]["Physical"] == "255"
+
+
+def test_stat_values_are_sent_once_per_entity_in_a_tool_result():
+    evidence = Evidence()
+    summaries = evidence.add([tools.format_item(row("first")), tools.format_item(row("second"))],
+                             with_stats=True)
+    assert summaries[0]["stats"]["Physical"] == "255"
+    assert summaries[1]["stat_id"] == summaries[0]["stat_id"]
+    assert "stats" not in summaries[1]
+
+
+def test_search_can_read_requested_context_for_at_most_three_candidates(ctx, monkeypatch):
+    primary = [{**row(str(index), facts=None), "table_name": "npcs", "rank": 1.0,
+                "metadata": {"entity_name": f"Teacher {index}"}} for index in range(5)]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: primary)
+
+    def read(connection, name, table, sections, limit):
+        assert table == "npcs" and sections == ("location",) and limit == 1
+        return [{**row(f"location-{name}", facts=None), "table_name": "npcs", "section": "location",
+                 "metadata": {"entity_name": name}}]
+
+    monkeypatch.setattr(tools, "find_entity_chunks", read)
+    result = run_tool(ctx, "search", {"query": "pyromancy teacher", "mode": "keyword", "limit": 8,
+                                      "read_sections": ["location"]})
+    assert result["found"] is True
+    locations = [item for item in result["evidence"] if item["section"] == "location"]
+    assert len(locations) == 3 and {item["entity"] for item in locations} == {
+        "Teacher 0", "Teacher 1", "Teacher 2"}
+    assert len(result["evidence"]) == 8
+
+
+def test_search_context_does_not_repeat_a_chunk_already_found(ctx, monkeypatch):
+    item = {**row("same", facts=None), "rank": 1.0}
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: [item])
+    monkeypatch.setattr(tools, "find_entity_chunks", lambda *args: [item])
+    result = run_tool(ctx, "search", {"query": "Claymore", "mode": "keyword", "read_sections": ["location"]})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["same"]
+
+
+def test_get_entity_resolves_an_inexact_name_without_another_model_turn(ctx, monkeypatch):
+    reader = Mock(side_effect=lambda connection, name, *args: [row()] if name == "Claymore" else [])
+    monkeypatch.setattr(tools, "find_entity_chunks", reader)
+    matches = [{"name": "Claymore", "table_name": "weapons", "score": 0.9}]
+    monkeypatch.setattr(tools, "search_entity_names", lambda *args: matches)
+    result = run_tool(ctx, "get_entity", {"name": "Claymor", "sections": ["location"], "limit": 2})
+    assert result["found"] is True and result["matches"] == matches
+    assert result["evidence"][0]["chunk_id"] == "a"
+    assert reader.call_args.args == (ctx.connection, "Claymore", "weapons", ("location",), 2)
+
+
+@pytest.mark.parametrize("name", ["Nobody", "X"])
+def test_get_entity_with_no_matching_name_returns_no_evidence(ctx, monkeypatch, name):
+    monkeypatch.setattr(tools, "find_entity_chunks", lambda *args: [])
+    monkeypatch.setattr(tools, "search_entity_names", lambda *args: [])
+    result = run_tool(ctx, "get_entity", {"name": name})
+    assert result["found"] is False and result["matches"] == [] and result["evidence"] == []
+
+
+def test_search_context_covers_each_requested_section(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: [{**row("base", facts=None), "rank": 1.0}])
+
+    def read(connection, name, table, sections, limit):
+        return [{**row(section, facts=None), "section": section} for section in sections][:limit]
+
+    monkeypatch.setattr(tools, "find_entity_chunks", read)
+    result = run_tool(ctx, "search", {"query": "teacher", "mode": "keyword",
+                                      "read_sections": ["dialogue", "availability", "location"]})
+    assert {item["section"] for item in result["evidence"]} >= {"dialogue", "availability", "location"}
+
+
+def test_missing_section_returns_the_exact_entity_overview_without_changing_its_name(ctx, monkeypatch):
+    reader = Mock(side_effect=[[], [row()]])
+    monkeypatch.setattr(tools, "find_entity_chunks", reader)
+    names = Mock(side_effect=AssertionError("An existing name should not be resolved to another entity"))
+    monkeypatch.setattr(tools, "search_entity_names", names)
+    result = run_tool(ctx, "get_entity", {"name": "Claymore", "sections": ["location"]})
+    assert result["found"] is True and result["requested_sections_missing"] == ["location"]
+    assert result["evidence"][0]["chunk_id"] == "a"
+    names.assert_not_called()
+
+
+def test_empty_section_candidates_do_not_use_up_the_context_budget(ctx, monkeypatch):
+    primary = [{**row(str(index), facts=None), "table_name": "npcs", "rank": 1.0,
+                "metadata": {"entity_name": f"Teacher {index}"}} for index in range(5)]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: primary)
+
+    def read(connection, name, *args):
+        return [{**row("location", facts=None), "section": "location"}] if name == "Teacher 3" else []
+
+    monkeypatch.setattr(tools, "find_entity_chunks", read)
+    result = run_tool(ctx, "search", {"query": "teacher", "mode": "keyword", "read_sections": ["location"]})
+    assert any(item["section"] == "location" for item in result["evidence"])

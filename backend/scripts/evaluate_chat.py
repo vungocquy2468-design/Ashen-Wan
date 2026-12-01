@@ -9,6 +9,7 @@ Báo cáo ghi số request Gemini agent đã dùng cho từng câu. --judge: th�
 để Gemini chấm độ trung thực/đầy đủ so với nguồn (LLM-as-judge, chỉ chạy offline, không chạy trong API).
 """
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 from time import perf_counter, sleep
@@ -76,7 +77,7 @@ def check_case(case, response):
 def run_case(connection, case, retries, wait):
     for attempt in range(retries + 1):
         try:
-            response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"))
+            response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"), use_cache=False)
             return response.model_dump(), None
         except GeminiError as error:
             if error.status_code not in TRANSIENT or attempt == retries:
@@ -124,7 +125,8 @@ def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0, use_judg
     requests = [result["requests"] for result in results if result["status"] != "error"]
     return {"cases": len(cases), **totals, "groups": groups,
             "agent_requests": {"total": sum(requests), "average": round(sum(requests) / max(len(requests), 1), 2),
-                               "max": max(requests, default=0)},
+                               "max": max(requests, default=0), "by_rounds": dict(sorted(Counter(requests).items()))},
+            "results": results,
             "failures": [result for result in results if result["status"] != "pass"]}
 
 

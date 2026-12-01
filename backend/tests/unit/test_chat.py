@@ -16,6 +16,7 @@ STAT = {"entity": "Claymore", "table": "weapons_upgrades", "level": "+10", "infu
 def agent(monkeypatch):
     """Thay vòng lặp agent bằng kết quả cố định; ghi lại tham số service truyền vào."""
     calls = []
+    monkeypatch.setattr(chat_service.settings, "chat_cache_enabled", False)
 
     def install(final, requests=2):
         evidence = Evidence(items={CHUNK["chunk_id"]: CHUNK}, stats={"weapons_upgrades:claymore": STAT})
@@ -57,6 +58,17 @@ def test_answer_without_any_matching_quote_is_marked_unverified(agent):
     assert "(1)" in response.warnings[0]
 
 
+def test_response_keeps_original_and_vietnamese_source_with_the_same_round_count(agent):
+    install, _ = agent
+    install({"status": "answer", "answer": "Claymore có 255 [1].",
+             "citations": [{"chunk_id": "chunk-claymore", "quote": "physical_damage: 255"}],
+             "source_translations": [{"chunk_id": "chunk-claymore", "text_vi": "Claymore: sát thương vật lý 255."}]})
+    response = ask()
+    assert response.sources[0].text == CHUNK["text"]
+    assert response.sources[0].text_vi == "Claymore: sát thương vật lý 255."
+    assert response.requests == 2
+
+
 def test_answer_without_citations_is_unverified(agent):
     install, _ = agent
     install({"status": "answer", "answer": "Claymore có 255."})
@@ -85,3 +97,15 @@ def test_history_is_trimmed_to_two_turns_with_short_answers(agent):
     sent = calls[0]["history"]
     assert [turn["question"] for turn in sent] == ["Q1", "Q2"]
     assert len(sent[0]["answer"]) == chat_service.MAX_HISTORY_ANSWER_CHARS
+
+
+def test_response_shows_short_citations_and_keeps_source_metadata(agent, monkeypatch):
+    install, _ = agent
+    chunk_id = "a" * 64
+    monkeypatch.setitem(CHUNK, "chunk_id", chunk_id)
+    install({"status": "answer", "answer": f"Claymore có 255 [{chunk_id}].",
+             "citations": [{"chunk_id": chunk_id, "quote": "physical_damage: 255"}]})
+    response = ask()
+    assert response.answer == "Claymore có 255 [1]." and chunk_id not in response.answer
+    assert response.sources[0].id == 1 and response.sources[0].chunk_id == chunk_id
+    assert response.requests == 2 and not response.unverified

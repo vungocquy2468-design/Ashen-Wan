@@ -15,7 +15,13 @@ function CitedText({ children, sources, turnId }: { children: ReactNode; sources
         onClick={(event) => {
           event.preventDefault();
           const target = document.getElementById(targetId);
-          if (target instanceof HTMLDetailsElement) { target.open = true; target.focus(); target.scrollIntoView({ block: 'nearest' }); }
+          if (target instanceof HTMLDetailsElement) {
+            const group = target.closest('details.sources');
+            if (group instanceof HTMLDetailsElement) group.open = true;
+            target.open = true;
+            target.focus();
+            target.scrollIntoView({ block: 'nearest' });
+          }
         }}>{part}</a>;
     }) : child)}</>;
 }

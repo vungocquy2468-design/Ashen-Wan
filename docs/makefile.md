@@ -1,8 +1,14 @@
 # Hướng dẫn Makefile
 
+Cache đáp án Redis và log đo hiệu năng: [chat-performance.md](chat-performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota Gemini; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP Gemini.
+
 Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới:** chuẩn bị dữ liệu theo [README](../README.md#fresh-clone), rồi chạy lần lượt các bước ở mục 1. **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
+
+Báo cáo `make evaluate-chat` có `results` cho mọi câu (cả đạt và lỗi), `steps`, `requests`, cùng `agent_requests.by_rounds` để xem số câu dùng 1/2/3 lượt. Mục tiêu là phần lớn câu tra cứu kết thúc ở lượt 2; trần 3 lượt được giữ cứng. Đây là số lượt agent, chưa phải bộ đếm HTTP request thực tế khi có retry/model dự phòng. Transport tự retry một lần cho lỗi tạm thời; script đánh giá còn có retry toàn ca riêng, cần tính cả các lớp này khi đo quota.
+
+Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
 ## Mở giao diện chat
 
@@ -326,7 +332,7 @@ Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `m
 
 Đặt key thật vào `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL=gemini-3.5-flash-lite`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động Gemini riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình Gemini; CPU/GPU chỉ quyết định thiết bị embedding local.
 
-Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi câu hỏi gọi Gemini 1–3 lượt (agent tự chọn công cụ, trần `AGENT_MAX_ROUNDS=3`), mỗi lượt timeout 30 giây. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
+Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi câu hỏi dùng 1–3 lượt điều phối (trần `AGENT_MAX_ROUNDS=3`); timeout ban đầu 120 giây, thêm 30 giây dự phòng chung cho retry/fallback. Lỗi tạm thời retry một lần, chờ 1 giây; HTTP retry/fallback không được tính thành lượt agent mới. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
 
 ### Xóa container và image để build lại
 

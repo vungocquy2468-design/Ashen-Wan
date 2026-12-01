@@ -37,7 +37,11 @@ Từ Phần C ([roadmap.md](roadmap.md#phần-c--agent-điều-phối-gemini-t�
 
 ## 0. Luồng một câu hỏi — đọc nhanh
 
-Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 request Gemini**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`).
+Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 lần điều phối Gemini**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`). Retry/fallback có thể gửi nhiều HTTP trong cùng lượt.
+
+Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả lời; lượt 3 dự phòng. Cấu hình và vòng lặp đều chặn quá 3 lượt. `requests` đếm lượt điều phối, chưa cộng riêng HTTP request khi retry/chuyển model dự phòng. `find_entity` kèm bằng chứng tối đa 3 ứng viên, ưu tiên tên chính xác; `get_entity` kèm chỉ số gốc và xử lý tên gần đúng khi cần; `search(read_sections=[...])` đọc thêm ngữ cảnh ngay trong cùng công cụ (một chunk mỗi nhóm, tối đa 3 nhóm × 3 đối tượng).
+
+Khi dựng đáp án, `agent/answer.py` đổi ký hiệu chứa mã chunk SHA-256 sang số nguồn ngắn `[1]`, `[2]` sau khi kiểm trích dẫn; mã không được xác minh bị bỏ. Vì vậy web nhận phần chữ đã chuẩn hóa và tiếp tục dùng danh sách nguồn hiện có, không cần một lượt Gemini sửa định dạng.
 
 ```text
 Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
@@ -118,9 +122,9 @@ flowchart LR
     bot -.->|"dự kiến"| backend
     backend -->|"SQL chỉ đọc"| pg
     backend -->|"tìm theo nghĩa"| qd
-    backend -.->|"health check"| rd
+    backend -->|"cache đáp án + health check"| rd
     backend -->|"vector câu hỏi"| qwen
-    backend -->|"1–3 request mỗi câu"| gemini
+    backend -->|"cache miss: 1–3 lượt agent"| gemini
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -130,13 +134,14 @@ flowchart LR
     class user,web,backend ui
     class qwen code
     class gemini llm
-    class pg,qd store
-    class rd,bot idle
+    class pg,qd,rd store
+    class bot idle
 ```
 
 - Dữ liệu được nạp trước bằng `make ingest` và `make index` (sơ đồ 3), không nằm trên đường xử lý câu hỏi.
 - Mọi cổng chỉ mở trên `127.0.0.1`, riêng web có thể mở LAN bằng `WEB_BIND=0.0.0.0` ([frontend.md](frontend.md)).
-- Redis hiện chỉ được kiểm tra kết nối ở `/api/health/connections`; `cache.py`, `rate_limit.py` còn trống.
+- Redis dùng cache đáp án chat đã kiểm nguồn, TTL mặc định 10 phút, ngoài kiểm kết nối; `rate_limit.py` còn trống. Cache hit bỏ qua agent, trả 0 lượt/0 HTTP. [Luồng cache và đo hiệu năng](chat-performance.md).
+- Đọc thực thể với nhiều nhóm section lấy luân phiên giữa các nhóm trong cùng limit; prompt hướng dẫn chọn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Không thêm lượt Gemini hoặc suy đoán ý câu hỏi ở server. [Đo độ phủ section](chat-section-coverage-evaluation.json).
 - `bot/` mới có khung thư mục, các file mã nguồn đang rỗng.
 - Lệnh chạy: [makefile.md](makefile.md). Cấu hình cổng: [docker-compose.yml](../docker-compose.yml).
 
@@ -215,7 +220,7 @@ Các khối trong tầng RAG:
 | **Vòng lặp agent** | `agent/loop.py`, `prompts/agent.md` | Gửi lượt cho Gemini, chạy công cụ được gọi, gửi kết quả lại, ép `final_answer` ở lượt cuối (sơ đồ 6) |
 | Công cụ | `agent/tools.py` | 6 công cụ tra cứu + `final_answer`; tham số khai báo bằng Pydantic, schema gửi Gemini tự sinh |
 | Kiểm trích dẫn | `agent/answer.py`, `stats.py` | Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số từ `facts` (sơ đồ 7) |
-| Gọi Gemini | `generator.py` | `call_agent()` (function calling), `request_json()` (bộ chấm offline), model dự phòng khi 429/503 |
+| Gọi Gemini | `generator.py` | `call_agent()` (function calling), `request_json()` (bộ chấm offline), model dự phòng khi HTTP 429/5xx, một retry dùng chung cho lỗi tạm thời |
 | Tra cứu theo quy tắc | `retriever.py`, `search_query.py`, `entity_resolution.py`, `query_intent.py` | Chỉ phục vụ `GET /api/search` và `make evaluate` |
 
 Schema request/response (`ChatRequest`, `ChatResponse`, `StatRow`, `Source`) nằm ở `app/api/schemas/`. Hàm xử lý chữ dùng chung nằm ở `app/text.py`, không phụ thuộc module nào khác của dự án nên tầng nào cũng dùng được.
@@ -305,7 +310,7 @@ sequenceDiagram
     rect rgb(252, 231, 243)
         L->>G: Lượt 2: gửi lại các step + kết quả công cụ — request 2
         Note over G: AGENT quyết: đủ bằng chứng, gọi final_answer
-        G-->>L: final_answer: câu trả lời, trích dẫn (chunk_id + đoạn trích), stat_ids
+        G-->>L: final_answer: câu trả lời, trích dẫn, stat_ids, source_translations
     end
     L-->>S: Câu trả lời cuối, bằng chứng, số request, các bước
     S->>S: Đối chiếu đoạn trích, đánh số lại [n], dựng bảng chỉ số
@@ -313,7 +318,7 @@ sequenceDiagram
     W-->>U: Câu trả lời, bảng Thông số, nguồn [1] [2]
 ```
 
-Chi phí mỗi câu: **1 request** khi agent trả lời ngay (chào hỏi, "bạn là ai?"), **2 request** khi cần một lượt tra cứu, **tối đa 3 request** (lượt 3 chỉ được gọi `final_answer`). Model dự phòng chỉ được gọi khi model chính trả 429/503. Chi tiết: [code-guide.md — mục chat](code-guide.md#chat), [api.md](api.md).
+Số lượt mỗi câu: **1 lượt** khi agent trả lời ngay (chào hỏi, "bạn là ai?"), **2 lượt** khi cần một lượt tra cứu, **tối đa 3 lượt** (lượt 3 chỉ được gọi `final_answer`). Transport chuyển model khi HTTP 429/5xx; lỗi tạm thời được retry một lần dùng chung giữa hai model, tối đa 3 HTTP/lượt. Retry không chạy lại công cụ hoặc khởi động lại câu hỏi; `requests` không phải số HTTP thực tế. Chi tiết: [code-guide.md — mục chat](code-guide.md#chat), [api.md](api.md).
 
 ---
 
@@ -329,7 +334,7 @@ flowchart TD
     m -- "semantic / hybrid" --> vec["Qdrant: nhúng chuỗi agent viết<br/>Qwen3-Embedding"]
     fts --> rrf["Gộp thứ hạng RRF, k = 60"]
     vec --> rrf
-    rrf --> out(["≤ 8 chunk rút gọn 400 ký tự<br/>chunk_id · stat_id"])
+    rrf --> out(["≤ 8 chunk: preview 400 ký tự<br/>source_text ≤ 8.000 ký tự, một lần/chunk<br/>chunk_id · stat_id"])
     note["Mặc định bỏ ~22.000 dòng nâng cấp<br/>include_upgrades=true để lấy"]:::muted -.-> fts
     note -.-> vec
 
@@ -369,12 +374,12 @@ flowchart TD
 | Công cụ | Agent dùng khi | Trả về |
 |---|---|---|
 | `search` | Câu không có tên, hoặc tìm theo mô tả / từ hiếm | Chunk rút gọn (sơ đồ 5) |
-| `find_entity` | Không chắc tên: tên ngắn ("Cornyx"), gõ sai ("Claymor") | Tên thật + bảng + điểm (pg_trgm) |
+| `find_entity` | Không chắc tên: tên ngắn ("Cornyx"), gõ sai ("Claymor") | Tên + bảng + điểm (pg_trgm), bằng chứng/chỉ số của tối đa 3 ứng viên; agent lựa chọn |
 | `get_entity` | Đọc thông tin một đối tượng, lọc nhóm section (location, lore, dialogue…) | Chunk của đối tượng |
 | `get_variant` | Chỉ số vũ khí/khiên theo cấp, infusion | Đúng biến thể (không có thì rỗng) + các cấp có thật |
 | `rank` | "Mạnh nhất", "top N" | Top biến thể theo một chỉ số |
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
-| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids |
+| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids, source_translations (toàn văn dịch tiếng Việt) |
 
 Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-gemini-tự-chọn-công-cụ).
 
@@ -470,7 +475,8 @@ flowchart TB
     page --> input["components/MessageInput.tsx<br/>gửi / dừng chờ"]
     page --> list["components/MessageList.tsx<br/>câu hỏi, trả lời, bonfire khi chờ"]
     list --> statt["components/StatTable.tsx<br/>bảng Thông số theo loại"]
-    list --> srcl["components/SourceList.tsx<br/>nguồn [1] [2]"]
+    list --> srcl["components/SourceList.tsx<br/>khối nguồn đóng/mở · nguồn con [1] [2]"]
+    list --> merged["components/SourceContent.tsx<br/>Trích nội dung đóng/mở · gộp bản dịch text_vi"]
     hook --> chatapi["api/chat.ts<br/>gửi câu hỏi, kiểm dữ liệu trả về"]
     chatapi --> client["api/client.ts<br/>gọi HTTP, mã khách, giới hạn thời gian"]
     client -->|"POST /api/chat qua proxy Vite"| backend(["Backend :28000"])
@@ -478,7 +484,7 @@ flowchart TB
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class main,app,page,side,input,list,statt,srcl ui
+    class main,app,page,side,input,list,statt,srcl,merged ui
     class hook,chatapi,client,icons code
 ```
 
@@ -493,8 +499,8 @@ Asset giao diện (khung menu, icon, bonfire) và nguồn của từng file: [we
 flowchart LR
     subgraph free["Không tốn hạn mức Gemini"]
         direction TB
-        unit["pytest tests/unit<br/>213 test · Gemini giả lập"]
-        integ["TEST_POSTGRES=1 pytest tests/integration<br/>57 test · PostgreSQL thật"]
+        unit["pytest tests/unit<br/>Gemini giả lập"]
+        integ["TEST_POSTGRES=1 pytest tests/integration<br/>PostgreSQL thật"]
         arch["test_architecture.py (trong unit)<br/>chiều import giữa các tầng"]
         evalr["make evaluate<br/>40 câu (bộ cũ)"]
         evalx["make evaluate RETRIEVAL_CASES=…extended<br/>46 câu · SEARCH_TOOL=1 đo công cụ search"]

@@ -25,6 +25,7 @@ class ChatRequest(BaseModel):
     table_name: str | None = Field(default=None, min_length=1, max_length=64)
     # Tối đa 2 lượt gần nhất, cũ trước mới sau.
     history: list[HistoryTurn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
+    use_cache: bool = True  # False: evaluate fresh answers without reading or populating cache.
 
 
 class ClarificationOption(BaseModel):
@@ -54,5 +55,7 @@ class ChatResponse(BaseModel):
     unverified: bool = False
     clarification_options: list[ClarificationOption] = Field(default_factory=list)
     stats: list[StatRow] = Field(default_factory=list)
-    requests: int = 0  # Số request Gemini đã dùng cho câu hỏi này (tối đa AGENT_MAX_ROUNDS).
+    requests: int = 0  # Lượt điều phối agent trong lần gọi này; cache hit là 0, miss tối đa 3.
     steps: list[str] = Field(default_factory=list)  # Công cụ agent đã gọi, theo thứ tự.
+    http_requests: int = 0  # Lần thử HTTP transport Gemini, kể cả retry/fallback/lỗi kết nối.
+    cache_hit: bool = False

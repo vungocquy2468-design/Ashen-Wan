@@ -1,5 +1,7 @@
 import json
+from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -49,7 +51,8 @@ def test_clarify_and_insufficient_expectations():
 def test_transient_gemini_errors_are_retried_then_reported_separately(monkeypatch):
     calls = []
 
-    def fail(*args):
+    def fail(*args, **kwargs):
+        assert kwargs == {"use_cache": False}
         calls.append(args)
         raise evaluate_chat.GeminiError("quota", 429)
 
@@ -68,3 +71,23 @@ def test_fixture_cases_are_well_formed():
         assert case["expect"] in ("answer", "clarify", "insufficient") and case["query"].strip()
         assert case["expect"] != "answer" or case.get("entities")
         assert case.get("mode") in (None, "structured", "hybrid", "semantic", "agentic")
+
+
+def test_report_keeps_successful_cases_and_round_distribution(tmp_path, monkeypatch):
+    cases = [{"id": str(turns), "group": "rounds", "query": "question", "expect": "answer"}
+             for turns in (1, 2, 3)]
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(cases), encoding="utf-8")
+    engine = Mock()
+    engine.connect.return_value = nullcontext(Mock())
+    monkeypatch.setattr(evaluate_chat, "get_model", lambda: None)
+    monkeypatch.setattr(evaluate_chat, "get_engine", lambda: engine)
+    monkeypatch.setattr(evaluate_chat, "run_case", lambda connection, case, retries, wait:
+                        ({**response(), "requests": int(case["id"]), "steps": ["final_answer"]}, None))
+
+    report = evaluate_chat.evaluate(path, delay=0)
+
+    assert report["pass"] == 3 and report["failures"] == []
+    assert report["agent_requests"]["by_rounds"] == {1: 1, 2: 1, 3: 1}
+    assert [(item["id"], item["requests"], item["steps"]) for item in report["results"]] == [
+        (str(turns), turns, ["final_answer"]) for turns in (1, 2, 3)]

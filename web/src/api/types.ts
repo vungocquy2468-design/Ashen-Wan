@@ -6,6 +6,8 @@ export interface Source {
   entity_name: string;
   source_url: string;
   text: string;
+  /** Toàn văn nguồn dịch sang tiếng Việt; backend cũ có thể chưa có. */
+  text_vi?: string;
 }
 
 /** Một dòng bảng chỉ số, backend đọc thẳng từ database (không qua Gemini). */
@@ -26,7 +28,7 @@ export interface ChatResponse {
   /** Agent đã trả lời nhưng không trích dẫn nào khớp bằng chứng; backend cũ không có trường này. */
   unverified?: boolean;
   clarification_options: { name: string; table_name: string }[];
-  /** agentic: câu phức, backend đã tra thêm từng đối tượng/bước (vẫn 1 request Gemini). */
+  /** agentic: Gemini tự chọn công cụ, tối đa 3 lượt điều phối. */
   mode: 'structured' | 'hybrid' | 'semantic' | 'agentic';
   warnings: string[];
   stats: StatRow[];

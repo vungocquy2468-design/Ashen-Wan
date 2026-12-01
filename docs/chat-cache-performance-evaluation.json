@@ -1,0 +1,49 @@
+{
+  "kind": "real Redis/PostgreSQL + mock Gemini HTTP",
+  "google_http_requests": 0,
+  "cold": {
+    "agent_rounds": 2,
+    "mock_http_attempts": 3,
+    "api_ms": 1195.169,
+    "simulated_retry_delay_s": 1
+  },
+  "hit": {
+    "agent_rounds": 0,
+    "mock_http_attempts": 0,
+    "api_ms": 8.571
+  },
+  "context_change_missed": true,
+  "bypass_skipped_cache": true,
+  "samples_per_mode": 10,
+  "bypass_median_ms": 10.036,
+  "hit_median_ms": 6.877,
+  "mock_http_attempts_total": 27,
+  "note": "Fake model latency; timings are not a real Gemini speedup measurement.",
+  "isolated_keys_removed": true,
+  "source_revision": "cc1418021c2596e8bb8e8597dc5aa910143a87d284dfa4951fb0be7af951d04b",
+  "prior_runs": [
+    {
+      "kind": "real Redis/PostgreSQL + mock Gemini HTTP",
+      "google_http_requests": 0,
+      "cold": {
+        "agent_rounds": 2,
+        "mock_http_attempts": 3,
+        "api_ms": 1111.098,
+        "simulated_retry_delay_s": 1
+      },
+      "hit": {
+        "agent_rounds": 0,
+        "mock_http_attempts": 0,
+        "api_ms": 18.953
+      },
+      "context_change_missed": true,
+      "bypass_skipped_cache": true,
+      "samples_per_mode": 10,
+      "bypass_median_ms": 12.307,
+      "hit_median_ms": 7.898,
+      "mock_http_attempts_total": 27,
+      "note": "Fake model latency; timings are not a real Gemini speedup measurement.",
+      "isolated_keys_removed": true
+    }
+  ]
+}

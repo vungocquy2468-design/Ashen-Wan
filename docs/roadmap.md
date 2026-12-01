@@ -49,7 +49,58 @@ Kiểm trích dẫn (agent/answer.py, 0 request): đoạn trích phải có th�
 | C5 | ☑ | Kiểm trích dẫn [answer.py](../backend/app/rag/agent/answer.py); nối [chat_service.py](../backend/app/services/chat_service.py); response thêm `requests`, `steps` |
 | C6 | ☑ | Xóa router, planner, validator, evidence, citations, prompt answer.md cùng test của chúng |
 | C7 | ◐ | Đánh giá: `make evaluate SEARCH_TOOL=1`, `make evaluate-chat` (đếm request, `JUDGE=1`). Chưa chạy đủ 42 câu chat |
-| C8 | ◐ | Tách lỗi trích dẫn khỏi "chưa đủ bằng chứng": prompt/mô tả `quote` chép đúng tên trường; response `unverified`, web hiện "Không xác minh được nguồn"; câu chữ không lặp tên trường trong ngoặc. Thử tay: trích dẫn đã khớp. Chưa đo Q01, Q02 bằng `evaluate-chat` |
+| C8 | ◐ | Tách lỗi trích dẫn khỏi "chưa đủ bằng chứng": prompt/mô tả `quote` chép đúng tên trường; response `unverified`, web hiện "Không xác minh được nguồn". Q01/Q02 đã đạt trong bộ đo C9; còn cần đo toàn bộ và kiểm tra định dạng trích dẫn |
+| C9 | ◐ | Ưu tiên trả lời ở lượt 2, giữ trần cứng 3: công cụ trả bằng chứng/chỉ số ngay khi tìm tên, đọc thêm section theo yêu cầu, xử lý tên gần đúng, nhắc dùng lại bằng chứng ở lượt 2. Đã đo trước/sau 8 câu; cần mở rộng bộ đo và xử lý A03. Chi tiết bên dưới |
+| C10 | ☑ | Terminal `make dev`/`make logs-api` hiện `requests=N` trên từng dòng câu hỏi, lấy từ kết quả agent; lỗi chưa có số đếm hiện `requests=?`. 243 unit test và kiểm tra dòng log trong image Docker đạt, không gọi Gemini |
+| C11 | ☑ | Chuẩn hóa ký hiệu chứa mã chunk dài thành `[1]`, `[2]` sau khi kiểm trích dẫn; bỏ mã không có nguồn hợp lệ, giữ metadata và phần Nguồn tham khảo. 251 unit test đạt; kiểm tra API với dữ liệu Abyss Watchers thật qua vòng lặp giả lập đạt, không tốn quota |
+| C12 | ☑ | Web thêm khung Nội dung sau Nguồn tham khảo, gộp nguyên văn text các nguồn; câu trả lời AI vẫn ở đầu, Thông số giữ nguyên nếu có. 9 test web, TypeScript/build và kiểm tra trình duyệt desktop/390px/768px đạt; không gọi thêm Gemini |
+| C13 | ☑ | Đổi thành Trích nội dung, gộp bản dịch tiếng Việt toàn bộ nguồn hiển thị; Gemini dịch trong cùng final_answer, giữ trần 3 lượt và bản gốc ở Nguồn tham khảo. 256 unit backend, 10 test web và build đạt; 2 câu thật cuối cùng có đủ bản dịch, cùng kết thúc lượt 2. Chi tiết [bộ đo](chat-source-translation-evaluation.json) |
+| C14 | ☑ | Nguồn tham khảo và Trích nội dung đóng/mở độc lập, mặc định thu gọn; bấm số citation mở cả danh sách và nguồn con. Kiểm tra chuột, Enter/Space, desktop/390px, câu không nguồn đạt; 10 test web và TypeScript/Vite build đạt; không gọi thêm Gemini |
+| C15 | ☑ | Retry lỗi tạm thời trong lượt đang lỗi, tối đa một lần dùng chung cho hai model; chờ 1 giây, giữ trần 3 lượt. Có deadline chung và log retry; không tự gửi lại toàn câu. 269 unit backend, 10 test web/build đạt; API Docker giả lập lỗi phục hồi với 2 lượt/3 HTTP và công cụ chạy một lần, không gọi Google |
+| C16 | ☑ | Nhãn người hỏi Ashen One; prompt phân biệt người chơi với trợ lý Ashen Wan và giải thích nhân vật chính “chính là bạn”. 4 ca Gemini thật đạt: hai câu nhân vật chính và tên trợ lý cùng 1 lượt, Uchigatana giữ 2 lượt/nguồn; 269 unit, 10 test web/build đạt. [Bộ đo](chat-ashen-one-evaluation.json) |
+| C17 | ☑ | Dịch lời Fire Keeper gọi người chơi là “người”, không dùng “ngươi”, áp dụng answer/text_vi, giữ bản gốc. 40 test liên quan và Docker build đạt; lời chào gặp lần đầu đã kiểm Gemini thật, đúng cả hai phần trong 2 lượt. [Bằng chứng](chat-fire-keeper-address-evaluation.json) |
+| C18 | ☑ | Đo thời gian từng lượt Gemini/công cụ/cache và HTTP transport gồm retry/fallback theo trace_id; API thêm http_requests. 298 unit, 15 integration Redis/PostgreSQL đạt; smoke Docker dùng 2 lượt/3 HTTP giả khi có retry. [Chi tiết](chat-performance.md) |
+| C19 | ☑ | Cache đáp án đã kiểm nguồn, TTL 10 phút, xét history/cấu hình/code/CHAT_CACHE_VERSION; hit có requests=0/http_requests=0/cache_hit=true. Bypass khi đánh giá, fallback Redis lỗi, gộp miss trong tiến trình. Kiểm cache hit/đổi history/bypass/TTL đạt; backend/Redis đã nạp lại. [Bằng chứng](chat-cache-performance-evaluation.json) |
+| C20 | ☑ | Cân bằng chunk giữa các section trong cùng limit; prompt ưu tiên general_information cho dịch vụ/giảng dạy/điều kiện NPC. 298 unit, 19 integration đạt; phát lại cùng công cụ phủ 1→2 nhóm với 5 chunk, chat chọn lọc 4/6→5/6 câu kết thúc lượt 2. Hai bộ search 40+46 câu giữ nguyên từng kết quả; không suy rộng độ ổn định hoặc độ trung thực toàn đáp án. [Bằng chứng](chat-section-coverage-evaluation.json) |
+
+### 01/12/2026 — Đồng bộ nền tin nhắn Ashen One
+
+**Chữ loading:** đổi thành `Đang nhen lửa....` đúng yêu cầu (bốn dấu chấm). TypeScript/Vite và Docker web build/nạp lại đạt; chỉ đổi chữ, giữ lửa và hiệu ứng khung.
+
+**Đang thử theo yêu cầu:** nền khung trả lời/ô nhập/loading mờ dần cả trái, phải, trên và dưới; chỉ mask lớp nền, chữ và hoa văn giữ rõ. Có bản lưu ba file trước thay đổi để hoàn tác. TypeScript/Vite, Chrome 1440/768/390/320px (loading → đáp án, mở Trích nội dung) đạt, không tràn ngang/lỗi JavaScript. Inspector 1440/768/390px: 0 FAIL, 0 WARN. Chờ người dùng đánh giá hình thức.
+
+**Khung loading:** đã đồng bộ hai lớp viền trên/dưới với ô nhập để tránh chồng hoa văn khi hộp thấp. Giữ icon lửa/dòng trạng thái; khi có câu trả lời trở về khung hiện có. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/768/390/320px kiểm loading → response và reduced-motion đạt, không tràn ngang/lỗi JavaScript. Không gọi Gemini.
+
+**Đã chốt:** người dùng chấp nhận khung Ashen One kiểu băng nhận vật phẩm DS3 ngày 01/12/2026 (hai nét ngang mờ, nền trong suốt, bỏ viền dọc). Có bản lưu CSS trước thay đổi. TypeScript/Vite build, Chrome 1440/768/390/320px (câu hỏi thường/dài/xuống dòng/chuỗi liền) đạt; không tràn ngang/lỗi JavaScript. Inspector 1440/768/390px trên bản build: 0 FAIL, 0 WARN. Các dòng dưới ghi các bước trước đó.
+
+| Trạng thái | Đồng bộ hiệu ứng tiêu đề nguồn |
+|---|---|
+| ☑ | Trích nội dung và Nguồn tham khảo cùng ánh vàng DS3 khi hover/focus; chế độ giảm chuyển động dùng ánh tĩnh. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/390px kiểm hover, bàn phím, Enter/Space và giảm chuyển động đạt, không tràn ngang/lỗi JavaScript. Không gọi Gemini. |
+
+Thử nghiệm viền hoa văn nối liền bốn cạnh đã được dừng và hoàn tác theo yêu cầu người dùng. CSS hiện khớp nguyên file với bản web Docker trước thử nghiệm (SHA-256 đã đối chiếu), giữ các thay đổi trong bảng dưới; TypeScript/Vite build sau hoàn tác đạt.
+
+| Trạng thái | Việc |
+|---|---|
+| ☑ | Nền khung Ashen One dùng cùng màu và biến `--panel-alpha` (60%) với khung trả lời. TypeScript/Vite build và Docker web build đạt; Chrome trên bản build ở 1440/768/390/320px xác nhận nền hai khung giống nhau, chữ giữ opacity 1 và không tràn ngang. Không gọi Gemini. |
+| ☑ | Đồng bộ viền hộp nhập với khung trả lời: tách góc trên/dưới thành hai lớp cao 50%, mờ về giữa, tránh chồng ảnh trong hộp thấp và giữ cỡ hoa văn. TypeScript/Vite và Docker build đạt; Chrome 1440/768/390/320px xác nhận nền đồng nhất, lớp trang trí không chồng nhau hoặc bắt chuột; không tràn ngang/lỗi JavaScript. |
+
+### 01/12/2026 — C9: ưu tiên kết thúc ở lượt 2
+
+Trần 3 lượt được chặn ở cấu hình và vòng lặp, vẫn cho phép kết thúc sớm. `find_entity` kèm bằng chứng/chỉ số của tối đa 3 ứng viên (ưu tiên tên khớp chính xác); `get_entity` đọc chỉ số gốc và tìm tên gần đúng khi cần. `search(read_sections=[...])` đọc một chunk mỗi nhóm cho tối đa 3 đối tượng. Agent lựa chọn ứng viên và quyết định khi nào đủ bằng chứng; server không đoán ý câu hỏi. Mỗi bảng chỉ số chỉ gửi một lần mỗi đối tượng trong từng kết quả đọc.
+
+Đo trên cùng 8 câu C02, C11, A01, A03, A04, A06, Q01, Q02, mỗi câu một lần ở mỗi phiên bản, model và dữ liệu giữ nguyên:
+
+| Chỉ số | Trước | Bản hiện tại |
+| --- | --- | --- |
+| Kết thúc trong 2 lượt | 1/8 | 7/8 |
+| Cần lượt 3 | 7/8 | 1/8 |
+| Tổng lượt agent | 23 | 17 |
+| Trung bình lượt/câu | 2,875 | 2,125 |
+| Đạt bộ kiểm tra hiện có | 6/8 | 8/8 |
+
+Q01/Q02 đã qua phép đo này, lấy yêu cầu STR/DEX từ chỉ số gốc trong 2 lượt. A03 đã lấy đủ nguồn và dùng lượt 3; A06 kết thúc ở lượt 2. Khi section không tồn tại, `get_entity` trả overview của đúng đối tượng và báo `requested_sections_missing`, tránh nhầm section thiếu với tên sai. Tìm ngữ cảnh dùng pool rộng hơn và chỉ tính đối tượng có nhóm section đầu vào giới hạn 3. Model thay đổi lựa chọn giữa các lần chạy; A03 từng lỗi ở baseline và nhiều vòng trung gian. Không xem kết quả chọn lọc này là cam kết cho mọi câu hỏi.
+
+239 unit test và 14 test công cụ với PostgreSQL thật đạt; Docker backend build thành công. Kiểm tra đột biến tăng trần cấu hình lên 6 làm 2 test thất bại như dự kiến, sau đó khôi phục nguyên file. Chưa chạy đủ 42 câu hoặc LLM-as-judge; bộ kiểm tra hiện tại chưa bắt lỗi ký hiệu trích dẫn chứa chunk ID và chưa chứng minh toàn bộ câu chữ được nguồn hỗ trợ. Báo cáo giữ cả các vòng trung gian: [chat-two-turn-evaluation.json](chat-two-turn-evaluation.json). Tổng đo 114 lượt agent; C02 ở vòng cuối có một lần 503 chuyển sang model dự phòng, nên HTTP request thực tế nhiều hơn số lượt và không so trực tiếp độ trễ giữa hai vòng.
 
 ### Kết quả đo (01/12/2026)
 

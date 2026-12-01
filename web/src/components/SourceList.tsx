@@ -4,9 +4,10 @@ import { sourceIcon } from '../ui/icons';
 
 export default function SourceList({ sources, turnId }: { sources: Source[]; turnId: string }) {
   if (!sources.length) return null;
-  return <section className="sources" aria-label="Nguồn tham khảo">
-    <h3>Nguồn tham khảo <span>{sources.length}</span></h3>
-    {sources.map((source) => <details key={source.id} id={`source-${turnId}-${source.id}`} tabIndex={-1}>
+  return <details className="sources source-disclosure" aria-label="Nguồn tham khảo">
+    <summary className="source-section-toggle"><h3>Nguồn tham khảo <span>{sources.length}</span></h3>
+      <span className="section-chevron" aria-hidden="true">⌄</span></summary>
+    <div className="source-items">{sources.map((source) => <details key={source.id} id={`source-${turnId}-${source.id}`} tabIndex={-1}>
       <summary><span className="source-number">[{source.id}]</span>
         <img className="source-icon" src={sourceIcon(source.table_name)} alt="" width="32" height="32" /><span>{source.entity_name}</span>
         <span className="source-chevron" aria-hidden="true">⌄</span></summary>
@@ -16,6 +17,6 @@ export default function SourceList({ sources, turnId }: { sources: Source[]; tur
           Mở trang nguồn <span aria-hidden="true">↗</span><span className="sr-only"> (tab mới)</span>
         </a>}
       </div>
-    </details>)}
-  </section>;
+    </details>)}</div>
+  </details>;
 }

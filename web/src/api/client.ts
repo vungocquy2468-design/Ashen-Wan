@@ -21,7 +21,7 @@ function visitorId(): string {
 const VISITOR_ID = visitorId();
 
 export async function apiRequest(path: string, init: RequestInit = {}): Promise<unknown> {
-  const timeout = AbortSignal.timeout(120_000);
+  const timeout = AbortSignal.timeout(500_000); // 3 lượt × (120s + 30s dự phòng retry), còn thời gian tra cứu.
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   const headers = new Headers(init.headers);
   headers.set('X-Visitor-Id', VISITOR_ID);

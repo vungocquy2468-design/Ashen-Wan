@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-01",
+  "scope": "Four live role/identity and regression questions; no judge or full evaluation",
+  "role_identity_uses_trusted_application_context": true,
+  "results": [
+    {
+      "id": "protagonist",
+      "query": "Nhân vật chính trong Dark Souls III là ai?",
+      "http_status": 200,
+      "elapsed_seconds": 1.49,
+      "response": {
+        "answer": "Nhân vật chính là Ashen One — chính là bạn, nhân vật mà bạn điều khiển trong Dark Souls III.",
+        "sources": [],
+        "insufficient_evidence": false,
+        "mode": "agentic",
+        "warnings": [],
+        "needs_clarification": false,
+        "unverified": false,
+        "clarification_options": [],
+        "stats": [],
+        "requests": 1,
+        "steps": [
+          "final_answer(status='direct')"
+        ]
+      }
+    },
+    {
+      "id": "ashen_one",
+      "query": "Ashen One là ai?",
+      "http_status": 200,
+      "elapsed_seconds": 1.35,
+      "response": {
+        "answer": "Nhân vật chính là Ashen One — chính là bạn, nhân vật mà bạn điều khiển trong Dark Souls III.",
+        "sources": [],
+        "insufficient_evidence": false,
+        "mode": "agentic",
+        "warnings": [],
+        "needs_clarification": false,
+        "unverified": false,
+        "clarification_options": [],
+        "stats": [],
+        "requests": 1,
+        "steps": [
+          "final_answer(status='direct')"
+        ]
+      }
+    },
+    {
+      "id": "assistant",
+      "query": "Bạn là ai?",
+      "http_status": 200,
+      "elapsed_seconds": 1.52,
+      "response": {
+        "answer": "Tôi là Ashen Wan, trợ lý chuyên hỗ trợ bạn giải đáp các thắc mắc về Dark Souls III.",
+        "sources": [],
+        "insufficient_evidence": false,
+        "mode": "agentic",
+        "warnings": [],
+        "needs_clarification": false,
+        "unverified": false,
+        "clarification_options": [],
+        "stats": [],
+        "requests": 1,
+        "steps": [
+          "final_answer(status='direct')"
+        ]
+      }
+    },
+    {
+      "id": "weapon",
+      "query": "Uchigatana yêu cầu những chỉ số gì?",
+      "http_status": 200,
+      "elapsed_seconds": 2.89,
+      "response": {
+        "answer": "Uchigatana yêu cầu 11 Strength và 16 Dexterity [1].",
+        "sources": [
+          {
+            "id": 1,
+            "chunk_id": "1f901790cd027e78a16d30be78fa3fefd4d6dfc4d20876d715af7dc4ee5d8e1b",
+            "table_name": "weapons",
+            "entity_id": "a570dbcdb46971ee5b774f593cce4534b7ad8a102e7012c0bf80b4ecdd6a3951",
+            "entity_name": "Uchigatana",
+            "source_url": "https://darksouls3.wikidot.com/equipmentgroup:uchigatana",
+            "text": "Entity: Uchigatana | Table: weapons | Section: lore | Content: A unique katana characterized by the fine craftsmanship of an eastern land where it was forged. The finely-sharpened blade cuts flesh like butter and causes bleeding, but breaks easily as a result. Skill: Hold Assume a holding stance to rapidly execute a lunging slash with normal attack, or a deflecting parry with strong attack.",
+            "text_vi": "Thực thể: Uchigatana | Bảng: vũ khí | Phần: cốt truyện | Nội dung: Một thanh katana độc đáo mang đặc điểm chế tác tinh xảo từ một vùng đất phía đông nơi nó được rèn. Lưỡi kiếm được mài sắc bén cắt thịt như bơ và gây hiệu ứng chảy máu, nhưng do đó mà rất dễ gãy. Kỹ năng: Giữ (Hold) Vào thế thủ để nhanh chóng tung đòn chém lướt tới với đòn tấn công thường, hoặc đỡ đòn phản công với đòn tấn công mạnh."
+          }
+        ],
+        "insufficient_evidence": false,
+        "mode": "agentic",
+        "warnings": [],
+        "needs_clarification": false,
+        "unverified": false,
+        "clarification_options": [],
+        "stats": [],
+        "requests": 2,
+        "steps": [
+          "get_entity(name='Uchigatana')",
+          "final_answer(status='answer')"
+        ]
+      }
+    }
+  ],
+  "agent_rounds": 5,
+  "http_provider_requests_counted": false
+}

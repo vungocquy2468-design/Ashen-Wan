@@ -15,7 +15,13 @@ Chat là **agentic RAG một agent**: Gemini tự chọn công cụ (`backend/ap
 
 Tầng phụ thuộc: API → service → RAG → storage; `tests/unit/test_architecture.py` chặn import ngược.
 
+Mục tiêu chat: lấy đủ bằng chứng ở lượt 1, trả lời ở lượt 2; lượt 3 chỉ dự phòng khi thiếu thông tin. Trần 3 lượt được chặn ở cả cấu hình và vòng lặp. `find_entity` kèm bằng chứng của tối đa 3 ứng viên, ưu tiên tên khớp chính xác; `get_entity` kèm chỉ số gốc và dùng cùng cơ chế tìm tên gần đúng nếu tên chính xác không có. Agent kiểm tra ứng viên trước khi dùng. `search(read_sections=[...])` đọc thêm một chunk mỗi nhóm section cho tối đa 3 đối tượng tìm được. Mọi tối ưu phải giữ nguồn và độ đúng.
+
 ## Cách làm việc
+
+- Khi sửa tra cứu nhiều section, giữ cách chọn trong `find_entity_chunks`: lấy một chunk mỗi nhóm được yêu cầu trước khi lấy chunk thứ hai; tôn trọng thứ tự nhóm và limit. Đọc [docs/code-guide.md](docs/code-guide.md#chat), kiểm PostgreSQL và đo trước/sau; không suy ra giảm lượt ổn định từ một lần Gemini chạy.
+
+- Khi sửa/đo cache hoặc log chat, đọc [docs/chat-performance.md](docs/chat-performance.md): TTL 600 giây, hit có 0 lượt/0 HTTP; evaluate-chat dùng `use_cache=false`. Sau ingest/index thay dữ liệu, tăng `CHAT_CACHE_VERSION` rồi tạo lại backend.
 
 - **Đo trước, sửa sau**: mỗi thay đổi tra cứu chạy lại bộ đánh giá; ghi số đo vào roadmap/decisions.
 - Code đơn giản, có type hint, comment chỉ giải thích lý do.
@@ -35,5 +41,5 @@ Tầng phụ thuộc: API → service → RAG → storage; `tests/unit/test_arch
 ## Hạn mức Gemini (free tier: 15 request/phút, 500 request/ngày)
 
 - Không tốn: unit/integration test, `make evaluate` (chỉ tra cứu).
-- Tốn: thử `/api/chat` (1–3 request/câu), `make evaluate-chat` (cả bộ ~110 request; ưu tiên `ONLY="…"`), `JUDGE=1` (+1 request/câu). Báo số request dự kiến trước khi chạy nhiều; không chạy song song với lúc người dùng đang thử tay.
+- Tốn: thử `/api/chat` (1–3 lượt agent/câu; retry/model dự phòng có thể tăng HTTP request, tối đa 3 HTTP/lượt), `make evaluate-chat` (cả bộ ~110 lượt trước retry; ưu tiên `ONLY="…"`), `JUDGE=1` (thêm một lần gọi judge/câu, cũng có retry/fallback). Báo dự kiến trước khi chạy nhiều; không chạy song song với lúc người dùng đang thử tay.
 - Gặp 429 thì chờ hạn mức hồi (ngày mới tính theo giờ Thái Bình Dương), không thử lại liên tục.

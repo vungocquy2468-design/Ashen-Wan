@@ -5,9 +5,18 @@
 Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Index-Beast: sidebar thu gọn, trò chuyện mới, lịch sử trong phiên, màn chào và ô nhập ở giữa khi chưa có tin nhắn. Đổi nhận diện sang Dark Souls III với nền Firelink Shrine, Darksign, màu tro tối và cam/đồng dịu. Không thêm màn hình đăng nhập hoặc chuyển sang dữ liệu Elden Ring.
 
 - Gửi câu hỏi đến `POST /api/chat`, tối đa 4.000 ký tự. Enter gửi, Shift + Enter xuống dòng; không gửi khi đang gõ tổ hợp IME.
+- Nhãn người hỏi trên mỗi tin nhắn là **Ashen One**, tên trợ lý vẫn **Ashen Wan**. Prompt hiểu vai Ashen One là nhân vật chính do người chơi điều khiển, nên câu hỏi nhận diện nhân vật chính có thêm giải thích “chính là bạn”; không thay mọi đại từ “bạn” trong phần chữ trả lời.
+- Tin nhắn Ashen One dùng kiểu băng nhận vật phẩm DS3, được người dùng chấp nhận ngày 01/12/2026: hai nét ngang mảnh mờ về hai đầu, không viền dọc; nền giữa dùng `rgb(23 21 19 / var(--panel-alpha))` (60%) và mờ ra hai mép. Đây là CSS tự tái tạo theo ảnh tham khảo, không phải texture gốc của game. Chữ giữ nguyên, padding desktop 14px/30px và mobile 12px/24px. Bản CSS trước thay đổi còn được lưu ở `.taste-skill/user-banner/before-index.css`.
+- Ô nhập Hỏi ASHEN WAN dùng cùng nền và ảnh góc với khung trả lời. Vì hộp thấp, viền được chia thành hai lớp trang trí trên/dưới, mỗi lớp cao 50% và mờ dần về giữa để ảnh góc không chồng đậm. Giữ cỡ hoa văn 240px (170px khi ≤540px); hai lớp bỏ qua chuột bằng `pointer-events: none`.
+- Khung đang tải dùng chung hai lớp viền của ô nhập qua `.assistant-message:has(> .thinking)`, giữ icon lửa và dòng trạng thái. Khi nhận câu trả lời, khung dùng lại bốn góc hiện có trên lớp trang trí riêng.
+- Khung trả lời, ô nhập và khung đang tải đang thử nền mờ dần ở cả bốn mép theo yêu cầu người dùng. `.frame-backdrop` là lớp nền riêng alpha 60%, kết hợp hai mask bằng `intersect` (24px desktop/tablet, 16px khi ≤540px); lớp này ẩn khỏi accessibility tree và không bắt chuột. Chữ và hoa văn không bị mask. Ba file trước thử nghiệm được lưu trong `.taste-skill/frame-feather/before-*` để có thể hoàn tác khi được yêu cầu.
+- Bản dịch lời thoại Fire Keeper gọi Ashen One là **“người”**, không dùng **“ngươi”**. Quy ước áp dụng cho phần chữ AI và `text_vi`; nguồn tham khảo vẫn giữ bản gốc. Không thay từ hàng loạt ở frontend; backend hướng dẫn model dịch đúng trong lượt trả lời hiện có.
 - Hiển thị câu trả lời Markdown, danh sách và bảng. HTML không được thực thi; ảnh do câu trả lời đề xuất chỉ hiện mô tả, không tự tải ảnh bên ngoài.
-- Bấm `[n]` trong đoạn văn hoặc mở từng hàng nguồn để đọc bằng chứng, mở URL HTTP/HTTPS ở tab mới.
-- Có trạng thái đang suy nghĩ, thiếu bằng chứng, cần làm rõ, lỗi và nút thử lại. Không tự gửi lại khi lỗi hạn mức.
+- Nguồn tham khảo và Trích nội dung dùng `details/summary`, mặc định thu gọn; bấm tiêu đề lần nữa để đóng, Enter/Space cũng đóng mở được khi focus. Hai khối độc lập, từng hàng nguồn bên trong vẫn mở riêng. Bấm `[n]` trong câu trả lời tự mở cả khối Nguồn tham khảo và hàng tương ứng rồi focus/cuộn tới nguồn; URL HTTP/HTTPS mở ở tab mới.
+- Hai tiêu đề Nguồn tham khảo và Trích nội dung dùng chung ánh vàng DS3 qua `.source-section-toggle` khi rê chuột hoặc focus bằng bàn phím. Chế độ giảm chuyển động giữ quầng sáng tĩnh, không nhấp nháy; hàng nguồn bên trong giữ hiệu ứng cũ.
+- Thứ tự sau câu trả lời AI: Thông số (nếu có) → Nguồn tham khảo → **Trích nội dung**. Khung ghép `sources[].text_vi` theo thứ tự nguồn, cách nhau một dòng trống; đây là bản dịch toàn bộ văn bản nguồn hiển thị, không chứa câu trả lời AI. Nguồn tham khảo vẫn mở riêng từng mục với `text` gốc. Không có nguồn thì không hiện khung; thiếu bản dịch thì báo rõ nguồn nào chưa có, không giả lập bản dịch bằng tiếng Anh. Backend cũ có thể không có `text_vi`. Gemini dịch ngay trong lượt `final_answer`, giữ trần 3 lượt; trình duyệt chờ tối đa 500 giây và vẫn hỗ trợ hủy yêu cầu.
+- Backend đổi mã nguồn dài trong ký hiệu trích dẫn thành `[1]`, `[2]` trước khi gửi câu trả lời mới; mã chưa được xác minh bị bỏ. Những câu đã có trong bộ nhớ trang không tự được xử lý lại: gửi lại câu hỏi để nhận phần chữ mới.
+- Có trạng thái đang suy nghĩ, thiếu bằng chứng, cần làm rõ, lỗi và nút thử lại. Frontend không tự gửi lại cả câu hỏi. Retry lỗi tạm thời chạy ở transport backend trong cùng lượt (một lần dùng chung giữa hai model); trình duyệt chờ tối đa 500 giây để đủ cửa sổ 3 lượt × 150 giây và tra cứu, vẫn hủy được. Cả hai model hết quota thì báo lỗi.
 - **Dừng chờ** hủy request phía trình duyệt; không đảm bảo tác vụ đang chạy trên backend đã dừng.
 - Sidebar có lịch sử trong bộ nhớ của trang. Tải lại hoặc đóng trang sẽ mất lịch sử; chưa lưu database/localStorage, chưa đồng bộ tài khoản.
 - Mỗi request gửi câu hiện tại kèm tối đa **2 lượt trước đã có trả lời** của cuộc trò chuyện đang mở (`history`), nên hỏi tiếp kiểu "Tìm nó ở đâu?" được hiểu theo câu trước. Đổi chủ đề thì nên nêu rõ tên. Cách backend dùng `history`: [API](api.md#hỏi-đáp-có-nguồn-agent).
@@ -80,6 +89,7 @@ index.html                                      ← HTML, favicon PNG và nạp 
                 ├── src/components/AnswerBody.tsx← Markdown câu trả lời + nút trích dẫn [n]; chunk tải lười, có memo
                 ├── src/components/StatTable.tsx ← Bảng chỉ số (stats) đọc từ database, nhóm theo loại, mỗi dòng có nguồn
                 ├── src/components/SourceList.tsx← Mở từng bằng chứng và link nguồn
+                ├── src/components/SourceContent.tsx← Khung Trích nội dung gộp bản dịch text_vi của các nguồn
                 └── src/api/client.ts           ← safeSourceUrl() chặn URL chạy script
 ```
 
@@ -101,7 +111,7 @@ MessageInput.submit() hoặc bấm gợi ý
 
 **Bảng chỉ số (B6, 30/11/2026).** Response có thêm `stats` (xem [api.md](api.md)). `isChatResponse()` chấp nhận `mode="agentic"` và kiểm tra mọi giá trị trong `stats` là chuỗi; backend cũ không có `stats` thì coi là rỗng. `StatTable` nhóm dòng theo `table` (vũ khí, khiên, giáp… có cột khác nhau). Cột đầu là tên kèm infusion và cấp (`Claymore Heavy +10`; infusion Physical bị ẩn), cột cuối là link nguồn qua `safeSourceUrl()`, ô thiếu giá trị hiện `–`. Bảng nằm giữa câu trả lời và danh sách nguồn.
 
-**Agent (Phần C, 01/12/2026).** Backend chuyển sang agent Gemini tự chọn công cụ; hợp đồng response không đổi với web (`mode` luôn là `agentic`, `stats` là các dòng agent chọn). Response có thêm `requests` (số request Gemini) và `steps` (công cụ agent đã gọi); web hiện chưa hiển thị hai trường này và `isChatResponse()` bỏ qua chúng, nên không cần sửa frontend. Thời gian chờ dài hơn trước (2–3 lượt Gemini), dòng "Đang lần giở tư liệu…" vẫn hiện trong lúc chờ.
+**Agent (Phần C, 01/12/2026).** Backend dùng agent Gemini tự chọn công cụ; `mode=agentic`, `stats` là các dòng agent chọn. Response có `requests` (lượt agent), `steps`, cùng `http_requests` và `cache_hit`; web chưa hiển thị các trường đo này và `isChatResponse()` bỏ qua trường bổ sung, nên không cần sửa frontend. Cache hit giữ đáp án/nguồn/bản dịch và có bộ đếm 0; khác history sẽ có khóa khác. Khi chờ backend, dòng "Đang nhen lửa...." vẫn hiện. Xem [cache và đo hiệu năng](chat-performance.md).
 
 ## Ảnh và font
 
@@ -116,7 +126,7 @@ MessageInput.submit() hoặc bấm gợi ý
 | `web/public/fonts/cinzel/OFL.txt` | Giấy phép SIL Open Font License của Cinzel. |
 | `web/public/ui/ds3/icons/*.png` | Icon vật phẩm 128px (bản cắt) cho menu, Khám phá, thẻ gợi ý, nguồn và lịch sử; gọi qua `icon('tên')` trong `src/ui/icons.ts`. `white-sign-soapstone` cho Trò chuyện mới, `great-swamp-pyromancy-tome` cho Về dự án. |
 | `web/public/ui/ds3/menu-frame/corner-{tl,tr,bl,br}.png` | Khung menu DS3 (30/11/2026) cho khung câu trả lời, hộp Về dự án và (từ 01/12/2026) ô nhập Hỏi ASHEN WAN, qua lớp `.menu-frame`. Ô nhập không vẽ viền khi focus (từ 01/12/2026, theo yêu cầu chỉ thấy họa tiết khung); con trỏ trong ô là dấu hiệu đang nhập. Từ 01/12/2026 nền khung là `rgb(23 21 19 / var(--panel-alpha))` (60%), cùng độ trong suốt với thẻ gợi ý. Bốn góc 320×320 cắt từ ảnh khung menu cộng đồng, nền chuyển trong suốt; mỗi góc mang sẵn đoạn viền mờ dần nên được ghim vào 4 góc bằng background nhiều lớp, không kéo giãn. Cỡ mỗi góc là `--frame-size` (240px, 170px khi ≤540px). Nguồn và SHA-256 trong README của bộ asset. |
-| `web/public/ui/ds3/bonfire.png` | Đống lửa ở góc màn hình load map DS3, tách nền đen từ ảnh chụp do người dùng cung cấp ngày 01/12/2026 thành PNG trong suốt (116×81); icon ở dòng "Đang lần giở tư liệu…" (thay ember), hiện 64×45, lửa bập bùng bằng `brightness` + `drop-shadow`. Chi tiết trong `web/public/ui/ds3/README.md`. |
+| `web/public/ui/ds3/bonfire.png` | Đống lửa ở góc màn hình load map DS3, tách nền đen từ ảnh chụp do người dùng cung cấp ngày 01/12/2026 thành PNG trong suốt (116×81); icon ở dòng "Đang nhen lửa...." (thay ember), hiện 64×45, lửa bập bùng bằng `brightness` + `drop-shadow`. Chi tiết trong `web/public/ui/ds3/README.md`. |
 | `web/public/ui/ds3/button-idle.svg`, `button-selected.svg` | Nền/viền nút gợi ý và Gửi/Dừng chờ; bản selected dùng khi hover/focus. |
 | `web/public/ui/ds3/separator.svg` | Đường phân cách ở chân sidebar và phần nguồn tham khảo. |
 
@@ -185,7 +195,7 @@ Chưa làm: font Noto Serif vẫn là TTF (2 × 444 KB). Chuyển sang WOFF2 c�
 1. `README.md` → `docs/makefile.md` → tài liệu này: cách mở/dừng web và giới hạn hiện tại.
 2. `web/index.html` → `src/main.tsx` → `src/App.tsx` → `src/pages/ChatPage.tsx`: điểm bắt đầu và ghép màn hình.
 3. `src/hooks/useChat.ts` → `src/api/chat.ts` → `src/api/client.ts` → `src/api/types.ts`: request, trạng thái và hợp đồng dữ liệu.
-4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `AnswerBody.tsx`, `StatTable.tsx`, `SourceList.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
+4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `AnswerBody.tsx`, `StatTable.tsx`, `SourceList.tsx`, `SourceContent.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
 5. `web/tests/api.test.ts`: các trường hợp kiểm tra lớp API. `web/package.json`, `package-lock.json`, `vite.config.ts`, `Dockerfile`, `Makefile`, `docker-compose.yml`: thư viện và cách chạy.
 6. `web/public/darksign.png`, `images/firelink-shrine.jpg`, hai font và `fonts/OFL.txt`: tài nguyên thực dùng.
 7. `docs/code-guide.md`, `docs/operations.md`, `docs/learning-notes.md`, `docs/decisions.md`: cập nhật liên kết, tiến độ và quyết định.

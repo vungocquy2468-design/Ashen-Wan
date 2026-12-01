@@ -92,3 +92,13 @@ test('backend cũ không có stats vẫn dùng được', async () => {
   globalThis.fetch = async () => Response.json(oldAnswer);
   assert.deepEqual((await askQuestion('Estus Shard?')).stats, []);
 });
+
+test('giữ riêng toàn văn gốc và bản dịch tiếng Việt; từ chối bản dịch sai kiểu', async () => {
+  const translated = { ...answer, sources: [{ ...answer.sources[0], text_vi: 'Mảnh Estus tăng số lần dùng bình Estus.' }] };
+  globalThis.fetch = async () => Response.json(translated);
+  assert.deepEqual(await askQuestion('Estus Shard?'), translated);
+  for (const text_vi of [null, 42, {}]) {
+    globalThis.fetch = async () => Response.json({ ...answer, sources: [{ ...answer.sources[0], text_vi }] });
+    await assert.rejects(askQuestion('Estus Shard?'), /không hợp lệ/);
+  }
+});

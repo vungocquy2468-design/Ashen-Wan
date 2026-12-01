@@ -60,7 +60,8 @@ services:
     image: redis:8.2.11-alpine
     restart: unless-stopped
     # Redis chỉ giữ dữ liệu tạm, tắt lưu RDB/AOF.
-    command: ["redis-server", "--port", "16379", "--save", "", "--appendonly", "no"]
+    command: ["redis-server", "--port", "16379", "--save", "", "--appendonly", "no",
+              "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-26379}:16379"
     tmpfs:
@@ -90,6 +91,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
       QDRANT_URL: http://qdrant:16333
       REDIS_URL: redis://redis:16379/0
+      CHAT_CACHE_ENABLED: ${CHAT_CACHE_ENABLED:-true}
+      CHAT_CACHE_TTL_SECONDS: ${CHAT_CACHE_TTL_SECONDS:-600}
+      CHAT_CACHE_VERSION: ${CHAT_CACHE_VERSION:-1}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL-gemini-3.1-flash-lite}

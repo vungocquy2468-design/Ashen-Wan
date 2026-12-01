@@ -137,14 +137,15 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 /* Ánh vàng nhấp nháy chậm sau mục đang chọn/rê chuột, như menu chọn trong game ("Chơi mới"):
    một quầng bầu dục vàng mờ dần ra hai đầu, sáng lên rồi tối đi mỗi 2.4s. Tắt khi người dùng chọn giảm chuyển động. */
 @keyframes ds-glow { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-.menu-row, .history-item, .category, .category-questions button, .suggestions button, .sources summary, .request-error button { position: relative; isolation: isolate; }
-:is(.menu-row, .history-item, .category, .category-questions button, .suggestions button, .sources summary, .request-error button)::before {
+.menu-row, .history-item, .category, .category-questions button, .suggestions button, .sources summary, .source-section-toggle, .request-error button { position: relative; isolation: isolate; }
+:is(.menu-row, .history-item, .category, .category-questions button, .suggestions button, .sources summary, .source-section-toggle, .request-error button)::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s;
   background: radial-gradient(ellipse 62% 95% at 50% 50%, #c9a06a80, #8a5f2a4d 55%, transparent 100%); /* taste-skill-ignore: ánh chọn của menu DS3, người dùng yêu cầu */ }
 :is(.menu-row:hover:not(:disabled), .menu-row:focus-visible, .history-item:hover, .history-item.selected,
   .category:hover:not(:disabled), .category:focus-visible, .category.selected,
   .category-questions button:hover:not(:disabled), .category-questions button:focus-visible,
   .suggestions button:hover:not(:disabled), .suggestions button:focus-visible, .sources summary:hover,
+  .source-section-toggle:hover, .source-section-toggle:focus-visible,
   .request-error button:hover:not(:disabled), .request-error button:focus-visible)::before {
   animation: ds-glow 2.4s ease-in-out infinite; }
 .sidebar-foot { display: flex; align-items: center; gap: 10px; padding: 20px 0; background: url('/ui/ds3/separator.svg') center top / 100% 4px no-repeat; }
@@ -191,18 +192,49 @@ textarea::placeholder { color: var(--text); opacity: 1; }
 .suggestions button:hover:not(:disabled), .suggestions button:focus-visible { border-image-source: url('/ui/ds3/button-selected.svg'); transform: translateY(-2px); }
 .messages { width: min(820px, calc(100% - 80px)); margin: 0 auto; padding: 36px 0 24px; }
 .turn + .turn { margin-top: 36px; }
-.user-message { margin-left: auto; width: fit-content; max-width: 85%; padding: 12px 18px; background: #2a241ff2;
-  border: 1px solid #8b755b66; border-right: 3px solid var(--gold-line); }
+/* Băng nhận vật phẩm DS3: hai nét ngang mảnh và nền mờ ở hai đầu, không đóng hộp bốn cạnh. */
+.user-message { position: relative; margin-left: auto; width: fit-content; max-width: 85%; padding: 14px 30px;
+  background: linear-gradient(to right, transparent, rgb(23 21 19 / var(--panel-alpha)) 6% 94%, transparent); /* taste-skill-ignore: băng thông báo DS3 theo mẫu người dùng chọn */ }
+.user-message::before, .user-message::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(to right, transparent, #8a795180 12%, #b4a27d99 50%, #8a795180 88%, transparent); /* taste-skill-ignore: mép băng DS3 mờ dần về hai đầu */ }
+.user-message::before { top: 0; }
+.user-message::after { bottom: 0; }
 .message-author { font-size: 12px; color: var(--gold); }
 .user-message p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 /* Khung menu DS3: 4 góc cắt từ ảnh khung menu (ui/ds3/menu-frame/), mỗi góc mang sẵn đoạn viền mờ dần,
    ghim vào 4 góc nên khung hợp mọi kích thước mà không bị kéo méo. --frame-size là cỡ hiển thị mỗi góc. */
 .menu-frame { --frame-size: 240px;
-  background: url('/ui/ds3/menu-frame/corner-tl.png') left top / var(--frame-size) no-repeat,
+  --frame-corners: url('/ui/ds3/menu-frame/corner-tl.png') left top / var(--frame-size) no-repeat,
     url('/ui/ds3/menu-frame/corner-tr.png') right top / var(--frame-size) no-repeat,
     url('/ui/ds3/menu-frame/corner-bl.png') left bottom / var(--frame-size) no-repeat,
-    url('/ui/ds3/menu-frame/corner-br.png') right bottom / var(--frame-size) no-repeat,
-    rgb(23 21 19 / var(--panel-alpha)); /* cùng độ trong suốt với thẻ gợi ý */ }
+    url('/ui/ds3/menu-frame/corner-br.png') right bottom / var(--frame-size) no-repeat;
+  background: var(--frame-corners), rgb(23 21 19 / var(--panel-alpha)); }
+/* Chỉ làm mờ lớp nền ở bốn mép; hoa văn và nội dung nằm trên các lớp riêng. */
+:is(.assistant-message, .composer).menu-frame { isolation: isolate; background: none; }
+.frame-backdrop { --frame-feather: 24px; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: rgb(23 21 19 / var(--panel-alpha));
+  mask-image: linear-gradient(to right, transparent, #000 var(--frame-feather), #000 calc(100% - var(--frame-feather)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--frame-feather), #000 calc(100% - var(--frame-feather)), transparent);
+  mask-composite: intersect;
+}
+.assistant-message::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--frame-corners); }
+/* Hộp nhập và khung đang tải thấp hơn hai góc khung cộng lại: tách nửa trên/dưới để hoa văn không chồng đậm.
+   Giữ nguyên cỡ góc như khung trả lời, chỉ làm mờ phần đuôi viền khi gần giữa hộp. */
+:is(.composer, .assistant-message:has(> .thinking))::before,
+:is(.composer, .assistant-message:has(> .thinking))::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 50%; z-index: -1; pointer-events: none;
+}
+:is(.composer, .assistant-message:has(> .thinking))::before { top: 0;
+  background: url('/ui/ds3/menu-frame/corner-tl.png') left top / var(--frame-size) no-repeat,
+    url('/ui/ds3/menu-frame/corner-tr.png') right top / var(--frame-size) no-repeat;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+:is(.composer, .assistant-message:has(> .thinking))::after { bottom: 0;
+  background: url('/ui/ds3/menu-frame/corner-bl.png') left bottom / var(--frame-size) no-repeat,
+    url('/ui/ds3/menu-frame/corner-br.png') right bottom / var(--frame-size) no-repeat;
+  mask-image: linear-gradient(to top, #000 55%, transparent);
+}
 .assistant-message { position: relative; margin-top: 20px; padding: 36px 40px 38px; }
 .assistant-heading { display: flex; gap: 12px; align-items: center; margin: 0 -8px 16px; padding: 4px 8px 12px; font-weight: 400; color: var(--accent); font-size: 14px; letter-spacing: .08em;
   background: url('/ui/ds3/separator.svg') center bottom / 100% 4px no-repeat; }
@@ -226,8 +258,8 @@ tr:hover td { background: #ffffff06; }
 .citation { color: #f1c58f; font-size: 12px; white-space: nowrap; padding: 0 4px; margin: 0 1px; text-decoration: none; border: 1px solid #8a795180; background: #3a2a1c80; vertical-align: 1px; }
 .citation:hover { background: #5a3e24; color: #e3d9c8; }
 .stats { margin-top: 24px; }
-/* Tiêu đề nhỏ của bảng Thông số và Nguồn tham khảo. */
-.stats h3, .sources h3 { font-size: 13px; font-weight: 400; color: var(--gold); margin: 0 0 8px; }
+/* Tiêu đề nhỏ của Thông số, Nguồn tham khảo và Trích nội dung. */
+.stats h3, .sources h3, .source-overview h3 { font-size: 13px; font-weight: 400; color: var(--gold); margin: 0 0 8px; }
 .stats h3 > span, .sources h3 > span { margin-left: 6px; font-size: 12px; }
 .stats .table-scroll + .table-scroll { margin-top: 12px; }
 .stats th[scope="row"] { color: var(--text); white-space: nowrap; }
@@ -235,7 +267,14 @@ tr:hover td { background: #ffffff06; }
 .stats td, .stats thead th:not(:first-child) { text-align: right; }
 .stats td { font-variant-numeric: tabular-nums; }
 .stats a { color: var(--accent); white-space: nowrap; }
-.sources { background: url('/ui/ds3/separator.svg') center top / 100% 4px no-repeat; margin-top: 24px; padding-top: 16px; }
+.sources, .source-overview { background: url('/ui/ds3/separator.svg') center top / 100% 4px no-repeat; margin-top: 24px; padding-top: 16px; }
+.source-disclosure > .source-section-toggle { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 8px; color: var(--gold); cursor: pointer; list-style: none; }
+.source-section-toggle::-webkit-details-marker { display: none; }
+.source-disclosure > .source-section-toggle h3 { margin: 0; }
+.section-chevron { margin-left: auto; }
+.source-disclosure[open] > .source-section-toggle .section-chevron { transform: rotate(180deg); }
+.source-overview-body, .source-items { margin-top: 8px; }
+.source-overview-body { border: 1px solid var(--line); background: var(--ground); padding: 16px; color: var(--text); font-size: 14px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sources details { border-bottom: 1px solid #40372f80; scroll-margin-block: 20px; }
 .sources summary { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; cursor: pointer; color: var(--text); font-size: 14px; list-style: none; }
 .sources summary::-webkit-details-marker { display: none; }
@@ -303,9 +342,10 @@ tr:hover td { background: #ffffff06; }
   .source-content { padding-left: 8px; }
   .composer { padding: 24px 26px 18px; }
   .menu-frame { --frame-size: 170px; }
+  .frame-backdrop { --frame-feather: 16px; }
   .assistant-message { padding: 28px 22px 30px; }
   .about-dialog { padding: 30px 26px; }
-  .user-message { max-width: 95%; padding: 12px 16px; }
+  .user-message { max-width: 95%; padding: 12px 24px; }
   .messages { padding-top: 24px; }
   .conversation-composer { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
   .independent-note { margin-bottom: 8px; }
@@ -317,5 +357,6 @@ tr:hover td { background: #ffffff06; }
     .category:hover:not(:disabled), .category:focus-visible, .category.selected,
     .category-questions button:hover:not(:disabled), .category-questions button:focus-visible,
     .suggestions button:hover:not(:disabled), .suggestions button:focus-visible, .sources summary:hover,
+    .source-section-toggle:hover, .source-section-toggle:focus-visible,
     .request-error button:hover:not(:disabled), .request-error button:focus-visible)::before { opacity: .8; }
 }

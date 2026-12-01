@@ -1,4 +1,4 @@
-"""Log mỗi lượt gọi API thành một dòng: giờ, địa chỉ khách đã mở, mã khách, request, mã trả về, thời gian, câu hỏi.
+"""Log mỗi lượt API: giờ, địa chỉ khách đã mở, mã khách, HTTP, trạng thái, thời gian, lượt agent, câu hỏi.
 
 Docker Desktop trên Windows không giữ IP thật của khách (mọi request đến từ gateway), nên log dùng:
 - địa chỉ khách gõ vào trình duyệt (X-Forwarded-Host từ proxy web, hoặc Host): localhost, IP Wi-Fi hay IP Radmin;
@@ -48,5 +48,9 @@ async def log_requests(request: Request, call_next: Callable[[Request], Awaitabl
         host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "-").split(",")[0]
         host = UNSAFE.sub("", host.rsplit(":", 1)[0]) or "-"  # Bỏ cổng: chỉ cần biết vào qua mạng nào.
         query = getattr(request.state, "query", None)
-        logger.info("%-15s khách %-6s %s %s → %d (%.1fs)%s", host, _header(request, "x-visitor-id"),
-                    request.method, request.url.path, status, seconds, f'  "{query}"' if query else "")
+        usage = f" requests={getattr(request.state, 'agent_requests', '?')}" if query is not None else ""
+        if metrics := getattr(request.state, "chat_metrics", None):
+            usage += (f" http_requests={metrics.http_requests} cache={metrics.cache}"
+                      f" trace_id={metrics.trace_id}")
+        logger.info("%-15s khách %-6s %s %s → %d (%.1fs)%s%s", host, _header(request, "x-visitor-id"),
+                    request.method, request.url.path, status, seconds, usage, f'  "{query}"' if query else "")

@@ -13,13 +13,17 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = SecretStr("123456")
     qdrant_url: str = "http://127.0.0.1:26333"
     redis_url: str = "redis://127.0.0.1:26379/0"
+    chat_cache_enabled: bool = True
+    chat_cache_ttl_seconds: int = Field(default=600, ge=1, le=86400)
+    # Bump after replacing source data or reindexing; TTL bounds residual staleness.
+    chat_cache_version: str = Field(default="1", min_length=1, max_length=80)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
     # Dự phòng khi model chính trả 429/503; để trống để tắt.
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
-    # Ngân sách agent mỗi câu hỏi: số request Gemini tối đa (lượt cuối luôn là final_answer)
+    # Ngân sách agent mỗi câu hỏi: tối đa 3 lượt (lượt cuối luôn là final_answer).
     # và số công cụ tối đa được chạy trong một lượt.
-    agent_max_rounds: int = Field(default=3, ge=1, le=6)
+    agent_max_rounds: int = Field(default=3, ge=1, le=3)
     agent_max_tool_calls: int = Field(default=4, ge=1, le=8)
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     embedding_revision: str = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"

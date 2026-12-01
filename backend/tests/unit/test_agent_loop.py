@@ -6,6 +6,7 @@ import pytest
 from app.rag.agent import loop
 from app.rag.agent.tools import ToolContext
 from app.rag.generator import GeminiError
+from app.telemetry import chat_measurement
 
 FINAL = {"status": "answer", "answer": "Damage is 255 [1].",
          "citations": [{"chunk_id": "chunk-0001", "quote": "physical_damage: 255"}]}
@@ -58,6 +59,18 @@ def test_tool_results_and_model_steps_are_sent_back_then_answer(agent, monkeypat
     assert '"turns_left": 2' in result["result"][0]["text"]
 
 
+def test_metrics_separate_agent_turns_from_tools_and_http(agent, monkeypatch):
+    install, _, ctx = agent
+    monkeypatch.setattr(loop, "run_tool", Mock(return_value={"found": True}))
+    install([call("find_entity", {"name": "Claymore"}), call("search", {"query": "Claymore"})],
+            [call("final_answer", FINAL)])
+    with chat_measurement() as metrics:
+        loop.run_agent(ctx, "Claymore?", [], max_rounds=3, max_calls=4)
+    assert metrics.agent_rounds == 2 and metrics.tool_calls == 2
+    assert metrics.http_requests == 0  # Model mocked here; no HTTP sent.
+    assert metrics.stage_ms["gemini_turn"] >= 0 and metrics.stage_ms["tool"] >= 0
+
+
 def test_last_turn_only_allows_final_answer(agent, monkeypatch):
     install, requests, ctx = agent
     monkeypatch.setattr(loop, "run_tool", Mock(return_value={"found": False}))
@@ -85,3 +98,12 @@ def test_missing_or_invalid_final_answer_is_an_error(agent, turn):
     install(turn)
     with pytest.raises(GeminiError):
         loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
+
+
+@pytest.mark.parametrize("rounds", [0, 4, 6])
+def test_round_budget_cannot_exceed_three_or_be_zero(agent, rounds):
+    install, requests, ctx = agent
+    install()
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        loop.run_agent(ctx, "?", [], max_rounds=rounds, max_calls=4)
+    assert requests == []

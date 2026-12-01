@@ -1,3 +1,5 @@
+import pytest
+
 from app.rag.agent.answer import check_answer
 from app.rag.agent.tools import Evidence, FinalAnswer
 
@@ -30,6 +32,45 @@ def test_quote_from_the_stat_row_is_accepted():
     assert check_answer(final("255 [1].", ("chunk-claymore", "Physical: 255")), evidence()).dropped == 0
 
 
+def test_translations_follow_validated_sources_without_mutating_original_evidence():
+    original = evidence()
+    result = FinalAnswer.model_validate({
+        "status": "answer", "answer": "190 [2], 255 [3].",
+        "citations": [{"chunk_id": "chunk-claymore", "quote": "physical_damage: 999"},
+                      {"chunk_id": "chunk-lks", "quote": "physical_damage: 190"},
+                      {"chunk_id": "chunk-claymore", "quote": "physical_damage: 255"},
+                      {"chunk_id": "chunk-lks", "quote": "physical_damage: 190"}],
+        "source_translations": [{"chunk_id": "chunk-claymore", "text_vi": "Claymore: sát thương vật lý 255."},
+                                {"chunk_id": "chunk-unknown", "text_vi": "Nguồn giả"},
+                                {"chunk_id": "chunk-lks", "text_vi": "Lothric Knight Sword: sát thương vật lý 190."}],
+    })
+    checked = check_answer(result, original)
+    assert checked.answer == "190 [1], 255 [2]."
+    assert [item["text_vi"] for item in checked.sources] == [
+        "Lothric Knight Sword: sát thương vật lý 190.", "Claymore: sát thương vật lý 255."]
+    assert [item["text"] for item in checked.sources] == [LKS["text"], CLAYMORE["text"]]
+    assert all("text_vi" not in item for item in original.items.values())
+
+
+def test_translation_cannot_create_a_source_without_a_valid_quote():
+    result = FinalAnswer.model_validate({
+        "status": "answer", "answer": "999 [1].",
+        "citations": [{"chunk_id": "chunk-claymore", "quote": "physical_damage: 999"}],
+        "source_translations": [{"chunk_id": "chunk-claymore", "text_vi": "Nội dung dịch"},
+                                {"chunk_id": "chunk-lks", "text_vi": "Nguồn chưa trích"}],
+    })
+    assert check_answer(result, evidence()).sources == []
+
+
+def test_translation_renders_model_overescaped_quotes_as_plain_text():
+    result = FinalAnswer.model_validate({
+        "status": "answer", "answer": "255 [1].",
+        "citations": [{"chunk_id": "chunk-claymore", "quote": "physical_damage: 255"}],
+        "source_translations": [{"chunk_id": "chunk-claymore", "text_vi": r'Claymore: \"sát thương vật lý 255\".'}],
+    })
+    assert check_answer(result, evidence()).sources[0]["text_vi"] == 'Claymore: "sát thương vật lý 255".'
+
+
 def test_unsupported_or_unknown_citations_are_dropped_and_markers_renumbered():
     checked = check_answer(final("A [1]. B [2]. C [3]. D [1, 3].",
                                  ("chunk-claymore", "physical_damage: 999"),
@@ -52,3 +93,51 @@ def test_only_stat_rows_returned_by_tools_are_shown_and_links_are_removed():
                                  stat_ids=["weapons_upgrades:claymore", "weapons_upgrades:made-up"]), evidence())
     assert checked.stats == [STAT]
     assert "http" not in checked.answer and "wiki" in checked.answer
+
+
+@pytest.mark.parametrize("character", ["a", "1"])
+def test_raw_chunk_id_is_replaced_by_a_short_verified_source_number(character):
+    chunk_id = character * 64
+    item = {**CLAYMORE, "chunk_id": chunk_id}
+    checked = check_answer(final(f"Claymore 255 [{chunk_id}].", (chunk_id, "physical_damage: 255")),
+                           Evidence(items={chunk_id: item}))
+    assert checked.answer == "Claymore 255 [1]."
+    assert checked.sources == [item] and checked.dropped == 0
+
+
+def test_mixed_numeric_and_hash_citations_are_deduplicated_and_unknown_hashes_removed():
+    first, second, unknown = "a" * 64, "b" * 64, "c" * 64
+    items = {first: {**CLAYMORE, "chunk_id": first}, second: {**LKS, "chunk_id": second}}
+    checked = check_answer(final(f"So sánh [{first},\n {second}, {first}, 2, {unknown}].",
+                                 (first, "physical_damage: 255"), (second, "physical_damage: 190")),
+                           Evidence(items=items))
+    assert checked.answer == "So sánh [1][2]."
+    assert len(checked.sources) == 2
+
+
+def test_hash_markers_use_only_sources_whose_quotes_passed_validation():
+    first, second, unknown = "a" * 64, "b" * 64, "c" * 64
+    items = {first: {**CLAYMORE, "chunk_id": first}, second: {**LKS, "chunk_id": second}}
+    checked = check_answer(final(f"A [{first}]. B [{second}]. C [{unknown}]. D [1, {second}, 2].",
+                                 (first, "physical_damage: 999"), (second, "physical_damage: 190")),
+                           Evidence(items=items))
+    assert checked.answer == "A. B [1]. C. D [1]."
+    assert checked.sources == [items[second]] and checked.dropped == 1
+
+
+@pytest.mark.parametrize("uncited", ["b" * 64, "0" * 63 + "1"])
+def test_hash_in_evidence_without_a_validated_citation_does_not_create_a_source(uncited):
+    first = "a" * 64
+    items = {first: {**CLAYMORE, "chunk_id": first}, uncited: {**LKS, "chunk_id": uncited}}
+    checked = check_answer(final(f"255 [{first}]. 190 [{uncited}].", (first, "physical_damage: 255")),
+                           Evidence(items=items))
+    assert checked.answer == "255 [1]. 190."
+    assert checked.sources == [items[first]]
+
+
+def test_normal_bracketed_text_is_preserved():
+    chunk_id = "a" * 64
+    item = {**CLAYMORE, "chunk_id": chunk_id}
+    checked = check_answer(final(f"Tên [Claymore], 255 [{chunk_id}].", (chunk_id, "physical_damage: 255")),
+                           Evidence(items={chunk_id: item}))
+    assert checked.answer == "Tên [Claymore], 255 [1]."
