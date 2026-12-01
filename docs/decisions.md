@@ -486,7 +486,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 ## Bước tiếp theo
 
-Phần C (agent) đã chạy trên nhánh `feature/agent-orchestrator`. Cần làm tiếp:
+Phần C (agent) đã gộp vào `develop` (làm trên nhánh `feature/agent-orchestrator`, nhánh đã xóa sau khi gộp). Cần làm tiếp:
 - Chạy `make evaluate-chat` cả 42 câu (khoảng 110 request), thêm `JUDGE=1` khi muốn đo độ trung thực; chỉnh prompt/mô tả công cụ theo câu sai.
 - C26 (tên không có bản ghi riêng).
 - Cân nhắc cache câu trả lời bằng Redis để câu lặp lại tốn 0 request, và giới hạn số câu theo `X-Visitor-Id` khi mở web cho người khác.

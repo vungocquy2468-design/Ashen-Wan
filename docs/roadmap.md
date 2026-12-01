@@ -15,7 +15,7 @@ Trạng thái: ☐ chưa làm · ◐ đang làm · ☑ xong · ⊘ bỏ qua theo
 
 ## Phần C — Agent điều phối (Gemini tự chọn công cụ)
 
-**Yêu cầu (01/12/2026, nhánh `feature/agent-orchestrator`):** chatbot là agentic RAG **một agent** (không multi-agent). Agent quyết định làm gì; **server không xử lý hộ**: không router, không planner, không regex đoán ý câu hỏi, không nhúng nguyên câu hỏi người dùng để tìm vector. Agent tự viết chuỗi tìm kiếm; có công cụ search/hybrid search/RRF. Luôn có một lượt cuối buộc trả lời khi hết ngân sách. Tiết kiệm vì dùng free tier Gemini Flash-Lite (15 request/phút, 500 request/ngày).
+**Yêu cầu (01/12/2026, làm trên nhánh `feature/agent-orchestrator`, đã gộp vào `develop`):** chatbot là agentic RAG **một agent** (không multi-agent). Agent quyết định làm gì; **server không xử lý hộ**: không router, không planner, không regex đoán ý câu hỏi, không nhúng nguyên câu hỏi người dùng để tìm vector. Agent tự viết chuỗi tìm kiếm; có công cụ search/hybrid search/RRF. Luôn có một lượt cuối buộc trả lời khi hết ngân sách. Tiết kiệm vì dùng free tier Gemini Flash-Lite (15 request/phút, 500 request/ngày).
 
 ### Thiết kế
 
