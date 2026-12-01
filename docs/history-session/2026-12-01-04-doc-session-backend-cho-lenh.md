@@ -219,3 +219,9 @@ Người dùng muốn toàn bộ code hiện tại nằm ở develop và xóa c�
 ### Việc còn dở và bước tiếp theo
 
 Đã gom trạng thái code hiện tại về develop và xóa ba nhánh tạm. Main giữ nguyên; remote chỉ có main/develop. Chưa push các commit mới lên GitHub. Bản khôi phục local vẫn được giữ; không tạo nhánh backup trong danh sách branch. Chờ lệnh tiếp theo.
+
+## Bổ sung cùng phiên — Xác nhận code các nhánh đã ở develop
+
+- Người dùng hỏi đã gộp các nhánh vào develop chưa. Kiểm tra branch/log và quan hệ ancestor: develop chứa cả commit chung e9dff0a và snapshot code hiện tại 79888da.
+- Làm rõ không có merge commit riêng: ba nhánh codex vốn cùng trỏ một commit với develop, không có lịch sử riêng cần merge. Toàn bộ thay đổi chưa commit đã được lưu trên develop trước khi xóa các nhánh tạm; không bỏ mất code.
+- Chỉ xác nhận và bổ sung lịch sử; không sửa ứng dụng, đổi main, chạy test/build, gọi Gemini hoặc push GitHub.
