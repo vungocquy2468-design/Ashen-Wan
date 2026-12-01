@@ -341,6 +341,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, vòng lặp agent, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |
+| Hướng dẫn cho Claude Code: đọc gì trước, quy ước làm việc, cách chạy test, hạn mức Gemini (tự nạp mỗi phiên) | [CLAUDE.md](CLAUDE.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
 | Giao diện chat, cách chạy npm/Docker và sơ đồ import frontend | [docs/frontend.md](docs/frontend.md) |

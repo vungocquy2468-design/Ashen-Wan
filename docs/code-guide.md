@@ -352,6 +352,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | --- | --- |
 | [README.md](../README.md) | Quy trình Docker + Make: chuẩn bị, nhập PostgreSQL, tạo vector, chạy API và dừng |
 | [architecture.md](architecture.md) | Xem nhanh toàn dự án bằng 10 sơ đồ Mermaid trước khi đọc từng file |
+| [CLAUDE.md](../CLAUDE.md) | Claude Code tự nạp mỗi phiên: đọc gì trước, quy ước, cách chạy test, hạn mức Gemini |
 | [makefile.md](makefile.md) | Tra lệnh Make, thứ tự gọi Docker và lỗi thường gặp |
 | **code-guide.md** — trang này | Xem sơ đồ import và tra vai trò file Python |
 | [operations.md](operations.md) | Docker, cổng, volume và dừng dịch vụ |
