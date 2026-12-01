@@ -23,29 +23,26 @@ CSV Dark Souls III ──► PostgreSQL: bảng entities (tên, bảng, ID) + ch
                         Qdrant: mỗi chunk thành 1 vector 1.024 chiều
 ```
 
-**Giai đoạn B — trả lời câu hỏi** (`POST /api/chat`):
+**Giai đoạn B — trả lời câu hỏi** (`POST /api/chat`), agentic RAG một agent:
 
 ```text
 routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
-└── chat_service.py     ← Điều phối
-    ├── retriever.py: retrieve()        ← TÌM bằng chứng (không tốn request Gemini)
-    │   ├── search_query.py             ← Tách tên, cấp +N, infusion
-    │   ├── entity_resolution.py        ← Hiểu tên ngắn ("Andre" → Blacksmith Andre)
-    │   ├── query_intent.py             ← Nhận câu "học phép ở ai"
-    │   ├── PostgreSQL (SQL)            ← Khớp chính xác tên/biến thể; pg_trgm sửa tên gõ sai
-    │   └── Qdrant (vector)             ← Tìm theo nghĩa
-    ├── evidence.py: gather_evidence()  ← Câu phức (so sánh, xếp hạng, nhiều bước): planner bằng code
-    │   │                                  tra thêm từng đối tượng; dựng bảng chỉ số từ facts (0 request)
-    │   └── agent/ (router, planner, tools)
-    ├── build_sources()                 ← Giữ đoạn có URL hợp lệ, đánh số [1] [2]…, kèm chỉ số
-    ├── generator.py: generate()        ← GỌI GEMINI 1 LẦN, chỉ dựa vào bằng chứng
-    ├── agent/validator.py              ← Câu phức: lược câu có số/tên không có nguồn
-    └── citations.py                    ← Kiểm tra ID nguồn, chặn URL Gemini tự bịa
+└── chat_service.py     ← Giao câu hỏi cho agent, dựng response
+    ├── agent/loop.py               ← VÒNG LẶP AGENT: tối đa 3 lượt, mỗi lượt 1 request Gemini
+    │   ├── generator.py: call_agent()  ← Gemini TỰ CHỌN công cụ (function calling)
+    │   └── agent/tools.py              ← Server chỉ chạy công cụ agent gọi (0 request):
+    │       ├── search                  ←   full-text PostgreSQL + vector Qdrant, gộp RRF
+    │       ├── find_entity             ←   tên ngắn / gõ sai → tên thật (pg_trgm)
+    │       ├── get_entity              ←   đoạn văn của một đối tượng (lọc section)
+    │       ├── get_variant · rank      ←   chỉ số đúng cấp/infusion, xếp hạng
+    │       ├── related                 ←   quan hệ (tạo từ gì, rơi ra gì…)
+    │       └── final_answer            ←   câu trả lời + trích dẫn; lượt cuối chỉ được gọi cái này
+    └── agent/answer.py             ← Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số từ facts
 ```
 
-Luồng đầy đủ dạng chữ, có đánh dấu đoạn nào là agent: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Mỗi câu hỏi tốn **đúng 1 request Gemini**. Response có thêm `stats`: bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn, web hiện thành bảng dưới câu trả lời. Tắt planner bằng `AGENTIC_CHAT=false` trong `.env`.
+Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Chi phí: **1 request** cho câu chào hỏi/"bạn là ai?", thường **2–3 request** cho câu tra cứu, **tối đa 3** (đặt bằng `AGENT_MAX_ROUNDS`). Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số request đã dùng) và `steps` (công cụ agent đã gọi).
 
-Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng chung bước tìm bằng chứng nhưng dừng trước Gemini. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi Gemini; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 
@@ -252,13 +249,13 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
-**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại, câu tự nhiên/mơ hồ và câu phức nhóm `agentic` (so sánh, xếp hạng, nhiều bước — phải có nguồn của từng đối tượng và bảng chỉ số); mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật: mỗi câu đúng 1 request, cả bộ 42 câu khoảng 42 request trên hạn mức 500 request/ngày của Gemini 3.5 Flash-Lite, nên khi chỉ sửa một phần nhỏ hãy chạy riêng vài câu bằng `ONLY`. Lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.
+**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại, câu tự nhiên/mơ hồ và câu phức nhóm `agentic` (so sánh, xếp hạng, nhiều bước — phải có nguồn của từng đối tượng và bảng chỉ số); mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật: mỗi câu 1–3 request (báo cáo ghi số request từng câu), cả bộ 42 câu khoảng 100–120 request trên hạn mức 500 request/ngày của Gemini 3.5 Flash-Lite, nên khi chỉ sửa một phần nhỏ hãy chạy riêng vài câu bằng `ONLY`. Lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
 make evaluate-chat
 ```
 
-Chạy riêng vài câu: `make evaluate-chat ONLY="C26 C33"`. Lệnh trả mã lỗi khi có câu `fail`. Thêm câu mới vào JSON mỗi khi phát hiện lỗi, để lỗi đó không quay lại.
+Chạy riêng vài câu: `make evaluate-chat ONLY="C26 C33"`. Thêm `JUDGE=1` để Gemini chấm độ trung thực của từng câu trả lời so với nguồn (thêm 1 request mỗi câu, chỉ chạy offline). Lệnh trả mã lỗi khi có câu `fail`. Thêm câu mới vào JSON mỗi khi phát hiện lỗi, để lỗi đó không quay lại.
 
 Kết quả `/api/search` là các đoạn văn có nguồn. Muốn nhận câu trả lời do Gemini tổng hợp, dùng `/api/chat` bên dưới. Chi tiết tham số và mã lỗi nằm trong [docs/api.md](docs/api.md).
 
@@ -276,23 +273,17 @@ Chạy `make backend`, mở **http://localhost:28000/docs** → **POST /api/chat
 {"query": "Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?"}
 ```
 
-Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode`, `warnings` và `stats` (bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn). Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Không có bằng chứng thì trả thiếu thông tin và không gọi Gemini. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
+Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `mode` (`agentic`), `warnings`, `stats` (bảng chỉ số đọc thẳng từ database, mỗi dòng có nguồn), `requests` và `steps`. Ký hiệu `[1]` trong câu trả lời trỏ tới nguồn có `id=1`. Đổi key trong `.env` rồi chạy lại `make backend` để cập nhật container.
 
-Tên gọi ngắn của NPC được đối chiếu với tên trong PostgreSQL. Ví dụ `Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ` nhận diện NPC Rosaria, Mother of Rebirth và ưu tiên thông tin dịch vụ. Nếu chỉ nhập `Rosaria`, câu trả lời nêu lần lượt NPC, vật phẩm và covenant cùng tên (tối đa 3, NPC trước) thay vì hỏi lại. Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`. Ví dụ mặc định trong Swagger chỉ điền query, không còn giá trị mẫu `table_name="string"`.
+Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví dụ `Rosaria ở đâu?` → agent gọi `find_entity("Rosaria")`, chọn NPC Rosaria, Mother of Rebirth rồi đọc phần `location`; `tôi muốn học phép thuật hỏa thì học ở ai` → agent tự viết chuỗi tìm kiếm tiếng Anh cho `search`. Câu hỏi chỉ số thiếu cấp thì `get_variant` trả cấp thấp nhất và cao nhất; cấp không tồn tại (`+99`) thì agent trả `insufficient_evidence` kèm các cấp có thật, không thay bằng cấp khác.
 
-Có thể hỏi không nêu tên NPC, chẳng hạn `tôi muốn học phép thuật hỏa thì học ở ai`. Backend nhận nhóm Pyromancy, tìm các đoạn mô tả NPC dạy/bán nhóm phép này trong PostgreSQL và kết hợp vector trong npcs. Tên người dạy lấy từ dữ liệu, không viết sẵn trong code. Một số cách gọi Pyromancy, Sorcery và Miracles được hỗ trợ; câu chưa rõ nhóm hoặc hỏi nhiều nhóm vẫn cần thêm đánh giá.
+### Agent và ngân sách request
 
-### Một lượt Gemini cho mỗi câu hỏi
+`POST /api/chat` chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Mỗi lượt Gemini **bắt buộc gọi ít nhất một công cụ** (có thể gọi song song, tối đa `AGENT_MAX_TOOL_CALLS=4`); ở lượt cuối chỉ được gọi `final_answer`, nên hết ngân sách vẫn luôn có câu trả lời. Câu chào hỏi hoặc "bạn là ai?" được agent trả lời ngay ở lượt 1 (1 request). Khi model chính hết hạn mức (429) hoặc quá tải (503), request đó được gửi lại cho `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite`.
 
-`POST /api/chat` không có bước phân tích câu hỏi bằng Gemini. Quy tắc (tên đầy đủ, tên ngắn, cấp/infusion, chủ đề học phép) và tìm kiếm vector chọn bằng chứng giống `GET /api/search`; sau đó Gemini được gọi **đúng một lần** để viết đáp án theo [answer.md](backend/app/rag/prompts/answer.md). Không có bằng chứng dùng được thì không gọi Gemini.
+Compose truyền các biến Gemini và `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS` vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây mỗi request, `store=false` (mỗi request gửi lại toàn bộ hội thoại của câu hỏi này). Mỗi đoạn văn gửi Gemini được rút còn 400 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
 
-Câu phức (so sánh, nhiều đối tượng, xếp hạng, nhiều bước) đi thêm **planner bằng code** ([evidence.py](backend/app/rag/evidence.py), [agent/](backend/app/rag/agent/)): router nhận dạng câu bằng quy tắc, planner tra từng đối tượng/biến thể/bước trong PostgreSQL rồi gộp với bằng chứng tra cứu, `mode="agentic"`. Phần này không gọi Gemini, nên vẫn đúng 1 request. Tắt bằng `AGENTIC_CHAT=false` trong `.env` rồi `make backend`.
-
-Câu chưa rõ được trả lời thay vì hỏi lại: `Rosaria` nêu từng đối tượng trùng tên (NPC trước); `Lothric Knight Sword Heavy có sát thương bao nhiêu?` trả sát thương ở +0 và +10; `Claymore +10 physical damage?` dùng nhánh nâng cấp chuẩn. Chỉ câu không có đối tượng nào như `Cái đó dùng ở đâu?` mới được hỏi lại, và chính lượt viết đáp án trả `needs_clarification=true`. Khi model chính hết hạn mức (429) hoặc quá tải (503), backend dùng `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite` trong `.env`.
-
-Compose truyền rõ hai biến Gemini vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx` đã có, timeout 30 giây, không tự thử lại, `store=false`. Bước trả lời nhận tối đa 5 đoạn bằng chứng (câu phức có planner: tối đa 12), mỗi đoạn tối đa 8.000 ký tự. Không gửi toàn bộ database hoặc API key trong nội dung prompt. Lời gọi tiêu thụ hạn mức/chi phí của project Google. Mỗi câu gọi Gemini một lượt; backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
-
-Backend kiểm tra JSON và ID nguồn, lấy URL từ dữ liệu PostgreSQL. Với câu phức, validator còn lược những câu có số hoặc tên không nằm trong nguồn đã trích (ghi chú trong `warnings`). Điều này vẫn chưa chứng minh mọi phát biểu của LLM đều đúng. Bộ 40 câu hiện đánh giá tra cứu, chưa đánh giá đầy đủ chất lượng câu trả lời LLM.
+Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ nguồn có đoạn trích không khớp bằng chứng công cụ đã trả (ghi chú trong `warnings`), lấy URL từ PostgreSQL. Điều này chưa chứng minh mọi câu chữ của LLM đều đúng; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
 
 ## 5. Theo dõi và dừng
 
@@ -349,7 +340,7 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | --- | --- |
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
-| Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, planner, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |
+| Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, vòng lặp agent, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
 | Giao diện chat, cách chạy npm/Docker và sơ đồ import frontend | [docs/frontend.md](docs/frontend.md) |

@@ -4,95 +4,82 @@ Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở b
 
 | # | Sơ đồ | Trả lời câu hỏi |
 |---|---|---|
-| 0 | [Luồng một câu hỏi — đọc nhanh](#0-luồng-một-câu-hỏi--đọc-nhanh) | Đọc nhanh bằng chữ: câu hỏi đi qua những bước nào, đoạn nào là agent? |
+| 0 | [Luồng một câu hỏi — đọc nhanh](#0-luồng-một-câu-hỏi--đọc-nhanh) | Đọc nhanh bằng chữ: câu hỏi đi qua những bước nào, ai quyết định bước nào? |
 | 1 | [Tổng quan hệ thống](#1-tổng-quan-hệ-thống) | Có những dịch vụ nào, chạy ở cổng nào, nói chuyện với nhau ra sao? |
 | 2 | [Kiến trúc tầng backend](#2-kiến-trúc-tầng-backend) | File nào thuộc tầng nào, tầng nào được gọi tầng nào? |
 | 3 | [Nạp dữ liệu và tạo vector](#3-nạp-dữ-liệu-và-tạo-vector) | CSV đi vào PostgreSQL và Qdrant thế nào? |
 | 4 | [Một câu hỏi chat đi qua đâu](#4-một-câu-hỏi-chat-đi-qua-đâu) | Từ lúc bấm gửi đến lúc có câu trả lời, gọi những gì, tốn mấy request Gemini? |
-| 5 | [Tra cứu bằng chứng](#5-tra-cứu-bằng-chứng) | Bằng chứng được chọn theo quy tắc nào? |
-| 6 | [Router và planner](#6-router-và-planner-câu-phức) | Câu phức được tra thêm thế nào mà không gọi LLM? |
-| 7 | [Kiểm tra câu trả lời](#7-kiểm-tra-câu-trả-lời) | Nguồn, số liệu và tên được kiểm ra sao? |
+| 5 | [Công cụ search (hybrid)](#5-công-cụ-search-hybrid) | Agent tìm theo từ khóa và theo nghĩa thế nào? |
+| 6 | [Vòng lặp agent và bộ công cụ](#6-vòng-lặp-agent-và-bộ-công-cụ) | Agent có những công cụ nào, ngân sách request giữ ra sao? |
+| 7 | [Kiểm trích dẫn](#7-kiểm-trích-dẫn) | Server kiểm câu trả lời của agent thế nào mà không quyết định thay agent? |
 | 8 | [Mô hình dữ liệu](#8-mô-hình-dữ-liệu-postgresql) | Bốn bảng PostgreSQL liên kết với nhau thế nào? |
 | 9 | [Giao diện web](#9-giao-diện-web) | Component React nào gọi gì? |
 | 10 | [Kiểm thử và đánh giá](#10-kiểm-thử-và-đánh-giá) | Lệnh nào đo phần nào, có tốn hạn mức Gemini không? |
 
-Quy ước màu dùng chung: **hồng viền đậm, khung nét đứt "AGENT"** là agent, **xanh dương** là giao diện/API, **xanh lá** là xử lý bằng code không phải agent, **cam** là Gemini (tốn request), **tím** là lưu trữ, **xám** là thành phần chưa dùng hoặc tùy chọn.
+Quy ước màu dùng chung: **hồng viền đậm, khung nét đứt "AGENT"** là phần do agent (Gemini) quyết định, **xanh dương** là giao diện/API, **xanh lá** là code chạy đúng việc được giao (công cụ, kiểm tra), **cam** là Gemini (tốn request), **tím** là lưu trữ, **xám** là thành phần chưa dùng hoặc tùy chọn.
 
 ### Đoạn nào là agent?
 
-Agent ở đây là phần **tự lập kế hoạch và tự chọn công cụ tra cứu** cho từng câu hỏi. Khác với agent thông thường, bên lập kế hoạch là **code** chứ không phải LLM, nên agent không tốn request Gemini. Agent **chỉ chạy cho câu phức** (so sánh, nhiều đối tượng, xếp hạng, nhiều bước); câu đơn đi thẳng luồng thường.
+Từ Phần C ([roadmap.md](roadmap.md#phần-c--agent-điều-phối-gemini-tự-chọn-công-cụ)), chat là **agentic RAG một agent**: Gemini đọc câu hỏi, **tự quyết** gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào đủ bằng chứng để trả lời. Server **không có router, planner hay regex đoán ý câu hỏi**; nó chỉ chạy đúng công cụ agent gọi, giữ ngân sách request và đối chiếu trích dẫn.
 
-| | Phần | File | Agent? |
+| | Phần | File | Ai quyết định? |
 |---|---|---|---|
-| 1 | Router: phân loại câu đơn / câu phức | `agent/router.py` | **Agent** |
-| 2 | Planner: chọn kế hoạch, gọi công cụ theo từng bước | `agent/planner.py` | **Agent** |
-| 3 | Công cụ tra cứu planner gọi (thông tin, biến thể, xếp hạng, quan hệ…) | `agent/tools.py` | **Agent** |
-| 4 | Validator: lược câu có số/tên không có nguồn | `agent/validator.py` | **Agent** (chỉ áp cho câu phức) |
-| 5 | Điều phối agent: chạy planner, gộp bằng chứng, gọi validator | `evidence.py` | **Agent** (phần điều phối) |
-| 6 | Tra cứu thường: tên, biến thể, vector | `retriever.py` và các file đi kèm | Không |
-| 7 | Bảng chỉ số đọc từ `facts` | `stats.py` (gọi qua `evidence.py`) | Không — chạy cho mọi câu |
-| 8 | Gemini viết câu trả lời, kiểm ID nguồn | `generator.py`, `citations.py` | Không |
+| 1 | Chọn công cụ, viết chuỗi tìm kiếm, chọn tham số | Gemini qua `agent/loop.py` | **Agent** |
+| 2 | Khi nào trả lời, trả lời thế nào, trích nguồn nào, hiện dòng chỉ số nào | Gemini (công cụ `final_answer`) | **Agent** |
+| 3 | Vòng lặp: gửi lượt, chạy công cụ, gửi kết quả lại, giữ ngân sách 3 lượt | `agent/loop.py` | Code — không chọn thay agent |
+| 4 | Công cụ: search, find_entity, get_entity, get_variant, rank, related | `agent/tools.py` → `storage/` | Code — chỉ chạy khi agent gọi |
+| 5 | Đối chiếu trích dẫn với bằng chứng, bỏ trích dẫn sai, dựng bảng chỉ số từ `facts` | `agent/answer.py` | Code — kiểm, không viết thêm |
+| 6 | Gọi Gemini (function calling, model dự phòng) | `generator.py` | Code |
 
-Trong các sơ đồ, agent xuất hiện ở sơ đồ [2](#2-kiến-trúc-tầng-backend), [4](#4-một-câu-hỏi-chat-đi-qua-đâu), [6](#6-router-và-planner-câu-phức) và [7](#7-kiểm-tra-câu-trả-lời); sơ đồ 3, 5, 8, 9, 10 không có agent.
+`GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
 ---
 
 ## 0. Luồng một câu hỏi — đọc nhanh
 
-Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái từ trên xuống. Hai hộp `[AGENT]` là phần agent, chỉ chạy cho câu phức; mọi bước khác chạy cho mọi câu.
+Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 request Gemini**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`).
 
 ```text
-Câu hỏi
-   │
-   ├── "Bạn là ai?" ──────────► Trả lời cố định "Tôi là Ashen Wan…" (0 request)
-   ▼
-Tra cứu thường (code, không gọi LLM) — chạy cho MỌI câu
-   tên đầy đủ · tên ngắn NPC · sửa tên gõ sai · cấp/infusion · tìm theo nghĩa
+Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
    │
    ▼
-┌─ [AGENT] Router + Planner + Tools — code, không gọi LLM ─────────────────┐
-│ Router (quy tắc, khớp tiếng Việt có dấu)                                 │
-│   ├── Câu đơn ──────────► bỏ qua agent, giữ bằng chứng tra cứu           │
-│   └── Câu phức: so sánh · nhiều đối tượng · xếp hạng · nhiều bước        │
-│         ▼                                                                │
-│       Planner + Tools: tra từng đối tượng · biến thể · xếp hạng          │
-│                        đi theo quan hệ · tìm vị trí                      │
-│         ├── lỗi ──► bỏ qua agent, giữ bằng chứng tra cứu                 │
-│         └── đạt ──► gộp: bằng chứng agent trước, tra cứu sau, ≤ 12 đoạn  │
-└──────────────────────────────────────────────────────────────────────────┘
+┌─ [AGENT] Lượt 1 — Gemini, được gọi mọi công cụ ──────────────────────────────┐
+│   ├── chào hỏi / "bạn là ai?" ──► final_answer(status=direct) ─► XONG (1)    │
+│   ├── câu đủ rõ, đã biết đủ ────► final_answer ──────────────────► XONG (1)  │
+│   └── gọi công cụ (có thể nhiều công cụ song song, tối đa 4/lượt)            │
+└──────────────────────────────────────────────────────────────────────────────┘
+   │  server chạy đúng công cụ được gọi (0 request), trả kết quả gọn
+   ▼
+┌─ [AGENT] Lượt 2 — Gemini, được gọi mọi công cụ ──────────────────────────────┐
+│   ├── đủ bằng chứng ─────────────► final_answer ──────────────────► XONG (2) │
+│   └── gọi thêm công cụ ───────────► server chạy, trả kết quả                 │
+└──────────────────────────────────────────────────────────────────────────────┘
    │
    ▼
-Bảng chỉ số đọc thẳng từ facts (mọi câu, ≤ 10 dòng, mỗi dòng có nguồn)
-   │
-   ├── không có bằng chứng ──► "Chưa đủ bằng chứng" (0 request)
-   ▼
-Gemini viết câu trả lời — ĐÚNG 1 request
-   ├── cần hỏi lại ──────────► hỏi lại người dùng
-   ├── báo thiếu bằng chứng ─► "Chưa đủ bằng chứng"
-   ▼
-┌─ [AGENT] Validator — chỉ câu phức, code ─────────────────────────────────┐
-│ Kiểm từng câu: số và tên phải có trong nguồn đã trích hoặc bảng chỉ số   │
-│   ├── lược hết ──► "Chưa đủ bằng chứng"                                  │
-│   └── còn câu ──► bỏ câu sai, thêm ghi chú "đã lược" vào cảnh báo        │
-└──────────────────────────────────────────────────────────────────────────┘
+┌─ [AGENT] Lượt 3 (cuối) — Gemini, CHỈ được gọi final_answer ──────────────────┐
+│   luôn có câu trả lời, kể cả khi hết ngân sách ──────────────────► XONG (3)  │
+└──────────────────────────────────────────────────────────────────────────────┘
    │
    ▼
-Kiểm ID nguồn, chuẩn hóa ký hiệu [1] [2]
+Kiểm trích dẫn (code, 0 request)
+   đoạn trích phải có nguyên văn trong chunk được trích ─ sai thì bỏ, đánh số lại [n]
+   không còn nguồn nào ─► "Chưa đủ bằng chứng"
+   bảng chỉ số: chỉ các stat_id agent chọn, số đọc từ facts
    │
    ▼
-Trả về web: câu trả lời · nguồn · bảng chỉ số · cảnh báo
-   mode = "agentic" (câu phức) hoặc structured / hybrid / semantic
+Trả về web: câu trả lời · nguồn · bảng chỉ số · cảnh báo · requests · steps
 ```
 
-**Khác gì so với thiết kế ban đầu (trước Phần B):**
+**Khác gì so với Phần B (planner bằng code, 1 request):**
 
-| Thiết kế ban đầu | Hiện tại | Lý do |
+| Phần B | Phần C (hiện tại) | Lý do |
 |---|---|---|
-| Vòng lặp agent tối đa 4 bước, Gemini function calling chọn tool | Planner **bằng code** chọn tool, 0 request | Mỗi câu chỉ được 1 request; function calling cần ít nhất 2 |
-| Câu phức đi agent **thay** pipeline | Tra cứu thường chạy cho mọi câu, agent **bổ sung** bằng chứng | Chỉ dùng agent thì có câu pipeline trả lời đúng lại bị sai (Pharis's Hat và leather armor) |
-| Câu đơn "thiếu bằng chứng" thì chuyển sang agent | Không chuyển; câu đơn chỉ qua tra cứu thường | Hàm `escalate()` trong `router.py` có sẵn nhưng chưa được nối vào luồng |
-| Validator lỗi / 429 / timeout → trả kết quả pipeline cũ | Validator **lược câu** không có nguồn; Gemini lỗi 429/503 thì thử model dự phòng | Không có request thứ hai để viết lại; lược câu sai vẫn giữ phần đúng |
-| Không có bảng chỉ số | Bảng chỉ số đọc thẳng từ `facts`, mỗi dòng có nguồn | Số liệu luôn đủ và đúng, không phụ thuộc Gemini chép lại |
+| Router + planner bằng quy tắc quyết định tra gì | Gemini tự chọn công cụ | Yêu cầu: agent quyết, server không xử lý hộ; câu dạng lạ không còn phụ thuộc quy tắc viết sẵn |
+| Nhúng nguyên câu hỏi người dùng để tìm vector | Agent tự viết chuỗi tìm kiếm (tiếng Anh) | Câu hỏi tiếng Việt khác ngôn ngữ dữ liệu; agent biết nên tìm từ gì |
+| Nhánh "từ khóa" là regex tên + SQL | Full-text PostgreSQL + vector, gộp RRF | Bỏ quy tắc thì nhánh từ khóa phải là tìm kiếm thật |
+| Đúng 1 request mỗi câu | 1–3 request (lượt cuối buộc trả lời) | Đổi lấy agent thật; vẫn có trần cứng trong code |
+| Validator lược câu có số/tên lạ | Agent tự kê đoạn trích cho từng nguồn, code đối chiếu | Không cần request thêm, agent vẫn là bên chọn nguồn |
+| Regex "bạn là ai", regex câu tiếp nối | Agent tự nhận ra (status=direct), tự hiểu "nó" từ lịch sử | Không còn quy tắc đoán ý |
 
 ---
 
@@ -110,7 +97,7 @@ flowchart LR
     subgraph app["Ứng dụng — Docker"]
         direction TB
         web["Web React + Vite<br/>:25173"]
-        backend["Backend FastAPI<br/>:28000<br/>có agent cho câu phức"]
+        backend["Backend FastAPI<br/>:28000<br/>agent chat"]
     end
 
     subgraph data["Lưu trữ — Docker"]
@@ -133,7 +120,7 @@ flowchart LR
     backend -->|"tìm theo nghĩa"| qd
     backend -.->|"health check"| rd
     backend -->|"vector câu hỏi"| qwen
-    backend -->|"1 request mỗi câu"| gemini
+    backend -->|"1–3 request mỗi câu"| gemini
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -170,22 +157,23 @@ flowchart TB
     end
 
     subgraph service["② Tầng service — app/services"]
-        chat_svc["chat_service.py<br/>điều phối một lượt hỏi đáp"]
+        chat_svc["chat_service.py<br/>giao câu hỏi cho agent,<br/>dựng response"]
     end
 
     subgraph rag["③ Tầng RAG — app/rag"]
         direction LR
-        retriever["<b>Tra cứu thường</b><br/>retriever.py<br/>search_query · entity_resolution<br/>query_intent · embeddings"]
-        subgraph agentbox["AGENT — chỉ câu phức, 0 request"]
-            evidence["<b>Agent</b><br/>evidence.py (điều phối)<br/>agent/router · planner<br/>agent/tools · validator"]
+        subgraph agentbox["AGENT — Gemini quyết định"]
+            loop["<b>Vòng lặp agent</b><br/>agent/loop.py<br/>prompts/agent.md"]
         end
-        stats["<b>Bảng chỉ số</b><br/>stats.py<br/>mọi câu"]
-        generator["<b>Viết câu trả lời</b><br/>generator.py + prompts/answer.md<br/>citations.py"]
+        tools["<b>Công cụ</b><br/>agent/tools.py<br/>chỉ chạy khi agent gọi"]
+        answer["<b>Kiểm trích dẫn</b><br/>agent/answer.py<br/>stats.py"]
+        generator["<b>Gọi Gemini</b><br/>generator.py<br/>function calling"]
+        retriever["<b>Tra cứu theo quy tắc</b><br/>retriever.py …<br/>chỉ cho /api/search"]
     end
 
     subgraph storage["④ Tầng storage — app/storage"]
         direction LR
-        repo[("postgres/<br/>repositories.py")]
+        repo[("postgres/<br/>repositories.py<br/>full-text · trigram")]
         vstore[("qdrant/<br/>vector_store.py")]
         rclient[("redis/<br/>client.py")]
     end
@@ -196,37 +184,39 @@ flowchart TB
     r_search --> retriever
     r_ent --> repo
     r_health --> rclient
-    chat_svc -->|"1. tra cứu"| retriever
-    chat_svc -->|"2. câu phức"| evidence
-    chat_svc -->|"3. bảng chỉ số"| stats
-    chat_svc -->|"4. viết + kiểm nguồn"| generator
+    chat_svc -->|"1. chạy agent"| loop
+    chat_svc -->|"2. kiểm trích dẫn"| answer
+    loop -->|"mỗi lượt 1 request"| generator --> gemini
+    loop -->|"công cụ agent gọi"| tools
+    tools --> repo
+    tools --> vstore
     retriever --> repo
     retriever --> vstore
-    evidence --> repo
-    stats --> repo
-    generator -->|"1 request"| gemini
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef llm fill:#ffedd5,stroke:#ea580c,color:#7c2d12
     classDef store fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    class r_chat,r_search,r_ent,r_health,chat_svc ui
     classDef agent fill:#fce7f3,stroke:#db2777,stroke-width:3px,color:#831843
-    class retriever,stats code
-    class evidence agent
+    classDef idle fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
+    class r_chat,r_search,r_ent,r_health,chat_svc ui
+    class tools,answer code
+    class loop agent
     class generator,gemini llm
     class repo,vstore,rclient store
+    class retriever idle
     style agentbox fill:#fdf2f8,stroke:#db2777,stroke-width:2px,stroke-dasharray: 6 4,color:#831843
 ```
 
-Các khối trong tầng RAG, mỗi khối là các file sau:
+Các khối trong tầng RAG:
 
 | Khối | File | Việc chính |
 |---|---|---|
-| Tra cứu | `retriever.py`, `search_query.py`, `entity_resolution.py`, `query_intent.py`, `embeddings.py` | Tìm bằng chứng theo tên, cấp/infusion, ý định câu hỏi và vector (sơ đồ 5) |
-| **Agent** | `evidence.py` (phần điều phối), `agent/router.py`, `agent/planner.py`, `agent/tools.py`, `agent/validator.py` | Chỉ câu phức: tra thêm từng đối tượng, lược câu không có nguồn (sơ đồ 6, 7) |
-| Bảng chỉ số | `stats.py` (gọi qua `evidence.py`) | Mọi câu: dựng bảng chỉ số từ `facts`, không phải agent |
-| Viết câu trả lời | `generator.py`, `prompts/answer.md`, `citations.py` | Gọi Gemini đúng một lần, kiểm ID nguồn |
+| **Vòng lặp agent** | `agent/loop.py`, `prompts/agent.md` | Gửi lượt cho Gemini, chạy công cụ được gọi, gửi kết quả lại, ép `final_answer` ở lượt cuối (sơ đồ 6) |
+| Công cụ | `agent/tools.py` | 6 công cụ tra cứu + `final_answer`; tham số khai báo bằng Pydantic, schema gửi Gemini tự sinh |
+| Kiểm trích dẫn | `agent/answer.py`, `stats.py` | Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số từ `facts` (sơ đồ 7) |
+| Gọi Gemini | `generator.py` | `call_agent()` (function calling), `request_json()` (bộ chấm offline), model dự phòng khi 429/503 |
+| Tra cứu theo quy tắc | `retriever.py`, `search_query.py`, `entity_resolution.py`, `query_intent.py` | Chỉ phục vụ `GET /api/search` và `make evaluate` |
 
 Schema request/response (`ChatRequest`, `ChatResponse`, `StatRow`, `Source`) nằm ở `app/api/schemas/`. Hàm xử lý chữ dùng chung nằm ở `app/text.py`, không phụ thuộc module nào khác của dự án nên tầng nào cũng dùng được.
 
@@ -235,7 +225,7 @@ Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#kiến-tr�
 | # | Vi phạm | Hướng sửa |
 |---|---|---|
 | K2 | `storage/qdrant` import cấu hình embedding từ `rag/embeddings.py` | Tách cấu hình embedding ra module không phụ thuộc model |
-| K3 | `rag/citations.py`, `services/chat_service.py` import schema tầng API | Chuyển kiểu dùng chung xuống tầng dưới |
+| K3 | `services/chat_service.py` dùng schema tầng API (`Source`, `ChatResponse`) | Chuyển kiểu dùng chung xuống tầng dưới |
 | K4 | `rag/pipeline.py`, `rag/reranker.py` rỗng | Xóa hoặc giữ đến khi có code |
 
 ---
@@ -280,7 +270,7 @@ flowchart LR
     class t_ent,t_fact,t_chunk,t_rel,qd store
 ```
 
-- `make migrate` tạo bảng (Alembic) và bật `pg_trgm` trước khi `make ingest`.
+- `make migrate` tạo bảng (Alembic), bật `pg_trgm` và tạo index full-text `ix_chunks_text_fts` trước khi `make ingest`. `make dev` tự chạy migration sau khi build.
 - `facts` lưu toàn bộ cột của từng bản ghi dạng JSONB; bảng chỉ số trong câu trả lời đọc thẳng từ đây.
 - Chi tiết định dạng: [data-format.md](data-format.md). Vận hành: [operations.md](operations.md).
 
@@ -288,7 +278,7 @@ flowchart LR
 
 ## 4. Một câu hỏi chat đi qua đâu
 
-Ví dụ câu phức "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?". Hai vùng nền hồng là **agent**; câu đơn đi cùng đường nhưng không vào hai vùng đó.
+Ví dụ "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" (đo thật: 2 request). Vùng nền hồng là phần **agent quyết định**.
 
 ```mermaid
 sequenceDiagram
@@ -296,174 +286,124 @@ sequenceDiagram
     actor U as Người dùng
     participant W as Web React
     participant S as chat_service
-    participant T as Tra cứu thường
-    participant E as evidence.py
-    box rgb(252, 231, 243) AGENT — chỉ câu phức
-        participant P as Router + Planner + Tools
-        participant V as Validator
-    end
-    participant DB as PostgreSQL
-    participant Q as Qdrant
+    participant L as Vòng lặp agent
     participant G as Gemini
+    participant T as Công cụ
+    participant DB as PostgreSQL / Qdrant
 
     U->>W: Gõ câu hỏi, Enter
     W->>S: POST /api/chat (câu hỏi, 2 lượt trước)
-    alt Hỏi "bạn là ai"
-        S-->>W: "Tôi là Ashen Wan…" (0 request)
-    end
-    S->>T: Tìm bằng chứng (ghép câu trước nếu là câu tiếp nối)
-    T->>DB: Tên, biến thể, đoạn văn theo phần
-    T->>Q: Tìm theo nghĩa (bỏ dòng nâng cấp)
-    T-->>S: Bằng chứng tra cứu và chế độ
-    S->>E: Gom bằng chứng (AGENTIC_CHAT bật)
+    S->>L: Chạy agent (tối đa 3 lượt, 4 công cụ/lượt)
     rect rgb(252, 231, 243)
-        Note over E,P: AGENT — router phân loại câu, câu đơn thì dừng ở đây
-        E->>P: Lập kế hoạch cho câu phức (lỗi thì bỏ qua)
-        P->>DB: Tra từng đối tượng, biến thể, quan hệ
-        P-->>E: Lý do, các bước đã chạy, bằng chứng
-        Note over E: Bằng chứng agent trước, tra cứu sau, tối đa 12 đoạn
+        L->>G: Lượt 1: câu hỏi + khai báo công cụ — request 1
+        Note over G: AGENT quyết: gọi get_variant cho cả hai vũ khí, song song
+        G-->>L: 2 lời gọi công cụ
     end
-    E->>DB: Đọc chỉ số gốc → bảng Thông số (mọi câu, tối đa 10 dòng)
-    E-->>S: Bằng chứng, bảng chỉ số, có phải câu phức
-    alt Không có bằng chứng có URL
-        S-->>W: "Chưa đủ bằng chứng" (0 request)
-    else Có bằng chứng
-        S->>G: Câu hỏi + bằng chứng kèm chỉ số — request duy nhất
-        G-->>S: Câu trả lời, danh sách nguồn đã dùng
-        rect rgb(252, 231, 243)
-            S->>V: AGENT — kiểm số liệu và tên (chỉ câu phức)
-            V-->>S: Lược câu có số hoặc tên không có nguồn
-        end
-        S->>S: Kiểm ID nguồn, chuẩn hóa ký hiệu [1] [2]
-        S-->>W: Câu trả lời, nguồn, bảng chỉ số, cảnh báo
+    L->>T: get_variant Claymore +10 Heavy · get_variant Lothric Knight Sword +10 Heavy
+    T->>DB: Đúng biến thể, kèm facts
+    T-->>L: Đoạn văn rút gọn, stat_id, chỉ số
+    rect rgb(252, 231, 243)
+        L->>G: Lượt 2: gửi lại các step + kết quả công cụ — request 2
+        Note over G: AGENT quyết: đủ bằng chứng, gọi final_answer
+        G-->>L: final_answer: câu trả lời, trích dẫn (chunk_id + đoạn trích), stat_ids
     end
+    L-->>S: Câu trả lời cuối, bằng chứng, số request, các bước
+    S->>S: Đối chiếu đoạn trích, đánh số lại [n], dựng bảng chỉ số
+    S-->>W: Câu trả lời, nguồn, bảng chỉ số, requests=2, steps
     W-->>U: Câu trả lời, bảng Thông số, nguồn [1] [2]
 ```
 
-Chi phí mỗi câu: **0 request** khi hỏi danh tính hoặc không có bằng chứng, **1 request** trong mọi trường hợp còn lại. Model dự phòng chỉ được gọi khi model chính trả 429/503. Chi tiết từng bước: [code-guide.md — mục 5](code-guide.md#chat), [api.md](api.md).
+Chi phí mỗi câu: **1 request** khi agent trả lời ngay (chào hỏi, "bạn là ai?"), **2 request** khi cần một lượt tra cứu, **tối đa 3 request** (lượt 3 chỉ được gọi `final_answer`). Model dự phòng chỉ được gọi khi model chính trả 429/503. Chi tiết: [code-guide.md — mục chat](code-guide.md#chat), [api.md](api.md).
 
 ---
 
-## 5. Tra cứu bằng chứng
+## 5. Công cụ search (hybrid)
 
-**Không phải agent.** Đây là tra cứu thường, chạy cho mọi câu hỏi theo quy tắc cố định; agent (sơ đồ 6) chỉ bổ sung thêm cho câu phức.
+Agent tự viết chuỗi `query` (tiếng Anh, từ nên có trong dữ liệu) và chọn `mode`. Server không nhúng câu hỏi gốc của người dùng.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 60, "curve": "basis"}}}%%
 flowchart TD
-    classDef default fill:#f0fdf4,stroke:#16a34a,color:#14532d
-    q(["Câu hỏi"]) --> names["Tìm tên đầy đủ<br/>có trong câu"]
-    names --> hasname{"Có tên<br/>đầy đủ?"}
-    hasname -- "Không / câu hỏi dịch vụ" --> alias["Đoán tên ngắn<br/>Andre, Rosaria"]
-    alias --> many{"Nhiều đối tượng<br/>trùng tên?"}
-    many -- "Có" --> amb["Bằng chứng cho tối đa 3,<br/>NPC trước"]:::out
-    many -- "Không" --> fix
-    hasname -- "Có" --> fix["Sửa tên gõ sai (pg_trgm)<br/>bỏ từ trùng infusion giả"]
-    fix --> strict{"Có cấp +N<br/>hoặc infusion?"}
-    strict -- "Có, không tìm được tên" --> empty1["Rỗng + cảnh báo"]:::warn
-    strict -- "Có" --> variant["Lấy danh sách biến thể<br/>chọn đúng cấp/infusion"]
-    variant --> exact{"Đúng biến thể<br/>tồn tại?"}
-    exact -- "Có" --> structured["Chế độ structured<br/>đoạn văn đúng cấp/infusion"]:::out
-    exact -- "Không" --> empty2["Rỗng + cảnh báo,<br/>không thay biến thể khác"]:::warn
-    strict -- "Không" --> topic{"Hỏi học phép<br/>không nêu tên?"}
-    topic -- "Có" --> teach["Tìm NPC dạy nhóm phép<br/>+ tìm theo nghĩa trong NPC"]
-    topic -- "Không, có tên" --> named["Đoạn văn của đối tượng<br/>ưu tiên phần hợp câu hỏi"]
-    topic -- "Không, không tên" --> phrase["Đoạn văn nhắc tới<br/>cụm tên trong câu"]
-    teach & named & phrase --> vec["Tìm theo nghĩa trong Qdrant<br/>bỏ dòng nâng cấp vũ khí/khiên"]
-    vec --> rrf["Trộn thứ hạng SQL + vector<br/>(RRF)"]
-    rrf --> mode{"Có kết quả<br/>SQL?"}
-    mode -- "Có" --> hybrid["Chế độ hybrid"]:::out
-    mode -- "Không" --> semantic["Chế độ semantic"]:::out
+    call(["search: query, mode, table, include_upgrades, limit<br/>do agent gọi"]):::agent --> m{"mode"}
+    m -- "keyword / hybrid" --> fts["Full-text PostgreSQL<br/>to_tsvector english + index GIN<br/>các từ nối OR, chunk đủ mọi từ đứng trước"]
+    m -- "semantic / hybrid" --> vec["Qdrant: nhúng chuỗi agent viết<br/>Qwen3-Embedding"]
+    fts --> rrf["Gộp thứ hạng RRF, k = 60"]
+    vec --> rrf
+    rrf --> out(["≤ 8 chunk rút gọn 400 ký tự<br/>chunk_id · stat_id"])
+    note["Mặc định bỏ ~22.000 dòng nâng cấp<br/>include_upgrades=true để lấy"]:::muted -.-> fts
+    note -.-> vec
 
-    classDef out fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef default fill:#f0fdf4,stroke:#16a34a,color:#14532d
+    classDef agent fill:#fce7f3,stroke:#db2777,stroke-width:3px,color:#831843
+    classDef muted fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
 ```
 
-Quy tắc an toàn: câu nêu cấp/infusion mà không có đúng biến thể thì **trả rỗng kèm cảnh báo**, không lấy biến thể khác thay. Đo bằng `make evaluate`: bộ cũ 40/40, bộ mở rộng 45/46 khi có planner ([roadmap.md](roadmap.md)).
+Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể không đo ở đây vì agent dùng `get_variant` cho chúng.
 
 ---
 
-## 6. Router và planner (câu phức)
-
-Toàn bộ khung hồng là **agent**: code lên kế hoạch và chạy tool; Gemini không chọn tool vì function calling cần ít nhất 2 request. Ô "Gộp bằng chứng" (xanh lá) nằm ngoài agent.
+## 6. Vòng lặp agent và bộ công cụ
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 60, "curve": "basis"}}}%%
 flowchart TD
-    q(["Câu hỏi"]) --> rn
+    q(["Câu hỏi + lịch sử"]) --> turn
 
-    subgraph agentbox["AGENT — router + planner + tools, 0 request"]
-        rn["Nhận tên trong câu<br/>tên đầy đủ + tên ngắn NPC"]
-        rn --> route{"Router phân loại câu<br/>quy tắc, khớp tiếng Việt có dấu"}
-
-        route -- "So sánh /<br/>nhiều đối tượng" --> cmp1["Chỉ số biến thể<br/>của mọi đối tượng trước"]
-        cmp1 --> cmp2["Thông tin chung từng đối tượng<br/>2 đoạn khi câu nêu cấp/infusion"]
-
-        route -- "Xếp hạng" --> rank["Xếp hạng top 5 bằng SQL<br/>chỉ số · cấp · infusion đọc từ câu"]
-
-        route -- "Nhiều bước" --> ms{"Có tên?"}
-        ms -- "Có" --> m1["Thông tin đối tượng đầu"]
-        m1 --> m2["Đi theo quan hệ<br/>trong bảng relations"]
-        m2 --> m3["Tìm đối tượng khác<br/>có nhắc tới tên đó"]
-        m3 --> m4["Thông tin đối tượng tìm được<br/>phần vị trí nếu hỏi ở đâu"]
-        ms -- "Không, hỏi người dạy" --> t1["Tìm NPC dạy nhóm phép"] --> t2["Vị trí từng người dạy"]
+    subgraph agentbox["AGENT — Gemini quyết định mỗi lượt"]
+        turn{"Lượt n / 3<br/>Gemini phải gọi ≥ 1 công cụ"}
     end
 
-    route -- "Câu đơn" --> none["Không qua agent<br/>chỉ dùng tra cứu thường"]:::muted
-    cmp2 & rank & m4 & t2 --> merge["Gộp bằng chứng<br/>agent trước, tra cứu sau, bỏ trùng"]
-    merge --> out(["Gửi Gemini — 1 request"]):::llm
+    turn -- "final_answer" --> done(["Câu trả lời cuối"])
+    turn -- "công cụ khác, n < 3" --> run["Server chạy công cụ<br/>tối đa 4/lượt, mỗi công cụ trong savepoint<br/>lỗi → trả error cho agent tự sửa"]
+    run --> back["Gửi lại nguyên văn step của Gemini<br/>+ kết quả công cụ + turns_left"]
+    back --> turn
+    last["Lượt 3: chỉ cho phép final_answer"]:::muted -.-> turn
 
+    classDef default fill:#f0fdf4,stroke:#16a34a,color:#14532d
     classDef agent fill:#fce7f3,stroke:#db2777,stroke-width:3px,color:#831843
-    classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef muted fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
-    classDef llm fill:#ffedd5,stroke:#ea580c,color:#7c2d12
-    class rn,route,cmp1,cmp2,rank,ms,m1,m2,m3,m4,t1,t2 agent
-    class q,merge code
+    class turn agent
     style agentbox fill:#fdf2f8,stroke:#db2777,stroke-width:2px,stroke-dasharray: 6 4,color:#831843
 ```
 
-| Lý do router (mã trong code) | Dấu hiệu | Ví dụ |
+| Công cụ | Agent dùng khi | Trả về |
 |---|---|---|
-| Nhiều đối tượng (`multiple_entities`) | 2 tên trở lên **và** từ nối (và, and, or, vs) | Karla và Cornyx dạy những loại phép nào? |
-| So sánh (`comparison`) | so sánh, hơn, better, stronger… | Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn? |
-| Xếp hạng (`ranking`) | mạnh nhất, cao nhất, top N, best… | Vũ khí Heavy +10 nào mạnh nhất? |
-| Nhiều bước (`multi_step`) | rồi, người đó, boss đó, and where… | Linh hồn boss nào tạo Moonlight Greatsword và boss đó ở đâu? |
+| `search` | Câu không có tên, hoặc tìm theo mô tả / từ hiếm | Chunk rút gọn (sơ đồ 5) |
+| `find_entity` | Không chắc tên: tên ngắn ("Cornyx"), gõ sai ("Claymor") | Tên thật + bảng + điểm (pg_trgm) |
+| `get_entity` | Đọc thông tin một đối tượng, lọc nhóm section (location, lore, dialogue…) | Chunk của đối tượng |
+| `get_variant` | Chỉ số vũ khí/khiên theo cấp, infusion | Đúng biến thể (không có thì rỗng) + các cấp có thật |
+| `rank` | "Mạnh nhất", "top N" | Top biến thể theo một chỉ số |
+| `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
+| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids |
 
-Planner **bổ sung, không thay** pipeline, nên kết quả không tệ hơn pipeline. Lỗi planner được rollback trong savepoint rồi dùng bằng chứng pipeline. Chi tiết: [roadmap.md — Phần B](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu).
+Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-gemini-tự-chọn-công-cụ).
 
 ---
 
-## 7. Kiểm tra câu trả lời
+## 7. Kiểm trích dẫn
+
+Server **không quyết định thay agent**: không tra thêm, không viết lại câu trả lời. Nó chỉ kiểm như kiểm kiểu dữ liệu.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 60, "rankSpacing": 55, "curve": "basis"}}}%%
 flowchart TD
     classDef default fill:#f0fdf4,stroke:#16a34a,color:#14532d
-    draft(["Câu trả lời từ Gemini<br/>kèm nguồn đã dùng"]) --> clar{"Gemini cần<br/>hỏi lại?"}
-    clar -- "Có" --> ask["Trả câu hỏi lại,<br/>không nguồn"]:::warn
-    clar -- "Không" --> insuf{"Gemini báo<br/>thiếu bằng chứng?"}
-    insuf -- "Có" --> refuse1["Chưa đủ bằng chứng"]:::warn
-    insuf -- "Không" --> ag{"Câu phức?"}
-
-    subgraph agentbox["AGENT — validator, chỉ câu phức"]
-        drop["Kiểm từng câu: số và tên phải có<br/>trong nguồn đã trích hoặc bảng chỉ số<br/>câu sai bị lược, thêm ghi chú"]
-        drop --> left{"Còn câu nào?"}
-    end
-
-    ag -- "Có" --> drop
-    left -- "Không" --> refuse2["Chưa đủ bằng chứng<br/>(đã lược hết)"]:::warn
-    left -- "Có" --> cite
-    ag -- "Không" --> cite["Kiểm nguồn<br/>ID có thật, không URL tự bịa,<br/>ký hiệu khớp danh sách"]
-    cite --> fmt["Chuẩn hóa ký hiệu nguồn<br/>[1, 2] → [1] [2]"] --> ok(["Trả về web"]):::okc
+    final(["final_answer của agent"]):::agent --> status{"status"}
+    status -- "direct" --> direct["Trả nguyên câu, không nguồn<br/>chào hỏi, giới thiệu"]:::okc
+    status -- "clarify" --> ask["Trả câu hỏi lại"]:::warn
+    status -- "insufficient" --> refuse1["Trả lời của agent,<br/>insufficient_evidence=true"]:::warn
+    status -- "answer" --> each["Từng trích dẫn: chunk_id có trong bằng chứng<br/>công cụ đã trả, mỗi phần của đoạn trích có<br/>nguyên văn trong chunk hoặc dòng chỉ số"]
+    each --> any{"Còn trích dẫn<br/>hợp lệ?"}
+    any -- "Không" --> refuse2["Chưa đủ bằng chứng<br/>+ cảnh báo số trích dẫn bị bỏ"]:::warn
+    any -- "Có" --> fmt["Bỏ ký hiệu của trích dẫn sai, đánh số lại<br/>xóa URL trong chữ, URL nguồn lấy từ DB<br/>bảng chỉ số: stat_ids agent chọn, số từ facts"]
+    fmt --> ok(["Trả về web"]):::okc
 
     classDef agent fill:#fce7f3,stroke:#db2777,stroke-width:3px,color:#831843
     classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef okc fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class drop,left agent
-    style agentbox fill:#fdf2f8,stroke:#db2777,stroke-width:2px,stroke-dasharray: 6 4,color:#831843
 ```
 
-Chỉ khung hồng là **agent** (validator); các bước kiểm nguồn còn lại chạy cho mọi câu. Bảng chỉ số không cần kiểm: code đọc thẳng từ `facts`, mỗi dòng mang `source_url` của bản ghi. Validator chỉ kiểm phần chữ do Gemini viết.
+Đoạn trích được so sau khi bỏ dấu câu và hoa thường, và có thể ghép nhiều chỗ bằng `;` hoặc `,` (ví dụ `physical_damage: 255 ; strength_scaling: A`), nhưng từng phần vẫn phải có thật. Độ trung thực của cả câu trả lời được chấm offline bằng `make evaluate-chat JUDGE=1` (LLM-as-judge), không chạy trong API.
 
 ---
 
@@ -553,16 +493,16 @@ Asset giao diện (khung menu, icon, bonfire) và nguồn của từng file: [we
 flowchart LR
     subgraph free["Không tốn hạn mức Gemini"]
         direction TB
-        unit["pytest tests/unit<br/>270 test · Gemini giả lập"]
-        integ["TEST_POSTGRES=1 pytest tests/integration<br/>65 test · PostgreSQL thật"]
+        unit["pytest tests/unit<br/>213 test · Gemini giả lập"]
+        integ["TEST_POSTGRES=1 pytest tests/integration<br/>57 test · PostgreSQL thật"]
         arch["test_architecture.py (trong unit)<br/>chiều import giữa các tầng"]
         evalr["make evaluate<br/>40 câu (bộ cũ)"]
-        evalx["make evaluate RETRIEVAL_CASES=…extended<br/>46 câu · thêm AGENTIC=1"]
+        evalx["make evaluate RETRIEVAL_CASES=…extended<br/>46 câu · SEARCH_TOOL=1 đo công cụ search"]
         webt["npm test<br/>9 test lớp API web"]
         taste["Taste Skill khi sửa giao diện<br/>lint.mjs · inspect.mjs"]
     end
-    subgraph paid["Tốn hạn mức: 1 request mỗi câu"]
-        evalc["make evaluate-chat<br/>42 câu · ONLY=A01… chạy riêng vài câu"]
+    subgraph paid["Tốn hạn mức: 1–3 request mỗi câu"]
+        evalc["make evaluate-chat<br/>42 câu · ONLY=A01… chạy riêng vài câu<br/>JUDGE=1: +1 request chấm độ trung thực"]
     end
 
     unit ~~~ integ ~~~ arch ~~~ evalr ~~~ evalx ~~~ webt ~~~ taste

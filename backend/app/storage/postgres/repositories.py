@@ -2,11 +2,18 @@ from itertools import islice
 
 import re
 
-from sqlalchemy import Integer, Numeric, and_, case, func, literal, or_, select, tuple_
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Integer, Numeric, Text, and_, case, cast, func, literal, literal_column, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import TSQUERY, insert
 
 from app.storage.postgres.models import chunks, entities, facts, relations
 from app.text import normalize
+
+# ~22.000 dòng nâng cấp (+0…+15 mỗi infusion) gần như trùng chữ; tìm kiếm chung loại chúng ra.
+UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")
+# Phải viết đúng như biểu thức của index ix_chunks_text_fts thì PostgreSQL mới dùng index.
+FTS_CONFIG = literal_column("'english'")
+MAIN_ROLE = func.coalesce(entities.c.metadata["record_role"].astext, "").not_in(("view", "detail"))
+SECTION_GROUP = func.split_part(chunks.c.section, " > ", 1)
 
 
 def upsert_rows(connection, table, rows, batch_size=1000):
@@ -139,8 +146,103 @@ def get_facts(connection, keys):
     return [found[key] for key in keys if key in found]
 
 
-def find_related_entities(connection, name, kinds, limit):
-    """Quan hệ của thực thể (theo tên, cả hai chiều) thuộc các loại `kinds`, ví dụ requires_input.
+def search_entity_names(connection, name, table_name=None, limit=5, min_score=0.5):
+    """Thực thể có tên gần `name` nhất: khớp đúng trước, rồi theo word_similarity của pg_trgm.
+
+    'Cornyx' -> 'Cornyx of the Great Swamp', 'Claymor' -> 'Claymore'. Bỏ hàng phụ view/detail và bảng
+    nâng cấp (cùng tên với vũ khí gốc). Trả {name, table_name, score}, score 2 là khớp đúng.
+    """
+    text = normalize(name)
+    lowered = func.lower(func.replace(entities.c.name, "’", "'"))
+    similarity = func.word_similarity(text, lowered)
+    score = func.max(func.greatest(case((lowered == text, 2.0), else_=0.0), similarity)).label("score")
+    statement = select(entities.c.name, entities.c.table_name, score).where(
+        similarity >= min_score, entities.c.table_name.not_in(UPGRADE_TABLES), MAIN_ROLE)
+    if table_name:
+        statement = statement.where(entities.c.table_name == table_name)
+    # Hòa điểm: thực thể có nhiều chunk (thường là đối tượng chính, như NPC) trước món phụ cùng tên.
+    statement = statement.group_by(entities.c.name, entities.c.table_name).order_by(
+        score.desc(), func.max(entities.c.chunk_count).desc(), entities.c.name).limit(limit)
+    return [{**row, "score": round(float(row["score"]), 2)} for row in connection.execute(statement).mappings()]
+
+
+def search_chunks_text(connection, query, limit, table_name=None, exclude_tables=()):
+    """Tìm từ khóa bằng full-text PostgreSQL trên chunks.text (kèm facts).
+
+    Các từ nối bằng OR để câu dài vẫn có kết quả. Thứ tự: chunk chứa đúng cụm từ liền nhau, rồi chunk
+    chứa đủ mọi từ, rồi theo ts_rank_cd; để chunk lặp một từ phổ biến không lấn chunk khớp cả từ hiếm.
+    """
+    all_terms = func.plainto_tsquery(FTS_CONFIG, query)
+    tsquery = cast(func.replace(all_terms.cast(Text), "&", "|"), TSQUERY)
+    document = func.to_tsvector(FTS_CONFIG, chunks.c.text)
+    phrase = document.op("@@")(func.phraseto_tsquery(FTS_CONFIG, query))  # các từ đứng liền nhau
+    complete = document.op("@@")(all_terms)
+    rank = func.ts_rank_cd(document, tsquery).label("rank")
+    statement = select(chunks, facts.c.data.label("facts"), rank).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(document.op("@@")(tsquery))
+    if table_name:
+        statement = statement.where(chunks.c.table_name == table_name)
+    if exclude_tables:
+        statement = statement.where(chunks.c.table_name.not_in(exclude_tables))
+    return [dict(row) for row in connection.execute(
+        statement.order_by(phrase.desc(), complete.desc(), rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def find_entity_chunks(connection, name, table_name=None, section_groups=(), limit=5):
+    """Chunk thông tin gốc (không gồm dòng nâng cấp) của thực thể có đúng tên `name`, kèm facts.
+
+    section_groups lọc theo nhóm section cấp đầu ('dialogue' gồm cả 'dialogue > When first met').
+    """
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(func.lower(entities.c.name) == name.strip().lower(), chunks.c.table_name.not_in(UPGRADE_TABLES))
+    if table_name:
+        statement = statement.where(chunks.c.table_name == table_name)
+    if section_groups:
+        statement = statement.where(SECTION_GROUP.in_(section_groups))
+    chunk_order = [func.coalesce(func.nullif(chunks.c.metadata[field].astext, "").cast(Integer), 0)
+                   for field in ("unit_index", "unit_part", "chunk_index")]
+    return [dict(row) for row in connection.execute(statement.order_by(
+        chunks.c.table_name, *chunk_order, chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def find_variant_chunks(connection, name, level=None, infusion=None, limit=6):
+    """Dòng nâng cấp (vũ khí/khiên) theo tên, lọc cấp và/hoặc infusion nếu có, kèm facts."""
+    level_value = chunks.c.metadata["level"].astext
+    infusion_value = func.coalesce(chunks.c.metadata["infusion"].astext, "")
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(func.lower(entities.c.name) == name.strip().lower(), chunks.c.table_name.in_(UPGRADE_TABLES),
+             level_value.like("+%"))
+    if level is not None:
+        statement = statement.where(level_value == level)
+    if infusion is not None:
+        statement = statement.where(func.lower(infusion_value) == infusion.strip().lower())
+    level_number = func.nullif(func.ltrim(level_value, "+"), "").cast(Integer)
+    return [dict(row) for row in connection.execute(statement.order_by(
+        infusion_value, level_number, chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def list_section_groups(connection, min_chunks=20):
+    """Nhóm section cấp đầu có ít nhất `min_chunks` chunk, nhiều trước; đọc từ dữ liệu, không hardcode."""
+    count = func.count().label("count")
+    statement = select(SECTION_GROUP.label("section"), count).group_by(SECTION_GROUP).having(
+        count >= min_chunks).order_by(count.desc(), SECTION_GROUP)
+    return list(connection.execute(statement).scalars())
+
+
+def list_entity_tables(connection):
+    """Các bảng (loại đối tượng) đang có trong database."""
+    return list(connection.execute(select(entities.c.table_name).distinct().order_by(entities.c.table_name)).scalars())
+
+
+def find_related_entities(connection, name, limit, exclude=()):
+    """Quan hệ của thực thể (theo tên, cả hai chiều), bỏ các loại trong `exclude`, ví dụ requires_input.
 
     Trả {relation, from_name, from_table, to_name, to_table}; bên gọi tự chọn phía đối diện.
     """
@@ -153,7 +255,7 @@ def find_related_entities(connection, name, kinds, limit):
                                    relations.c.from_entity_id == source.c.entity_id)).join(
         target, and_(relations.c.to_table == target.c.table_name, relations.c.to_entity_id == target.c.entity_id),
     ).where(or_(func.lower(source.c.name) == lowered, func.lower(target.c.name) == lowered),
-            relations.c.relation.in_(kinds))
+            relations.c.relation.not_in(exclude))
     return [dict(row) for row in connection.execute(statement.order_by(
         relations.c.relation, target.c.name, source.c.name).limit(limit)).mappings()]
 

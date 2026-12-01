@@ -10,7 +10,7 @@ Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Ind
 - Có trạng thái đang suy nghĩ, thiếu bằng chứng, cần làm rõ, lỗi và nút thử lại. Không tự gửi lại khi lỗi hạn mức.
 - **Dừng chờ** hủy request phía trình duyệt; không đảm bảo tác vụ đang chạy trên backend đã dừng.
 - Sidebar có lịch sử trong bộ nhớ của trang. Tải lại hoặc đóng trang sẽ mất lịch sử; chưa lưu database/localStorage, chưa đồng bộ tài khoản.
-- Mỗi request gửi câu hiện tại kèm tối đa **2 lượt trước đã có trả lời** của cuộc trò chuyện đang mở (`history`), nên hỏi tiếp kiểu "Tìm nó ở đâu?" được hiểu theo câu trước. Đổi chủ đề thì nên nêu rõ tên. Cách backend dùng `history`: [API](api.md#hỏi-đáp-một-lượt-có-nguồn).
+- Mỗi request gửi câu hiện tại kèm tối đa **2 lượt trước đã có trả lời** của cuộc trò chuyện đang mở (`history`), nên hỏi tiếp kiểu "Tìm nó ở đâu?" được hiểu theo câu trước. Đổi chủ đề thì nên nêu rõ tên. Cách backend dùng `history`: [API](api.md#hỏi-đáp-có-nguồn-agent).
 - Mỗi request gửi header `X-Visitor-Id`: mã ngẫu nhiên 6 ký tự cho mỗi trình duyệt (lưu localStorage), chỉ để log backend phân biệt khách, không chứa thông tin cá nhân.
 - Mở được qua IP (LAN/Radmin VPN), không chỉ `localhost`: mã cuộc trò chuyện dùng `crypto.getRandomValues()` khi trình duyệt không có `crypto.randomUUID()` (hàm này chỉ có trên localhost/HTTPS).
 - Responsive; menu màn nhỏ khóa tương tác vùng chat khi mở, hỗ trợ Tab/Escape và trả focus về nút mở menu.
@@ -100,6 +100,8 @@ MessageInput.submit() hoặc bấm gợi ý
 `MessageInput` chỉ gọi `onSend`; `useChat` quản lý request bằng `AbortController`. `stop()` abort tín hiệu, rồi nhánh catch ghi “Đã dừng chờ”. Retry dùng lại ID của lượt lỗi để không nhân đôi câu hỏi. Không đổi cuộc trò chuyện khi một request còn đang chạy.
 
 **Bảng chỉ số (B6, 30/11/2026).** Response có thêm `stats` (xem [api.md](api.md)). `isChatResponse()` chấp nhận `mode="agentic"` và kiểm tra mọi giá trị trong `stats` là chuỗi; backend cũ không có `stats` thì coi là rỗng. `StatTable` nhóm dòng theo `table` (vũ khí, khiên, giáp… có cột khác nhau). Cột đầu là tên kèm infusion và cấp (`Claymore Heavy +10`; infusion Physical bị ẩn), cột cuối là link nguồn qua `safeSourceUrl()`, ô thiếu giá trị hiện `–`. Bảng nằm giữa câu trả lời và danh sách nguồn.
+
+**Agent (Phần C, 01/12/2026).** Backend chuyển sang agent Gemini tự chọn công cụ; hợp đồng response không đổi với web (`mode` luôn là `agentic`, `stats` là các dòng agent chọn). Response có thêm `requests` (số request Gemini) và `steps` (công cụ agent đã gọi); web hiện chưa hiển thị hai trường này và `isChatResponse()` bỏ qua chúng, nên không cần sửa frontend. Thời gian chờ dài hơn trước (2–3 lượt Gemini), dòng "Đang lần giở tư liệu…" vẫn hiện trong lúc chờ.
 
 ## Ảnh và font
 

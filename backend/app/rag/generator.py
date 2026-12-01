@@ -1,12 +1,18 @@
-from collections.abc import Mapping
-from functools import lru_cache
+"""Gọi Gemini qua REST Interactions API (httpx, không SDK).
+
+- call_agent(): một lượt của agent: gửi lịch sử + khai báo công cụ, Gemini BẮT BUỘC gọi một công cụ
+  trong danh sách cho phép (tool_choice mode "any"). Trả các step để vòng lặp gửi lại nguyên văn.
+- request_json(): một lượt trả JSON theo schema (dùng cho bộ chấm offline).
+
+Cả hai chỉ chuyển sang model dự phòng khi model chính hết hạn mức/quá tải (429/503).
+"""
+from collections.abc import Callable, Mapping, Sequence
 import json
 import logging
-from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 
 from app.config import settings
 
@@ -17,6 +23,9 @@ GEMINI_API_REVISION = "2026-05-20"
 GEMINI_TIMEOUT_SECONDS = 30
 MAX_OUTPUT_TOKENS = 2048
 AUTH_FAILURES = frozenset({401, 403})
+FAILED_STATUSES = frozenset({"failed", "cancelled", "incomplete"})
+
+type Step = dict[str, Any]
 
 
 class GeminiError(Exception):
@@ -27,51 +36,44 @@ class GeminiError(Exception):
         self.fallback = fallback
 
 
-class GeneratedAnswer(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
-
-    answer: str = Field(min_length=1, max_length=12000)
-    # Câu so sánh/nhiều bước cần trích nhiều đối tượng cùng lúc.
-    citations: list[Annotated[int, Field(ge=1)]] = Field(max_length=10)
-    insufficient_evidence: bool
-    # True: câu hỏi không nêu đối tượng nào ("cái đó dùng ở đâu?"); answer là câu hỏi lại người dùng.
-    needs_clarification: bool = False
-
-
-@lru_cache(maxsize=1)
-def answer_prompt() -> str:
-    return Path(__file__).with_name("prompts").joinpath("answer.md").read_text(encoding="utf-8")
-
-
-def generate(query: str, evidence: list[dict[str, Any]], *, history: list[dict[str, str]] | None = None,
-             follow_up_of: str | None = None) -> GeneratedAnswer:
-    # history chỉ để hiểu "nó", "cái đó"; follow_up_of là câu hỏi trước mà backend đã dùng để tra bằng chứng.
-    # Trường rỗng bị bỏ; evidence dài đặt cuối.
-    payload = {"question": query, "history": history or None, "follow_up_of": follow_up_of, "evidence": evidence}
-    return request_json(answer_prompt(), {key: value for key, value in payload.items() if value is not None},
-                        GeneratedAnswer)
-
-
 def models() -> list[str]:
     # Model chính trước; model dự phòng (nếu cấu hình và khác) dùng khi model chính hết hạn mức/quá tải.
     fallback = settings.gemini_fallback_model.strip()
     return [settings.gemini_model] + ([fallback] if fallback and fallback != settings.gemini_model else [])
 
 
-def request_json[T: BaseModel](system_prompt: str, payload: Mapping[str, Any], response_model: type[T]) -> T:
+def _with_fallback[T](call: Callable[[str, str], T]) -> T:
     key = settings.gemini_api_key.get_secret_value().strip()
     if not key:
         raise GeminiError("Set GEMINI_API_KEY in the project .env and recreate backend", 503)
     *primary, last = models()
     for model in primary:
         try:
-            return call_model(key, model, system_prompt, payload, response_model)
+            return call(key, model)
         except GeminiError as error:
             # Chỉ chuyển model khi hết hạn mức/quá tải; lỗi key, cấu hình hoặc timeout thì báo ngay.
             if not error.fallback:
                 raise
             logger.warning("Gemini model %s returned %s; using fallback model", model, error.status_code)
-    return call_model(key, last, system_prompt, payload, response_model)
+    return call(key, last)
+
+
+def _post(key: str, request: Mapping[str, Any]) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS, trust_env=False) as client:
+            response = client.post(GEMINI_URL, headers={"x-goog-api-key": key, "Api-Revision": GEMINI_API_REVISION},
+                                   json=request)
+        _raise_for_status(response)
+        body = response.json()
+    except httpx.TimeoutException:
+        raise GeminiError("Gemini timed out; try again later", 504) from None
+    except httpx.HTTPError:
+        raise GeminiError("Cannot connect to Gemini; try again later", 503) from None
+    except ValueError:
+        raise GeminiError("Gemini returned an invalid response") from None
+    if not isinstance(body, dict) or body.get("status") in FAILED_STATUSES or not isinstance(body.get("steps"), list):
+        raise GeminiError("Gemini did not complete the request")
+    return body
 
 
 def _raise_for_status(response: httpx.Response) -> None:
@@ -85,33 +87,44 @@ def _raise_for_status(response: httpx.Response) -> None:
         raise GeminiError("Gemini rejected the request; check model configuration")
 
 
-def _output_text(body: Mapping[str, Any]) -> str:
-    if body["status"] != "completed":
-        raise GeminiError("Gemini did not complete the answer")
-    return "".join(block["text"] for step in body["steps"] if step["type"] == "model_output"
-                   for block in step["content"] if block["type"] == "text")
+def call_agent(system_prompt: str, inputs: Sequence[Step], tools: Sequence[Mapping[str, Any]],
+               allowed: Sequence[str]) -> list[Step]:
+    """Một request: Gemini phải gọi ít nhất một công cụ trong `allowed` (có thể gọi song song nhiều công cụ).
+
+    store=false nên không có lịch sử phía Google: `inputs` là toàn bộ cuộc hội thoại của câu hỏi này.
+    """
+    def call(key: str, model: str) -> list[Step]:
+        request = {
+            "model": model,
+            "store": False,
+            "system_instruction": system_prompt,
+            "input": list(inputs),
+            "tools": list(tools),
+            "generation_config": {"max_output_tokens": MAX_OUTPUT_TOKENS, "thinking_level": "low",
+                                  "tool_choice": {"allowed_tools": {"mode": "any", "tools": list(allowed)}}},
+        }
+        return _post(key, request)["steps"]
+
+    return _with_fallback(call)
 
 
-def call_model[T: BaseModel](key: str, model: str, system_prompt: str, payload: Mapping[str, Any],
-                             response_model: type[T]) -> T:
-    request = {
-        "model": model,
-        "store": False,
-        "system_instruction": system_prompt,
-        "input": json.dumps(payload, ensure_ascii=False),
-        "generation_config": {"max_output_tokens": MAX_OUTPUT_TOKENS, "thinking_level": "minimal"},
-        "response_format": {"type": "text", "mime_type": "application/json",
-                            "schema": response_model.model_json_schema()},
-    }
-    try:
-        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS, trust_env=False) as client:
-            response = client.post(GEMINI_URL, headers={"x-goog-api-key": key, "Api-Revision": GEMINI_API_REVISION},
-                                   json=request)
-        _raise_for_status(response)
-        return response_model.model_validate_json(_output_text(response.json()))
-    except httpx.TimeoutException:
-        raise GeminiError("Gemini timed out; try again later", 504) from None
-    except httpx.HTTPError:
-        raise GeminiError("Cannot connect to Gemini; try again later", 503) from None
-    except (ValueError, KeyError, TypeError):
-        raise GeminiError("Gemini returned an invalid answer") from None
+def request_json[T: BaseModel](system_prompt: str, payload: Mapping[str, Any], response_model: type[T]) -> T:
+    """Một request trả JSON đúng schema `response_model` (không dùng công cụ)."""
+    def call(key: str, model: str) -> T:
+        request = {
+            "model": model,
+            "store": False,
+            "system_instruction": system_prompt,
+            "input": json.dumps(payload, ensure_ascii=False),
+            "generation_config": {"max_output_tokens": MAX_OUTPUT_TOKENS, "thinking_level": "minimal"},
+            "response_format": {"type": "text", "mime_type": "application/json",
+                                "schema": response_model.model_json_schema()},
+        }
+        text = "".join(block.get("text", "") for step in _post(key, request)["steps"]
+                       if step.get("type") == "model_output" for block in step.get("content", []))
+        try:
+            return response_model.model_validate_json(text)
+        except ValueError:
+            raise GeminiError("Gemini returned an invalid answer") from None
+
+    return _with_fallback(call)

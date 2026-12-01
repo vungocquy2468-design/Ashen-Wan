@@ -11,16 +11,15 @@ from app.rag.embeddings import encode
 from app.rag.entity_resolution import alias_tokens, expand_query, is_service_query, name_phrase, resolve_entities
 from app.rag.query_intent import learning_topic, section_priority
 from app.rag.search_query import INFUSION_NAMES, SearchQuery, intent_text, normalize, parse_query
-from app.storage.postgres.repositories import (find_alias_candidates, find_named_chunks, find_phrase_chunks,
-                                               find_query_names, find_similar_name, find_teaching_chunks,
-                                               get_chunks_by_ids, get_upgrade_variants)
+from app.storage.postgres.repositories import (UPGRADE_TABLES, find_alias_candidates, find_named_chunks,
+                                               find_phrase_chunks, find_query_names, find_similar_name,
+                                               find_teaching_chunks, get_chunks_by_ids, get_upgrade_variants)
 from app.storage.qdrant.collections import ensure_collection
 from app.storage.qdrant.vector_store import content_hash, search_vectors
 
 
 # Nhánh nâng cấp không phải infusion; dùng làm mặc định khi người dùng không nêu infusion.
 STANDARD_PATHS = ("physical", "default", "unique", "boss", "bow")
-UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")
 STATS_QUESTION = re.compile(r"(?:damage|sat thuong|scaling|stats?|thong so|attack power|chi so)")
 ITEM_KEYS = ("chunk_id", "table_name", "entity_id", "section", "text", "source_url")
 MAX_AMBIGUOUS_ENTITIES = 3

@@ -2,7 +2,7 @@
 
 Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Tại thời điểm đó backend tìm đoạn văn có nguồn, chưa có LLM, web hoặc bot.
 
-**Hiện tại — 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng), nhớ 2 lượt trước do web gửi kèm; câu hỏi tên trả cố định "Ashen Wan". Web chat đã có, mở được cho LAN/Radmin VPN qua `WEB_BIND`; chưa lưu lịch sử trên server, chưa có bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
+**Hiện tại — 01/12/2026:** chat là agent Gemini tự chọn công cụ (Phần C, mục cuối file); đoạn sau là trạng thái 29/11. **Trạng thái 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng), nhớ 2 lượt trước do web gửi kèm; câu hỏi tên trả cố định "Ashen Wan". Web chat đã có, mở được cho LAN/Radmin VPN qua `WEB_BIND`; chưa lưu lịch sử trên server, chưa có bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
 
 ## Lựa chọn đang dùng
 
@@ -109,7 +109,7 @@ Model trả answer, citations là ID bằng chứng và insufficient_evidence. B
 
 Kiểm tra thực tế ngày 29/11/2026: 124 kiểm thử đạt, gồm PostgreSQL/Qdrant thật và 36 ca mới dùng HTTP/phụ thuộc giả cho Gemini, service và route. Hai cấu hình Compose qua `make config` hợp lệ, `make backend` build và bật container CPU thành công; health connections cả ba dịch vụ đều ok. HTTP thật gọi Gemini: Heavy +10 trả sát thương 190 kèm nguồn; Fire Keeper tiếng Việt trả câu trả lời mode hybrid kèm nguồn; Heavy +99 trả thiếu bằng chứng, sources rỗng. Không full index hoặc nạp lại CSV trong lần thay đổi này. GPU API chưa được chạy lại trong lần này.
 
-Bộ 40 câu cũ vẫn chỉ chấm tra cứu, chưa phải bộ đánh giá câu trả lời Gemini. Lỗi quota, key, timeout và JSON/nguồn sai được kiểm tra bằng HTTP giả, không cố tình làm hỏng key hoặc tiêu thụ hết quota thật. Request/response trong [api.md](api.md#hỏi-đáp-một-lượt-có-nguồn); cây import/hàm mới trong [code-guide.md](code-guide.md#chat).
+Bộ 40 câu cũ vẫn chỉ chấm tra cứu, chưa phải bộ đánh giá câu trả lời Gemini. Lỗi quota, key, timeout và JSON/nguồn sai được kiểm tra bằng HTTP giả, không cố tình làm hỏng key hoặc tiêu thụ hết quota thật. Request/response trong [api.md](api.md#hỏi-đáp-có-nguồn-agent); cây import/hàm mới trong [code-guide.md](code-guide.md#chat).
 
 Các file thay đổi trong bước này và thứ tự đọc:
 
@@ -117,7 +117,7 @@ Các file thay đổi trong bước này và thứ tự đọc:
 | --- | --- | --- |
 | 1 | [README](../README.md), [api.md](api.md), [makefile.md](makefile.md) | Chạy và thử POST /api/chat, cấu hình key, request/response và lỗi |
 | 2 | [schemas/chat.py](../backend/app/api/schemas/chat.py), [schemas/source.py](../backend/app/api/schemas/source.py), [routes/chat.py](../backend/app/api/routes/chat.py), [router.py](../backend/app/api/router.py) | Hợp đồng và điểm vào API |
-| 3 | [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), [answer.md](../backend/app/rag/prompts/answer.md), [citations.py](../backend/app/rag/citations.py) | Điều phối, gọi Gemini, prompt và kiểm tra nguồn |
+| 3 | [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), answer.md (đã xóa), citations.py (đã xóa) | Điều phối, gọi Gemini, prompt và kiểm tra nguồn |
 | 4 | [config.py](../backend/app/config.py), [docker-compose.yml](../docker-compose.yml), [.env.example](../.env.example) | Truyền key/model; file .env thật đã có được giữ nguyên |
 | 5 | [test_generator.py](../backend/tests/unit/test_generator.py), [test_chat.py](../backend/tests/unit/test_chat.py), [test_chat_route.py](../backend/tests/unit/test_chat_route.py) | 36 kiểm thử mới không gọi Google thật |
 | 6 | [code-guide.md](code-guide.md#chat), [data-format.md](data-format.md), [operations.md](operations.md), [learning-notes.md](learning-notes.md), decisions.md — trang này | Sơ đồ import, dữ liệu/vận hành, kiến thức và tiến độ |
@@ -130,7 +130,7 @@ Khi đã lấy đúng bằng chứng, phát hiện thêm phản hồi Gemini ghi
 
 Đã kiểm tra lại: 130 kiểm thử đạt, thêm 4 ca PostgreSQL thật cho câu dịch vụ tiếng Việt/Anh và câu HP, cùng 2 ca định dạng nguồn; giữ kiểm tra từ chối nguồn sai. Bộ 40 câu tra cứu vẫn đạt 40/40. Sau build lại backend CPU, cùng câu hỏi Andre qua HTTP thật trả 200, insufficient_evidence=false và câu trả lời liệt kê dịch vụ kèm nguồn Wikidot. Không nhập CSV, tạo lại vector hoặc sửa model/revision.
 
-File sửa và thứ tự đọc: [repositories.py](../backend/app/storage/postgres/repositories.py) → [chat_service.py](../backend/app/services/chat_service.py) → [citations.py](../backend/app/rag/citations.py) → [answer.md](../backend/app/rag/prompts/answer.md). Kiểm thử: [test_retrieval.py](../backend/tests/integration/test_retrieval.py), [test_chat.py](../backend/tests/unit/test_chat.py). Tài liệu cập nhật: [api.md](api.md), [code-guide.md](code-guide.md), [learning-notes.md](learning-notes.md) và decisions.md — trang này.
+File sửa và thứ tự đọc: [repositories.py](../backend/app/storage/postgres/repositories.py) → [chat_service.py](../backend/app/services/chat_service.py) → citations.py (đã xóa) → answer.md (đã xóa). Kiểm thử: [test_retrieval.py](../backend/tests/integration/test_retrieval.py), [test_chat.py](../backend/tests/unit/test_chat.py). Tài liệu cập nhật: [api.md](api.md), [code-guide.md](code-guide.md), [learning-notes.md](learning-notes.md) và decisions.md — trang này.
 
 ## 29/11/2026 — Tên ngắn NPC, bằng chứng dịch vụ và câu hỏi làm rõ
 
@@ -250,11 +250,11 @@ Thay đổi:
 - `QueryPlan.offered_entities` lưu {(bảng, ID): tên}; `locked_query()` thêm tên đầy đủ đã khóa vào đầu query nếu planner viết thiếu.
 - `plan_error()` từ chối clarify chỉ có một lựa chọn; đi qua lượt sửa/dự phòng của mục A.
 - `name_phrase()` + `find_phrase_chunks()`: khi câu không có tên thực thể nhưng chứa phần đầu (≥ 2 từ, không kết thúc bằng of/the) của tên ứng viên dài hơn, tìm chunk nhắc đúng cụm đó, loại chỗ cụm tiếp tục thành tên dài hơn; chunk vector của tên dài hơn bị bỏ.
-- [answer.md](../backend/app/rag/prompts/answer.md): trả lời phần có bằng chứng và nói rõ phần thiếu, với insufficient_evidence=false; tên gần giống là đối tượng khác; bằng chứng của thực thể khác nhắc tên được hỏi vẫn dùng được.
+- answer.md (đã xóa): trả lời phần có bằng chứng và nói rõ phần thiếu, với insufficient_evidence=false; tên gần giống là đối tượng khác; bằng chứng của thực thể khác nhắc tên được hỏi vẫn dùng được.
 
 Kiểm tra: 230 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), thêm 14 ca unit/PostgreSQL thật. Chẩn đoán thật sau `make backend`: C33 2/2 trả lời Rosaria đổi chỉ số kèm nguồn, không hỏi lại; C26 3/3 sau khi sửa prompt nêu Coiled Sword được rút từ Iudex Gundyr ở Cemetery of Ash và nói bằng chứng không nêu công dụng (trước khi nêu rõ ý nghĩa cờ: 1/2 rồi 0/3). Gửi lại qua HTTP: câu dữ liệu không có (“Fire Keeper thích ăn món gì?”) và Heavy +99 vẫn từ chối; C01, C31, C33, C35, C37, C39, C58, C59, C73, C11, C12, C15, “Cái đó dùng ở đâu?”, Heavy thiếu cấp giữ hành vi đúng. C72 trả từ chối trong lượt HTTP này; chưa xác định được nguyên nhân vì lượt chẩn đoán sau đó gặp Gemini 429. C60, C66, C68 và câu học hỏa thuật cũng gặp 429; thử lại sau đó vẫn 429 (hết hạn mức), nên năm câu này chưa được kiểm lại sau thay đổi prompt. Câu trả lời C26 lẫn tiếng Anh và tiếng Việt (mục D).
 
-Thay đổi prompt áp dụng cho mọi câu trả lời: câu chỉ có bằng chứng một phần giờ được trả lời một phần thay vì từ chối. Chưa chạy lại toàn bộ 90 payload. File: [entity_resolution.py](../backend/app/rag/entity_resolution.py), [retriever.py](../backend/app/rag/retriever.py), [repositories.py](../backend/app/storage/postgres/repositories.py), `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py), [answer.md](../backend/app/rag/prompts/answer.md).
+Thay đổi prompt áp dụng cho mọi câu trả lời: câu chỉ có bằng chứng một phần giờ được trả lời một phần thay vì từ chối. Chưa chạy lại toàn bộ 90 payload. File: [entity_resolution.py](../backend/app/rag/entity_resolution.py), [retriever.py](../backend/app/rag/retriever.py), [repositories.py](../backend/app/storage/postgres/repositories.py), `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py), answer.md (đã xóa).
 
 ## 29/11/2026 — Trả lời thay vì hỏi lại; planner chỉ khi cần; model dự phòng
 
@@ -266,7 +266,7 @@ Thay đổi, giữ code ngắn:
 - **Không hỏi lại** (`retrieve()`): tên ngắn khớp nhiều đối tượng thì lấy bằng chứng tối đa 3 đối tượng (NPC trước, `interleave()`); thiếu cấp/infusion thì `pick_variants()` lấy biến thể thật (cấp thấp nhất/cao nhất; nhánh chuẩn Physical/Default/Unique/Boss/Bow khi thiếu infusion). Biến thể không tồn tại vẫn từ chối. Planner không được hỏi lại kèm lựa chọn; chỉ còn hỏi lại khi câu không có đối tượng nào (“Cái đó dùng ở đâu?”).
 - **Planner chỉ khi quy tắc không hiểu** (`plan_question()`): câu có tên đầy đủ, cấp/infusion, tên ngắn giải được, chủ đề học phép hoặc cụm tên như Coiled Sword không gọi Gemini để phân tích. Bỏ `missing_upgrade_condition()`.
 - **Model dự phòng**: `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`, đã xác minh có trong danh sách model của key) khi model chính trả 429/503; lỗi key/cấu hình/timeout không chuyển.
-- [answer.md](../backend/app/rag/prompts/answer.md): nhiều đối tượng/biến thể thì nêu từng cái, không hỏi người dùng; câu tiếng Việt viết tiếng Việt có dấu, giữ tên game tiếng Anh.
+- answer.md (đã xóa): nhiều đối tượng/biến thể thì nêu từng cái, không hỏi người dùng; câu tiếng Việt viết tiếng Việt có dấu, giữ tên game tiếng Anh.
 
 Kiểm tra: 242 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT). `make evaluate-chat` với Gemini thật (model chính đã hết hạn mức ngày nên chạy bằng model dự phòng): 34/36 lượt đầu; hai câu sai (C04 trả Wolf Ring +1, C68 trả lore từ Fallen Knight) là đáp án đúng nhưng kỳ vọng quá hẹp, đã nới kỳ vọng và chạy lại: 36/36. Chưa chạy lại bằng model chính sau khi hạn mức hồi; chưa chạy lại toàn bộ 90 payload cũ.
 
@@ -282,7 +282,7 @@ Quyết định:
 
 Đánh đổi: câu rất mơ hồ không được Gemini viết lại thành truy vấn tốt hơn trước khi tìm; vẫn cần một lượt Gemini cho T02 nhưng không còn 2–3 lượt. Model dự phòng vẫn có thể thêm một request khi model chính trả 429/503.
 
-Kiểm tra: unit test và integration chỉ đọc (TEST_POSTGRES=1) đạt; chưa chạy lại `make evaluate-chat` vì hết hạn mức. File: [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), [answer.md](../backend/app/rag/prompts/answer.md), [test_chat.py](../backend/tests/unit/test_chat.py).
+Kiểm tra: unit test và integration chỉ đọc (TEST_POSTGRES=1) đạt; chưa chạy lại `make evaluate-chat` vì hết hạn mức. File: [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), answer.md (đã xóa), [test_chat.py](../backend/tests/unit/test_chat.py).
 
 ## 29/11/2026 — Màn hình chat Dark Souls III
 
@@ -411,9 +411,9 @@ Thêm package [app/rag/agent/](../backend/app/rag/agent/) với [tools.py](../ba
 
 Cả hai là hàm thuần, không gọi database hay LLM; B3 sẽ dùng chúng.
 
-**Router** ([router.py](../backend/app/rag/agent/router.py)): `route(query, entity_names)` và `escalate(retrieval)`. Bản đầu đo trên 86 câu bắt nhầm 3 câu đơn có hai tên làm ngữ cảnh ("Which item can I give **Blacksmith Andre** to increase the **Estus Flask** count?") — pipeline cũ đã trả lời đúng nên đi agent chỉ tốn request. Sửa: hai tên chỉ tính khi có từ nối. Phát hiện thêm khi viết rule: bỏ dấu thì "hơn" trùng "hồn" và "rồi" trùng "rơi" — "Linh hồn boss…" sẽ bị coi là so sánh, "Claymore rơi ở đâu" bị coi là nhiều bước; tiếng Việt vì vậy khớp trên chữ còn dấu, chỉ cụm không nhập nhằng ("so sanh", "manh nhat") được nhận không dấu. Kết quả: 7/8 multi_hop đi agent, 1/78 câu khác đi agent (Pharis's Hat **and** leather armor — thật sự hỏi hai thứ). Bỏ sót "Karla và Cornyx…" do phần thu thập tên (K5, làm cùng B3).
+**Router** (router.py (đã xóa)): `route(query, entity_names)` và `escalate(retrieval)`. Bản đầu đo trên 86 câu bắt nhầm 3 câu đơn có hai tên làm ngữ cảnh ("Which item can I give **Blacksmith Andre** to increase the **Estus Flask** count?") — pipeline cũ đã trả lời đúng nên đi agent chỉ tốn request. Sửa: hai tên chỉ tính khi có từ nối. Phát hiện thêm khi viết rule: bỏ dấu thì "hơn" trùng "hồn" và "rồi" trùng "rơi" — "Linh hồn boss…" sẽ bị coi là so sánh, "Claymore rơi ở đâu" bị coi là nhiều bước; tiếng Việt vì vậy khớp trên chữ còn dấu, chỉ cụm không nhập nhằng ("so sanh", "manh nhat") được nhận không dấu. Kết quả: 7/8 multi_hop đi agent, 1/78 câu khác đi agent (Pharis's Hat **and** leather armor — thật sự hỏi hai thứ). Bỏ sót "Karla và Cornyx…" do phần thu thập tên (K5, làm cùng B3).
 
-**Validator** ([validator.py](../backend/app/rag/agent/validator.py)): `validate_answer()` kiểm tra trích dẫn có thật và không rỗng, số liệu nằm trong **chunk đã trích** (số đúng nhưng lấy từ chunk khác vẫn bị bắt), tên thực thể nhắc tới có trong chunk đã trích. Số trong câu hỏi được phép (người dùng hỏi +15). `number_values()` đọc cả `9,5`, `10.000` và `10,000`.
+**Validator** (validator.py (đã xóa)): `validate_answer()` kiểm tra trích dẫn có thật và không rỗng, số liệu nằm trong **chunk đã trích** (số đúng nhưng lấy từ chunk khác vẫn bị bắt), tên thực thể nhắc tới có trong chunk đã trích. Số trong câu hỏi được phép (người dùng hỏi +15). `number_values()` đọc cả `9,5`, `10.000` và `10,000`.
 
 **Kiểm tra.** 15 test router, 11 test validator; toàn bộ 246 unit và 46 integration test đạt. Chưa nối vào API, không đổi hành vi hệ thống.
 
@@ -421,7 +421,7 @@ Cả hai là hàm thuần, không gọi database hay LLM; B3 sẽ dùng chúng.
 
 **Yêu cầu.** Mỗi câu hỏi tốn đúng 1 request Gemini; câu trả lời đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính, có nguồn.
 
-**Hệ quả.** Agent kiểu function calling cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết đáp án) nên bỏ vòng lặp agent. Thay bằng: router (rule) → **planner bằng code** chạy tool B1 → **bảng chỉ số do code dựng từ facts** → Gemini viết phần giải thích (1 request) → validator. Số liệu không đi qua LLM nên luôn đủ và đúng; validator chỉ còn kiểm phần chữ, và không được thử lại (B4b: bỏ câu không có nguồn, kèm ghi chú). B1, B2, B4 dùng lại nguyên vẹn. Đánh đổi: planner chỉ hiểu dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại, vẫn 1 request. Chi tiết trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu).
+**Hệ quả.** Agent kiểu function calling cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết đáp án) nên bỏ vòng lặp agent. Thay bằng: router (rule) → **planner bằng code** chạy tool B1 → **bảng chỉ số do code dựng từ facts** → Gemini viết phần giải thích (1 request) → validator. Số liệu không đi qua LLM nên luôn đủ và đúng; validator chỉ còn kiểm phần chữ, và không được thử lại (B4b: bỏ câu không có nguồn, kèm ghi chú). B1, B2, B4 dùng lại nguyên vẹn. Đánh đổi: planner chỉ hiểu dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại, vẫn 1 request. Chi tiết trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu-đã-thay-bằng-phần-c).
 
 ## 30/11/2026 — B3a: bảng chỉ số từ facts
 
@@ -433,7 +433,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 ## 30/11/2026 — B3b: planner bằng code; K5: thu thập tên
 
-**Planner** ([planner.py](../backend/app/rag/agent/planner.py)): `make_plan()` lấy tên (`recognized_names`), hỏi router, chạy kế hoạch theo lý do — so sánh/nhiều đối tượng tra từng đối tượng (kèm `pick_variants` → `get_variant_stats` khi hỏi chỉ số hoặc có cấp/infusion); xếp hạng đọc chỉ số/cấp/infusion/bảng từ câu (mặc định physical_damage hoặc stability, +10, Physical — ghi trong trace); nhiều bước đi theo quan hệ rồi chunk nhắc tên. Mỗi lời gọi tool ghi một dòng trace. 0 request LLM.
+**Planner** (planner.py (đã xóa)): `make_plan()` lấy tên (`recognized_names`), hỏi router, chạy kế hoạch theo lý do — so sánh/nhiều đối tượng tra từng đối tượng (kèm `pick_variants` → `get_variant_stats` khi hỏi chỉ số hoặc có cấp/infusion); xếp hạng đọc chỉ số/cấp/infusion/bảng từ câu (mặc định physical_damage hoặc stability, +10, Physical — ghi trong trace); nhiều bước đi theo quan hệ rồi chunk nhắc tên. Mỗi lời gọi tool ghi một dòng trace. 0 request LLM.
 
 **Hai tool mới** ([tools.py](../backend/app/rag/agent/tools.py)): `related_entities` (SQL mới `find_related_entities`, chỉ các loại quan hệ có nghĩa — bỏ upgrade_of 22.433 dòng, stats_of, view_of) và `find_mentions` (dùng lại `find_phrase_chunks`, bỏ chunk của chính thực thể). Thêm aspect `location` (`LOCATION_SECTIONS` trong query_intent). Chuỗi Moonlight Greatsword: `requires_input` → Soul of Consumed Oceiros → chunk item_drops của boss Oceiros → vị trí boss; bước "linh hồn → boss" không có trong bảng relations nên phải đi qua chunk nhắc tên.
 
@@ -447,7 +447,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 ## 30/11/2026 — B4b, B5, B6, B7: nối Agentic RAG vào chat, vẫn 1 request
 
-**Luồng.** `answer_question()` → pipeline (như cũ) → `gather_evidence()` ([evidence.py](../backend/app/rag/evidence.py)): planner cho câu phức, gộp bằng chứng (tối đa 12), bảng chỉ số từ facts (tối đa 10 dòng) → `generate()` (1 request; bằng chứng có `stats`) → với câu agentic, `check_answer()` bỏ câu không có nguồn (B4b) → `ChatResponse` thêm `stats`, `mode="agentic"`.
+**Luồng.** `answer_question()` → pipeline (như cũ) → `gather_evidence()` (evidence.py (đã xóa)): planner cho câu phức, gộp bằng chứng (tối đa 12), bảng chỉ số từ facts (tối đa 10 dòng) → `generate()` (1 request; bằng chứng có `stats`) → với câu agentic, `check_answer()` bỏ câu không có nguồn (B4b) → `ChatResponse` thêm `stats`, `mode="agentic"`.
 
 **Quyết định.**
 - Đặt phần gom bằng chứng ở tầng RAG (`evidence.py`), không ở service: service chỉ điều phối, không gọi storage. Test kiến trúc vẫn đạt.
@@ -460,6 +460,36 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Đo.** `make evaluate AGENTIC=1`: bộ cũ 40/40, bộ mở rộng 42/46 → 45/46 (multi_hop 5/8 → 8/8), 16/16 câu hỏi chỉ số có bảng kèm nguồn, tra cứu p95 ≤ 0,33 s, đúng 1 request mỗi câu. Thử thật qua Docker và web: so sánh, xếp hạng, nhiều bước, câu đơn đều đúng số và có bảng. Toàn bộ 269 unit, 65 integration, 9 test web đạt.
 
+## 01/12/2026 — Phần C: agent Gemini tự chọn công cụ (nhánh feature/agent-orchestrator)
+
+**Yêu cầu.** Chatbot theo hướng agentic RAG một agent: agent quyết định làm gì, server không xử lý hộ (không router, planner hay regex đoán ý), không nhúng nguyên câu hỏi người dùng để tìm vector; có công cụ search/hybrid search/RRF; luôn có lượt cuối buộc trả lời; tiết kiệm vì dùng free tier Flash-Lite. Không multi-agent.
+
+**Quyết định.**
+- **Ngân sách 3 request/câu** (`AGENT_MAX_ROUNDS=3`, `AGENT_MAX_TOOL_CALLS=4`): 2 lượt công cụ + 1 lượt trả lời. Ngân sách nằm trong code; lượt cuối dùng `tool_choice.allowed_tools = ["final_answer"]`, mọi lượt dùng `mode: any` nên Gemini luôn gọi công cụ, không phí lượt vì trả chữ tự do.
+- **Interactions API, store=false**: mỗi request gửi lại toàn bộ hội thoại của câu hỏi, kèm nguyên văn các step Gemini trả (thought, function_call) như tài liệu yêu cầu. Khai báo công cụ gửi mỗi request.
+- **Công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`): tham số là model Pydantic, schema gửi Gemini sinh tự động (bỏ `$ref`, `title`, `additionalProperties`; `X | None` thành `nullable`). Danh mục bảng, nhóm section và chỉ số xếp hạng đọc từ database một lần, ghép vào cuối system prompt.
+- **Hybrid search thật**: full-text PostgreSQL (`to_tsvector('english', text)`, index GIN `ix_chunks_text_fts`, migration `9a4c1e7b2d60`) + vector Qdrant trên chuỗi agent tự viết, gộp RRF. A4b (BM25) từng hoãn vì nhánh regex tên đã đủ; bỏ rule thì cần nhánh từ khóa thật. Các từ nối OR; chunk có cụm liền nhau rồi chunk đủ mọi từ xếp trước.
+- **Kiểm câu trả lời bằng đoạn trích do agent kê** thay cho validator: mỗi trích dẫn có `chunk_id` + `quote`, code kiểm từng phần của đoạn trích có nguyên văn trong chunk hoặc dòng chỉ số (bỏ qua dấu câu). 0 request thêm; agent vẫn là bên chọn nguồn. **Không** chấm bằng LLM trong API (vượt ngân sách, model tự chấm mình kém tin cậy); LLM-as-judge chỉ chạy offline: `make evaluate-chat JUDGE=1`.
+- **Bảng chỉ số do agent chọn** (`stat_ids`), số vẫn đọc từ `facts`.
+- **Xóa** router, planner, validator, `evidence.py`, `citations.py`, `prompts/answer.md`, regex "bạn là ai" và regex câu tiếp nối. `GET /api/search` giữ pipeline quy tắc (không gọi Gemini).
+- **Lỗi 429/503**: model dự phòng cho từng request; không quay về pipeline quy tắc.
+- `make dev` build rồi chạy `alembic upgrade head` trước khi bật API, để người dùng chỉ cần `make dev`.
+
+**Đo.**
+- Công cụ `search` dùng nguyên câu hỏi (`make evaluate SEARCH_TOOL=1`, mức sàn): bộ cũ semantic 20/20, name 4/4; bộ mở rộng 37/46, rare_keyword 9/9, infusion_word 7/7. Variant/empty không thuộc `search`.
+- `evaluate-chat`, 12 câu chọn lọc: 8/12, trung bình 2,67 request.
+- Sau khi sửa: ưu tiên cụm liền trong full-text; `get_variant` thiếu cấp trả thấp nhất/cao nhất; prompt về tên đúng, không thay cấp, insufficient. Chạy lại 6 câu: 5/6, trung bình 2,5 request, tối đa 3.
+- Câu còn lỗi: C26 Coiled Sword, Flash-Lite trả lời không ổn định.
+- 214 unit, 58 integration (1 skip Qdrant) đạt.
+
+**Đánh đổi.** Chi phí tăng từ 1 lên trung bình khoảng 2,5 request/câu, tức khoảng 200 câu/ngày trên free tier. Đổi lại, câu dạng lạ không còn phụ thuộc quy tắc viết sẵn. Flash-Lite đôi khi thêm nhận xét ngoài dữ liệu vào câu chữ; đoạn trích vẫn kiểm được nguồn, nhưng câu chữ cần bộ chấm.
+
 ## Bước tiếp theo
 
-Phần B đã xong. Nên chạy `make evaluate-chat` cả bộ khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược; 6 câu so sánh/xếp hạng/nhiều bước (A01–A06) đã có trong [chat_cases.json](../backend/tests/fixtures/chat_cases.json) — `check_case` thêm `expect_all_entities`, `mode`, `expect_stats`; chạy nhanh nhóm này bằng `make evaluate-chat ONLY="A01 A02 A03 A04 A05 A06"`. Kiến trúc: K2–K4. Sửa `Sunset Sheild` (đảo chữ). Mở rộng đánh giá tên dịch/biệt danh, quan hệ; lưu lịch sử hội thoại/streaming khi cần cho sản phẩm; cache câu trả lời bằng Redis. Chỉ thêm reranker/BM25 khi phép đo cho thấy cần. Web và bot sử dụng chung backend. Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).
+Phần C (agent) đã chạy trên nhánh `feature/agent-orchestrator`. Cần làm tiếp:
+- Chạy `make evaluate-chat` cả 42 câu (khoảng 110 request), thêm `JUDGE=1` khi muốn đo độ trung thực; chỉnh prompt/mô tả công cụ theo câu sai.
+- C26 (tên không có bản ghi riêng).
+- Cân nhắc cache câu trả lời bằng Redis để câu lặp lại tốn 0 request, và giới hạn số câu theo `X-Visitor-Id` khi mở web cho người khác.
+- Kiến trúc K2–K4. Web có thể hiện `steps` để người dùng thấy agent đã tra gì.
+
+Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).

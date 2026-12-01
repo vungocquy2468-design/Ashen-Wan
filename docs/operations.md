@@ -4,7 +4,7 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 ## Phạm vi hiện tại
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp một lượt bằng Gemini. Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent Gemini (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
 Mở chat: `make dev` → **http://localhost:25173**. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
@@ -50,11 +50,11 @@ PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `12
 
 Riêng hỏi đáp Gemini cần `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Compose đọc file và truyền rõ hai biến vào backend; key dùng kiểu SecretStr trong settings. Chạy `make backend` sau khi đổi key; không cần tạo lại bảng/vector. Không đưa `.env` vào Git hoặc image, không in `docker compose config` đầy đủ vì có thể hiện giá trị key; `make config` chỉ kiểm tra với `--quiet`.
 
-`POST /api/chat` gọi Gemini đúng một lượt để viết đáp án từ bằng chứng (thêm một lượt model dự phòng chỉ khi model chính trả 429/503). Lượt HTTPS timeout 30 giây, không tự retry, không bật tools/web search, store=false. Generator nhận tối đa 5 đoạn (câu phức có planner bằng code: tối đa 12; planner không gọi Gemini, tắt bằng `AGENTIC_CHAT=false`), mỗi đoạn 8.000 ký tự. Không có bằng chứng thì không gọi Gemini. Hỏi đáp không ghi lịch sử vào database; web gửi kèm tối đa 2 lượt trước trong mỗi request. Các lỗi 429/502/503/504 nằm trong [API](api.md#hỏi-đáp-một-lượt-có-nguồn). Chưa có xác thực/hạn mức theo người dùng; không mở web ra Internet.
+`POST /api/chat` chạy agent Gemini: mỗi lượt 1 request, agent tự gọi công cụ tra cứu (chỉ các công cụ của dự án, không bật web search), lượt cuối buộc trả lời. Ngân sách đặt trong `.env`: `AGENT_MAX_ROUNDS=3` (request tối đa mỗi câu), `AGENT_MAX_TOOL_CALLS=4` (công cụ mỗi lượt). Mỗi lượt HTTPS timeout 30 giây, store=false, chỉ chuyển model dự phòng khi 429/503. Với free tier (15 request/phút, 500 request/ngày), 3 lượt/câu nghĩa là khoảng 5 câu/phút và 160–250 câu/ngày; giảm `AGENT_MAX_ROUNDS` nếu cần tiết kiệm hơn. Hỏi đáp không ghi lịch sử vào database; web gửi kèm tối đa 2 lượt trước trong mỗi request. Các lỗi 429/502/503/504 nằm trong [API](api.md#hỏi-đáp-có-nguồn-agent). Chưa có xác thực/hạn mức theo người dùng; không mở web ra Internet.
 
 Log truy cập: mỗi lượt gọi API là một dòng (giờ, địa chỉ khách đã mở, mã khách theo trình duyệt, request, mã trả về, thời gian, câu hỏi chat), xem bằng `make logs-api` hoặc ở cuối `make dev`. Log có ghi câu hỏi của người dùng. Docker Desktop trên Windows không giữ IP thật của khách nên log không có IP.
 
-Câu không có đối tượng nào ("Cái đó dùng ở đâu?") trả HTTP 200 với needs_clarification=true; câu hỏi lại do chính lượt viết đáp án sinh ra. Tên ngắn nhiều danh tính được trả lời cho từng đối tượng, không hỏi lại. GET /api/search chỉ dùng quy tắc/vector. Thay đổi này không cần migrate, ingest hoặc index lại; chạy make backend để cập nhật code.
+Agent tự quyết hỏi lại (needs_clarification=true) khi câu không nêu gì và lịch sử không rõ. GET /api/search vẫn dùng pipeline quy tắc/vector, không gọi Gemini. Luồng agent cần index full-text `ix_chunks_text_fts`: `make dev` tự chạy migration sau khi build; nếu chỉ chạy `make backend` thì chạy `make migrate` một lần. Không cần ingest hoặc index lại vector.
 
 Đổi mật khẩu trong cấu hình không tự đổi tài khoản PostgreSQL đã khởi tạo. Không xóa volume để áp dụng mật khẩu. Cấu hình hiện tại dành cho máy cục bộ, chưa triển khai public.
 
@@ -72,7 +72,7 @@ Model được tải vào `models/huggingface/` khi index. Compose bind mount `.
 
 Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](api.md) để hiểu điểm số và giới hạn nhận diện.
 
-Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `AGENTIC=1` để chấm bằng chứng có planner như `/api/chat`; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
+Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `SEARCH_TOOL=1` để chấm riêng công cụ `search` của agent; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
 
 **Từ 30/11/2026 (A3) cần chạy `make migrate` một lần trên database đã có**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`. Bước A4 (tìm vector bỏ bảng nâng cấp) chỉ đổi code: chạy `make backend`, không cần migrate hoặc index lại.
 

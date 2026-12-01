@@ -117,8 +117,11 @@ backend: up
 
 # Bật web cùng backend CPU, in địa chỉ rồi theo dõi lượt gọi API; không nạp lại CSV hoặc tạo vector.
 # Ctrl+C chỉ thoát xem log, web và API vẫn chạy.
+# Build trước rồi chạy migration (không đổi gì nếu database đã mới nhất), sau đó mới bật API/web.
 dev: up
-	$(COMPOSE) up -d --build --wait backend web
+	$(COMPOSE) build backend web
+	$(COMPOSE) run --rm -T backend python -m alembic upgrade head
+	$(COMPOSE) up -d --wait backend web
 	@$(MAKE) --no-print-directory urls
 	@$(MAKE) --no-print-directory logs-api
 
@@ -164,16 +167,18 @@ index: up
 
 # Cần image CPU, model cache và vector đã index. Đọc bộ câu hỏi từ /cases chỉ đọc.
 # Đo điều kiện đạt ở top 5, đúng biến thể/thông số và thời gian; chỉ đọc dữ liệu.
-# AGENTIC=1: chấm bằng chứng gộp pipeline + planner, đúng như /api/chat gửi Gemini.
-AGENTIC ?=
+# SEARCH_TOOL=1: chấm công cụ search của agent (full-text + vector, RRF) thay cho pipeline /api/search.
+SEARCH_TOOL ?=
 evaluate: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(AGENTIC),--agentic)
+	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(SEARCH_TOOL),--search-tool)
 
 # Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi Gemini nên tốn hạn mức.
 # Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.
+# JUDGE=1: thêm 1 request mỗi câu để Gemini chấm độ trung thực so với nguồn.
 ONLY ?=
+JUDGE ?=
 evaluate-chat: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/chat_cases.json $(if $(ONLY),--only $(ONLY))
+	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/chat_cases.json $(if $(ONLY),--only $(ONLY)) $(if $(JUDGE),--judge)
 
 # Hai image riêng, cùng code/cache/collection; không đổi image CPU khi build GPU.
 build-gpu:

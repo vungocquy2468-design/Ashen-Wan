@@ -99,8 +99,8 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make migrate` | Tạo/cập nhật cấu trúc bảng theo migration | Cập nhật schema PostgreSQL; không tạo vector |
 | `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
-| `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `AGENTIC=1` chấm bằng chứng gộp pipeline + planner như `/api/chat` | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với Gemini thật, 42 câu, mỗi câu 1 request; `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức (agentic); trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức Gemini |
+| `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm | Chỉ đọc PostgreSQL/Qdrant; không index lại |
+| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với Gemini thật, 42 câu, mỗi câu 1–3 request (báo cáo ghi số request và công cụ agent đã gọi); `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức; `JUDGE=1` thêm 1 request mỗi câu để Gemini chấm độ trung thực so với nguồn; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức Gemini |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |
@@ -326,7 +326,7 @@ Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `m
 
 Đặt key thật vào `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL=gemini-3.5-flash-lite`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động Gemini riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình Gemini; CPU/GPU chỉ quyết định thiết bị embedding local.
 
-Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key cho lượt viết đáp án, thiếu key thì trả 503. Mỗi câu hỏi gọi Gemini tối đa một lượt, timeout 30 giây. Xem [request/response và mã lỗi](api.md#hỏi-đáp-một-lượt-có-nguồn). Không cần migrate, ingest hoặc index lại.
+Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi câu hỏi gọi Gemini 1–3 lượt (agent tự chọn công cụ, trần `AGENT_MAX_ROUNDS=3`), mỗi lượt timeout 30 giây. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
 
 ### Xóa container và image để build lại
 

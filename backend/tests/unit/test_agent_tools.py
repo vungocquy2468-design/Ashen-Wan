@@ -1,104 +1,120 @@
+from contextlib import nullcontext
+import json
 from unittest.mock import Mock
 
 import pytest
 
 from app.rag.agent import tools
-from app.rag.agent.tools import EvidenceStore, ToolContext, run_tool
+from app.rag.agent.tools import TOOLS, Evidence, ToolContext, gemini_schema, run_tool
+
+FACTS = {"name": "Claymore", "level": "+10", "infusion": "Heavy", "physical_damage": "255",
+         "strength_scaling": "A", "source_url": "https://example.com/claymore"}
 
 
-def chunk(chunk_id="a", text="physical_damage: 255", level="+10", infusion="Heavy"):
+def row(chunk_id="a", text="physical_damage: 255", level="+10", infusion="Heavy", facts=FACTS):
     return dict(chunk_id=chunk_id, table_name="weapons_upgrades", entity_id="claymore", section="upgrade",
-                text=text, source_url="https://example.com/claymore", facts=None,
+                text=text, source_url="https://example.com/claymore", facts=facts,
                 metadata={"entity_name": "Claymore", "level": level, "infusion": infusion})
 
 
 @pytest.fixture
-def ctx(monkeypatch):
-    # Tên đã đúng hoa thường; test riêng phần chuẩn hóa tên.
-    monkeypatch.setattr(tools, "find_entity_tables", lambda connection, name, table=None: [])
-    return ToolContext(connection=Mock())
+def ctx():
+    connection = Mock()
+    connection.begin_nested.return_value = nullcontext()
+    return ToolContext(connection=connection)
 
 
-def test_evidence_store_keeps_each_chunk_once_and_shortens_text():
-    store = EvidenceStore()
-    item = tools.format_item(chunk(text="x" * 1000))
-    summaries = store.add([item, item])
-    assert list(store.items) == ["a"]
-    assert len(summaries[0]["text"]) == tools.SUMMARY_CHARS + 1  # Thêm dấu "…".
-    assert summaries[0]["level"] == "+10"
+def test_declarations_are_plain_openapi_without_refs_titles_or_nulls():
+    text = json.dumps([tool.declaration() for tool in TOOLS])
+    assert "$ref" not in text and "$defs" not in text and '"title"' not in text
+    assert "additionalProperties" not in text and '"null"' not in text
+    final = next(tool for tool in TOOLS if tool.name == "final_answer").declaration()["parameters"]
+    assert final["properties"]["citations"]["items"]["required"] == ["chunk_id", "quote"]
+    assert gemini_schema(tools.GetVariantParams)["properties"]["level"]["nullable"] is True
 
 
-def test_unknown_tool_and_bad_arguments_return_errors(ctx):
+def test_evidence_keeps_chunk_once_shortens_text_and_exposes_stat_id():
+    evidence = Evidence()
+    item = tools.format_item(row(text="x" * 1000))
+    summaries = evidence.add([item, item], with_stats=True)
+    assert list(evidence.items) == ["a"]
+    assert len(summaries[0]["text"]) == tools.TEXT_CHARS + 1  # Thêm dấu "…".
+    assert summaries[0]["stat_id"] == "weapons_upgrades:claymore"
+    assert summaries[0]["stats"]["Physical"] == "255"
+    assert "stats" not in evidence.add([item])[0]  # Mặc định không gửi cả bảng chỉ số cho model.
+
+
+def test_unknown_tool_bad_arguments_and_final_answer_are_rejected(ctx):
     assert "Unknown tool" in run_tool(ctx, "drop_table", {})["error"]
-    assert "Invalid arguments" in run_tool(ctx, "list_variants", {"nam": "Claymore"})["error"]
+    assert "Unknown tool" in run_tool(ctx, "final_answer", {})["error"]  # Vòng lặp tự xử lý final_answer.
+    error = run_tool(ctx, "search", {"query": "x", "sql": "drop"})["error"]
+    assert "query" in error and "sql" in error
 
 
-def test_variant_stats_accepts_plain_level_and_stores_evidence(ctx, monkeypatch):
-    named = Mock(return_value=[chunk()])
-    monkeypatch.setattr(tools, "find_named_chunks", named)
-    result = run_tool(ctx, "get_variant_stats", {"name": "Claymore", "level": "10", "infusion": "Heavy"})
-    assert result["found"] and result["evidence"][0]["chunk_id"] == "a"
-    assert named.call_args.args[5:] == ("+10", "Heavy")
-    assert "a" in ctx.evidence.items
+def test_tool_failure_is_reported_to_the_agent_not_raised(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "search_entity_names", Mock(side_effect=RuntimeError("db down")))
+    assert "find_entity failed" in run_tool(ctx, "find_entity", {"name": "Claymore"})["error"]
 
 
-def test_missing_variant_warns_instead_of_substituting(ctx, monkeypatch):
-    monkeypatch.setattr(tools, "find_named_chunks", lambda *args: [])
-    result = run_tool(ctx, "get_variant_stats", {"name": "Claymore", "level": "+99", "infusion": "Heavy"})
-    assert result["found"] is False and result["warning"]
-    assert not ctx.evidence.items
+def test_get_variant_normalizes_level_and_lists_real_levels(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "get_upgrade_variants", lambda connection, names: [
+        {"level": "+0", "infusion": "Heavy"}, {"level": "+10", "infusion": "Heavy"}, {"level": "+2", "infusion": "Heavy"}])
+    variants = Mock(return_value=[row()])
+    monkeypatch.setattr(tools, "find_variant_chunks", variants)
+    result = run_tool(ctx, "get_variant", {"name": "Claymore", "level": "10", "infusion": "Heavy"})
+    assert variants.call_args.args[1:4] == ("Claymore", "+10", "Heavy")
+    assert result["available_levels"] == {"Heavy": "+0..+10"}
+    assert result["evidence"][0]["stats"]["Physical"] == "255"
+    assert "weapons_upgrades:claymore" in ctx.evidence.stats
 
 
-def test_list_variants_groups_levels_by_infusion_in_numeric_order(ctx, monkeypatch):
-    monkeypatch.setattr(tools, "get_upgrade_variants", lambda *args: [
-        {"level": "+10", "infusion": "Heavy"}, {"level": "+2", "infusion": "Heavy"},
-        {"level": "+0", "infusion": "Physical"}])
-    assert run_tool(ctx, "list_variants", {"name": "Claymore"})["variants"] == {
-        "Heavy": ["+2", "+10"], "Physical": ["+0"]}
+def test_get_variant_never_substitutes_a_missing_level(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "get_upgrade_variants", lambda connection, names: [{"level": "+10", "infusion": "Heavy"}])
+    monkeypatch.setattr(tools, "find_variant_chunks", Mock(return_value=[]))
+    result = run_tool(ctx, "get_variant", {"name": "Claymore", "level": "+99"})
+    assert result["found"] is False and result["evidence"] == [] and result["available_levels"]
 
 
-@pytest.mark.parametrize("name,arguments,message", [
-    ("get_variant_stats", {"name": "Claymore", "level": "ten", "infusion": "Heavy"}, "level"),
-    ("get_entity_info", {"name": "Karla", "aspect": "gossip"}, "aspect"),
-    ("find_teachers", {"topic": "cooking"}, "topic"),
-    ("rank_variants", {"stat": "souls", "level": "+10", "infusion": "Heavy"}, "stat"),
-    ("rank_variants", {"stat": "stability", "level": "+10", "infusion": "Heavy", "table": "rings"}, "table"),
-    ("get_entity_info", {"name": "Karla", "limit": 50}, "limit"),
-    ("search_text", {"query": "halberd Velka"}, "vector store"),
-])
-def test_invalid_values_are_reported_to_the_model(ctx, name, arguments, message):
-    assert message in run_tool(ctx, name, arguments)["error"]
+def test_rank_only_accepts_declared_stat_keys(ctx, monkeypatch):
+    ranked = Mock(return_value=[row()])
+    monkeypatch.setattr(tools, "rank_upgrade_facts", ranked)
+    assert "stat must be one of" in run_tool(ctx, "rank", {"stat": "name; drop", "level": "+10",
+                                                            "infusion": "Heavy"})["error"]
+    result = run_tool(ctx, "rank", {"stat": "physical_damage", "level": "10", "infusion": "Heavy"})
+    assert result["found"] and ranked.call_args.args[1:5] == ("weapons_upgrades", "physical_damage", "+10", "Heavy")
 
 
-def test_resolve_entity_falls_back_from_exact_to_alias_to_similar(ctx, monkeypatch):
-    monkeypatch.setattr(tools, "find_alias_candidates", lambda *args: [])
-    monkeypatch.setattr(tools, "find_similar_name", lambda *args: "Claymore")
-    tables = {"Claymore": [{"name": "Claymore", "table_name": "weapons"}]}
-    monkeypatch.setattr(tools, "find_entity_tables", lambda connection, name, table=None: tables.get(name, []))
-    result = run_tool(ctx, "resolve_entity", {"name": "Claymor"})
-    assert result == {"how": "similar", "matches": [{"name": "Claymore", "table_name": "weapons"}]}
+def test_search_fuses_keyword_and_vector_and_skips_upgrades_by_default(ctx, monkeypatch):
+    keyword = Mock(return_value=[{**row("k", level="", facts=None), "rank": 0.5}])
+    vector = Mock(return_value=[tools.format_item(row("v", level="", facts=None), 0.9, "semantic")])
+    monkeypatch.setattr(tools, "search_chunks_text", keyword)
+    monkeypatch.setattr(tools, "_vector_items", vector)
+    result = run_tool(ctx, "search", {"query": "halberd Velka", "limit": 2})
+    assert {item["chunk_id"] for item in result["evidence"]} == {"k", "v"}
+    assert keyword.call_args.args[4] == tools.UPGRADE_TABLES  # exclude_tables
+    run_tool(ctx, "search", {"query": "Claymore Heavy", "mode": "keyword", "include_upgrades": True})
+    assert keyword.call_args.args[4] == () and vector.call_count == 1  # keyword: không gọi vector
 
 
-def test_tool_names_match_functions():
-    assert set(tools.TOOLS) == {"resolve_entity", "get_entity_info", "list_variants", "get_variant_stats",
-                                "find_teachers", "search_text", "rank_variants", "related_entities",
-                                "find_mentions"}
-
-
-def test_related_entities_returns_the_other_side_and_skips_same_name(ctx, monkeypatch):
-    monkeypatch.setattr(tools, "find_related_entities", lambda *args: [
-        {"relation": "requires_input", "from_name": "Moonlight Greatsword", "from_table": "soul_transposition",
-         "to_name": "Soul of Consumed Oceiros", "to_table": "items"},
-        {"relation": "produces", "from_name": "Moonlight Greatsword", "from_table": "soul_transposition",
-         "to_name": "Moonlight Greatsword", "to_table": "weapons"}])
-    result = run_tool(ctx, "related_entities", {"name": "moonlight greatsword"})
+def test_related_returns_the_other_side_and_skips_copies(ctx, monkeypatch):
+    relations = Mock(return_value=[{"relation": "requires_input", "from_name": "Moonlight Greatsword",
+                                    "from_table": "weapons", "to_name": "Soul of Consumed Oceiros",
+                                    "to_table": "items"}])
+    monkeypatch.setattr(tools, "find_related_entities", relations)
+    result = run_tool(ctx, "related", {"name": "Moonlight Greatsword"})
     assert result["related"] == [{"relation": "requires_input", "direction": "out",
-                                  "name": "Soul of Consumed Oceiros", "table_name": "items"}]
+                                  "name": "Soul of Consumed Oceiros", "table": "items"}]
+    assert relations.call_args.args[3] == tools.COPY_RELATIONS
 
 
-def test_find_mentions_excludes_the_entity_itself(ctx, monkeypatch):
-    own = dict(chunk(chunk_id="own"), metadata={"entity_name": "Soul of Consumed Oceiros"})
-    boss = dict(chunk(chunk_id="boss"), metadata={"entity_name": "Oceiros, The Consumed King"})
-    monkeypatch.setattr(tools, "find_phrase_chunks", lambda *args: [own, boss])
-    result = run_tool(ctx, "find_mentions", {"name": "Soul of Consumed Oceiros"})
-    assert [item["chunk_id"] for item in result["evidence"]] == ["boss"]
+def test_catalog_lists_tables_sections_and_rank_stats():
+    text = tools.catalog(["npcs", "weapons"], ["location", "lore"])
+    assert "npcs, weapons" in text and "location, lore" in text and "physical_damage" in text
+
+
+def test_get_variant_without_level_returns_lowest_and_highest_per_infusion(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "get_upgrade_variants", lambda connection, names: [{"level": "+0", "infusion": "Heavy"}])
+    rows = [row(f"h{level}", level=f"+{level}") for level in range(11)] + [row("s0", level="+0", infusion="Sharp")]
+    monkeypatch.setattr(tools, "find_variant_chunks", Mock(return_value=rows))
+    result = run_tool(ctx, "get_variant", {"name": "Claymore", "infusion": None})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["h0", "h10", "s0"]

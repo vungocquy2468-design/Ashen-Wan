@@ -1,213 +1,332 @@
-"""Lớp tool (Phần B1 trong docs/roadmap.md).
+"""Bộ công cụ của agent chat (agentic RAG, xem docs/roadmap.md Phần C).
 
-Mỗi tool bọc một hàm tra cứu sẵn có, nhận tham số có cấu trúc (tên, cấp, infusion…) thay vì câu
-tự do. Planner bằng code (planner.py) gọi các tool này; Gemini không gọi tool vì mỗi câu chỉ được
-1 request. Bằng chứng lưu vào EvidenceStore theo chunk_id. Quy tắc an toàn nằm trong code tool:
-không có đúng biến thể thì trả rỗng kèm cảnh báo, không thay bằng cấp/infusion khác.
+Gemini tự chọn công cụ và tự viết tham số (kể cả chuỗi tìm kiếm); server chỉ chạy đúng công cụ được
+gọi rồi trả kết quả gọn. Không có router, planner hay regex đoán ý câu hỏi ở đây.
+
+Mỗi công cụ = một model tham số Pydantic + một hàm chạy. Khai báo gửi Gemini sinh từ model,
+nên thêm công cụ không phải viết JSON tay. Bằng chứng công cụ trả về được lưu trong Evidence:
+câu trả lời cuối chỉ được trích các chunk có ở đây.
 """
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from inspect import signature
-import re
-from typing import Any
+import logging
+from typing import Any, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
-from app.rag.entity_resolution import alias_tokens, resolve_entities
-from app.rag.query_intent import (GENERAL_SECTIONS, LEARNING_TOPICS, LOCATION_SECTIONS, LORE_SECTIONS,
-                                  SERVICE_SECTIONS, STATS_SECTIONS)
-from app.rag.retriever import UPGRADE_TABLES, format_item, semantic_items
-from app.storage.postgres.repositories import (find_alias_candidates, find_entity_tables, find_named_chunks,
-                                               find_phrase_chunks, find_related_entities, find_similar_name,
-                                               find_teaching_chunks, get_upgrade_variants, rank_upgrade_facts)
-from app.text import normalize
+from app.rag.embeddings import encode
+from app.rag.retriever import format_item, merge_results
+from app.rag.stats import ATTRIBUTES, StatRow, stat_row
+from app.storage.postgres.repositories import (UPGRADE_TABLES, find_entity_chunks, find_related_entities,
+                                               find_variant_chunks, get_chunks_by_ids, get_upgrade_variants,
+                                               rank_upgrade_facts, search_chunks_text, search_entity_names)
+from app.storage.qdrant.collections import ensure_collection
+from app.storage.qdrant.vector_store import content_hash, search_vectors
 
-DEFAULT_LIMIT = 5
-MAX_LIMIT = 10
-SUMMARY_CHARS = 600
-MAX_MATCHES = 5
-# Phần thông tin agent muốn đọc -> thứ tự section ưu tiên.
-ASPECT_SECTIONS = {"general": GENERAL_SECTIONS, "lore": LORE_SECTIONS, "stats": STATS_SECTIONS,
-                   "service": SERVICE_SECTIONS, "location": LOCATION_SECTIONS}
-RANKABLE_STATS = {
-    "weapons_upgrades": ("physical_damage", "magic_damage", "fire_damage", "lightning_damage", "dark_damage",
-                         "bleed_effect", "poison_effect", "frost_effect"),
-    "shields_upgrades": ("stability", "physical_reduction", "magic_reduction", "fire_reduction",
-                         "lightning_reduction", "dark_reduction"),
-}
-LEVEL_PATTERN = re.compile(r"^\+?(\d{1,2})$")
-# Quan hệ có nghĩa với người hỏi; bỏ upgrade_of/stats_of/view_of (hàng nghìn bản sao của cùng thực thể).
-RELATION_KINDS = ("requires_input", "produces", "part_of_set", "uses_gem", "requires_coal", "gift_item",
-                  "modifier_source", "modifies_stat", "rank_of", "inherits_requirements")
+logger = logging.getLogger(__name__)
+
+MAX_VARIANT_ROWS = 200  # Một vũ khí có tối đa ~16 infusion × 16 cấp.
+TEXT_CHARS = 400  # Mỗi chunk gửi Gemini tối đa ngần này ký tự: lượt sau phải gửi lại toàn bộ.
+MAX_RESULTS = 8
+# Quan hệ chỉ nối các bản của cùng một thực thể (hàng nghìn dòng), không có ích khi tra cứu.
+COPY_RELATIONS = ("upgrade_of", "stats_of", "view_of")
+LEVEL = r"^\+?\d{1,2}$"
+DROPPED_SCHEMA_KEYS = ("title", "default", "additionalProperties")
 
 type Item = dict[str, Any]
 type Result = dict[str, Any]
 
 
-class ToolError(ValueError):
-    """Tham số tool không hợp lệ; trả lại cho model dưới dạng {"error": ...} để nó tự sửa."""
+def stat_id(table_name: str, entity_id: str) -> str:
+    return f"{table_name}:{entity_id}"
 
 
-class EvidenceStore:
-    """Bằng chứng agent đã thu thập. Câu trả lời và validator chỉ được dùng chunk có ở đây."""
+@dataclass
+class Evidence:
+    """Mọi chunk và dòng chỉ số công cụ đã trả trong một câu hỏi, theo id."""
+    items: dict[str, Item] = field(default_factory=dict)
+    stats: dict[str, StatRow] = field(default_factory=dict)
 
-    def __init__(self) -> None:
-        self.items: dict[str, Item] = {}
-
-    def add(self, items: Iterable[Item]) -> list[Result]:
-        added = []
+    def add(self, items: Iterable[Item], *, with_stats: bool = False) -> list[Result]:
+        """Lưu bằng chứng, trả bản rút gọn cho Gemini. with_stats: kèm luôn chỉ số (dòng biến thể, xếp hạng)."""
+        summaries = []
         for item in items:
             self.items.setdefault(item["chunk_id"], item)
-            added.append(summarize(item))
-        return added
+            summary = {"chunk_id": item["chunk_id"], "entity": item["entity_name"], "table": item["table_name"],
+                       "section": item["section"], "text": _clip(item["text"])}
+            if item.get("level"):
+                summary |= {"level": item["level"], "infusion": item["infusion"]}
+            if item.get("facts") and (row := stat_row(item["table_name"], item["facts"])):
+                key = stat_id(item["table_name"], item["entity_id"])
+                self.stats.setdefault(key, row)
+                summary["stat_id"] = key
+                if with_stats:
+                    summary["stats"] = row["attributes"]
+            summaries.append(summary)
+        return summaries
 
 
-def summarize(item: Item) -> Result:
-    """Bản rút gọn gửi model: đủ để đọc và trích dẫn, không gửi toàn bộ văn bản dài."""
-    text = item["text"]
-    summary = {"chunk_id": item["chunk_id"], "entity": item["entity_name"], "table": item["table_name"],
-               "section": item["section"], "text": text[:SUMMARY_CHARS] + ("…" if len(text) > SUMMARY_CHARS else "")}
-    if item.get("level"):
-        summary |= {"level": item["level"], "infusion": item["infusion"]}
-    return summary
+def _clip(text: str) -> str:
+    return text if len(text) <= TEXT_CHARS else text[:TEXT_CHARS] + "…"
 
 
 @dataclass
 class ToolContext:
     connection: Connection
     client: QdrantClient | None = None
-    evidence: EvidenceStore = field(default_factory=EvidenceStore)
+    table_name: str | None = None  # Bộ lọc người dùng gửi kèm request (nếu có), áp cho search.
+    evidence: Evidence = field(default_factory=Evidence)
 
 
-def _limit(value: int) -> int:
-    if not 1 <= value <= MAX_LIMIT:
-        raise ToolError(f"limit must be between 1 and {MAX_LIMIT}")
-    return value
+class ToolError(ValueError):
+    """Tham số hợp lệ về kiểu nhưng không dùng được; trả {"error": ...} để agent tự sửa ở lượt sau."""
 
 
-def _level(value: str) -> str:
-    """Nhận '10' hoặc '+10', trả '+10' như metadata trong database."""
-    match = LEVEL_PATTERN.match(str(value).strip())
-    if not match:
-        raise ToolError("level must look like +10")
-    return f"+{int(match.group(1))}"
+class Params(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-def _canonical(ctx: ToolContext, name: str) -> str:
-    """Tên đúng hoa thường như trong database ('claymore' -> 'Claymore'); không có thì giữ nguyên."""
-    rows = find_entity_tables(ctx.connection, name)
-    return rows[0]["name"] if rows else name
+class SearchParams(Params):
+    query: str = Field(min_length=2, max_length=300, description=(
+        "Search text you write yourself, in English, with the words most likely to appear in the game "
+        "data (names, places, effects). Do not paste the user's question verbatim."))
+    mode: Literal["hybrid", "semantic", "keyword"] = Field("hybrid", description=(
+        "hybrid: keyword + meaning, fused by RRF (default). keyword: exact words, best for rare names. "
+        "semantic: meaning only, best for descriptions without names."))
+    table: str | None = Field(None, description="Only search this table (see catalog in the system prompt).")
+    include_upgrades: bool = Field(False, description="Also search per-level weapon/shield upgrade rows.")
+    limit: int = Field(6, ge=1, le=MAX_RESULTS)
 
 
-def _evidence(ctx: ToolContext, rows: Iterable[Mapping[str, Any]], **extra: Any) -> Result:
-    items = ctx.evidence.add(format_item(row) for row in rows)
-    return {"found": bool(items), "evidence": items, **extra}
+class FindEntityParams(Params):
+    name: str = Field(min_length=2, max_length=120, description="Entity name as the user wrote it; typos allowed.")
+    table: str | None = Field(None, description="Only look in this table.")
 
 
-def resolve_entity(ctx: ToolContext, name: str, table: str | None = None) -> Result:
-    """Tên người dùng viết -> tên thực thể có thật. Thử khớp đúng, rồi tên ngắn, rồi gần đúng."""
-    if exact := find_entity_tables(ctx.connection, name, table):
-        return {"how": "exact", "matches": exact[:MAX_MATCHES]}
-    candidates = find_alias_candidates(ctx.connection, alias_tokens(name), table)
-    if matches := resolve_entities(name, candidates):
-        return {"how": "alias", "matches": [{"name": match.name, "table_name": match.table_name}
-                                             for match in matches[:MAX_MATCHES]]}
-    if similar := find_similar_name(ctx.connection, name, table):
-        return {"how": "similar", "matches": find_entity_tables(ctx.connection, similar, table)[:MAX_MATCHES]}
-    return {"how": "none", "matches": [], "message": "No entity with this name; try another spelling"}
+class GetEntityParams(Params):
+    name: str = Field(min_length=1, max_length=120, description="Exact entity name, as returned by find_entity.")
+    table: str | None = Field(None, description="Table of the entity when the name exists in several tables.")
+    sections: list[str] = Field(default_factory=list, max_length=6, description=(
+        "Section groups to read (see catalog), for example location, dialogue, lore. Empty: all sections."))
+    limit: int = Field(5, ge=1, le=MAX_RESULTS)
 
 
-def get_entity_info(ctx: ToolContext, name: str, aspect: str = "general", table: str | None = None,
-                    limit: int = DEFAULT_LIMIT) -> Result:
-    """Thông tin gốc của một thực thể (không gồm dòng nâng cấp). aspect: general|lore|stats|service|location."""
-    if aspect not in ASPECT_SECTIONS:
-        raise ToolError(f"aspect must be one of {sorted(ASPECT_SECTIONS)}")
-    rows = find_named_chunks(ctx.connection, [_canonical(ctx, name)], ASPECT_SECTIONS[aspect], _limit(limit), table)
-    return _evidence(ctx, rows)
+class GetVariantParams(Params):
+    name: str = Field(min_length=1, max_length=120, description="Exact weapon or shield name.")
+    level: str | None = Field(None, pattern=LEVEL, description=(
+        "Upgrade level such as +10. Omit to get the lowest and highest level of each matching infusion."))
+    infusion: str | None = Field(None, max_length=40, description="Infusion such as Heavy, Sharp, Physical.")
+    limit: int = Field(4, ge=1, le=6)
+
+    @field_validator("level")
+    @classmethod
+    def plus_level(cls, value: str | None) -> str | None:
+        return None if value is None else f"+{int(value.lstrip('+'))}"
 
 
-def list_variants(ctx: ToolContext, name: str) -> Result:
-    """Các cấp có thật theo từng infusion, ví dụ {"Heavy": ["+0", ..., "+10"]}."""
-    variants: dict[str, list[str]] = {}
-    for row in get_upgrade_variants(ctx.connection, [_canonical(ctx, name)]):
-        variants.setdefault(row["infusion"], []).append(row["level"])
-    for levels in variants.values():
-        levels.sort(key=lambda level: int(level))
-    return {"found": bool(variants), "variants": variants}
+class RankParams(Params):
+    stat: str = Field(min_length=2, max_length=40, description="Stat key to sort by (see catalog), e.g. physical_damage.")
+    level: str = Field(pattern=LEVEL, description="Upgrade level such as +10.")
+    infusion: str = Field(min_length=1, max_length=40, description="Infusion such as Heavy or Physical.")
+    table: Literal["weapons_upgrades", "shields_upgrades"] = "weapons_upgrades"
+    limit: int = Field(5, ge=1, le=10)
+
+    @field_validator("level")
+    @classmethod
+    def plus_level(cls, value: str) -> str:
+        return f"+{int(value.lstrip('+'))}"
 
 
-def get_variant_stats(ctx: ToolContext, name: str, level: str, infusion: str) -> Result:
-    """Chỉ số của đúng một biến thể. Không có thì trả rỗng, không thay bằng biến thể khác."""
-    rows = find_named_chunks(ctx.connection, [_canonical(ctx, name)], STATS_SECTIONS, DEFAULT_LIMIT, None,
-                             _level(level), infusion)
-    if not rows:
-        return {"found": False, "evidence": [],
-                "warning": "This exact level/infusion does not exist; use list_variants, do not substitute"}
-    return _evidence(ctx, rows)
+class RelatedParams(Params):
+    name: str = Field(min_length=1, max_length=120, description="Exact entity name.")
+    limit: int = Field(10, ge=1, le=20)
 
 
-def find_teachers(ctx: ToolContext, topic: str, limit: int = DEFAULT_LIMIT) -> Result:
-    """NPC dạy hoặc bán một nhóm phép: pyromancy, sorcery hoặc miracles."""
-    topics = {item.name: item for item in LEARNING_TOPICS}
-    if topic not in topics:
-        raise ToolError(f"topic must be one of {sorted(topics)}")
-    return _evidence(ctx, find_teaching_chunks(ctx.connection, topics[topic], _limit(limit)))
+class Citation(Params):
+    chunk_id: str = Field(min_length=8, max_length=80, description="chunk_id of evidence returned by a tool.")
+    quote: str = Field(min_length=2, max_length=300, description=(
+        "A few words (under 20) copied exactly from that evidence's text or stats, containing the fact."))
 
 
-def search_text(ctx: ToolContext, query: str, table: str | None = None, limit: int = DEFAULT_LIMIT) -> Result:
-    """Tìm theo nghĩa (vector) khi chưa biết tên, ví dụ 'halberd associated with Velka'."""
+class FinalAnswer(Params):
+    status: Literal["answer", "direct", "clarify", "insufficient"] = Field(description=(
+        "answer: game facts backed by citations. direct: greeting, thanks or questions about you; no citations. "
+        "clarify: answer is one short question asking what the user means. insufficient: evidence does not "
+        "answer it."))
+    answer: str = Field(min_length=1, max_length=6000, description=(
+        "Reply in the user's language. Mark claims with [1], [2]… matching the order of citations."))
+    citations: list[Citation] = Field(default_factory=list, max_length=10)
+    stat_ids: list[str] = Field(default_factory=list, max_length=10, description=(
+        "stat_id values from tool results to show as a stats table under the answer."))
+
+
+def search(ctx: ToolContext, params: SearchParams) -> Result:
+    table = params.table or ctx.table_name
+    exclude = () if params.include_upgrades or table in UPGRADE_TABLES else UPGRADE_TABLES
+    pool = params.limit * 2  # Mỗi nhánh lấy rộng hơn rồi RRF chọn top.
+    keyword = [] if params.mode == "semantic" else [
+        format_item(row, float(row["rank"]), "keyword")
+        for row in search_chunks_text(ctx.connection, params.query, pool, table, exclude)]
+    semantic = [] if params.mode == "keyword" else _vector_items(ctx, params.query, pool, table, exclude)
+    items = merge_results(keyword, semantic, params.limit)
+    return {"found": bool(items), "evidence": ctx.evidence.add(items)}
+
+
+def _vector_items(ctx: ToolContext, query: str, limit: int, table: str | None, exclude: Sequence[str]) -> list[Item]:
     if ctx.client is None:
-        raise ToolError("search_text is not available without the vector store")
-    return _evidence(ctx, semantic_items(ctx.connection, ctx.client, query, _limit(limit), table))
+        raise ToolError("Vector search is unavailable; use mode=keyword")
+    ensure_collection(ctx.client)
+    hits = search_vectors(ctx.client, encode([query], query=True)[0], limit, table, exclude)
+    rows = get_chunks_by_ids(ctx.connection, [hit.payload["chunk_id"] for hit in hits])
+    # Bỏ vector cũ nếu văn bản trong PostgreSQL đã đổi hoặc bị xóa.
+    return [format_item(row, hit.score, "semantic") for hit in hits
+            if (row := rows.get(hit.payload["chunk_id"])) is not None
+            and content_hash(row["text"]) == hit.payload.get("content_hash")]
 
 
-def rank_variants(ctx: ToolContext, stat: str, level: str, infusion: str,
-                  table: str = "weapons_upgrades", limit: int = DEFAULT_LIMIT) -> Result:
-    """Top biến thể theo một chỉ số, ví dụ vũ khí Heavy +10 có physical_damage cao nhất."""
-    if table not in UPGRADE_TABLES:
-        raise ToolError(f"table must be one of {list(UPGRADE_TABLES)}")
-    if stat not in RANKABLE_STATS[table]:
-        raise ToolError(f"stat must be one of {list(RANKABLE_STATS[table])}")
-    rows = rank_upgrade_facts(ctx.connection, table, stat, _level(level), infusion, _limit(limit))
-    return _evidence(ctx, rows, ranked_by=stat)
+def find_entity(ctx: ToolContext, params: FindEntityParams) -> Result:
+    matches = search_entity_names(ctx.connection, params.name, params.table)
+    return {"matches": matches} if matches else {"matches": [], "hint": "No similar name; try search instead"}
 
 
-def related_entities(ctx: ToolContext, name: str, limit: int = MAX_LIMIT) -> Result:
-    """Thực thể liên quan qua bảng relations, ví dụ Moonlight Greatsword cần Soul of Consumed Oceiros."""
-    lowered, related = name.strip().lower(), []
-    for row in find_related_entities(ctx.connection, name, RELATION_KINDS, _limit(limit)):
-        incoming = row["from_name"].lower() != lowered
+def get_entity(ctx: ToolContext, params: GetEntityParams) -> Result:
+    rows = find_entity_chunks(ctx.connection, params.name, params.table, tuple(params.sections), params.limit)
+    if not rows:
+        return {"found": False, "hint": "No chunks for this exact name/sections; use find_entity or search"}
+    return {"found": True, "evidence": ctx.evidence.add(format_item(row) for row in rows)}
+
+
+def get_variant(ctx: ToolContext, params: GetVariantParams) -> Result:
+    available: dict[str, list[str]] = {}
+    for row in get_upgrade_variants(ctx.connection, [params.name]):
+        available.setdefault(row["infusion"], []).append(row["level"])
+    if not available:
+        return {"found": False, "hint": "No upgrade rows for this exact name; use find_entity"}
+    ranges = {infusion: f"{min(levels, key=_number)}..{max(levels, key=_number)}"
+              for infusion, levels in available.items()}
+    rows = find_variant_chunks(ctx.connection, params.name, params.level, params.infusion, MAX_VARIANT_ROWS)
+    if params.level is None:
+        rows = _level_extremes(rows)
+    # Không có đúng biến thể thì trả rỗng kèm danh sách có thật; không tự thay bằng biến thể khác.
+    result = {"found": bool(rows), "available_levels": ranges,
+              "evidence": ctx.evidence.add((format_item(row) for row in rows[:params.limit]), with_stats=True)}
+    if not rows:
+        result["hint"] = "The requested variant does not exist; do not report another level or infusion instead"
+    return result
+
+
+def _level_extremes(rows: Sequence[Item]) -> list[Item]:
+    """Mỗi infusion giữ cấp thấp nhất và cao nhất (rows đã xếp theo infusion, cấp)."""
+    groups: dict[str, list[Item]] = {}
+    for row in rows:
+        groups.setdefault(row["metadata"].get("infusion", ""), []).append(row)
+    return [row for group in groups.values() for row in (group[0], group[-1])[:len(group)]]
+
+
+def _number(level: str) -> int:
+    return int(level.lstrip("+") or 0)
+
+
+def rank(ctx: ToolContext, params: RankParams) -> Result:
+    keys = [key for key, _ in ATTRIBUTES[params.table]]
+    if params.stat not in keys:
+        raise ToolError(f"stat must be one of {keys}")
+    rows = rank_upgrade_facts(ctx.connection, params.table, params.stat, params.level, params.infusion, params.limit)
+    return {"found": bool(rows), "ranked_by": params.stat,
+            "evidence": ctx.evidence.add((format_item(row) for row in rows), with_stats=True)}
+
+
+def related(ctx: ToolContext, params: RelatedParams) -> Result:
+    name, found = params.name.lower(), []
+    for row in find_related_entities(ctx.connection, params.name, params.limit, COPY_RELATIONS):
+        incoming = row["from_name"].lower() != name
         other, table = (row["from_name"], row["from_table"]) if incoming else (row["to_name"], row["to_table"])
-        if other.lower() != lowered:  # Bỏ quan hệ giữa các bản của cùng một tên.
-            related.append({"relation": row["relation"], "direction": "in" if incoming else "out",
-                            "name": other, "table_name": table})
-    return {"found": bool(related), "related": related}
+        if other.lower() != name:
+            found.append({"relation": row["relation"], "direction": "in" if incoming else "out",
+                          "name": other, "table": table})
+    return {"found": bool(found), "related": found}
 
 
-def find_mentions(ctx: ToolContext, name: str, table: str | None = None, limit: int = DEFAULT_LIMIT) -> Result:
-    """Chunk của thực thể KHÁC nhắc đúng tên này, ví dụ boss có Soul of Consumed Oceiros trong item_drops."""
-    rows = find_phrase_chunks(ctx.connection, normalize(name), (), _limit(limit) + MAX_LIMIT, table)
-    others = [row for row in rows if row["metadata"].get("entity_name", "").lower() != name.strip().lower()]
-    return _evidence(ctx, others[:limit])
+@dataclass(frozen=True, slots=True)
+class Tool:
+    name: str
+    description: str
+    params: type[Params]
+    run: Callable[[ToolContext, Any], Result] | None = None  # None: final_answer, vòng lặp tự xử lý.
+
+    def declaration(self) -> dict[str, Any]:
+        return {"type": "function", "name": self.name, "description": self.description,
+                "parameters": gemini_schema(self.params)}
 
 
-TOOLS: dict[str, Callable[..., Result]] = {tool.__name__: tool for tool in (
-    resolve_entity, get_entity_info, list_variants, get_variant_stats, find_teachers, search_text, rank_variants,
-    related_entities, find_mentions,
-)}
+FINAL_ANSWER = "final_answer"
+TOOLS: tuple[Tool, ...] = (
+    Tool("search", "Search game text chunks by your own query (keyword, semantic or hybrid with RRF).",
+         SearchParams, search),
+    Tool("find_entity", "Find real entity names close to a name (exact, short form or typo) with their table.",
+         FindEntityParams, find_entity),
+    Tool("get_entity", "Read an entity's chunks (description, lore, location, dialogue, stats…).",
+         GetEntityParams, get_entity),
+    Tool("get_variant", "Exact stats of a weapon/shield upgrade (level, infusion) and the levels that exist.",
+         GetVariantParams, get_variant),
+    Tool("rank", "Top weapon/shield upgrades by one numeric stat at a given level and infusion.", RankParams, rank),
+    Tool("related", "Entities linked to an entity (crafted from, drops, part of set, gifts…).", RelatedParams, related),
+    Tool(FINAL_ANSWER, "Finish: give the final reply to the user. Must be called once, as the last step.",
+         FinalAnswer),
+)
+TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
 
 
 def run_tool(ctx: ToolContext, name: str, arguments: Mapping[str, Any]) -> Result:
-    """Gọi tool theo tên mà model chọn. Lỗi tham số trả {"error": ...} thay vì làm hỏng cả lượt."""
-    tool = TOOLS.get(name)
-    if tool is None:
-        return {"error": f"Unknown tool {name!r}; available: {sorted(TOOLS)}"}
+    """Chạy công cụ agent chọn. Lỗi tham số/dữ liệu trả {"error": ...} thay vì làm hỏng cả câu hỏi."""
+    tool = TOOLS_BY_NAME.get(name)
+    if tool is None or tool.run is None:
+        return {"error": f"Unknown tool {name!r}"}
     try:
-        signature(tool).bind(ctx, **arguments)  # Thiếu/thừa tham số: báo lỗi trước khi chạy.
-    except TypeError as error:
-        return {"error": f"Invalid arguments for {name}: {error}"}
-    try:
-        return tool(ctx, **arguments)
+        params = tool.params.model_validate(arguments)
+        # Savepoint: lỗi SQL của một công cụ không làm hỏng transaction của cả request.
+        with ctx.connection.begin_nested():
+            return tool.run(ctx, params)
+    except ValidationError as error:
+        return {"error": "; ".join(f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors())}
     except ToolError as error:
         return {"error": str(error)}
+    except Exception:
+        logger.exception("Agent tool %s failed", name)
+        return {"error": f"{name} failed; try another tool or answer with the evidence you have"}
+
+
+def gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
+    """JSON Schema của Pydantic -> dạng OpenAPI rút gọn mà Gemini nhận cho tham số công cụ.
+
+    Thay $ref bằng định nghĩa, đổi `X | None` thành `X` + nullable, bỏ các khóa Gemini không cần
+    (title, default, additionalProperties). Tham số thừa vẫn bị Pydantic chặn khi chạy công cụ.
+    """
+    schema = model.model_json_schema()
+    definitions = schema.pop("$defs", {})
+
+    def convert(node: Any) -> Any:
+        if isinstance(node, list):
+            return [convert(value) for value in node]
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            return convert(definitions[node["$ref"].rsplit("/", 1)[-1]])
+        if options := node.get("anyOf"):
+            kinds = [option for option in options if option.get("type") != "null"]
+            if len(kinds) == 1 and len(kinds) < len(options):
+                extra = {key: value for key, value in node.items() if key not in ("anyOf", "default", "title")}
+                return convert({**kinds[0], **extra, "nullable": True})
+        return {key: convert(value) for key, value in node.items() if key not in DROPPED_SCHEMA_KEYS}
+
+    return convert(schema)
+
+
+def catalog(tables: Sequence[str], sections: Sequence[str]) -> str:
+    """Danh mục đọc từ database, ghép vào system prompt: bảng, nhóm section, chỉ số xếp hạng được."""
+    rankable = {table: [key for key, _ in ATTRIBUTES[table]] for table in UPGRADE_TABLES}
+    lines = [f"Tables: {', '.join(tables)}", f"Section groups: {', '.join(sections)}"]
+    lines += [f"rank stats for {table}: {', '.join(keys)}" for table, keys in rankable.items()]
+    return "\n".join(lines)

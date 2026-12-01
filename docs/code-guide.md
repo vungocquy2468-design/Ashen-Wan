@@ -311,50 +311,40 @@ Ba file này không gọi nối tiếp nhau: `make evaluate` chỉ chạy script
 
 <a id="chat"></a>
 
-## 5. Hỏi đáp một lượt bằng Gemini
+## 5. Hỏi đáp bằng agent Gemini
 
-Điểm vào là `POST /api/chat`; FastAPI gọi hàm `chat()` trong route, không chạy script mới. Đọc request/response trong [schemas/chat.py](../backend/app/api/schemas/chat.py) trước để biết dữ liệu đi vào và đi ra.
+Điểm vào là `POST /api/chat`; FastAPI gọi hàm `chat()` trong route. Đọc request/response trong [schemas/chat.py](../backend/app/api/schemas/chat.py) trước để biết dữ liệu đi vào và đi ra.
 
 ```text
 app/api/routes/chat.py [chat]                          ← Nhận ChatRequest, chuyển lỗi thành HTTP an toàn
 ├── app/middleware.py [note_query]                      ← Ghi câu hỏi vào dòng log truy cập
 ├── app/api/dependencies.py [get_connection]            ← FastAPI cấp kết nối PostgreSQL chỉ đọc
 ├── app/storage/qdrant/client.py [get_client]           ← FastAPI cấp client Qdrant
-├── app/api/schemas/chat.py [ChatRequest, HistoryTurn, ChatResponse] ← Query/limit/bảng/2 lượt trước và câu trả lời
-│   └── app/api/schemas/source.py [Source]              ← ID, URL và đoạn bằng chứng
-└── app/services/chat_service.py [answer_question]      ← Điều phối tra cứu, sinh và kiểm tra nguồn
-    ├── identity_answer()                               ← "Bạn là ai/tên gì" trả cố định "Ashen Wan", không tra cứu
-    ├── retrieve_with_history()                         ← Câu tiếp nối thiếu đối tượng thì ghép câu hỏi trước
-    ├── app/rag/retriever.py [retrieve]                 ← Dùng lại tra cứu SQL/vector ở mục 4
-    ├── app/rag/evidence.py [gather_evidence]           ← Câu phức: planner tra thêm (mục 7); dựng bảng chỉ số từ facts
-    ├── app/api/schemas/chat.py [ChatResponse]           ← Đóng gói kết quả một lượt
-    ├── app/api/schemas/source.py [Source]              ← Đánh số bằng chứng, giữ URL từ PostgreSQL
-    ├── app/rag/generator.py [generate]                 ← Lượt Gemini duy nhất: gọi REST bằng httpx, đọc JSON
-    │   ├── app/config.py [settings]                   ← Key dạng SecretStr và model ID
-    │   └── prompts/answer.md                          ← Được đọc bằng Path, không phải import Python
-    ├── app/rag/evidence.py [check_answer]              ← Chỉ câu agentic: lược câu có số/tên không có nguồn (B4b)
-    └── app/rag/citations.py [select_sources, format_answer] ← Kiểm tra ID và định dạng ký hiệu nguồn
-        └── app/rag/generator.py [GeminiError]          ← Lỗi trích dẫn, không trả chi tiết provider
+└── app/services/chat_service.py [answer_question]      ← Giao câu hỏi cho agent, dựng ChatResponse
+    ├── recent_history()                                ← Tối đa 2 lượt trước, cắt đáp án dài
+    ├── app/rag/agent/loop.py [run_agent]               ← Vòng lặp agent, ngân sách AGENT_MAX_ROUNDS
+    │   ├── system_prompt()                             ← prompts/agent.md + danh mục đọc từ DB một lần
+    │   ├── app/rag/generator.py [call_agent]           ← 1 request/lượt, tool_choice "any", model dự phòng
+    │   └── app/rag/agent/tools.py [run_tool]           ← Chạy công cụ agent gọi, trong savepoint
+    │       └── app/storage/postgres/repositories.py, app/storage/qdrant/vector_store.py
+    ├── app/rag/agent/answer.py [check_answer]          ← Đối chiếu đoạn trích, đánh số lại [n], chọn dòng chỉ số
+    └── app/api/schemas/chat.py [ChatResponse], source.py [Source]
 ```
-
-Đường dẫn prompt đầy đủ là [app/rag/prompts/answer.md](../backend/app/rag/prompts/answer.md). Cây trên thể hiện các nhánh chính; `Path.read_text()` đọc nội dung prompt khi cần gọi Gemini lần đầu và cache trong process.
 
 Luồng gọi và tham số:
 
-1. `chat(request, http_request, connection, client)` lấy `request.query`, `request.limit`, `request.table_name`, `request.history` (tối đa 2 lượt trước do web gửi); Pydantic đã kiểm tra và bỏ khoảng trắng đầu/cuối. `note_query()` ghi câu hỏi cho dòng log.
-2. Route gọi `answer_question(connection, client, query, limit, table_name, history=...)`.
-3. Câu hỏi về chính bot ("bạn là ai", "who are you") được `identity_answer()` trả ngay "Tôi là Ashen Wan…", không tra cứu, không gọi Gemini. Câu khác: `retrieve_with_history()` gọi `retrieve()` với câu gốc (quy tắc + vector, giống GET /api/search). Nếu chưa tìm ra đối tượng (không có bằng chứng, hoặc chỉ có kết quả vector mà câu có từ tiếp nối như "nó", "it") thì tra lại với câu hỏi trước ghép vào, mới nhất trước. Không có bước Gemini phân tích câu hỏi; mỗi request gọi Gemini tối đa một lần ở bước 5.
-4. `gather_evidence(connection, client, query, retrieved, agentic=settings.agentic_chat)` (mục 7): câu phức thì planner tra thêm và gộp với bằng chứng pipeline (tối đa 12 đoạn), `mode="agentic"`; mọi câu (trừ câu chỉ tìm theo nghĩa) có bảng chỉ số đọc từ `facts`. `build_sources(items, stats)` giữ chunk có văn bản và URL HTTP/HTTPS, đánh số từ 1 và giới hạn text mỗi chunk 8.000 ký tự. Không có bằng chứng dùng được: trả insufficient_evidence=true, không gọi Gemini. Có bằng chứng: `generate(query, evidence, history=..., follow_up_of=...)`, mỗi evidence có id, tên, bảng, cấp, infusion, text và `stats` (nếu bản ghi có facts), không có URL hoặc key. `follow_up_of` là câu hỏi trước đã dùng để tra (nếu có).
-5. `generate()` lấy key/model từ `settings`, đọc prompt, gọi REST Interactions API với `store=false`, nhận JSON thành `GeneratedAnswer(answer, citations, insufficient_evidence, needs_clarification)`. Key đi trong header, không đi trong prompt hoặc URL. `history` chỉ để hiểu "nó", "cái đó"; prompt cấm dùng nó làm bằng chứng.
-6. Nếu model báo câu hỏi không nêu đối tượng nào (`needs_clarification`), service trả câu hỏi lại của model với sources rỗng. Nếu model báo thiếu bằng chứng, service trả thông báo cố định với sources rỗng. Nếu có câu trả lời, `select_sources(draft, sources)` kiểm tra ID có tồn tại và không có URL tự sinh; các ký hiệu đã viết phải khớp danh sách ID trong JSON. `format_answer(draft)` tách `[1, 2]` thành `[1] [2]` hoặc thêm ký hiệu từ danh sách ID nếu model chưa viết trong nội dung. Chỉ giữ các nguồn đã được trích dẫn. Với câu agentic, trước bước này `_checked()` gọi `check_answer()` bỏ từng câu có số hoặc tên nhiều chữ không nằm trong bằng chứng đã trích (gồm cả `stats` của nó), thêm ghi chú vào `warnings`; bỏ hết thì trả insufficient_evidence.
-7. Service trả `ChatResponse` (kèm `stats`) về route → FastAPI xuất JSON. Backend không lưu lịch sử hội thoại (chỉ dùng `history` có trong request), không sửa dữ liệu hoặc tạo lại embedding dữ liệu.
-8. `log_requests()` trong [middleware.py](../backend/app/middleware.py) in một dòng cho mỗi lượt gọi: giờ, địa chỉ khách đã mở, mã khách, request, mã trả về, thời gian, câu hỏi. Xem bằng `make logs-api`.
+1. `chat(request, http_request, connection, client)` lấy `query`, `limit`, `table_name`, `history`; Pydantic đã kiểm tra và bỏ khoảng trắng đầu/cuối. `note_query()` ghi câu hỏi cho dòng log.
+2. Route gọi `answer_question(connection, client, query, limit, table_name, history=...)`. Service tạo `ToolContext(connection, client, table_name)` và gọi `run_agent(ctx, query, history, max_rounds=settings.agent_max_rounds, max_calls=settings.agent_max_tool_calls)`.
+3. `run_agent()` gửi `user_input` (JSON gồm `question`, `history` nếu có). Mỗi lượt gọi `call_agent(prompt, inputs, DECLARATIONS, allowed)`; lượt cuối `allowed=["final_answer"]`. Step Gemini trả về (thought, function_call) được nối nguyên văn vào `inputs`.
+4. Mỗi `function_call` (tối đa `max_calls` mỗi lượt) đi qua `run_tool(ctx, name, arguments)`: Pydantic kiểm tham số, công cụ chạy trong `connection.begin_nested()`; lỗi trả `{"error": ...}`. Kết quả gửi lại dạng `function_result` kèm `turns_left`. Bằng chứng (chunk đầy đủ, dòng chỉ số) lưu trong `ctx.evidence`, Gemini chỉ thấy bản rút gọn 400 ký tự.
+5. Gặp `final_answer` thì dừng, trả `AgentRun(final, evidence, requests, steps)`. Không có lời gọi nào, hoặc `final_answer` sai schema → `GeminiError` (502).
+6. Service xử lý theo `final.status`: `direct` trả nguyên câu; `clarify` trả câu hỏi lại; `insufficient` trả câu của agent với `insufficient_evidence=true`; `answer` gọi `check_answer(final, evidence)` rồi dựng `Source` (id từ 1, text tối đa 8.000 ký tự) và `stats`. Không còn nguồn hợp lệ thì trả thông báo thiếu bằng chứng.
+7. Service trả `ChatResponse` (kèm `stats`, `requests`, `steps`). Backend không lưu lịch sử hội thoại, không sửa dữ liệu.
+8. `log_requests()` trong [middleware.py](../backend/app/middleware.py) in một dòng mỗi lượt gọi; `loop.py` ghi `Agent finished requests=… steps=…` ở mức INFO và trích dẫn bị bỏ ở mức WARNING.
 
-Cấu hình đi theo nhánh `.env` gốc → hai biến `GEMINI_API_KEY`/`GEMINI_MODEL` trong Compose → môi trường container → `config.py:settings` → `generator.py`. Python không tự đọc file `.env` trên host; Compose truyền hai biến này. Sau khi đổi key, chạy `make backend` để cập nhật container. Không cần thêm dependency vì đã có httpx/Pydantic.
+Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS`) → môi trường container → `config.py:settings`. Sau khi đổi, chạy `make dev` hoặc `make backend`.
 
-Đọc tiếp kiểm thử: [test_generator.py](../backend/tests/unit/test_generator.py) dùng HTTP giả để kiểm tra request/JSON, key thiếu, lỗi quyền, quota và timeout → [test_chat.py](../backend/tests/unit/test_chat.py) kiểm tra luồng service và nguồn → [test_chat_route.py](../backend/tests/unit/test_chat_route.py) kiểm tra request, OpenAPI và mã lỗi. Các test này không gọi Google thật. Bộ 40 câu ở mục 4.3 vẫn chỉ chấm tra cứu.
-
-Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entity_resolution.py) kiểm tra Rosaria/Andre/Siegward, tên trùng, loại đối tượng và tên đầy đủ → [test_retrieval.py](../backend/tests/integration/test_retrieval.py) kiểm tra alias trên PostgreSQL thật. test_chat.py kiểm tra mỗi câu gọi Gemini đúng một lần, hỏi lại từ lượt viết đáp án và bỏ lượt viết đáp án khi không có bằng chứng. Các test này giả lập lời gọi Gemini, không tiêu thụ key thật.
+Đọc tiếp kiểm thử: [test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) (Gemini giả theo lượt: kết thúc sớm, gửi lại step, lượt cuối chỉ final_answer, giới hạn công cụ mỗi lượt) → [test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) → [test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) → [test_chat.py](../backend/tests/unit/test_chat.py) → [test_generator.py](../backend/tests/unit/test_generator.py) (HTTP giả: payload tool_choice, lỗi, model dự phòng). Không test nào gọi Google thật.
 
 ## Nên đọc file Markdown nào?
 
@@ -370,7 +360,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [frontend.md](frontend.md) | Chạy web, sơ đồ import React và luồng gửi câu hỏi |
 | [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
 | [learning-notes.md — mục 12](learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì) | Hiểu bộ 40 câu JSON, điều kiện đạt/sai và báo cáo đánh giá |
-| [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner) |
+| [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner Gemini, trước Phần B và C) |
 
 <details>
 <summary>Tra cứu vai trò từng file Python — mở khi cần</summary>
@@ -394,7 +384,7 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/app/middleware.py](../backend/app/middleware.py) | setup_access_log() cấu hình logger; log_requests() in mỗi lượt gọi một dòng (địa chỉ khách đã mở qua X-Forwarded-Host/Host, mã khách X-Visitor-Id đã lọc ký tự, request, mã trả về, thời gian); note_query() để route chat thêm câu hỏi. Docker Desktop không giữ IP thật nên không log IP. |
 | [backend/app/storage/postgres/connection.py](../backend/app/storage/postgres/connection.py) | get_engine() tạo SQLAlchemy Engine; check_connection() gọi _check_connection() trong thread để chạy SELECT 1 bằng Psycopg; cả hai đọc settings. |
 | [backend/app/storage/postgres/models.py](../backend/app/storage/postgres/models.py) | Khai báo metadata và 4 Table: entities, chunks, relations, facts; khóa, ràng buộc và index. |
-| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập CSV; chunk_batches/get_chunks_by_ids phục vụ vector; search_entities/get_entity_details/page phục vụ thực thể; find_query_names/find_alias_candidates/find_named_chunks phục vụ tên/biến thể; find_similar_name dùng strict_word_similarity của pg_trgm tìm tên gần đúng khi gõ sai (trả None nếu dưới 0,65 hoặc hòa điểm); find_teaching_chunks tìm người dạy; find_entity_tables/rank_upgrade_facts/find_related_entities phục vụ tool agent (bảng có đúng tên; xếp biến thể theo chỉ số; quan hệ theo tên, hai chiều); get_facts lấy facts theo (table_name, entity_id) cho bảng chỉ số; find_phrase_chunks tìm đoạn nhắc đúng cụm tên không có bản ghi riêng (regex PostgreSQL, loại phần đầu của tên dài hơn); get_upgrade_variants đọc level/infusion để chọn biến thể thật khi câu hỏi thiếu điều kiện. Connection do bên gọi truyền vào. |
+| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập CSV; chunk_batches/get_chunks_by_ids phục vụ vector; search_entities/get_entity_details/page phục vụ thực thể; find_query_names/find_alias_candidates/find_named_chunks/find_similar_name/find_teaching_chunks/find_phrase_chunks/get_upgrade_variants phục vụ pipeline /api/search; công cụ agent dùng search_chunks_text (full-text, các từ OR, cụm liền nhau rồi đủ từ xếp trước), search_entity_names (word_similarity, hòa điểm thì đối tượng nhiều chunk trước), find_entity_chunks, find_variant_chunks, rank_upgrade_facts, find_related_entities (loại quan hệ trong exclude), list_entity_tables/list_section_groups (danh mục); get_facts lấy facts theo khóa. Connection do bên gọi truyền vào |
 | [backend/app/storage/qdrant/client.py](../backend/app/storage/qdrant/client.py) | get_client() cache QdrantClient; close_client() đóng client và xóa cache; check_connection() dùng HTTPX gọi /readyz theo settings. |
 | [backend/app/storage/redis/client.py](../backend/app/storage/redis/client.py) | check_connection() dùng Redis client PING theo settings; chưa ghi cache. |
 | [backend/migrations/env.py](../backend/migrations/env.py) | run_migrations() do Alembic nạp, kết nối theo settings và chạy các revision. |
@@ -411,24 +401,29 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/app/rag/search_query.py](../backend/app/rag/search_query.py) | Import lại normalize/intent_text/contains_name/term_pattern từ app/text.py; parse_query(query, candidates) trả SearchQuery gồm names/level/infusion/warnings; không gọi database hoặc model. |
 | [backend/app/rag/entity_resolution.py](../backend/app/rag/entity_resolution.py) | alias_tokens() lấy từ tên; is_service_query() nhận dấu hiệu ý định (dùng intent_text() của app/text.py); resolve_entities() trả các EntityMatch; expand_query() mở rộng tên cho parser. Xử lý trong bộ nhớ, không gọi database hoặc LLM. |
 | [backend/app/rag/query_intent.py](../backend/app/rag/query_intent.py) | LearningTopic mô tả nhóm phép; learning_topic(query) nhận ý học/dạy và một nhóm Pyromancy/Sorcery/Miracles bằng thuật ngữ, không chứa tên NPC; section_priority(query, level, infusion) chọn thứ tự section (dịch vụ/lore/chỉ số/chung) cho find_named_chunks; LOCATION_SECTIONS dùng cho aspect location của tool. |
-| [backend/app/rag/evidence.py](../backend/app/rag/evidence.py) | B5: gather_evidence() chạy planner (savepoint, lỗi thì dùng pipeline), gộp bằng chứng (tối đa 12) và dựng bảng chỉ số theo (table, entity_id); check_answer() lấy tên nhiều chữ trong câu trả lời rồi gọi drop_unsupported(). Không gọi LLM. |
+| [backend/app/rag/agent/loop.py](../backend/app/rag/agent/loop.py) | run_agent(ctx, question, history, max_rounds, max_calls) chạy vòng lặp: call_agent mỗi lượt, run_tool cho từng lời gọi, ép final_answer ở lượt cuối, trả AgentRun(final, evidence, requests, steps); system_prompt() ghép prompts/agent.md với danh mục DB. Xem mục 7 |
+| [backend/app/rag/agent/answer.py](../backend/app/rag/agent/answer.py) | check_answer(final, evidence) đối chiếu từng trích dẫn (chunk_id có trong Evidence, đoạn trích có nguyên văn), bỏ ký hiệu sai và đánh số lại, xóa URL, chọn dòng chỉ số theo stat_ids; trả Checked. Không gọi LLM |
+| [backend/app/rag/prompts/agent.md](../backend/app/rag/prompts/agent.md) | System prompt của agent: ngân sách, cách chọn công cụ, cách trả lời và trích dẫn; `{max_rounds}`, `{catalog}` được điền khi chạy |
+| [backend/scripts/judge_prompt.md](../backend/scripts/judge_prompt.md) | Prompt của bộ chấm offline (`make evaluate-chat JUDGE=1`) |
+| [backend/migrations/versions/9a4c1e7b2d60_chunks_fulltext_index.py](../backend/migrations/versions/9a4c1e7b2d60_chunks_fulltext_index.py) | upgrade() tạo index GIN `ix_chunks_text_fts` trên `to_tsvector('english', text)` cho công cụ search; downgrade() gỡ index |
+| [backend/tests/unit/test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) | Gemini giả theo lượt: câu chào hỏi 1 request, gửi lại step và function_result kèm turns_left, lượt cuối chỉ final_answer, lời gọi vượt giới hạn trả Skipped, thiếu/sai final_answer là lỗi |
+| [backend/tests/unit/test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) | Đoạn trích ghép nhiều phần, bỏ qua dấu câu; trích từ dòng chỉ số; trích dẫn sai/lạ bị bỏ và đánh số lại; trùng chunk giữ một nguồn; chỉ dòng chỉ số có thật, URL bị xóa |
 | [backend/app/rag/stats.py](../backend/app/rag/stats.py) | Bảng chỉ số (B3a): ATTRIBUTES khai báo (khóa facts, nhãn) theo loại; stat_row(table, data) và stat_rows(facts) dựng dòng {entity, table, level, infusion, attributes, source_url}. Thuần, không gọi database/LLM. |
 | [backend/app/text.py](../backend/app/text.py) | normalize(value), intent_text(query) bỏ dấu tiếng Việt, term_pattern/contains_name khớp theo ranh giới từ. Không import module nào của dự án, nên cả RAG lẫn storage dùng chung được. |
 | [backend/app/rag/retriever.py](../backend/app/rag/retriever.py) | retrieve() chọn luồng SQL chính xác hoặc kết hợp; correct_typo_name() sửa tên gõ sai trong câu hỏi biến thể hoặc hỏi chỉ số; drop_infusion_word() bỏ infusion giả với đối tượng không có biến thể; semantic_items() lấy bằng chứng vector (bỏ UPGRADE_TABLES khỏi truy vấn Qdrant), format_item() tạo item, merge_results() bỏ trùng và gộp thứ hạng. Xem mục 4.2. |
 | [backend/app/storage/qdrant/collections.py](../backend/app/storage/qdrant/collections.py) | VectorStoreError; ensure_collection(client, create=False) kiểm tra cấu hình, chỉ tạo collection nếu create=True và chưa có. |
 | [backend/app/storage/qdrant/vector_store.py](../backend/app/storage/qdrant/vector_store.py) | point_id/content_hash là helper; pending_chunks tìm hàng cần index; upsert_vectors ghi point; search_vectors truy vấn theo embedding_id và danh mục, loại các bảng trong exclude_tables bằng must_not trước khi lấy top limit. |
-| [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | main() nhận --cases (và --agentic: chấm bằng chứng gộp pipeline + planner như /api/chat), gọi evaluate(cases_path); check_case(case, items) kiểm tra tên, biến thể, facts, nguồn, trả rỗng hoặc đủ mọi đối tượng (`expect_all_entities`); dùng cho bộ 40 câu cũ và bộ mở rộng retrieval_queries_extended.json; chỉ đọc dữ liệu. |
-| [backend/scripts/evaluate_chat.py](../backend/scripts/evaluate_chat.py) | main() nhận --cases/--only, gọi evaluate(); run_case() gọi answer_question() với Gemini thật và thử lại khi 429/503/504; check_case(case, response) chấm answer/clarify/insufficient trên chat_cases.json; trường tùy chọn `expect_all_entities` (nguồn có mọi đối tượng), `mode` (ví dụ agentic), `expect_stats` (có bảng chỉ số). Tốn hạn mức Gemini. |
+| [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | main() nhận --cases (và --search-tool: chấm công cụ search của agent với nguyên câu hỏi làm chuỗi tìm kiếm), gọi evaluate(cases_path); check_case(case, items) kiểm tra tên, biến thể, facts, nguồn, trả rỗng hoặc đủ mọi đối tượng (`expect_all_entities`); dùng cho bộ 40 câu cũ và bộ mở rộng; chỉ đọc dữ liệu |
+| [backend/scripts/evaluate_chat.py](../backend/scripts/evaluate_chat.py) | main() nhận --cases/--only/--judge, gọi evaluate(); run_case() gọi answer_question() với Gemini thật và thử lại khi 429/503/504; check_case(case, response) chấm answer/clarify/insufficient; báo cáo ghi `requests`, `steps` từng câu và `agent_requests` (tổng, trung bình, tối đa); --judge gọi judge() (request_json + judge_prompt.md) chấm faithful/complete. Tốn hạn mức Gemini |
 | [backend/scripts/check_gpu.py](../backend/scripts/check_gpu.py) | main() kiểm tra CUDA, encode một câu hỏi từ cache và in thiết bị/số chiều/embedding_id; không đọc hoặc ghi database. |
 | [backend/scripts/index_vectors.py](../backend/scripts/index_vectors.py) | main() nhận --limit, gọi index_vectors(limit), in thống kê rồi đóng Qdrant client. |
 | [backend/app/api/routes/search.py](../backend/app/api/routes/search.py) | search(query, limit, table_name, connection, client) do FastAPI gọi cho GET /api/search; gọi retrieve, trả kết quả hoặc lỗi 422/503 an toàn. |
 | [backend/app/api/routes/chat.py](../backend/app/api/routes/chat.py) | chat(request, http_request, connection, client) ghi câu hỏi cho log, gọi answer_question() kèm history, khai báo response_model và chuyển lỗi Gemini/tra cứu thành HTTP. Xem mục 5. |
 | [backend/app/api/errors.py](../backend/app/api/errors.py) | RETRIEVAL_ERRORS: nhóm lỗi hạ tầng tra cứu (embedding, Qdrant, mạng) dùng chung cho /api/search và /api/chat, trả 503 không lộ chi tiết. |
-| [backend/app/api/schemas/chat.py](../backend/app/api/schemas/chat.py) | ChatRequest kiểm tra query/limit/bảng/history (tối đa MAX_HISTORY_TURNS=2 HistoryTurn gồm question/answer) và có ví dụ Swagger chỉ query; ChatResponse mô tả answer/sources/trạng thái và needs_clarification/options; ClarificationOption có name/table_name. |
+| [backend/app/api/schemas/chat.py](../backend/app/api/schemas/chat.py) | ChatRequest kiểm tra query/limit/bảng/history (tối đa MAX_HISTORY_TURNS=2 HistoryTurn); ChatResponse mô tả answer/sources/trạng thái, stats (StatRow), requests, steps, needs_clarification/options |
 | [backend/app/api/schemas/source.py](../backend/app/api/schemas/source.py) | Source giữ ID tham chiếu, khóa dữ liệu, URL và văn bản bằng chứng; URL lấy từ dữ liệu đã tra cứu. |
-| [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | answer_question() trả lời cố định câu hỏi tên (identity_answer), dùng retrieve_with_history() để tra câu tiếp nối bằng câu hỏi trước, gọi gather_evidence() (planner cho câu phức, bảng chỉ số), tạo evidence kèm stats, gọi generate() đúng 1 lần, lược câu không có nguồn với câu agentic (_checked), chọn nguồn và trả ChatResponse có stats; recent_history() giữ 2 lượt và cắt đáp án dài; không lưu chat. |
-| [backend/app/rag/generator.py](../backend/app/rag/generator.py) | request_json(system_prompt, payload, response_model) gọi REST với timeout, phân loại lỗi, schema và model dự phòng; generate(query, evidence, history=, follow_up_of=) cấp prompt và GeneratedAnswer cho lượt viết đáp án duy nhất, bỏ trường rỗng khỏi payload. |
-| [backend/app/rag/citations.py](../backend/app/rag/citations.py) | select_sources() đối chiếu citations với ID đã cấp và ký hiệu nếu có; format_answer() chuẩn hóa/thêm ký hiệu nguồn. Không kiểm chứng ngữ nghĩa từng phát biểu. |
+| [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | answer_question() tạo ToolContext, gọi run_agent() với ngân sách từ settings, xử lý status của final_answer (direct/clarify/insufficient/answer), gọi check_answer() và dựng ChatResponse có sources, stats, requests, steps; recent_history() giữ 2 lượt và cắt đáp án dài; không lưu chat |
+| [backend/app/rag/generator.py](../backend/app/rag/generator.py) | call_agent(system_prompt, inputs, tools, allowed) gửi một lượt function calling (tool_choice mode any, store=false) và trả các step; request_json() trả JSON theo schema (bộ chấm offline); _with_fallback() chuyển model dự phòng khi 429/503; _post() phân loại lỗi |
 | [backend/tests/unit/test_embeddings.py](../backend/tests/unit/test_embeddings.py) | Kiểm tra instruction query/document, chuỗi trống, giới hạn token, vector lỗi và nhận diện phiên bản; dùng model giả, không tải trọng số. |
 | [backend/tests/unit/test_vector_store.py](../backend/tests/unit/test_vector_store.py) | Qdrant in-memory: UUID ổn định, upsert không trùng, skip theo hash, chống nhầm model, lọc danh mục, loại bảng trước khi lấy top, retriever bỏ bảng nâng cấp trừ khi được yêu cầu và bỏ vector lỗi thời. |
 | [backend/tests/unit/test_search_api.py](../backend/tests/unit/test_search_api.py) | Kiểm tra tham số, truyền query đã trim và phản hồi lỗi 503 không lộ chi tiết; dependency được thay trong test. |
@@ -438,26 +433,18 @@ Phần tên ngắn: [test_entity_resolution.py](../backend/tests/unit/test_entit
 | [backend/tests/unit/test_architecture.py](../backend/tests/unit/test_architecture.py) | Đọc import bằng ast (không chạy code): app/text.py không phụ thuộc dự án; storage không import rag/services/api (trừ nợ K2 của Qdrant, ghi rõ); rag không import services. |
 | [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Kiểm tra chọn nhánh SQL, không gọi embedding với biến thể rõ ràng, gộp kết quả và bỏ vector lỗi thời, sửa tên gõ sai chỉ với câu hỏi biến thể, bỏ infusion giả với NPC nhưng giữ với vũ khí; mô phỏng các phụ thuộc (fixture autouse tắt khớp mờ mặc định). |
 | [backend/tests/unit/test_evaluate.py](../backend/tests/unit/test_evaluate.py) | Truyền case/items tự tạo vào check_case(); kiểm tra không chấm nhầm cấp, thông số, danh sách kết quả lẫn biến thể, hoặc câu nhiều đối tượng chỉ có bằng chứng cho một. Xem mục 4.3. |
-| [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP Gemini, kiểm tra JSON, key/header, store=false, lỗi provider, timeout và phản hồi không hợp lệ; không dùng key thật. |
-| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Mô phỏng retrieve/generate để kiểm tra nguồn, giới hạn ngữ cảnh, thiếu bằng chứng, ID trích dẫn sai, mỗi câu gọi Gemini đúng một lần, hỏi lại từ lượt viết đáp án, câu hỏi tên "Ashen Wan", câu tiếp nối dùng 2 lượt trước; câu agentic: `stats` gửi Gemini và trả trong response, lược câu có số không có nguồn (kèm ghi chú), lược hết thì báo thiếu bằng chứng, số chỉ có trong bảng chỉ số vẫn được tính là có nguồn. |
+| [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP Gemini: payload call_agent (tools, tool_choice allowed_tools, store=false, key ở header), request_json theo schema, lỗi provider, model dự phòng, timeout và phản hồi không hợp lệ; không dùng key thật |
+| [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Thay run_agent bằng kết quả cố định: nguồn và bảng chỉ số đã kiểm, requests/steps, table_name thành bộ lọc search, trích dẫn sai hết thì báo thiếu bằng chứng, các status direct/clarify/insufficient, lịch sử 2 lượt cắt ngắn |
 | [backend/tests/unit/test_middleware.py](../backend/tests/unit/test_middleware.py) | Kiểm tra dòng log truy cập: địa chỉ khách, mã khách, mã trả về, câu hỏi cắt ngắn, lỗi 500 và header không chèn được dòng log giả. |
 | [backend/tests/unit/test_evaluate_chat.py](../backend/tests/unit/test_evaluate_chat.py) | Kiểm tra check_case() của evaluate_chat (gồm câu so sánh thiếu nguồn một đối tượng, sai mode, thiếu bảng chỉ số), cách thử lại lỗi tạm thời và định dạng chat_cases.json; không gọi Gemini thật. |
 | [backend/tests/unit/test_chat_route.py](../backend/tests/unit/test_chat_route.py) | TestClient kiểm tra POST /api/chat, validation/OpenAPI, truyền history và giới hạn 2 lượt, mã lỗi; không kết nối database/Gemini. |
 | [backend/tests/integration/test_retrieval.py](../backend/tests/integration/test_retrieval.py) | TEST_POSTGRES=1: tra biến thể/facts, cảnh báo, lọc bảng và khớp tên gõ sai bằng pg_trgm (cần đã `make migrate`) trên PostgreSQL thật trong transaction chỉ đọc; không chạy model/Qdrant. Xem mục 4.3. |
 | [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |
-| [backend/app/rag/agent/tools.py](../backend/app/rag/agent/tools.py) | Lớp tool cho agent (B1): EvidenceStore lưu bằng chứng theo chunk_id và trả bản rút gọn; ToolContext giữ connection/client/evidence; 9 tool resolve_entity, get_entity_info (aspect general/lore/stats/service/location), list_variants, get_variant_stats, find_teachers, search_text, rank_variants, related_entities, find_mentions; run_tool(ctx, name, arguments) gọi theo tên, lỗi tham số trả {"error": ...}. Chưa gọi LLM. Xem mục 7. |
-| [backend/tests/unit/test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) | EvidenceStore bỏ trùng/rút gọn, tool lạ và tham số sai, cấp `10` → `+10`, biến thể không có không bị thay, nhóm cấp theo infusion, giá trị không hợp lệ, thứ tự khớp tên; mô phỏng repository. |
-| [backend/tests/integration/test_agent_tools.py](../backend/tests/integration/test_agent_tools.py) | TEST_POSTGRES=1: các tool trên PostgreSQL thật — khớp tên Claymore/claymore/Rosaria/Claymor, Claymore Heavy +10 = 255, +99 trả rỗng, xếp hạng giảm dần, Karla và Cornyx. |
-| [backend/app/rag/agent/planner.py](../backend/app/rag/agent/planner.py) | Planner bằng code (B3b): recognized_names (tên đầy đủ + tên ngắn NPC, K5); make_plan(ctx, query) → Plan(reason, names, steps, evidence) hoặc None; kế hoạch _entities/_ranking/_multi_step theo lý do router; combined_evidence(plan, pipeline_items) gộp planner trước, pipeline sau. 0 request LLM. |
-| [backend/tests/unit/test_agent_planner.py](../backend/tests/unit/test_agent_planner.py) | Đọc chỉ số/cấp/infusion/bảng khi xếp hạng (gồm bẫy "Tôi" ≠ Dark), tra từng đối tượng và biến thể, câu đơn không gọi tool, không có bằng chứng → None, K5, gộp bằng chứng; tool được thay bằng hàm giả. |
-| [backend/tests/integration/test_agent_planner.py](../backend/tests/integration/test_agent_planner.py) | TEST_POSTGRES=1: Karla+Cornyx, hai vũ khí Heavy +10, Moonlight Greatsword → Soul of Consumed Oceiros → boss Oceiros (có location), người dạy pyromancy → vị trí, xếp hạng giảm dần, câu đơn → None. |
-| [backend/app/rag/agent/router.py](../backend/app/rag/agent/router.py) | Router (B2): route(query, entity_names) trả Route(use_agent, reason) — multiple_entities (≥2 tên và có từ nối), comparison, multi_step, ranking hoặc simple; escalate(retrieval) nâng lên agent khi pipeline không có bằng chứng hoặc từ chối vì nhiều biến thể. Chỉ rule. |
-| [backend/app/rag/agent/validator.py](../backend/app/rag/agent/validator.py) | Validator (B4): validate_answer(answer, cited_ids, evidence, question, known_names) trả Validation(ok, problems) — phải trích dẫn, chunk_id có thật, số liệu và tên nằm trong chunk đã trích; number_values đọc cả 9,5 và 10.000. Chỉ code. |
+| [backend/app/rag/agent/tools.py](../backend/app/rag/agent/tools.py) | Công cụ của agent (Phần C): model tham số Pydantic, Tool/TOOLS, Evidence (chunk + dòng chỉ số theo id), ToolContext, run_tool() (kiểm tham số, savepoint, lỗi → error), gemini_schema(), catalog(). Xem mục 7 |
+| [backend/tests/unit/test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) | Khai báo công cụ không còn $ref/title/null, Evidence rút gọn và stat_id, công cụ lạ/tham số thừa, lỗi công cụ trả error, get_variant chuẩn hóa cấp và không thay biến thể, thiếu cấp trả thấp nhất/cao nhất, rank chỉ nhận khóa khai báo, search gộp keyword + vector và bỏ dòng nâng cấp, related, catalog; repository được thay bằng hàm giả |
+| [backend/tests/integration/test_agent_tools.py](../backend/tests/integration/test_agent_tools.py) | TEST_POSTGRES=1: find_entity (Claymore, claymor, Cornyx → NPC, Andre), search keyword (Velka → Red Hilted Halberd, Coiled Sword ưu tiên cụm liền), get_variant Heavy +10 = 255 và +99 rỗng, get_entity section location, rank (Great Mace 320), related (Soul of Consumed Oceiros), danh mục từ DB |
 | [backend/tests/unit/test_stats.py](../backend/tests/unit/test_stats.py) | Dòng chỉ số đủ 5 hệ sát thương theo thứ tự, scaling kèm % khi có, bỏ giá trị rỗng, loại không có thuộc tính không ra dòng, bỏ trùng bản ghi; dữ liệu mẫu lấy từ facts thật. |
 | [backend/tests/integration/test_stats_facts.py](../backend/tests/integration/test_stats_facts.py) | TEST_POSTGRES=1: retriever → get_facts → stat_rows cho câu biến thể và câu chỉ số thiếu cấp; mỗi loại (vũ khí, giáp, nhẫn, phép, khiên nâng cấp, boss) khớp khóa facts thật. |
-| [backend/tests/unit/test_agent_router.py](../backend/tests/unit/test_agent_router.py) | Câu phức đi agent kèm lý do; câu đơn ở pipeline, gồm bẫy bỏ dấu (hồn/hơn, rơi/rồi) và hai tên không có từ nối; escalate. |
-| [backend/tests/unit/test_agent_validator.py](../backend/tests/unit/test_agent_validator.py) | Câu trả lời đúng bằng chứng thì đạt; thiếu/sai trích dẫn, số lấy từ chunk không được trích, tên không có trong bằng chứng thì báo lỗi cụ thể; số từ câu hỏi được phép; drop_unsupported chỉ bỏ câu sai, giữ xuống dòng. |
-| [backend/tests/integration/test_evidence.py](../backend/tests/integration/test_evidence.py) | gather_evidence trên PostgreSQL thật: câu so sánh có dòng chỉ số cho từng biến thể, câu đơn vẫn có bảng, cờ tắt không chạy planner, planner lỗi thì dùng pipeline và transaction còn dùng được. |
 
 </details>
 
@@ -471,76 +458,39 @@ Sơ đồ nhánh đầy đủ có dấu `←`, vai trò từng file, luồng tha
 
 <a id="agent-tools"></a>
 
-## 7. Agentic RAG — lớp tool (B1)
+## 7. Agent: công cụ, vòng lặp, kiểm trích dẫn
 
-Đã nối vào `/api/chat` qua [evidence.py](../backend/app/rag/evidence.py) (B5, sơ đồ cuối mục); trạng thái từng bước nằm trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu).
+Trạng thái và số đo: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-gemini-tự-chọn-công-cụ). Sơ đồ: [architecture.md — mục 6](architecture.md#6-vòng-lặp-agent-và-bộ-công-cụ).
 
 ```text
 app/rag/agent/tools.py
-├── run_tool(ctx, name, arguments)           ← Model chọn tool bằng tên; kiểm tra tham số rồi gọi
-│   └── TOOLS[name](ctx, **arguments)
-├── resolve_entity / get_entity_info / list_variants / get_variant_stats / find_teachers / rank_variants
-│   └── app/storage/postgres/repositories.py ← Dùng lại SQL sẵn có (+ find_entity_tables, rank_upgrade_facts)
-├── search_text
-│   └── app/rag/retriever.py [semantic_items] ← Vector, đã bỏ dòng nâng cấp
-└── EvidenceStore.add(items)                 ← Lưu theo chunk_id, trả bản rút gọn cho model
+├── Params (Pydantic) + Tool(name, description, params, run)  ← một công cụ = một model tham số + một hàm
+├── TOOLS: search · find_entity · get_entity · get_variant · rank · related · final_answer
+│   ├── search      → repositories.search_chunks_text (full-text) + _vector_items (Qdrant) → retriever.merge_results (RRF)
+│   ├── find_entity → repositories.search_entity_names (pg_trgm word_similarity)
+│   ├── get_entity  → repositories.find_entity_chunks (lọc nhóm section)
+│   ├── get_variant → repositories.find_variant_chunks + get_upgrade_variants (cấp có thật)
+│   ├── rank        → repositories.rank_upgrade_facts (chỉ số phải nằm trong stats.ATTRIBUTES)
+│   └── related     → repositories.find_related_entities (bỏ upgrade_of/stats_of/view_of)
+├── gemini_schema(model)        ← JSON Schema của Pydantic → dạng OpenAPI rút gọn cho Gemini
+├── Evidence.add(items)         ← lưu chunk + dòng chỉ số theo id, trả bản rút gọn
+├── run_tool(ctx, name, args)   ← kiểm tham số, savepoint, lỗi → {"error": ...}
+└── catalog(tables, sections)   ← danh mục từ DB ghép vào system prompt
+
+app/rag/agent/loop.py: run_agent(ctx, question, history, max_rounds, max_calls)
+├── system_prompt()             ← prompts/agent.md.format(max_rounds, catalog)
+├── generator.call_agent(...)   ← mỗi lượt 1 request; lượt cuối chỉ cho final_answer
+├── run_tool(...)               ← tối đa max_calls công cụ mỗi lượt, còn lại trả "Skipped"
+└── AgentRun(final, evidence, requests, steps)
+
+app/rag/agent/answer.py: check_answer(final, evidence)
+├── _supports(quote, chunk, stats)   ← mỗi phần đoạn trích (tách ; , | …) có nguyên văn trong chunk/dòng chỉ số
+├── đánh số lại [n], bỏ ký hiệu của trích dẫn sai, xóa URL trong chữ
+└── Checked(answer, sources, stats, dropped)
 ```
 
-**Đường đọc:** `run_tool()` → một tool, ví dụ `get_variant_stats()` → `_level()` chuẩn hóa cấp và `_canonical()` chuẩn hóa tên → `find_named_chunks()` → `_evidence()` → `EvidenceStore.add()` → `summarize()`. Tool trả dict JSON được (`found`, `evidence`, `warning`/`error`) vì sau này sẽ gửi lại cho Gemini dưới dạng kết quả function call.
+**Thêm một công cụ mới:** viết model tham số kế thừa `Params` (mỗi trường có `description` để agent hiểu), viết hàm `fn(ctx, params) -> dict`, thêm `Tool(...)` vào `TOOLS`. Khai báo gửi Gemini tự sinh; không cần sửa vòng lặp. Mô tả công cụ và prompt là chỗ "dạy" agent, không thêm quy tắc đoán ý ở server.
 
-Đọc test: [unit/test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) (không cần database) → [integration/test_agent_tools.py](../backend/tests/integration/test_agent_tools.py) (`TEST_POSTGRES=1`).
+**Bảng chỉ số** — số liệu dựng bằng code, không qua LLM: `Evidence.add()` gọi `stats.stat_row(table, facts)` cho mỗi chunk có facts và gán `stat_id = "table:entity_id"`; agent chọn `stat_ids` trong `final_answer`, `check_answer()` chỉ giữ id đã có trong `Evidence`.
 
-**Router và validator (B2, B4)** — hàm thuần, không gọi database hay LLM; planner dùng router, chat_service dùng validator sau request Gemini duy nhất:
-
-```text
-Câu hỏi + tên đã nhận diện
-└── app/rag/agent/router.py: route(query, entity_names)      ← Route(use_agent, reason)
-    ├── app/text.py: normalize / intent_text                 ← Tiếng Việt khớp có dấu, tiếng Anh khớp không dấu
-    └── escalate(retrieval)                                  ← Sau pipeline cũ: rỗng/từ chối → thử agent một lần
-
-Câu trả lời của agent
-└── app/rag/agent/validator.py: validate_answer(...)          ← Validation(ok, problems)
-    ├── chunk_id trích dẫn ⊂ EvidenceStore.items
-    ├── numbers_in(answer) ⊂ numbers_in(chunk đã trích + câu hỏi)
-    └── tên trong known_names nhắc ở câu trả lời ⊂ chunk đã trích
-└── drop_unsupported(...)                                     ← B4b: tách câu, bỏ câu có lỗi số/tên → (còn lại, số câu bỏ)
-```
-
-**Bảng chỉ số (B3a)** — số liệu dựng bằng code, không qua LLM:
-
-```text
-Bằng chứng (items có table_name, entity_id)
-└── app/storage/postgres/repositories.py: get_facts(connection, keys)   ← facts.data theo đúng thứ tự bằng chứng
-    └── app/rag/stats.py: stat_rows(facts)                               ← mỗi bản ghi một dòng
-        └── stat_row(table, data)                                        ← ATTRIBUTES[table]: (khóa, nhãn) → giá trị, kèm source_url
-```
-
-**Planner (B3b)** — code chọn và chạy tool, 0 request LLM:
-
-```text
-app/rag/agent/planner.py: make_plan(ctx, query)
-├── recognized_names(connection, query)        ← tên đầy đủ (find_query_names + parse_query) + tên ngắn NPC (K5)
-├── router.route(query, names)                 ← simple → None (pipeline hiện tại)
-└── PLANS[reason](ctx, plan, query)            ← mỗi lời gọi tool qua _call() → run_tool() và ghi trace
-    ├── _entities    → get_variant_stats mọi đối tượng trước, rồi get_entity_info (2 đoạn khi câu nêu cấp/infusion)
-    ├── _ranking     → rank_variants (chỉ số/cấp/infusion/bảng đọc từ câu)
-    └── _multi_step  → get_entity_info → related_entities → find_mentions → get_entity_info(aspect=location)
-combined_evidence(plan, pipeline_items)        ← bằng chứng planner trước, pipeline sau, bỏ trùng
-```
-
-**Nối vào chat (B5)** — vẫn đúng 1 request Gemini:
-
-```text
-app/services/chat_service.py: answer_question()
-├── retrieve_with_history()                                   ← pipeline hiện tại
-├── app/rag/evidence.py: gather_evidence(..., agentic)        ← Gathered(items, stats, agentic, steps)
-│   ├── _plan() → planner.make_plan()                         ← trong savepoint; lỗi → None, dùng pipeline
-│   ├── planner.combined_evidence()[:12]
-│   └── evidence_stats() → get_facts() → stats.stat_row()     ← {(table, entity_id): dòng chỉ số}, tối đa 10
-├── build_sources(items, stats)                               ← evidence gửi Gemini có thêm "stats"
-├── generator.generate()                                      ← request Gemini duy nhất
-└── _checked() → evidence.check_answer()                      ← chỉ câu agentic
-    └── validator.drop_unsupported()                          ← bỏ từng câu có số/tên không có nguồn (B4b)
-```
-
-Trace planner (lý do, tên, tool đã chạy, số bằng chứng, thời gian) ghi bằng `logger.info` — xem `make logs-api`. Tắt bằng `AGENTIC_CHAT=false` trong `.env` rồi `make backend`.
+Đọc test: [unit/test_agent_tools.py](../backend/tests/unit/test_agent_tools.py), [unit/test_agent_loop.py](../backend/tests/unit/test_agent_loop.py), [unit/test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) (không cần database) → [integration/test_agent_tools.py](../backend/tests/integration/test_agent_tools.py) (`TEST_POSTGRES=1`).

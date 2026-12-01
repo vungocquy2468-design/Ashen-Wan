@@ -93,7 +93,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL-gemini-3.1-flash-lite}
-      AGENTIC_CHAT: ${AGENTIC_CHAT:-true}
+      AGENT_MAX_ROUNDS: ${AGENT_MAX_ROUNDS:-3}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-4}
       EMBEDDING_CACHE_DIR: /models/huggingface
       EMBEDDING_DEVICE: cpu
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-0.6B}

@@ -95,41 +95,41 @@ Ví dụ nhập query trong Swagger:
 - `Lothric Knight Sword Sharp +10`
 - `Lothric Knight Sword Heavy +99` → không tìm thấy biến thể, không thay bằng +10.
 
-## Hỏi đáp một lượt có nguồn
+## Hỏi đáp có nguồn (agent)
 
-`POST /api/chat` nhận JSON, dùng chung `retrieve()` với `/api/search`, rồi gọi Gemini 3.5 Flash-Lite viết đáp án. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`. Câu hỏi về chính bot ("Bạn là ai?", "Bạn tên gì?", "Who are you?") được trả lời cố định "Tôi là Ashen Wan…" mà không tra cứu hay gọi Gemini.
+`POST /api/chat` giao câu hỏi cho **agent Gemini** (agentic RAG một agent). Agent tự quyết gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào trả lời; server chỉ chạy công cụ được gọi, giữ ngân sách và đối chiếu trích dẫn. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`.
 
 ```text
-1. retrieve(câu hỏi)            ← Tìm bằng chứng bằng SQL/vector, không gọi Gemini
-2. Không có bằng chứng?         ← Trả insufficient_evidence=true, dừng (0 request)
-3. generate(câu hỏi, bằng chứng) ← Gọi Gemini đúng 1 lần
-4. Kiểm tra ID nguồn → trả answer + sources
+Lượt 1..N-1  Gemini gọi ≥ 1 công cụ (song song được, tối đa AGENT_MAX_TOOL_CALLS=4) hoặc final_answer
+             server chạy công cụ (0 request), gửi kết quả gọn + turns_left cho lượt sau
+Lượt N       chỉ được gọi final_answer → luôn có câu trả lời       (N = AGENT_MAX_ROUNDS = 3)
+Sau cùng     đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số → answer + sources + stats
 ```
 
-**Nguyên tắc: trả lời thay vì hỏi lại.** Câu chưa rõ vẫn được trả lời bằng các trường hợp có thật trong dữ liệu:
+Mỗi lượt là **1 request Gemini**: câu chào hỏi/"bạn là ai?" thường tốn 1, câu tra cứu 2–3, tối đa `AGENT_MAX_ROUNDS`.
 
-| Câu hỏi | Cách xử lý |
+| Công cụ agent gọi | Việc |
 | --- | --- |
-| Tên ngắn khớp nhiều đối tượng, ví dụ `Rosaria`, `Andre` | Lấy bằng chứng của tối đa 3 đối tượng, NPC trước; đáp án nêu từng đối tượng |
-| Hỏi thông số nhưng thiếu cấp, ví dụ `Lothric Knight Sword Heavy có sát thương bao nhiêu?` | Lấy cấp thấp nhất và cao nhất có thật của infusion đó (Heavy +0 và +10) |
-| Có cấp nhưng thiếu infusion, ví dụ `Claymore +10 physical damage?` | Lấy nhánh nâng cấp chuẩn (Physical/Default/Unique…); không có thì tối đa 3 infusion |
-| Biến thể không tồn tại, ví dụ `Heavy +99` | Từ chối, không thay bằng cấp gần giống |
-| Câu không có đối tượng nào, ví dụ `Cái đó dùng ở đâu?` | Có `history` thì hiểu theo 2 câu trước; không có hoặc lịch sử không rõ mới hỏi lại (needs_clarification=true, không có lựa chọn) |
+| `search` | Tìm chunk bằng chuỗi agent tự viết: `keyword` (full-text PostgreSQL), `semantic` (vector Qdrant) hoặc `hybrid` (cả hai, gộp RRF). Mặc định bỏ dòng nâng cấp vũ khí/khiên |
+| `find_entity` | Tên ngắn hoặc gõ sai → tên thật kèm bảng (pg_trgm) |
+| `get_entity` | Chunk của một đối tượng theo tên đúng, lọc nhóm section (location, lore, dialogue…) |
+| `get_variant` | Chỉ số đúng cấp/infusion; thiếu cấp thì trả cấp thấp nhất và cao nhất; không có thì rỗng kèm các cấp có thật, không thay biến thể khác |
+| `rank` | Top biến thể theo một chỉ số ở cấp/infusion cho trước |
+| `related` | Đối tượng liên quan qua bảng `relations` |
+| `final_answer` | `status` (`answer`, `direct`, `clarify`, `insufficient`), `answer`, `citations` [{chunk_id, quote}], `stat_ids` |
 
-**Mỗi câu hỏi gọi Gemini đúng một lần.** `answer_question()` dùng `retrieve()` với câu gốc (quy tắc + vector, giống `GET /api/search`); câu phức thêm planner bằng code (không gọi Gemini, xem đoạn "Câu phức" bên dưới), rồi gọi Gemini một lần để viết đáp án. Không có bước Gemini phân tích câu hỏi trước tra cứu. Câu không có đối tượng nào được hỏi lại trong chính lượt viết đáp án: model trả `needs_clarification=true` và `answer` là câu hỏi lại.
+**Kiểm trích dẫn.** Với `status=answer`, mỗi trích dẫn phải trỏ tới chunk công cụ đã trả trong câu hỏi này, và mỗi phần của đoạn trích (tách theo `;`, `,`, `…`) phải có nguyên văn trong chunk đó hoặc dòng chỉ số của nó (không phân biệt hoa thường, bỏ qua dấu câu). Trích dẫn sai bị bỏ cùng ký hiệu `[n]`, các ký hiệu còn lại được đánh số lại, `warnings` ghi số trích dẫn bị bỏ; không còn nguồn nào thì trả `insufficient_evidence=true`. URL trong chữ của model bị xóa, URL nguồn lấy từ PostgreSQL. Kiểm tra này bảo đảm nguồn có thật, chưa chứng minh mọi câu chữ được nguồn hỗ trợ; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
 
-Bước viết đáp án được trả lời một phần và nói rõ phần thiếu; nhiều đối tượng hoặc nhiều biến thể thì nêu từng cái. Tên gần giống (Coiled Sword và Coiled Sword Fragment) là hai đối tượng khác nhau.
-
-**Model dự phòng.** Khi model chính trả 429 (hết hạn mức) hoặc 503 (quá tải, mất kết nối), backend gọi lại một lần với `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`; để trống để tắt). Lỗi key, cấu hình hoặc timeout không chuyển model. Hai model đều hết hạn mức thì trả 429.
+**Model dự phòng.** Khi model chính trả 429 (hết hạn mức) hoặc 503 (quá tải), request đó được gửi lại cho `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`; để trống để tắt). Lỗi key, cấu hình hoặc timeout không chuyển model. Hai model đều hết hạn mức thì trả 429.
 
 | Trường request | Ý nghĩa |
 | --- | --- |
 | `query` | Bắt buộc, 1–4.000 ký tự sau khi bỏ khoảng trắng hai đầu |
-| `limit` | Số chunk tối đa lấy làm bằng chứng; mặc định 5, từ 1 đến 5 |
-| `table_name` | Lọc danh mục, khi có phải dài 1–64 ký tự |
+| `limit` | Giữ để tương thích client cũ (1–5); số nguồn do agent chọn, tối đa 10 trích dẫn |
+| `table_name` | Tùy chọn, bộ lọc mặc định cho công cụ `search`; khi có phải dài 1–64 ký tự |
 | `history` | Tùy chọn, tối đa 2 lượt trước trong cùng phiên `[{question, answer}]`, cũ trước mới sau; nhiều hơn 2 trả 422 |
 
-**Nhớ 2 câu trước.** Web gửi `history` gồm 2 lượt gần nhất đã có trả lời. Backend tra câu gốc trước; nếu câu không tự tìm ra đối tượng (không có bằng chứng, hoặc chỉ có kết quả vector mà câu có từ tiếp nối như "nó", "cái đó", "còn … thì sao", "it", "what about"), backend tra lại với câu hỏi trước ghép vào, mới nhất trước. Tra được thì gửi Gemini thêm `follow_up_of` là câu hỏi đã dùng. `history` chỉ để hiểu câu hỏi, không phải bằng chứng; vẫn gọi Gemini đúng một lần. Câu tự nêu tên đối tượng thì bỏ qua lịch sử khi tra cứu.
+**Nhớ 2 câu trước.** Web gửi `history` gồm 2 lượt gần nhất đã có trả lời (đáp án cắt còn 1.500 ký tự). Agent dùng lịch sử để hiểu "nó", "cái đó", "what about"; lịch sử không phải bằng chứng.
 
 Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị từ chối với 422.
 
@@ -140,39 +140,34 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | Trường response | Ý nghĩa |
 | --- | --- |
 | `answer` | Câu trả lời, có ký hiệu `[1]`, `[2]` trỏ tới ID nguồn |
-| `sources` | Chỉ những chunk được trích dẫn: id, chunk_id, table_name, entity_id, entity_name, source_url và text đã gửi cho model |
-| `insufficient_evidence` | `true` khi không có bằng chứng dùng được hoặc model báo không đủ thông tin; khi đó sources rỗng |
-| `mode`, `warnings` | Nhánh tra cứu (`structured`, `hybrid`, `semantic`; `agentic` khi planner đã tra thêm cho câu phức) và cảnh báo từ retriever, không phải điểm tin cậy của Gemini. Khi validator lược câu không có nguồn, `warnings` có thêm ghi chú kèm số câu đã lược |
-| `stats` | Bảng chỉ số đọc thẳng từ bảng `facts` (không qua Gemini): `[{entity, table, level, infusion, attributes, source_url}]`, `attributes` là nhãn → giá trị theo thứ tự hiển thị. Tối đa 10 dòng; rỗng khi không có facts, khi câu chỉ tìm theo nghĩa, hoặc khi không trả lời được |
-| `needs_clarification` | Mặc định false; true chỉ khi câu không có đối tượng nào để tìm (ví dụ “Cái đó dùng ở đâu?”) |
+| `sources` | Chỉ những chunk được trích dẫn hợp lệ: id, chunk_id, table_name, entity_id, entity_name, source_url và text |
+| `insufficient_evidence` | `true` khi agent báo không đủ bằng chứng, hỏi lại, hoặc không còn trích dẫn hợp lệ; khi đó sources rỗng |
+| `mode` | Luôn `agentic` với luồng agent (`structured`/`hybrid`/`semantic` giữ cho client cũ) |
+| `warnings` | Ghi chú khi có trích dẫn bị bỏ |
+| `stats` | Dòng chỉ số agent chọn (`stat_ids`), số đọc thẳng từ bảng `facts`: `[{entity, table, level, infusion, attributes, source_url}]` |
+| `requests` | Số request Gemini đã dùng cho câu hỏi này |
+| `steps` | Công cụ agent đã gọi theo thứ tự, ví dụ `get_variant(name='Claymore', level='+10', …)` |
+| `needs_clarification` | `true` khi agent hỏi lại (câu không nêu gì và lịch sử không rõ) |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
 
-**Câu phức (agentic, `AGENTIC_CHAT=true` mặc định).** Câu so sánh, nhiều đối tượng, xếp hạng hoặc nhiều bước được router nhận ra bằng rule; planner bằng code tra thêm từng đối tượng/biến thể/bước rồi gộp với bằng chứng của pipeline (tối đa 12 đoạn). Vẫn **đúng 1 request Gemini**. Bằng chứng có facts được gửi kèm `stats` để Gemini dẫn đúng số. Sau khi Gemini trả lời, validator bỏ từng câu có số hoặc tên (nhiều chữ) không nằm trong bằng chứng đã trích; bỏ hết thì trả `insufficient_evidence`. Planner lỗi thì dùng bằng chứng pipeline như trước.
+Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` → agent gọi song song `get_variant` cho hai vũ khí rồi `final_answer`: `requests=2`, `stats` có hai dòng (Physical 255 và 190), mỗi dòng có `source_url`.
 
-Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` trả `mode=agentic` và `stats` có hai dòng (Physical 255 và 190…), mỗi dòng có `source_url`.
-
-Mỗi đoạn gửi bước viết đáp án giới hạn 8.000 ký tự; giữ tên, cấp và infusion trong ngữ cảnh. Không có chunk với text và URL HTTP/HTTPS hợp lệ thì không gọi Gemini, nên không tốn hạn mức. Nếu model đã nhận bằng chứng nhưng báo không trả lời được thì lượt đó vẫn tiêu thụ hạn mức.
-
-Gemini trả nội dung và danh sách ID trích dẫn; backend lấy URL từ PostgreSQL. Backend hiển thị các ID hợp lệ dưới dạng `[1] [2]`: nếu model chỉ ghi ID trong JSON thì thêm ký hiệu ở cuối câu trả lời; nếu model ghi `[1, 2]` thì tách thành `[1] [2]`. ID lạ, ký hiệu không khớp danh sách JSON hoặc URL tự sinh trong câu trả lời bị từ chối với 502. Kiểm tra này bảo đảm tham chiếu trỏ tới bằng chứng đã cấp, chưa chứng minh nội dung mọi phát biểu được nguồn hỗ trợ.
-
-Gửi câu hỏi và bằng chứng tới Google bằng HTTPS, timeout 30 giây mỗi lượt; chỉ chuyển sang model dự phòng khi 429/503. Tổng request chat có thể lâu hơn 30 giây vì gồm tra cứu (embedding) và viết đáp án. `store=false` tắt lưu interaction để tiếp tục hội thoại phía Gemini; không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [structured output](https://aistudio.google.com/docs/structured-output).
+Gửi câu hỏi, khai báo công cụ và kết quả công cụ tới Google bằng HTTPS, timeout 30 giây mỗi request; `store=false` nên mỗi request gửi lại toàn bộ hội thoại của câu hỏi này (kể cả các step suy luận của Gemini, như API yêu cầu). Mỗi chunk gửi Gemini rút còn 400 ký tự. Tổng thời gian chat có thể vài giây đến hơn chục giây vì gồm nhiều lượt Gemini. `store=false` không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [function calling](https://aistudio.google.com/docs/function-calling).
 
 ### Khi API hỏi lại
 
-Chỉ còn một trường hợp: câu không nêu đối tượng nào, ví dụ `{"query": "Cái đó dùng ở đâu?"}` khi không có `history` hoặc lịch sử không cho biết "cái đó" là gì. Response có needs_clarification=true, insufficient_evidence=true, sources rỗng. Gửi lại câu hỏi kèm tên đối tượng. Backend không tự nhớ request trước; chỉ dùng `history` có trong request.
-
-Câu như `{"query": "Rosaria"}` không còn bị hỏi lại: đáp án nêu NPC Rosaria, Mother of Rebirth và các đối tượng cùng tên (Rosaria's Fingers…). Muốn chỉ một đối tượng thì dùng tên đầy đủ hoặc `table_name`.
+Agent tự quyết hỏi lại (`status=clarify`) khi câu không nêu gì, ví dụ `{"query": "Cái đó dùng ở đâu?"}` mà không có `history` cho biết "cái đó" là gì. Response có needs_clarification=true, insufficient_evidence=true, sources rỗng. Câu có tên ngắn như `{"query": "Rosaria"}` được agent tự tra bằng `find_entity`, không hỏi lại.
 
 Lỗi riêng của `/api/chat`:
 
 | HTTP | Trường hợp |
 | --- | --- |
 | 429 | Gemini báo hết hạn mức hoặc quá nhiều yêu cầu |
-| 502 | Gemini từ chối request/model hoặc trả JSON/trích dẫn không hợp lệ, kết quả chưa hoàn tất |
-| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi tra cứu không sẵn sàng |
-| 504 | Lời gọi Gemini timeout |
+| 502 | Gemini từ chối request/model, không gọi công cụ nào, hoặc trả `final_answer` sai schema |
+| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
+| 504 | Một lượt gọi Gemini timeout |
 
-Response không trả key hoặc nội dung lỗi riêng của Google. Ngoài việc chuyển sang model dự phòng khi 429/503, backend không tự đổi model và không chuyển sang trả lời bằng kiến thức ngoài dữ liệu khi lỗi.
+Lỗi của từng công cụ (SQL, Qdrant, tham số sai) không làm hỏng request: công cụ chạy trong savepoint và trả `{"error": …}` để agent tự sửa ở lượt sau. Response không trả key hoặc nội dung lỗi riêng của Google.
 
 ## Mã trạng thái cho tra cứu
 

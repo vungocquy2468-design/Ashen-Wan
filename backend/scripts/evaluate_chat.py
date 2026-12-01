@@ -4,21 +4,40 @@ Mỗi case khai báo kết quả mong đợi (answer, clarify hoặc insufficien
 entities/contains (nguồn và chữ/số phải có), expect_all_entities (nguồn có mọi đối tượng),
 mode (ví dụ "agentic"), expect_stats (phải có bảng chỉ số). Lỗi dịch vụ
 Gemini (429/5xx) được thử lại có giới hạn và báo riêng, không tính là sai.
+
+Báo cáo ghi số request Gemini agent đã dùng cho từng câu. --judge: thêm một request mỗi câu đã trả lời
+để Gemini chấm độ trung thực/đầy đủ so với nguồn (LLM-as-judge, chỉ chạy offline, không chạy trong API).
 """
 import argparse
 import json
 from pathlib import Path
 from time import perf_counter, sleep
 
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.rag.embeddings import get_model
-from app.rag.generator import GeminiError
+from app.rag.generator import GeminiError, request_json
 from app.services.chat_service import answer_question
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
 
 TRANSIENT = (429, 503, 504)
+JUDGE_PROMPT = Path(__file__).with_name("judge_prompt.md")
+
+
+class Verdict(BaseModel):
+    faithful: bool = Field(description="Every claim in the answer is supported by the sources")
+    complete: bool = Field(description="The answer covers what the question asks, as far as sources allow")
+    note: str = Field(max_length=300, description="Short reason, empty when both are true")
+
+
+def judge(case, response):
+    """LLM-as-judge: 1 request. Chỉ chấm câu đã trả lời có nguồn."""
+    payload = {"question": case["query"], "answer": response["answer"],
+               "sources": [{"id": source["id"], "entity": source["entity_name"], "text": source["text"][:1500]}
+                           for source in response["sources"]]}
+    return request_json(JUDGE_PROMPT.read_text(encoding="utf-8"), payload, Verdict).model_dump()
 
 
 def check_case(case, response):
@@ -63,7 +82,7 @@ def run_case(connection, case, retries, wait):
             sleep(wait * (attempt + 1))
 
 
-def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0):
+def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0, use_judge=False):
     cases = json.loads(Path(cases_path).read_text(encoding="utf-8"))
     if only:
         cases = [case for case in cases if case["id"] in only]
@@ -81,17 +100,29 @@ def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0):
                 started = perf_counter()
                 response, error = run_case(connection, case, retries, wait)
                 problems = check_case(case, response) if response else []
+                verdict = None
+                if use_judge and response and response["sources"]:
+                    try:
+                        verdict = judge(case, response)
+                    except GeminiError as judge_error:
+                        verdict = {"error": str(judge_error)}
+                    if verdict.get("faithful") is False:
+                        problems.append(f"judge: unfaithful ({verdict.get('note', '')})")
                 status = "error" if error else "fail" if problems else "pass"
                 group = groups.setdefault(case["group"], {"pass": 0, "fail": 0, "error": 0})
                 group[status] += 1
                 results.append({"id": case["id"], "status": status, "problems": problems or ([error] if error else []),
                                 "seconds": round(perf_counter() - started, 2),
-                                "answer": (response or {}).get("answer", "")[:300]})
+                                "requests": (response or {}).get("requests", 0), "steps": (response or {}).get("steps", []),
+                                "judge": verdict, "answer": (response or {}).get("answer", "")[:300]})
                 print(f"{case['id']:>4} {status:5} {'; '.join(results[-1]['problems'])}", flush=True)
     finally:
         engine.dispose()
     totals = {status: sum(group[status] for group in groups.values()) for status in ("pass", "fail", "error")}
+    requests = [result["requests"] for result in results if result["status"] != "error"]
     return {"cases": len(cases), **totals, "groups": groups,
+            "agent_requests": {"total": sum(requests), "average": round(sum(requests) / max(len(requests), 1), 2),
+                               "max": max(requests, default=0)},
             "failures": [result for result in results if result["status"] != "pass"]}
 
 
@@ -100,9 +131,10 @@ def main():
     parser.add_argument("--cases", type=Path, required=True)
     parser.add_argument("--only", nargs="*", help="Run only these case IDs")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between cases to respect Gemini quota")
+    parser.add_argument("--judge", action="store_true", help="Also grade answers with Gemini (+1 request per case)")
     args = parser.parse_args()
     try:
-        report = evaluate(args.cases, only=args.only, delay=args.delay)
+        report = evaluate(args.cases, only=args.only, delay=args.delay, use_judge=args.judge)
         print(json.dumps(report, ensure_ascii=False, indent=2))
     finally:
         close_client()

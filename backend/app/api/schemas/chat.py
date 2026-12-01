@@ -33,7 +33,7 @@ class ClarificationOption(BaseModel):
 
 
 class StatRow(BaseModel):
-    """Một dòng bảng chỉ số, đọc thẳng từ bảng facts (không qua Gemini)."""
+    """Một dòng bảng chỉ số agent chọn hiển thị; số đọc thẳng từ bảng facts (không qua Gemini)."""
     entity: str
     table: str
     level: str
@@ -46,9 +46,11 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[Source]
     insufficient_evidence: bool
-    # agentic: câu phức, planner bằng code đã gom thêm bằng chứng cho từng đối tượng/bước.
+    # agentic: agent (Gemini) tự chọn công cụ tra cứu. structured/hybrid/semantic: các giá trị cũ, giữ cho client.
     mode: Literal["structured", "hybrid", "semantic", "agentic"]
     warnings: list[str]
     needs_clarification: bool = False
     clarification_options: list[ClarificationOption] = Field(default_factory=list)
     stats: list[StatRow] = Field(default_factory=list)
+    requests: int = 0  # Số request Gemini đã dùng cho câu hỏi này (tối đa AGENT_MAX_ROUNDS).
+    steps: list[str] = Field(default_factory=list)  # Công cụ agent đã gọi, theo thứ tự.
