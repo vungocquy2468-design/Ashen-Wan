@@ -147,7 +147,9 @@ class RelatedParams(Params):
 class Citation(Params):
     chunk_id: str = Field(min_length=8, max_length=80, description="chunk_id of evidence returned by a tool.")
     quote: str = Field(min_length=2, max_length=300, description=(
-        "A few words (under 20) copied exactly from that evidence's text or stats, containing the fact."))
+        "A few words (under 20) copied character for character from that evidence's text or stats, containing "
+        "the fact. Keep field names as written: 'strength_requirement: 11', not 'Str: 11' or 'Strength 11'. "
+        "Never abbreviate, translate or reword; quotes not found verbatim are removed."))
 
 
 class FinalAnswer(Params):
@@ -156,7 +158,8 @@ class FinalAnswer(Params):
         "clarify: answer is one short question asking what the user means. insufficient: evidence does not "
         "answer it."))
     answer: str = Field(min_length=1, max_length=6000, description=(
-        "Reply in the user's language. Mark claims with [1], [2]… matching the order of citations."))
+        "Reply in the user's language. Mark claims with [1], [2]… matching the order of citations. "
+        "Natural wording only: no raw field names such as strength_requirement and no quotes in parentheses."))
     citations: list[Citation] = Field(default_factory=list, max_length=10)
     stat_ids: list[str] = Field(default_factory=list, max_length=10, description=(
         "stat_id values from tool results to show as a stats table under the answer."))

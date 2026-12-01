@@ -49,6 +49,7 @@ Kiểm trích dẫn (agent/answer.py, 0 request): đoạn trích phải có th�
 | C5 | ☑ | Kiểm trích dẫn [answer.py](../backend/app/rag/agent/answer.py); nối [chat_service.py](../backend/app/services/chat_service.py); response thêm `requests`, `steps` |
 | C6 | ☑ | Xóa router, planner, validator, evidence, citations, prompt answer.md cùng test của chúng |
 | C7 | ◐ | Đánh giá: `make evaluate SEARCH_TOOL=1`, `make evaluate-chat` (đếm request, `JUDGE=1`). Chưa chạy đủ 42 câu chat |
+| C8 | ◐ | Tách lỗi trích dẫn khỏi "chưa đủ bằng chứng": prompt/mô tả `quote` chép đúng tên trường; response `unverified`, web hiện "Không xác minh được nguồn"; câu chữ không lặp tên trường trong ngoặc. Thử tay: trích dẫn đã khớp. Chưa đo Q01, Q02 bằng `evaluate-chat` |
 
 ### Kết quả đo (01/12/2026)
 

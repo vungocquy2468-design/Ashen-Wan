@@ -484,9 +484,26 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Đánh đổi.** Chi phí tăng từ 1 lên trung bình khoảng 2,5 request/câu, tức khoảng 200 câu/ngày trên free tier. Đổi lại, câu dạng lạ không còn phụ thuộc quy tắc viết sẵn. Flash-Lite đôi khi thêm nhận xét ngoài dữ liệu vào câu chữ; đoạn trích vẫn kiểm được nguồn, nhưng câu chữ cần bộ chấm.
 
+## 01/12/2026 — C8: tách lỗi trích dẫn khỏi "chưa đủ bằng chứng"
+
+**Lỗi.** Hỏi "Uchigatana yêu cầu những chỉ số gì?": agent đọc đúng `strength_requirement: 11 ; dexterity_requirement: 16` nhưng trích `Str: 11, Dex: 16` (lần khác `Strength: 11, Dexterity: 16`). Kiểm nguyên văn bỏ hết trích dẫn, server thay câu trả lời đúng bằng "Chưa đủ bằng chứng…". Người dùng tưởng dữ liệu thiếu.
+
+**Quyết định.**
+- Giữ kiểm nguyên văn; **không** thêm bảng viết tắt (`Str` → `strength_requirement`) ở server, vì đó là quy tắc đoán ý.
+- Mô tả `Citation.quote` và `prompts/agent.md` nói rõ chép đúng tên trường như dữ liệu, không viết tắt, dịch hay diễn đạt lại; nêu hậu quả (bỏ hết trích dẫn thì người dùng không có câu trả lời). 0 request thêm.
+- Khi `status=answer` mà không còn trích dẫn hợp lệ: trả `UNVERIFIED` ("Không xác minh được nguồn…") và trường mới `unverified=true` (vẫn `insufficient_evidence=true` cho client cũ). Web hiện nhãn "Không xác minh được nguồn"; `evaluate_chat` báo "answered but no citation matched the evidence verbatim" thay cho "refused although evidence exists".
+- Hoãn cách cho agent sửa trích dẫn trong vòng lặp (+1 request khi sai): chỉ làm nếu đo thấy prompt chưa đủ.
+- Thử tay sau khi sửa: Uchigatana và Lothric Knight Shield có trích dẫn hợp lệ, nhưng agent chép luôn tên trường vào câu chữ ("11 Sức mạnh (strength_requirement: 11)"). Thêm vào prompt và mô tả `FinalAnswer.answer`: tên trường chỉ nằm trong quote, câu trả lời viết tự nhiên, không lặp quote trong ngoặc. Không dùng regex xóa ngoặc ở server (có thể xóa nhầm nội dung thật và là quy tắc hộ agent).
+
+**Đo.** 216 unit, 9 test web đạt. Thêm ca Q01 (Uchigatana, phải có 11 và 16), Q02 (Claymore Strength/Dexterity) vào `chat_cases.json`; chưa chạy `evaluate-chat` (khoảng 4–6 request).
+
+**Cách phân loại một câu bị từ chối.** (1) Log có `Dropped citation` hoặc `unverified=true` → lỗi trích dẫn. (2) Không có → xem `steps` và dữ liệu PostgreSQL: dữ liệu có mà agent tra sai → sửa mô tả/hành vi công cụ hoặc prompt; dữ liệu không có → thiếu dữ liệu thật, câu từ chối là đúng. (3) Luôn thêm câu vào `chat_cases.json` rồi đo bằng `ONLY=`.
+
 ## Bước tiếp theo
 
 Phần C (agent) đã gộp vào `develop` (làm trên nhánh `feature/agent-orchestrator`, nhánh đã xóa sau khi gộp). Cần làm tiếp:
+- Đo C8: `make evaluate-chat ONLY="Q01,Q02"` (khoảng 4–6 request). Nếu vẫn còn `unverified`, cho agent sửa trích dẫn trong vòng lặp khi còn lượt.
+- Phân loại "Rosaria ở đâu?" (từng trả thiếu bằng chứng) theo ba bước ở mục C8.
 - Chạy `make evaluate-chat` cả 42 câu (khoảng 110 request), thêm `JUDGE=1` khi muốn đo độ trung thực; chỉnh prompt/mô tả công cụ theo câu sai.
 - C26 (tên không có bản ghi riêng).
 - Cân nhắc cache câu trả lời bằng Redis để câu lặp lại tốn 0 request, và giới hạn số câu theo `X-Visitor-Id` khi mở web cho người khác.

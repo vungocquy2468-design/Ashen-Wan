@@ -63,7 +63,7 @@ Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
    ▼
 Kiểm trích dẫn (code, 0 request)
    đoạn trích phải có nguyên văn trong chunk được trích ─ sai thì bỏ, đánh số lại [n]
-   không còn nguồn nào ─► "Chưa đủ bằng chứng"
+   không còn nguồn nào ─► "Không xác minh được nguồn" (unverified=true)
    bảng chỉ số: chỉ các stat_id agent chọn, số đọc từ facts
    │
    ▼
@@ -394,7 +394,7 @@ flowchart TD
     status -- "insufficient" --> refuse1["Trả lời của agent,<br/>insufficient_evidence=true"]:::warn
     status -- "answer" --> each["Từng trích dẫn: chunk_id có trong bằng chứng<br/>công cụ đã trả, mỗi phần của đoạn trích có<br/>nguyên văn trong chunk hoặc dòng chỉ số"]
     each --> any{"Còn trích dẫn<br/>hợp lệ?"}
-    any -- "Không" --> refuse2["Chưa đủ bằng chứng<br/>+ cảnh báo số trích dẫn bị bỏ"]:::warn
+    any -- "Không" --> refuse2["Không xác minh được nguồn<br/>unverified=true<br/>+ cảnh báo số trích dẫn bị bỏ"]:::warn
     any -- "Có" --> fmt["Bỏ ký hiệu của trích dẫn sai, đánh số lại<br/>xóa URL trong chữ, URL nguồn lấy từ DB<br/>bảng chỉ số: stat_ids agent chọn, số từ facts"]
     fmt --> ok(["Trả về web"]):::okc
 

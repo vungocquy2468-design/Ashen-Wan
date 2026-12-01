@@ -148,6 +148,7 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `requests` | Số request Gemini đã dùng cho câu hỏi này |
 | `steps` | Công cụ agent đã gọi theo thứ tự, ví dụ `get_variant(name='Claymore', level='+10', …)` |
 | `needs_clarification` | `true` khi agent hỏi lại (câu không nêu gì và lịch sử không rõ) |
+| `unverified` | `true` khi agent có trả lời nhưng không trích dẫn nào khớp nguyên văn bằng chứng (lỗi trích dẫn, không phải thiếu dữ liệu); `answer` là thông báo "Không xác minh được nguồn…", `insufficient_evidence` cũng `true` |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
 
 Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` → agent gọi song song `get_variant` cho hai vũ khí rồi `final_answer`: `requests=2`, `stats` có hai dòng (Physical 255 và 190), mỗi dòng có `source_url`.

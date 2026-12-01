@@ -53,7 +53,9 @@ def check_case(case, response):
         if not insufficient:
             problems.append("answered although no evidence should support it")
     else:
-        if insufficient or not response["sources"]:
+        if response.get("unverified"):
+            problems.append("answered but no citation matched the evidence verbatim")
+        elif insufficient or not response["sources"]:
             problems.append("refused although evidence exists")
         names = {source["entity_name"] for source in response["sources"]}
         if case.get("expect_all_entities"):

@@ -16,6 +16,8 @@ from app.rag.agent.loop import run_agent
 from app.rag.agent.tools import ToolContext
 
 INSUFFICIENT = "Chưa đủ bằng chứng trong dữ liệu hiện có để trả lời câu hỏi này."
+# Agent có trả lời nhưng không trích dẫn nào khớp nguyên văn bằng chứng: lỗi trích dẫn, không phải thiếu dữ liệu.
+UNVERIFIED = "Không xác minh được nguồn cho câu trả lời nên Ashen Wan không đưa ra. Hãy thử hỏi lại."
 DROPPED_NOTE = "Đã bỏ trích dẫn không khớp nguyên văn bằng chứng"
 MAX_SOURCE_CHARS = 8000
 MAX_HISTORY_ANSWER_CHARS = 1500
@@ -43,10 +45,12 @@ def answer_question(connection: Connection, client: QdrantClient | None, query: 
                             needs_clarification=True, warnings=[], **base)
     checked = check_answer(final, run.evidence)
     warnings = [f"{DROPPED_NOTE} ({checked.dropped})"] if checked.dropped else []
-    if final.status == "insufficient" or not checked.sources:
-        # Không còn nguồn nào khớp: không đưa ra khẳng định thiếu căn cứ.
-        answer = final.answer if final.status == "insufficient" else INSUFFICIENT
-        return ChatResponse(answer=answer, sources=[], insufficient_evidence=True, warnings=warnings, **base)
+    if final.status == "insufficient":
+        return ChatResponse(answer=final.answer, sources=[], insufficient_evidence=True, warnings=warnings, **base)
+    if not checked.sources:
+        # Không còn nguồn nào khớp: không đưa ra khẳng định thiếu căn cứ, nhưng báo rõ là lỗi trích dẫn.
+        return ChatResponse(answer=UNVERIFIED, sources=[], insufficient_evidence=True, unverified=True,
+                            warnings=warnings, **base)
     sources = [Source(id=index, **{key: item[key] for key in SOURCE_KEYS}, text=item["text"][:MAX_SOURCE_CHARS])
                for index, item in enumerate(checked.sources, 1)]
     return ChatResponse(answer=checked.answer, sources=sources, insufficient_evidence=False,

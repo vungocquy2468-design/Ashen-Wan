@@ -25,7 +25,8 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
           <button type="button" disabled={busy} onClick={() => onRetry(turn)}>Thử lại</button></div>}
         {turn.response && <>
           {turn.response.needs_clarification && <p className="response-notice">Cần làm rõ câu hỏi</p>}
-          {!turn.response.needs_clarification && turn.response.insufficient_evidence && <p className="response-notice">Chưa đủ bằng chứng</p>}
+          {!turn.response.needs_clarification && turn.response.insufficient_evidence && <p className="response-notice">
+            {turn.response.unverified ? 'Không xác minh được nguồn' : 'Chưa đủ bằng chứng'}</p>}
           <Suspense fallback={<div className="answer-body"><p>{turn.response.answer}</p></div>}>
             <AnswerBody answer={turn.response.answer} sources={turn.response.sources} turnId={turn.id} />
           </Suspense>

@@ -44,5 +44,8 @@
   {"id": "A03", "group": "agentic", "query": "Linh hồn boss nào dùng để tạo Moonlight Greatsword và boss đó ở đâu?", "expect": "answer", "entities": ["Moonlight Greatsword", "Oceiros, The Consumed King"], "expect_all_entities": true, "contains": ["Oceiros"], "mode": "agentic"},
   {"id": "A04", "group": "agentic", "query": "Karla và Cornyx dạy những loại phép nào?", "expect": "answer", "entities": ["Karla", "Cornyx of the Great Swamp"], "expect_all_entities": true, "mode": "agentic"},
   {"id": "A05", "group": "agentic", "query": "Which is better for poise, Wolf Ring +3 or Dragonscale Ring?", "expect": "answer", "entities": ["Wolf Ring +3", "Dragonscale Ring"], "expect_all_entities": true, "mode": "agentic", "expect_stats": true},
-  {"id": "A06", "group": "agentic", "query": "Ai dạy pyromancy và người đó ở khu vực nào?", "expect": "answer", "entities": ["Cornyx of the Great Swamp"], "mode": "agentic"}
+  {"id": "A06", "group": "agentic", "query": "Ai dạy pyromancy và người đó ở khu vực nào?", "expect": "answer", "entities": ["Cornyx of the Great Swamp"], "mode": "agentic"},
+
+  {"id": "Q01", "group": "citation", "query": "Uchigatana yêu cầu những chỉ số gì?", "expect": "answer", "entities": ["Uchigatana"], "contains": ["11", "16"]},
+  {"id": "Q02", "group": "citation", "query": "Claymore cần bao nhiêu Strength và Dexterity?", "expect": "answer", "entities": ["Claymore"]}
 ]

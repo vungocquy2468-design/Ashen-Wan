@@ -50,6 +50,8 @@ class ChatResponse(BaseModel):
     mode: Literal["structured", "hybrid", "semantic", "agentic"]
     warnings: list[str]
     needs_clarification: bool = False
+    # Agent đã trả lời nhưng không trích dẫn nào khớp bằng chứng (khác với dữ liệu thật sự thiếu).
+    unverified: bool = False
     clarification_options: list[ClarificationOption] = Field(default_factory=list)
     stats: list[StatRow] = Field(default_factory=list)
     requests: int = 0  # Số request Gemini đã dùng cho câu hỏi này (tối đa AGENT_MAX_ROUNDS).

@@ -3,7 +3,7 @@ import pytest
 from app.rag.agent.loop import AgentRun
 from app.rag.agent.tools import Evidence, FinalAnswer
 from app.services import chat_service
-from app.services.chat_service import INSUFFICIENT, answer_question
+from app.services.chat_service import UNVERIFIED, answer_question
 
 CHUNK = {"chunk_id": "chunk-claymore", "table_name": "weapons_upgrades", "entity_id": "claymore",
          "entity_name": "Claymore", "source_url": "https://example.com/claymore",
@@ -46,13 +46,22 @@ def test_answer_has_checked_sources_stats_and_request_count(agent):
     assert calls[0]["max_rounds"] == chat_service.settings.agent_max_rounds
 
 
-def test_answer_without_any_matching_quote_becomes_insufficient(agent):
+def test_answer_without_any_matching_quote_is_marked_unverified(agent):
     install, _ = agent
+    # Viết tắt tên trường (Str thay cho strength_requirement) như lỗi thật với Uchigatana.
     install({"status": "answer", "answer": "Claymore có 999 [1].",
-             "citations": [{"chunk_id": "chunk-claymore", "quote": "physical_damage: 999"}]})
+             "citations": [{"chunk_id": "chunk-claymore", "quote": "Phys: 255"}]})
     response = ask()
-    assert response.insufficient_evidence and response.answer == INSUFFICIENT and response.sources == []
+    assert response.insufficient_evidence and response.unverified
+    assert response.answer == UNVERIFIED and response.sources == []
     assert "(1)" in response.warnings[0]
+
+
+def test_answer_without_citations_is_unverified(agent):
+    install, _ = agent
+    install({"status": "answer", "answer": "Claymore có 255."})
+    response = ask()
+    assert response.unverified and response.answer == UNVERIFIED
 
 
 def test_direct_and_clarify_and_insufficient_statuses(agent):
@@ -65,6 +74,7 @@ def test_direct_and_clarify_and_insufficient_statuses(agent):
     install({"status": "insufficient", "answer": "Dữ liệu không nói Fire Keeper thích ăn gì."})
     refused = ask()
     assert refused.insufficient_evidence and refused.answer.startswith("Dữ liệu không nói")
+    assert not refused.unverified
 
 
 def test_history_is_trimmed_to_two_turns_with_short_answers(agent):

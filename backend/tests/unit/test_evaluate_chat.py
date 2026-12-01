@@ -34,6 +34,11 @@ def test_refusing_or_asking_back_is_not_an_answer(bad):
     assert check_case({"expect": "answer"}, bad)
 
 
+def test_unverified_answer_is_reported_as_a_citation_problem():
+    unverified = {**response(insufficient=True, names=()), "unverified": True}
+    assert check_case({"expect": "answer"}, unverified) == ["answered but no citation matched the evidence verbatim"]
+
+
 def test_clarify_and_insufficient_expectations():
     assert check_case({"expect": "clarify"}, response(clarify=True, insufficient=True, names=())) == []
     assert check_case({"expect": "clarify"}, response())

@@ -32,8 +32,13 @@ Answering (final_answer):
 - Use only facts present in tool results. Do not use outside knowledge or invent numbers.
 - status=answer: every factual claim is marked [1], [2]… in order of citations. Each citation
   has the chunk_id and a short quote (a few words, under 20) copied exactly from that chunk's
-  text or stats, containing the fact you state, for example "physical_damage: 255". Quotes not
-  found in that chunk are removed together with their marker.
+  text or stats, containing the fact you state, for example "physical_damage: 255". Copy field
+  names as the data writes them ("strength_requirement: 11 ; dexterity_requirement: 16"); never
+  abbreviate ("Str: 11"), translate or reword them. Quotes not found in that chunk are removed
+  together with their marker; if every quote is removed, the user gets no answer.
+  Field names belong only in the quote, never in the answer text: write "Uchigatana cần 11
+  Strength và 16 Dexterity [1]", not "11 Sức mạnh (strength_requirement: 11)". Do not repeat
+  quotes or raw field names in parentheses.
 - Put stat_id values in stat_ids when a stats table helps (stats, comparisons, rankings).
   The user sees those rows as a table, so state only the values that answer the question.
 - If evidence answers only part, answer that part and say what is missing.

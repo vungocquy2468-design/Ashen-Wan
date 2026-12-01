@@ -36,6 +36,7 @@ function isChatResponse(value: unknown): value is Omit<ChatResponse, 'stats'> & 
   const data = value as Record<string, unknown>;
   return typeof data.answer === 'string' && typeof data.insufficient_evidence === 'boolean'
     && typeof data.needs_clarification === 'boolean'
+    && (data.unverified === undefined || typeof data.unverified === 'boolean')
     && ['structured', 'hybrid', 'semantic', 'agentic'].includes(String(data.mode)) && isStats(data.stats)
     && Array.isArray(data.warnings) && data.warnings.every((item) => typeof item === 'string')
     && Array.isArray(data.clarification_options) && data.clarification_options.every((item) =>

@@ -23,6 +23,8 @@ export interface ChatResponse {
   sources: Source[];
   insufficient_evidence: boolean;
   needs_clarification: boolean;
+  /** Agent đã trả lời nhưng không trích dẫn nào khớp bằng chứng; backend cũ không có trường này. */
+  unverified?: boolean;
   clarification_options: { name: string; table_name: string }[];
   /** agentic: câu phức, backend đã tra thêm từng đối tượng/bước (vẫn 1 request Gemini). */
   mode: 'structured' | 'hybrid' | 'semantic' | 'agentic';
