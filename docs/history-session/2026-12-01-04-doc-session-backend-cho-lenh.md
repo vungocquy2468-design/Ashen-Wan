@@ -225,3 +225,4 @@ Người dùng muốn toàn bộ code hiện tại nằm ở develop và xóa c�
 - Người dùng hỏi đã gộp các nhánh vào develop chưa. Kiểm tra branch/log và quan hệ ancestor: develop chứa cả commit chung e9dff0a và snapshot code hiện tại 79888da.
 - Làm rõ không có merge commit riêng: ba nhánh codex vốn cùng trỏ một commit với develop, không có lịch sử riêng cần merge. Toàn bộ thay đổi chưa commit đã được lưu trên develop trước khi xóa các nhánh tạm; không bỏ mất code.
 - Chỉ xác nhận và bổ sung lịch sử; không sửa ứng dụng, đổi main, chạy test/build, gọi Gemini hoặc push GitHub.
+- Người dùng xác nhận lại việc không mất code của ba nhánh. Đối chiếu từng ref cũ trong bản sao branches.txt với develop: cả ba đều là ancestor; snapshot 79888da nằm trên develop. Hash các file Backend/Frontend còn nguyên so với bản sao trước gom nhánh, working tree sạch trước cập nhật nhật ký. Chỉ bổ sung xác nhận vào lịch sử, không đổi code hoặc push.
