@@ -17,7 +17,7 @@ Thư mục lưu bản tóm tắt các phiên làm việc với dự án để c�
 
 | Ngày | Phạm vi | Nội dung |
 | --- | --- | --- |
-| 01/12/2026 | **Backend + Tài liệu** | [Đọc Backend, đo hiệu năng, cache và độ phủ section](2026-12-01-04-doc-session-backend-cho-lenh.md): đọc ngữ cảnh, giải thích hệ thống; triển khai đo/cache Redis và cải thiện độ phủ section theo yêu cầu tiếp nối. |
+| 01/12/2026 | **Frontend + Backend + Tài liệu** | [Đọc Backend, đo hiệu năng, cache và độ phủ section](2026-12-01-04-doc-session-backend-cho-lenh.md): triển khai Backend; cuối phiên lưu cả thay đổi Frontend có sẵn về develop, xóa các nhánh tạm, giữ main/develop. |
 | 01/12/2026 | **Tài liệu** | [Đọc lại tài liệu và lịch sử Backend](2026-12-01-03-doc-lai-session-backend.md): nắm kiến trúc, giới hạn lượt, các thay đổi và việc còn dở; chờ lệnh tiếp theo, không sửa code. |
 | 01/12/2026 | **Frontend + Tài liệu** | [Tinh chỉnh giao diện chat Ashen Wan](2026-12-01-02-do-trong-suot-khung-ashen-one.md): khung tin nhắn, ô nhập, loading, mép mờ và hiệu ứng nguồn. Không sửa Backend. |
 | 01/12/2026 | **Backend + Frontend + Tài liệu** | [Thiết lập lịch sử, cải tiến agent và luồng chat](2026-12-01-01-tao-thu-muc-lich-su-session.md): tối ưu lượt Gemini, retry, trích dẫn/bản dịch, hiển thị nguồn và nhãn Ashen One. |

@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-01
 - Số thứ tự trong ngày: 04
-- Phạm vi: **Backend + Tài liệu**; ban đầu đọc ngữ cảnh, sau đó triển khai theo yêu cầu tiếp nối.
+- Phạm vi: **Frontend + Backend + Tài liệu**; triển khai Backend và cuối phiên gom cả các thay đổi Frontend có sẵn vào develop, không sửa logic Frontend trong bước gom nhánh.
 - Nội dung chính theo phạm vi: đọc lịch sử Backend, giải thích kiến trúc/cache/memory; bổ sung đo hiệu năng, cache đáp án Redis và cải thiện độ phủ section.
 
 ## Yêu cầu
@@ -193,3 +193,29 @@ Mục 3 đã triển khai và nạp vào backend. Cần đo rộng hơn trước
 - File chưa ghi cải tiến C20 về phân bổ chunk giữa các section và hướng dẫn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Đây là phần cập nhật còn thiếu, không làm sai nội dung 5 ảnh gốc.
 - Mục 74 test là bằng chứng lịch sử ở session 03, không phải kết quả kiểm thử bản mới; nên phân biệt với 298 unit/19 integration đã chạy ở C20 và liên kết session 04/báo cáo mới. Không coi các số lịch sử là lần chạy lại trong lượt này.
 - Chỉ kiểm tra và cập nhật bản ghi phiên; không sửa gemini-turns-and-tools.md, không thêm file, sửa code, chạy test/build hoặc gọi Gemini.
+
+## Bổ sung cùng phiên — Gom code hiện tại về develop, chỉ giữ main/develop
+
+### Yêu cầu
+
+Người dùng muốn toàn bộ code hiện tại nằm ở develop và xóa các nhánh khác, chỉ chừa main và develop.
+
+### Công việc đã thực hiện
+
+- Áp dụng git-workflow-and-versioning. Kiểm tra branch, worktree, trạng thái staged/unstaged/untracked và remote. Ba nhánh codex/chat-metrics-cache, codex/first-turn-evidence, codex/two-turn-agent cùng develop trỏ e9dff0a; không có commit riêng cần merge, không có worktree khác giữ các nhánh này.
+- Kiểm tra trực tiếp remote và fetch origin: GitHub chỉ có main/develop; develop local chứa toàn bộ origin/develop và ahead 21 trước khi lưu code mới. Không xóa hoặc push nhánh remote.
+- Tạo bản sao khôi phục riêng ở `.git/codex-backups/consolidate-develop-20261201-234744/`: branches.bundle (đã verify), working-tree.zip, SHA-256 của 231 file không bị Git bỏ qua, patches và bản index. Kiểm tra CRC và hash từng file trong ZIP. Không chép hoặc commit .env thật; bản sao không tạo thêm nhánh Git.
+- Chuyển sang develop, đối chiếu 231 hash không đổi. Stage toàn bộ trạng thái hiện tại theo yêu cầu, kiểm tra không có .env thật hoặc mẫu secret provider/private key trong staged content; git diff --cached --check đạt.
+- Commit snapshot **79888da14c8645fb57ec979650a46cfac116372a**, message `chore: consolidate current Ashen Wan work on develop`, lưu 68 file đang thay đổi/thêm từ các bước trước (Backend, Frontend, test, cấu hình và tài liệu). Đây là bảo toàn code hiện tại, không sửa nội dung ứng dụng để gom nhánh.
+- Kiểm tra từng nhánh tạm là ancestor của develop rồi xóa bằng git branch -d, không force delete. Sau xóa chỉ còn hai nhánh local main/develop; đang đứng ở develop.
+- Kiểm tra main vẫn là **651475f1c8bea0c06cd3fc5030b5e1649be9dfa2** và 231 file vẫn trùng hash trước thao tác. Working tree sạch sau snapshot; bổ sung nhật ký/index phạm vi trong commit tài liệu riêng.
+
+### File thay đổi và kiểm tra
+
+- Không sửa nội dung code ứng dụng. Chỉ cập nhật bản ghi phiên này và docs/history-session/README.md để lưu thao tác Git và ghi rõ phạm vi bao gồm việc bảo toàn Frontend có sẵn.
+- File khôi phục chỉ nằm trong .git, không được track/push. Danh sách branch và kết quả snapshot cũng được lưu tại bản sao local.
+- Không chạy lại test/build/app hoặc gọi Gemini vì thao tác chỉ thay Git metadata và nhật ký. Các kết quả 298 unit/19 integration phía trên vẫn là kết quả lịch sử của bước triển khai trước.
+
+### Việc còn dở và bước tiếp theo
+
+Đã gom trạng thái code hiện tại về develop và xóa ba nhánh tạm. Main giữ nguyên; remote chỉ có main/develop. Chưa push các commit mới lên GitHub. Bản khôi phục local vẫn được giữ; không tạo nhánh backup trong danh sách branch. Chờ lệnh tiếp theo.
