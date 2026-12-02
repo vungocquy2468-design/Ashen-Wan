@@ -1,0 +1,115 @@
+# Hợp đồng ảnh trong câu trả lời
+
+- Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
+- Trạng thái: **hoàn tất thiết kế bước 1, chưa triển khai runtime**. Hỏi người dùng trước mỗi bước tiếp theo.
+- Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
+
+## 1. Phạm vi
+
+Ảnh nhận diện được thu offline, duyệt và nối với thực thể. Backend bổ sung ảnh sau check_answer, chỉ theo nguồn còn hợp lệ. Không thêm router, công cụ, lượt dịch/kiểm ảnh hoặc gọi model thị giác. Giữ một agent, tối đa 3 lượt; lượt cuối chỉ final_answer.
+
+Làm Estus Shard từ dữ liệu đến giao diện trước, sau đó mở rộng bốn Coal và Undead Bone Shard. Ảnh bản đồ/vị trí chưa thuộc bản đầu; ảnh nhận diện không được chú thích là vị trí nhặt.
+
+## 2. Danh tính thực thể
+
+Khóa là cặp table_name/entity_id từ rag_entities.csv, không nối bằng tên gần đúng. Thực thể chuẩn của sáu đối tượng thử nghiệm đều ở bảng items:
+
+| Đối tượng | entity_id | Trang nguồn trong CSV |
+| --- | --- | --- |
+| Estus Shard | `f047433b6ac37068d4750bcea71e51c12fefd7a0c6896b6aaf3468cf86143e97` | https://darksouls3.wikidot.com/tool:estus-shard |
+| Farron Coal | `e07dc18f3af082d338d7ff4d415fba62118e76ecd8cbc9cf16af7c94a328a475` | https://darksouls3.wikidot.com/key-item:farron-coal |
+| Sage's Coal | `7eab56beef36c544954b6f29fb8ff763bd70cbd4a7f242c0c4e3e32482e31577` | https://darksouls3.wikidot.com/key-item:sage-s-coal |
+| Giant's Coal | `5b08ecea675150c0cddf1f6ad348009e632df491d0537ec9d8ed4dc1c6e5f8ee` | https://darksouls3.wikidot.com/key-item:giant-s-coal |
+| Profaned Coal | `838f7d09f934e6f5065e7726208b96689199a5ee537a9b0b84d74a6059f01409` | https://darksouls3.wikidot.com/key-item:profaned-coal |
+| Undead Bone Shard | `0f976630484bb86c4956c0aac229aa2bcf41be91f02e473f5126806da688f464` | https://darksouls3.wikidot.com/tool:undead-bone-shard |
+
+Estus Shard/Undead Bone Shard có thêm view miscellaneous_items; Coal có view utility_items. View đã trỏ về items bằng canonical/parent, nên không thu thêm bộ ảnh cho view.
+
+Quy tắc tra ảnh ở bước 3–4:
+
+1. Bắt đầu bằng thực thể của từng nguồn **đã được kiểm** trong response.
+2. Theo canonical khác chính nó nếu tồn tại. Với bản ghi detail có cha, như weapons_upgrades/bosses_stats, theo parent đã có để lấy ảnh nhận diện của gốc. Dừng ở gốc, chặn chu kỳ, tối đa 8 cạnh; liên kết hỏng/chu kỳ thì bỏ ảnh, không đoán bằng tên.
+3. Lấy ảnh approved của thực thể chuẩn; không đi theo quan hệ vật phẩm rơi từ boss, bán bởi NPC hoặc đề cập trong văn bản.
+4. Gộp ảnh trùng image_id, hợp nhất source_ids; xếp theo thứ tự nguồn rồi image_id để ổn định.
+
+## 3. Manifest và file
+
+Đường dẫn dự kiến: data/media/entity_images.csv và data/media/images/. Đây là dữ liệu bổ sung, không sửa schema CSV categories_vs1.
+
+CSV UTF-8 BOM, quote toàn bộ ô theo quy ước dataset; một dòng mỗi ánh xạ ảnh–thực thể. Header cố định:
+
+```csv
+"image_id","table_name","entity_id","source_page_url","original_image_url","local_path","kind","caption","credit","rights_note","content_hash","mime_type","byte_size","width","height","review_status"
+```
+
+| Trường | Quy tắc |
+| --- | --- |
+| table_name, entity_id | Khóa thực thể chuẩn tồn tại trong dataset/PostgreSQL. |
+| source_page_url | Trang chi tiết Wikidot đã nối với thực thể; dùng URL dữ liệu, không đoán slug. |
+| original_image_url | URL ảnh thực lấy từ trang, chỉ phục vụ truy vết/cào offline; không dùng làm URL ảnh trực tiếp trong chat. |
+| content_hash | SHA-256 chữ thường, 64 hex, tính trên byte file phục vụ. |
+| image_id | SHA-256 chữ thường của UTF-8 `table_name + "\n" + entity_id + "\n" + kind + "\n" + content_hash`. Byte ảnh thay đổi tạo ID mới. |
+| local_path | `images/<content_hash>.<ext>` tương đối với data/media; ext jpg/png/webp khớp file thực. |
+| kind | Chỉ entity trong V1. location/map cần hợp đồng nối địa điểm/chunk riêng trước khi nhận. |
+| caption | Tiếng Việt, 1–300 ký tự sau trim, mô tả ảnh nhận diện, không thêm vị trí chưa kiểm. |
+| credit, rights_note | Không rỗng khi approved; ghi nguồn/tác giả/chủ thể quyền nếu biết và điều kiện/giới hạn thực tế. Không tự gán giấy phép cả site cho từng ảnh. |
+| mime_type | image/jpeg, image/png hoặc image/webp theo giải mã thực tế, không chỉ tin header HTTP/đuôi URL. |
+| byte_size, width, height | Số nguyên dương khớp file; tối đa 5 MiB/file, 8.192 px/chiều và 25 triệu pixel tổng. |
+| review_status | pending, approved, rejected. Chỉ approved được phục vụ/gắn vào đáp án. |
+
+V1 giữ byte ảnh raster gốc đã kiểm, không chuyển định dạng để tránh cần hai loại hash. Nhiều ánh xạ có thể dùng chung file theo content_hash, nhưng mỗi ánh xạ có image_id riêng. Không tự duyệt chỉ vì alt/tên file khớp.
+
+Thu trang HTTPS từ darksouls3.wikidot.com, thu ảnh HTTPS từ darksouls3.wdfiles.com. URL không có credentials, chỉ cổng 443/mặc định. Kiểm mỗi đích redirect, từ chối host ngoài danh sách và địa chỉ private/reserved. Tải tuần tự, timeout 20 giây/request, tối đa 3 redirect; body ảnh tối đa 5 MiB, HTML tối đa 2 MiB. Lỗi tải ghi lại, không đổi host hoặc tải lại toàn kho.
+
+## 4. Lưu và phục vụ ở bước 3
+
+Bảng dự kiến entity_images: khóa chính image_id, khóa ngoại table_name/entity_id đến entities; các cột còn lại theo manifest. Import kiểm khóa, hash/file, metadata và trạng thái; từ chối ID trùng nhưng nội dung khác. Chạy lại không nhân bản. Trạng thái/chú thích được cập nhật có kiểm tra; ảnh vắng trong một lần import không tự bị xóa.
+
+GET /api/media/{image_id} chỉ phục vụ file local đã đăng ký và approved. Chỉ nhận 64 hex, không nhận URL/đường dẫn file. Resolve trong root data/media/images, chặn traversal/symlink ra ngoài. ID không có, chưa duyệt hoặc mất file trả 404; kiểu ID sai trả 422. Không tải nguồn thay thế lúc request.
+
+Ảnh có Content-Type đã kiểm, X-Content-Type-Options: nosniff, ETag theo content_hash; cache riêng trình duyệt tối đa 600 giây rồi revalidate để hạn chế ảnh đã thu hồi. Docker mount kho ảnh read-only. Không nhận SVG/GIF/HTML hoặc endpoint proxy URL tùy ý trong V1.
+
+## 5. ChatResponse ở bước 4
+
+Thêm images: list[AnswerImage] mặc định rỗng. Giữ các trường chat/cách kiểm quote hiện có. Web cũ bỏ qua trường mới; web mới coi response thiếu images là []. Nếu images có mặt mà sai kiểu, parser từ chối, không âm thầm ép kiểu.
+
+| Trường AnswerImage | Kiểu và ý nghĩa |
+| --- | --- |
+| image_id | Chuỗi SHA-256 của ánh xạ. |
+| entity_name | Tên thực thể chuẩn lấy từ database. |
+| media_url | Đường dẫn cùng origin `/api/media/<image_id>`, server tạo, không nhận từ model. |
+| caption | Chú thích đã duyệt, render text thuần. |
+| kind | Literal entity trong V1. |
+| source_ids | Danh sách không rỗng, không trùng; chỉ chứa id nguồn đã kiểm trong chính response, thứ tự theo sources. |
+| source_page_url | Trang ghi nguồn của ảnh trong manifest, mở qua bộ kiểm URL. |
+| credit | Ghi công đã duyệt, hiển thị cùng ảnh. |
+| width, height | Kích thước thật, giữ chỗ trước khi tải ảnh. |
+
+Ghép sau khi có checked.sources và số nguồn cuối cùng. Câu direct/clarify/insufficient/unverified có images rỗng. Citation bị bỏ không đóng góp ảnh. Một nguồn kể tên nhiều vật phẩm không tự đủ để gắn ảnh các vật phẩm đó: V1 chỉ theo danh tính nguồn, chưa nhận diện thực thể trong văn bản.
+
+Tối đa 10 ảnh/response theo thứ tự ổn định; UI hiện 4 ảnh đầu và xem thêm. Giữ chặn HTML/ảnh tùy ý trong Markdown. Ảnh là khối riêng dưới câu trả lời, trước Thông số/Nguồn; có chú thích, ghi công, nguồn, phóng to bằng bàn phím và xử lý ảnh hỏng. Không gọi model thêm hoặc gửi file/base64 vào Gemini/Redis.
+
+Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ liệu/duyệt ảnh, tăng CHAT_CACHE_VERSION và tạo lại backend. Route media kiểm review_status ngay cả khi URL xuất phát từ response cache cũ.
+
+## 6. Bộ ca nghiệm thu
+
+Đây là **yêu cầu kiểm chứng cho bước sau, chưa chạy**:
+
+| Mã | Tình huống | Kết quả bắt buộc |
+| --- | --- | --- |
+| I01 | Estus Shard có nguồn hợp lệ và ảnh approved | Đúng ảnh, chú thích/credit, media_url và source_ids. |
+| I02 | Thiếu ảnh, pending/rejected hoặc mất file | Chat chữ vẫn thành công; không thay ảnh khác. File mất trả 404, UI xử lý ảnh hỏng. |
+| I03 | Citation bị loại | Không gắn ảnh từ citation đó; số nguồn còn lại đúng. |
+| I04 | Hai chunk cùng thực thể | Một ảnh, source_ids gồm các nguồn hợp lệ liên quan. |
+| I05 | Hai thực thể được trích | Mỗi ảnh đúng thực thể và source_ids. |
+| I06 | View miscellaneous_items/utility_items | Dùng ảnh items đúng đối tượng, không nhân bản. |
+| I07 | Stats/upgrade canonical tự trỏ chính nó | Theo parent dữ liệu; không nhầm biến thể hoặc đi theo quan hệ rơi vật phẩm. |
+| I08 | Canonical/parent hỏng hoặc chu kỳ | Bỏ ảnh, dừng hữu hạn, vẫn trả chữ. |
+| I09 | Model đưa URL ảnh/HTML hoặc nguồn ngoài kho | Không tạo ảnh/tải URL tùy ý. |
+| I10 | Response cũ thiếu images, response mới sai kiểu | Cũ vẫn hiển thị; sai kiểu bị parser chặn. |
+| I11 | Cache miss → hit → đổi phiên bản ảnh | Hit giữ metadata, 0 lượt/0 HTTP; phiên bản mới không dùng payload cũ. |
+| I12 | MIME/hash sai, quá lớn, path nguy hiểm, redirect ngoài danh sách | Downloader/import/route từ chối tại đúng ranh giới, không đọc/ghi ngoài kho. |
+| I13 | 320/390/768/1440px, chuột/bàn phím | Không tràn, nguồn/chú thích rõ, phóng to/đóng và trả focus; ảnh hỏng không phá bố cục. |
+| I14 | Một nguồn tổng hợp nhắc nhiều vật phẩm | Không tự gắn ảnh thực thể chưa có nguồn định danh riêng. |
+
+Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ gọi model thật khi cần đánh giá toàn luồng, đếm riêng lượt agent/HTTP, báo dự kiến trước khi chạy nhiều. Bước 1 chỉ kiểm tính nhất quán tài liệu/khóa dataset và liên kết, không chạy các ca runtime này.

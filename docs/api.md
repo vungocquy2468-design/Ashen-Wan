@@ -97,6 +97,8 @@ Ví dụ nhập query trong Swagger:
 
 ## Hỏi đáp có nguồn (agent)
 
+**Thiết kế bổ sung ảnh (02/12/2026):** [hợp đồng ảnh](answer-images.md) đã chốt ở bước 1 trên nhánh `codex/answer-images`. Trường `images` và endpoint `/api/media/{image_id}` trong tài liệu đó **chưa được triển khai**; API hiện tại bên dưới vẫn giữ nguyên.
+
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì giữ thứ tự cũ. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò. [Đo trước/sau](chat-section-coverage-evaluation.json).
 
 **Đo hiệu năng/cache (01/12/2026):** request thêm `use_cache` mặc định `true`; đặt `false` để không đọc/ghi cache. Response thêm `http_requests` (lần thử HTTP Gemini kể cả retry/fallback) và `cache_hit`. `requests` vẫn đếm lượt agent. Cache hit giữ nguyên answer/sources/text_vi/stats nhưng `requests=0`, `http_requests=0`, `steps=[]`. Chỉ đáp án đã kiểm nguồn, đủ bản dịch và không cảnh báo được lưu, mặc định 10 phút. Khóa xét history/cấu hình/code và phiên bản dữ liệu, không chỉ câu hỏi. Xem [hợp đồng và giới hạn](chat-performance.md). Luồng agent bên dưới áp dụng khi miss/bypass cache.
