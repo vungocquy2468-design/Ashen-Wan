@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import type { Turn } from '../api/types';
-import SourceList from './SourceList';
 import SourceContent from './SourceContent';
 import StatTable from './StatTable';
 import AnswerImages from './AnswerImages';
@@ -42,7 +41,6 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
             <ul>{turn.response.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></details>}
           <AnswerImages images={turn.response.images} />
           <StatTable rows={turn.response.stats} />
-          <SourceList sources={turn.response.sources} turnId={turn.id} />
           <SourceContent sources={turn.response.sources} />
         </>}
       </div>
