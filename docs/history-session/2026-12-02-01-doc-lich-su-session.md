@@ -647,3 +647,56 @@ Kiểm chốt đợt 03/12: 15 Markdown/527 đích liên kết local tồn tại
 - Kiểm cuối sau checkout/merge: 49 hash CSV gốc nguyên vẹn và hash file của đủ 1.730 ánh xạ khớp manifest; năm service Docker vẫn running/healthy. Trước merge, bản cuối 455 unit/0 skip (10,34s), 11 integration/0 skip (2,55s), 13 web/0 skip và typecheck/build đạt. Không chạy lại các bộ sau fast-forward vì cây code/test/data đã đối chiếu giống hệt; không thay runtime hoặc gọi Gemini trong thao tác Git.
 
 [Báo cáo commit/merge](../commit-merge-evaluation.json). Yêu cầu commit và gộp đã hoàn tất; còn các giới hạn dữ liệu/model đã ghi ở lượt trước, chưa mở bước 2 xử lý đầu ra 502.
+
+## Xóa nhánh đã gộp — 03/12/2026
+
+- Người dùng yêu cầu xóa codex/answer-images sau khi gộp vào develop. Kiểm đang ở develop, nhánh tính năng tại 1f0d5c7 là tổ tiên của develop e5317f5, không có commit chưa gộp.
+- Đã xóa nhánh local bằng git branch -d codex/answer-images, không dùng -D. Kiểm nhánh không còn và HEAD develop không đổi; toàn bộ commit/code/ảnh vẫn trong develop. Không thay đổi remote, không chạy lại test vì chỉ đổi ref Git.
+- Cập nhật lịch sử/index cho thao tác này; chưa commit tài liệu hoặc push vì yêu cầu mới chỉ là xóa nhánh. Không còn việc dở của yêu cầu xóa nhánh.
+
+## Tư vấn API model khi có nhiều người dùng — 03/12/2026
+
+- Người dùng hỏi nên chọn API model nào trong/ngoài Gemini khi nhiều người dùng; chỉ tư vấn, chưa yêu cầu đổi provider, bật billing hoặc triển khai code. Đọc generator.py và chat-performance để đối chiếu Gemini Interactions hiện có, cache và trần ba lượt.
+- Tra tài liệu chính thức cập nhật về giá/function calling/rate limits. Gemini 3.5 Flash-Lite Standard: 0,30 USD input/2,50 USD output mỗi triệu token; GPT-6 Luna Standard 0,10/0,50; Claude Haiku 5.5 0,10/0,50 khi prompt không quá 100.000 token; deepseek-flash input cache miss 0,15–0,30/output 0,60–1,20 theo giờ off-peak/peak. Giá không phải số đo độ đúng/độ trễ của dự án.
+- Khuyến nghị ít công chuyển đổi: thử Gemini 3.5 Flash-Lite trả phí trước; ứng viên ngoài Gemini ưu tiên benchmark GPT-6 Luna, đối chiếu Claude Haiku 5.5 và DeepSeek Flash. Có thể dùng provider khác làm dự phòng khi đã có adapter/kiểm chứng, giữ cùng một agent và ba lượt, retry trong lượt đang lỗi. Code hiện chỉ có Gemini transport, không thể thay tên model sang hãng khác là chạy. Chưa tích hợp hoặc gọi model thật.
+- Không suy capacity từ tổng tài khoản người dùng: cần số câu/phút cao điểm, tổng token cả câu, hit cache và quota thực của tài khoản. Gemini giới hạn theo project, không theo API key; trả phí có quota cao hơn nhưng không bảo đảm hết 503. Ví dụ 100 câu cache miss/phút, mỗi câu hai lượt không retry tương đương khoảng 200 HTTP/phút; retry/fallback có thể tăng HTTP trong lượt, hit cache 0.
+- Ví dụ chi phí minh họa 10.000 câu, tổng mỗi câu 10.000 input + 2.000 output tính trên mọi lượt: Gemini khoảng 80 USD, Luna/Haiku khoảng 20 USD, DeepSeek khoảng 27–54 USD. Đây là giả định input không cache, không phải đo token thực tế hoặc báo giá tháng; chưa tính ảnh hưởng cache/thuế/các khoản khác. Model dùng tokenizer khác nên cần đo lại cùng bộ ca.
+- Nguồn chính thức: https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite ; https://aistudio.google.com/docs/rate-limits ; https://developers.openai.com/api/docs/models/gpt-6-luna ; https://platform.claude.com/docs/en/about-claude/pricing ; https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide ; https://api-docs.deepseek.com/quick_start/pricing/ .
+- Chỉ cập nhật lịch sử/index, không sửa code/config/model/cache/billing, không commit/push hoặc gọi API model để benchmark. Không chạy test vì không thay hành vi. Chưa có benchmark so sánh tiếng Việt/tool/schema/citation/p95/cost trên dữ liệu dự án; bước lựa chọn cuối phụ thuộc tải/ngân sách và kết quả benchmark nếu người dùng yêu cầu.
+
+## Hiện toàn bộ ảnh, bỏ Xem thêm/Thu gọn — 03/12/2026
+
+### Yêu cầu và công việc
+
+Người dùng gửi ảnh nút Xem thêm 2 ảnh và yêu cầu bỏ chức năng mở rộng/thu gọn, hiển thị tất cả ngay từ đầu. Tạo nhánh codex/show-all-answer-images từ develop e5317f5; giữ các thay đổi lịch sử/index chưa commit từ hai lượt trước. Không sửa backend hoặc bắt đầu tích hợp model khác.
+
+- Code: web/src/components/AnswerImages.tsx bỏ expanded/setExpanded, slice(0,4) và nút toggle; map toàn bộ images. web/src/styles/index.css xóa image-more. Giữ lazy/async, caption/link nguồn, credit ẩn, lỗi ảnh và dialog/phím/focus. API vẫn tối đa 10 ảnh; không thay dữ liệu/cache/.env/source_revision backend hoặc trần agent.
+- Kiểm browser trước sửa trên Docker: assertion cần 10 thẻ nhưng thực tế 4, thất bại đúng yêu cầu. Sau sửa 13 web test/0 skip (191,2981ms), TypeScript/production build đạt. Không thêm unit test so khớp implementation cho thay đổi nhỏ; kiểm hành vi thực bằng browser.
+- Chrome DevTools MCP không có; dùng CDP headless/profile tạm hiện có, không cài dependency hoặc tác động browser cá nhân. Production preview 4173 và Docker 25173, mỗi môi trường sáu ca: 10 ảnh ở 1440/1024/768/320px, sáu ảnh ở 390px, không ảnh ở 390px. Toàn bộ thẻ xuất hiện ngay, không toggle, mọi ảnh tải qua media proxy thật khi cuộn, đúng caption/link, phóng to/Escape/Enter/đóng/focus đúng, không tràn hoặc console. Response chat dùng fixture từ luồng API thật của đợt trước với HTTP model giả lập, không chặn media. Đã xem screenshot 390px phần cuối gallery không có nút.
+- Build/tạo lại riêng web Docker; hai file source local/runtime hash LF-normalized khớp. Backend không build/restart, không chạy lại backend unit/integration vì không sửa backend. 0 Google HTTP thật. Không khẳng định mọi ảnh tải ngay đồng thời: lazy loading vẫn theo viewport và không còn bảo đảm chỉ bốn file tải ban đầu. Chưa đo A/B Internet latency mới.
+- Tài liệu: README, data/media/README; docs/frontend, answer-images, api, architecture, code-guide, chat-performance, image-catalog, roadmap (bảng trạng thái), decisions (Bước tiếp theo), tasks/plan, tasks/todo, lịch sử/index. Tạo docs/all-answer-images-evaluation.json; số đo 4→N→4 cũ giữ làm lịch sử.
+
+### Kết quả và bước tiếp theo
+
+Yêu cầu hiển thị toàn bộ ảnh đã hoàn tất; tải lại web để nhận bản mới. Chưa commit/gộp nhánh mới hoặc push; các commit develop đã có giữ nguyên. Những giới hạn ảnh/model và xử lý 502 bước 2 không đổi. [Kiểm chứng](../all-answer-images-evaluation.json).
+
+Kiểm chốt UI toàn bộ ảnh: 15 Markdown/541 đích liên kết local tồn tại, git diff --check đạt, staging rỗng và HEAD e5317f5 giữ nguyên trên codex/show-all-answer-images. Năm service Docker running/healthy, hai browser run đã kết thúc thành công; dừng preview tạm 4173 bằng Ctrl+C, giữ web Docker chạy. Chưa stage/commit/push.
+
+## Làm rõ mức 0,01 USD cho model — 03/12/2026
+
+- Người dùng hỏi có model tốn 0,01 USD hoặc thấp hơn, chưa nêu đơn vị. Tách hai trường hợp mỗi câu hỏi và mỗi triệu token, không coi giá mỗi triệu token là giá một câu.
+- Kiểm lại nguồn chính thức GPT-6 Luna https://developers.openai.com/api/docs/models/gpt-6-luna và DeepSeek https://api-docs.deepseek.com/quick_start/pricing/ . Luna Standard 0,10 USD/triệu input và 0,50 USD/triệu output; ví dụ tổng mọi lượt 10.000 input + 2.000 output tính phí cho một câu tương đương 0,002 USD, dưới 0,01 USD. Đây là giả định, không phải token/chi phí thực tế của Ashen Wan; không bảo đảm mọi câu dưới ngưỡng khi nguồn dài hoặc có retry/reasoning thêm.
+- Nếu ngưỡng 0,01 USD/triệu token: DeepSeek Flash có input cache hit 0,003–0,006 USD/triệu, nhưng input cache miss 0,15–0,30 và output 0,60–1,20 USD/triệu theo giờ. Không trình bày giá cache hit như toàn bộ giá model hoặc khẳng định không tồn tại lựa chọn khác khi chưa khảo sát toàn thị trường.
+- Chỉ tư vấn và cập nhật lịch sử/index; không sửa code/config, đổi API/model/billing, benchmark, test hoặc gọi model thật; không commit/push. Giữ thay đổi UI hiện toàn bộ ảnh đang chưa commit trên codex/show-all-answer-images.
+
+## Tư vấn gói Google AI Pro sinh viên trong ảnh — 03/12/2026
+
+- Người dùng gửi gói Google AI Pro ưu đãi sinh viên 122.000đ/tháng và hỏi model/quota request/token. Chỉ đọc ảnh và tra tài liệu chính thức, chưa đăng ký/mua/kích hoạt billing.
+- Google One Help hiện liệt kê Gemini 4 Neon trong ứng dụng, Gemini 4 Carbon trong AI Mode, các công cụ hỗ trợ coding và Developer Program premium. Gemini Apps Help công bố AI Pro hạn mức 4x chuẩn, context 1 triệu token, cửa sổ sử dụng 5 giờ và giới hạn tuần; đây là app, không được suy ra RPM/TPM của API hoặc token miễn phí tháng.
+- Quyền lợi API hiện có: FAQ Google Developer Program công bố Google AI Pro nhận 10 USD Google Cloud developer credit mỗi tháng, dùng được cho Gemini API sau khi liên kết/kích hoạt tài khoản Developer Program và Cloud Billing. Blog Google ngày 13/11/2026 xác nhận claim/apply credit trực tiếp trong AI Studio. Không nói gói Pro hoàn toàn không có quyền lợi API theo thông tin cũ.
+- Quota API vẫn theo model/usage tier/project và xem thực tế trong AI Studio, không request/token vô hạn hoặc tự tăng quota mọi API key chỉ vì mua gói. Không khẳng định mọi ưu đãi sinh viên/tài khoản chắc chắn được cấp credit khi chưa thấy điều khoản/Benefits thực tế; đề xuất kiểm mục 10 USD monthly Cloud credits cho đúng tài khoản/gói.
+- Khuyến nghị cân nhắc nếu vừa dùng app/coding/lưu trữ vừa dùng credit cho thử nghiệm Ashen Wan; không coi gói này bảo đảm phục vụ nhiều người. Credit là tiền dùng API, không số câu cố định; hết credit vẫn cần quản lý phí sử dụng/quota.
+- Nguồn: https://support.google.com/googleone/answer/14534406?hl=en ; https://support.google.com/gemini/answer/16275805?hl=en ; https://developers.google.com/profile/help/benefits?hl=en ; https://blog.google/innovation-and-ai/technology/developers-tools/google-cloud-credits-gdp-ai-studio/ ; https://aistudio.google.com/docs/rate-limits . Tài liệu hiện hành có model/quyền lợi mới hơn ảnh, không dùng tên model trong ảnh để suy token/quota.
+- Chỉ cập nhật lịch sử/index, không sửa code/config, gọi model thật, chạy test, đăng ký dịch vụ, commit hoặc push; giữ thay đổi UI chưa commit.
+
+Bổ sung điều kiện credit đã đối chiếu: Blog Google 13/11 nêu yêu cầu Gemini API nạp trước tối thiểu 5 USD và duy trì balance để dùng promotional credits; FAQ Developer Program giải thích tùy Prepay/Postpay, Prepay balance về 0 thì tạm ngừng trừ credit cho đến khi nạp thêm. Không coi giá thuê bao trong ảnh là toàn bộ chi phí khởi tạo API. Nguồn: https://developers.google.com/profile/help/faq#how-do-google-cloud-credits-work-with-the-gemini-api-and-google-ai-studio .
