@@ -236,3 +236,4 @@ Người dùng muốn toàn bộ code hiện tại nằm ở develop và xóa c�
 - Có thể khảo sát cache bản dịch nguồn theo nội dung/phiên bản/quy ước dịch để tránh dịch lại đoạn giống nhau giữa nhiều câu hỏi. Đây là đề xuất cần thiết kế và đo, chưa triển khai hoặc khẳng định mức tiết kiệm.
 - Cần đo nhiều cách hỏi và lặp các ca khó để xác nhận độ ổn định, vì kết quả 5/6 câu trong 2 lượt là bộ nhỏ một lần chạy. Mọi cải thiện giữ một agent, trần 3 lượt, không thêm lượt kiểm/dịch riêng.
 - Chỉ tư vấn và bổ sung lịch sử trên develop; không sửa code ứng dụng, tạo file mới/nhánh mới, chạy test/build hoặc gọi Gemini, không push GitHub.
+- Người dùng hỏi đã lưu lịch sử session chưa. Đã kiểm tra bản ghi này tồn tại, có nội dung đến trao đổi tối ưu ngày 02/12/2026, được liên kết trong danh sách session và đã có commit 632b82c trên develop trước lần xác nhận này. Chỉ ghi thêm xác nhận; không sửa code hoặc gọi Gemini.
