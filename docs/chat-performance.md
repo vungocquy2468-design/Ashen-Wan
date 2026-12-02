@@ -111,3 +111,9 @@ Câu Fire Keeper lúc 22:01:01–22:01:38 Việt Nam, trace 8b8bd180cbd34f63: t�
 Chỉ tăng CHAT_CACHE_VERSION từ answer-images-catalog-v1-20261202 thành answer-images-extra-v1-20261203 sau import metadata ảnh; phần còn lại cấu hình không đổi, không FLUSHDB. Prompt/mô tả công cụ Fire Keeper cũng đổi source_revision. Cache miss/bypass giữ trần ba lượt, hit 0 lượt/0 HTTP. Runtime thật với HTTP model giả kiểm đúng namespace cũ/mới, cache giữ images và chỉ xóa key thử nghiệm.
 
 391 ánh xạ mới thêm 332 file riêng/166.495.450 byte; tổng approved 1.612 file/297.412.112 byte. Ảnh khu vực/quái có thể lớn hơn icon; giữ nguyên byte nguồn, tối đa 5 MiB/file. Ca tám nhóm mới trả 10 metadata ảnh/5.175 byte (UTF-8 JSON của riêng images theo script); không phải kích thước toàn response. Browser Docker 1440/390px chỉ yêu cầu bốn media đầu trước xem thêm, 4→10→4 và phóng to đạt. Không gửi ảnh vào Gemini hoặc thêm lượt model. Chưa đo lại latency ảnh bằng bộ bảy mẫu/A-B; số đo ngày 02/12 ở trên không đại diện bộ ảnh lớn mới. [Kiểm chứng và giới hạn](extra-image-catalog-evaluation.json).
+
+## 03/12/2026 — Bỏ Xem thêm/Thu gọn ảnh
+
+Gallery render ngay toàn bộ ảnh trong response, tối đa 10 theo hợp đồng hiện có. Native loading=lazy/decoding=async vẫn giữ; browser có thể tải nhiều hơn bốn file ban đầu tùy viewport và cơ chế preload, không còn bảo đảm giới hạn bốn request ảnh trước thao tác mở rộng. Không đồng nhất render toàn bộ thẻ với ép tải mọi file lập tức. Những số đo chỉ tải bốn ảnh/4→N→4 phía trên là lịch sử trước thay đổi này.
+
+Không đổi backend, dữ liệu, Gemini, source_revision backend hoặc CHAT_CACHE_VERSION; không thêm request chat/model. 13 web test/build và browser production preview/Docker ở năm bề rộng đạt, media thật qua proxy, 0 Google HTTP. Chưa đo A/B latency/Internet sau thay đổi. [Kiểm chứng](all-answer-images-evaluation.json).

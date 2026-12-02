@@ -823,3 +823,15 @@ Người dùng đã cho phép commit và merge, thay thế yêu cầu giữ unco
 
 - Yêu cầu commit/gộp đã hoàn tất ở local develop; chưa push remote. Tiếp tục làm trên develop hoặc tạo nhánh mới cho yêu cầu tiếp theo.
 - Những giới hạn ảnh (125 đích mới/bảy ngoại lệ cũ, chưa có bản đồ vị trí nhặt) và đánh giá dịch/model thật giữ nguyên. Bước 2 sửa đầu ra 502 chưa triển khai, vẫn cần yêu cầu và bằng chứng log mới; không tăng trần ba lượt.
+
+## 03/12/2026 — Hiển thị toàn bộ ảnh trong câu trả lời
+
+Người dùng yêu cầu bỏ Xem thêm/Thu gọn, thay bằng hiện tất cả ảnh. Tạo nhánh codex/show-all-answer-images từ develop e5317f5, giữ nguyên lịch sử tư vấn/xóa nhánh đang chưa commit. AnswerImages bỏ state expanded, slice bốn ảnh và button; CSS xóa image-more. Không thêm cấu hình hoặc đổi schema/API/metadata/nguồn/giới hạn 10 ảnh. Giữ lazy loading, lỗi ảnh và dialog/focus hiện có.
+
+Browser red trên Docker cũ: cần 10 thẻ nhưng chỉ có 4. Bản mới 13 web test/0 skip và typecheck/build đạt; production preview/Docker kiểm 320/390/768/1024/1440px, đủ 6/10 thẻ không cần bấm, không toggle/tràn/console; đúng caption/link, phóng to/Escape/Enter/focus, thiếu ảnh không gallery. 0 Google HTTP, chỉ mock response chat từ fixture API trước, file ảnh thật qua proxy. Hai source web local/container hash LF-normalized khớp; web Docker build/tạo lại. Không chạy backend test vì không sửa backend, không đổi cache/version. [Báo cáo](all-answer-images-evaluation.json).
+
+## Bước tiếp theo — sau UI toàn bộ ảnh 03/12/2026
+
+- Yêu cầu hiện toàn bộ ảnh đã hoàn tất trên nhánh codex/show-all-answer-images; tải lại trang để nhận bản web mới. Chưa commit/gộp nhánh mới hoặc push; giữ các commit develop đã có.
+- Native lazy loading vẫn hoạt động theo viewport; không còn ràng buộc chỉ tải bốn file ban đầu. Số đo 4→N→4 trong báo cáo cũ là lịch sử, chưa có A/B hiệu năng Internet mới.
+- Những giới hạn ảnh/dịch và xử lý đầu ra 502 bước 2 giữ nguyên; chưa đổi API model theo phần tư vấn.

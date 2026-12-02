@@ -108,7 +108,7 @@ Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/m
 
 ## Hỏi đáp có nguồn (agent)
 
-**Ảnh cập nhật 03/12/2026:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Manifest/DB có 1.729 ánh xạ approved, một rejected; web hiện 4 ảnh đầu và cho xem thêm/phóng to. Hợp đồng không đổi khi mở rộng danh mục. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Kiểm chứng ngoài tám ô/cache](extra-image-catalog-evaluation.json), [hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI ban đầu](chat-gallery-evaluation.json).
+**Ảnh cập nhật 03/12/2026:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Manifest/DB có 1.729 ánh xạ approved, một rejected; web hiện toàn bộ ảnh ngay từ đầu và cho phóng to, không còn Xem thêm/Thu gọn theo cập nhật 03/12. Hợp đồng không đổi khi mở rộng danh mục. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Kiểm chứng ngoài tám ô/cache](extra-image-catalog-evaluation.json), [hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI ban đầu](chat-gallery-evaluation.json).
 
 Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. Credit vẫn bắt buộc trong response/validation/cache; từ yêu cầu UI ngày 02/12/2026, gallery/dialog không render dòng credit, chỉ hiện caption và link nguồn. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
 

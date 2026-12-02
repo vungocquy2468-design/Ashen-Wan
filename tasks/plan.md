@@ -55,3 +55,7 @@ Chi tiết tiêu chí, phụ thuộc và kiểm tra nằm trong [todo.md](todo.m
 Người dùng chọn toàn bộ nhóm còn lại. Khảo sát 371 canonical gốc trong 15 bảng ngoài tám ô, bổ sung scoped parser và 391 ánh xạ đã xem/duyệt cho 246 đích. 125 đích thiếu ảnh được liệt kê, không gán ảnh suy đoán; tổng 1.450/1.582 đích có ảnh. Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người trong answer/text_vi mới, giữ nguồn gốc. [Danh mục](../docs/image-catalog.md), [kiểm chứng](../docs/extra-image-catalog-evaluation.json).
 
 455 unit/11 integration, import hai lần, cache version mới/backend build và 24 ca runtime giả HTTP đạt. Browser Docker 1440/390px đạt 4→10→4; không đổi UI, không chạy lại web unit/build và không gọi Google. Giữ nguyên dữ liệu game, các ánh xạ cũ và trần ba lượt; chưa commit. Còn thiếu nguồn ảnh phù hợp cho 125 đích mới/bảy ngoại lệ cũ và ảnh vị trí nhặt. Chưa đánh giá lại chất lượng dịch/model thật; xử lý đầu ra 502 bước 2 vẫn chưa bắt đầu.
+
+## UI bổ sung: toàn bộ ảnh — 03/12/2026
+
+Đã bỏ Xem thêm/Thu gọn và giới hạn bốn thẻ trong gallery; mọi ảnh có trong response hiện ngay, API tối đa 10 giữ nguyên. Native lazy loading/nguồn/phóng to/focus vẫn hoạt động. 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật. Nhánh codex/show-all-answer-images, chưa commit. [Kiểm chứng](../docs/all-answer-images-evaluation.json).

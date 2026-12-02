@@ -18,7 +18,6 @@ function ImageFigure({ image, onOpen }: { image: AnswerImage; onOpen: (image: An
 
 /** Ảnh nhận diện tách khỏi Markdown; URL chỉ đi qua hợp đồng media của API. */
 export default function AnswerImages({ images = [] }: { images?: AnswerImage[] }) {
-  const [expanded, setExpanded] = useState(false);
   const [active, setActive] = useState<AnswerImage | null>(null);
   const [failedLarge, setFailedLarge] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,10 +32,8 @@ export default function AnswerImages({ images = [] }: { images?: AnswerImage[] }
   return <section className="answer-images" aria-labelledby={headingId}>
     <h3 id={headingId}>Ảnh minh họa</h3>
     <div className="answer-image-grid">
-      {(expanded ? images : images.slice(0, 4)).map((image) => <ImageFigure key={image.image_id} image={image} onOpen={open} />)}
+      {images.map((image) => <ImageFigure key={image.image_id} image={image} onOpen={open} />)}
     </div>
-    {images.length > 4 && <button type="button" className="image-more" aria-expanded={expanded}
-      onClick={() => setExpanded(!expanded)}>{expanded ? 'Thu gọn ảnh' : `Xem thêm ${images.length - 4} ảnh`}</button>}
     <dialog ref={dialog} className="image-dialog" aria-labelledby={dialogHeadingId} onClose={() => setActive(null)}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;

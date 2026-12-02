@@ -96,3 +96,11 @@ Kết quả 02/12/2026: khảo sát đủ 1.211 đích, 1.204 có ảnh approved
 - [x] Đổi quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người cho answer/text_vi, giữ text/quote Anh; kiểm payload runtime bằng HTTP giả lập.
 
 Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/không pending, 1.612 file riêng/297.412.112 byte. 455 unit/11 integration, 24 ca runtime model HTTP giả lập/0 Google HTTP, browser Docker 1440/390px 4→10→4 đạt. Không sửa frontend hoặc chạy lại web unit/build. [Coverage/đích thiếu](../docs/image-catalog.md), [báo cáo](../docs/extra-image-catalog-evaluation.json). Chưa đo chất lượng dịch bằng Gemini thật; ảnh vị trí nhặt/bản đồ và bước 2 xử lý đầu ra 502 chưa triển khai. Không stage/commit/push.
+
+## UI: hiện toàn bộ ảnh — 03/12/2026
+
+- [x] Bỏ state/nút Xem thêm/Thu gọn, map toàn bộ ảnh của response; xóa CSS nút không còn dùng.
+- [x] Kiểm red trước sửa 4≠10, sau sửa 13 web test/build và browser production preview/Docker ở 320/390/768/1024/1440px; nguồn/phóng to/focus/không tràn/console đạt.
+- [x] Nạp lại web Docker, giữ backend/data/cache/model và trần ba lượt.
+
+Chưa commit/gộp nhánh codex/show-all-answer-images; không gọi Gemini. [Bằng chứng](../docs/all-answer-images-evaluation.json).

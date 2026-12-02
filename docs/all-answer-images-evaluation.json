@@ -1,0 +1,725 @@
+{
+  "date_vietnam": "2026-12-03",
+  "branch": "codex/show-all-answer-images",
+  "behavior": "Render every response image immediately; no expand/collapse control; native lazy loading kept.",
+  "code_files": [
+    "web/src/components/AnswerImages.tsx",
+    "web/src/styles/index.css"
+  ],
+  "validation": {
+    "red_before_change": "Expected 10 image cards, actual 4 on Docker; assertion failed.",
+    "web_tests": 13,
+    "web_skips": 0,
+    "web_test_duration_ms": 191.2981,
+    "typescript_and_production_build": true,
+    "browser": [
+      {
+        "url": "http://127.0.0.1:4173",
+        "google_http_requests": 0,
+        "chat": "Real prior Docker API fixture with model HTTP mocked; media fetched through real backend proxy",
+        "results": [
+          {
+            "width": 1440,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 1024,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 768,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 390,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 6
+          },
+          {
+            "width": 320,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 390,
+            "images": 0,
+            "gallery_absent": true,
+            "image_count": 0
+          }
+        ]
+      },
+      {
+        "url": "http://127.0.0.1:25173",
+        "google_http_requests": 0,
+        "chat": "Real prior Docker API fixture with model HTTP mocked; media fetched through real backend proxy",
+        "results": [
+          {
+            "width": 1440,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 1024,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 768,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 390,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 6
+          },
+          {
+            "width": 320,
+            "images": [
+              {
+                "caption": "Ảnh nhận diện Endurance",
+                "source": "https://darksouls3.wikidot.com/endurance",
+                "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Knight",
+                "source": "https://darksouls3.wikidot.com/class:knight",
+                "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Aldrich Faithful",
+                "source": "https://darksouls3.wikidot.com/covenants",
+                "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Warriors of Sunlight",
+                "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+                "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+                "loaded": true
+              },
+              {
+                "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+                "source": "https://darksouls3.wikidot.com/ending",
+                "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+                "loaded": true
+              },
+              {
+                "caption": "Ảnh nhận diện Hollow Soldier",
+                "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+                "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+                "loaded": true
+              }
+            ],
+            "no_expand_collapse": true,
+            "overflow": false,
+            "creditAbsent": true,
+            "zoom_escape_enter_focus": true,
+            "image_count": 10
+          },
+          {
+            "width": 390,
+            "images": 0,
+            "gallery_absent": true,
+            "image_count": 0
+          }
+        ]
+      }
+    ],
+    "runtime_source_hashes_lf_normalized": {
+      "src/components/AnswerImages.tsx": "0abe71be769d8f4411650e029ea1024cb926dd29e849b87922acf773d367efde",
+      "src/styles/index.css": "a466e29dcad0d97f81596d5275ac2c19b112544eaf891b955ccf176794c0a6b4"
+    },
+    "web_docker_built_recreated": true,
+    "google_http_requests": 0,
+    "backend_tests_rerun": false,
+    "reason": "Only frontend rendering/state and unused CSS changed.",
+    "final_checks": {
+      "markdown_files": 15,
+      "local_links_exist": 541,
+      "git_diff_check": true,
+      "five_services_healthy": true,
+      "head_unchanged": "e5317f5",
+      "staging_empty": true,
+      "temporary_preview_stopped": true
+    }
+  },
+  "unchanged_contracts": [
+    "API maximum 10 images per response",
+    "image metadata/source links",
+    "zoom and keyboard focus",
+    "native lazy loading",
+    "backend/model/cache/data"
+  ],
+  "limitations": [
+    "Browser chat response is a captured real API fixture with mocked model HTTP; media uses the real backend/proxy.",
+    "No real model or Internet latency benchmark."
+  ],
+  "committed": false
+}

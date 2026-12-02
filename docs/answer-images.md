@@ -89,7 +89,7 @@ Thêm images: list[AnswerImage] mặc định rỗng. Giữ các trường chat/
 
 Ghép sau khi có checked.sources và số nguồn cuối cùng. Câu direct/clarify/insufficient/unverified có images rỗng. Citation bị bỏ không đóng góp ảnh. Một nguồn kể tên nhiều vật phẩm không tự đủ để gắn ảnh các vật phẩm đó: V1 chỉ theo danh tính nguồn, chưa nhận diện thực thể trong văn bản.
 
-Tối đa 10 ảnh/response theo thứ tự ổn định; UI hiện 4 ảnh đầu và xem thêm. Giữ chặn HTML/ảnh tùy ý trong Markdown. Ảnh là khối riêng dưới câu trả lời, trước Thông số/Nguồn; có chú thích, nguồn, phóng to bằng bàn phím và xử lý ảnh hỏng. Dòng ghi công được ẩn ở thẻ ảnh/dialog theo yêu cầu; metadata credit vẫn bắt buộc và không bị xóa. Không gọi model thêm hoặc gửi file/base64 vào Gemini/Redis.
+Tối đa 10 ảnh/response theo thứ tự ổn định; UI hiện toàn bộ ảnh ngay từ đầu, không có Xem thêm/Thu gọn (cập nhật 03/12). Giữ chặn HTML/ảnh tùy ý trong Markdown. Ảnh là khối riêng dưới câu trả lời, trước Thông số/Nguồn; có chú thích, nguồn, phóng to bằng bàn phím và xử lý ảnh hỏng. Dòng ghi công được ẩn ở thẻ ảnh/dialog theo yêu cầu; metadata credit vẫn bắt buộc và không bị xóa. Không gọi model thêm hoặc gửi file/base64 vào Gemini/Redis.
 
 Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ liệu/duyệt ảnh, tăng CHAT_CACHE_VERSION và tạo lại backend. Route media kiểm review_status ngay cả khi URL xuất phát từ response cache cũ.
 
@@ -143,3 +143,7 @@ Yêu cầu ngày 02/12/2026: bỏ nội dung giữa caption “Ảnh nhận di�
 Mở rộng default collector thành 24 bảng canonical không parent, thêm scoped parser cho ảnh khu vực/infobox/icon/đúng hàng endings. Khảo sát 371 đích ngoài tám ô, xem tám sheet và duyệt 391 ánh xạ cho 246 đích; 125 đích thiếu được báo rõ, không suy ảnh theo tên hoặc dùng ảnh của bản ghi khác. Tổng 1.450/1.582 đích có ảnh, 1.729 approved/một rejected; API/cache/kind=entity/giới hạn 10 ảnh và ba lượt agent giữ nguyên. Covenant ranks dùng huy hiệu covenant, ending là biểu tượng minh hoạ; ảnh khu vực không phải vị trí nhặt.
 
 Fire Keeper tự xưng tôi/của tôi và gọi người chơi người/của người trong answer và SourceTranslation.text_vi mới. Sửa prompt/mô tả công cụ trong lượt trả lời hiện có, giữ text Anh/quote gốc, không thay từ toàn cục. 455 unit/11 integration, 24 ca runtime giả HTTP và browser Docker hai bề rộng đạt; import hai lần, đổi cache version/nạp backend. Không gọi Google; chất lượng dịch thật chưa được đánh giá lại. [Coverage/ngoại lệ](image-catalog.md), [kiểm chứng](extra-image-catalog-evaluation.json).
+
+## 10. Hiện toàn bộ ảnh — 03/12/2026
+
+Web hiển thị tất cả images có trong response ngay từ đầu, bỏ Xem thêm/Thu gọn và state mở rộng. Giới hạn API vẫn tối đa 10; không thay metadata/nguồn/cache/backend/model. Native lazy loading chỉ điều khiển thời điểm tải theo viewport, không giấu thẻ ảnh hoặc yêu cầu người dùng bấm mở thêm. [Kiểm chứng mới](all-answer-images-evaluation.json): 13 web test/build và browser hai môi trường/năm bề rộng đạt. Các phép đo 4→6→4/4→9→4/4→10→4 ở những mục trước là lịch sử.

@@ -1,6 +1,6 @@
 # Sơ đồ kiến trúc Ashen Wan
 
-**Ảnh có nguồn (03/12/2026):** collector theo lô → data/media → duyệt ID tường minh → importer → entity_images; endpoint media phục vụ file chỉ đọc. Đã khảo sát 24 bảng gốc, 1.450/1.582 đích có ảnh, gồm 246/371 đích ngoài tám ô. Sau check_answer, service gắn ảnh theo nguồn hợp lệ/canonical/parent/source_ids, không thêm công cụ/model. Cache giữ metadata; web gallery/dialog, thiếu ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [quy trình và ngoại lệ](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json). Ảnh khu vực không phải vị trí nhặt; ảnh vị trí chưa triển khai.
+**Ảnh có nguồn (03/12/2026):** collector theo lô → data/media → duyệt ID tường minh → importer → entity_images; endpoint media phục vụ file chỉ đọc. Đã khảo sát 24 bảng gốc, 1.450/1.582 đích có ảnh, gồm 246/371 đích ngoài tám ô. Sau check_answer, service gắn ảnh theo nguồn hợp lệ/canonical/parent/source_ids, không thêm công cụ/model. Cache giữ metadata; web hiển thị toàn bộ ảnh của response ngay từ đầu và giữ dialog phóng to, thiếu ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [quy trình và ngoại lệ](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json). Ảnh khu vực không phải vị trí nhặt; ảnh vị trí chưa triển khai.
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
