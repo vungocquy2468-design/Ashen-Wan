@@ -2,6 +2,8 @@
 
 Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
+**Ảnh bổ sung (02/12/2026):** [data/media](../data/media/README.md) đã có manifest 16 cột và một ảnh Estus Shard đã duyệt; tách khỏi CSV nguồn. Bước 2 chỉ ghi file offline, chưa có bảng ảnh hoặc migration trong database. Schema/khóa nối dự kiến ở [hợp đồng ảnh](answer-images.md).
+
 | Bảng | Khóa chính | Nội dung | Số dòng snapshot |
 | --- | --- | --- | ---: |
 | entities | table_name, entity_id | Tên, cha/canonical, số chunk, metadata | 27.253 |

@@ -97,7 +97,7 @@ Ví dụ nhập query trong Swagger:
 
 ## Hỏi đáp có nguồn (agent)
 
-**Thiết kế bổ sung ảnh (02/12/2026):** [hợp đồng ảnh](answer-images.md) đã chốt ở bước 1 trên nhánh `codex/answer-images`. Trường `images` và endpoint `/api/media/{image_id}` trong tài liệu đó **chưa được triển khai**; API hiện tại bên dưới vẫn giữ nguyên.
+**Bổ sung ảnh (02/12/2026):** [hợp đồng](answer-images.md) và [collector offline/ảnh Estus Shard](../data/media/README.md) đã hoàn tất bước 1–2 trên nhánh `codex/answer-images`. Trường `images` và endpoint `/api/media/{image_id}` **chưa được triển khai**; API hiện tại bên dưới giữ nguyên.
 
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì giữ thứ tự cũ. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò. [Đo trước/sau](chat-section-coverage-evaluation.json).
 

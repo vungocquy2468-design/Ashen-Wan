@@ -4,6 +4,8 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 ## Phạm vi hiện tại
 
+**Collector ảnh (02/12/2026):** chạy trên môi trường Python local, extra media/dev cài Pillow 13.0.0; không chạy trong container chat. [Hướng dẫn thu và duyệt](../data/media/README.md). Bước 2 chưa nhập ảnh vào database, mount media trong Docker hoặc đổi API/cache; không cần build/restart dịch vụ cho dữ liệu ảnh chưa được nối vào runtime.
+
 Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent Gemini (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
 Mở chat: `make dev` → **http://localhost:25173**. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.

@@ -1,7 +1,7 @@
 # Hợp đồng ảnh trong câu trả lời
 
 - Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
-- Trạng thái: **hoàn tất thiết kế bước 1, chưa triển khai runtime**. Hỏi người dùng trước mỗi bước tiếp theo.
+- Trạng thái: **hoàn tất bước 1–2**: hợp đồng, collector offline và một ảnh Estus Shard đã duyệt. Chưa triển khai database/API/UI ảnh; hỏi người dùng trước bước 3. [Dữ liệu và lệnh](../data/media/README.md).
 - Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
 
 ## 1. Phạm vi
@@ -59,7 +59,7 @@ CSV UTF-8 BOM, quote toàn bộ ô theo quy ước dataset; một dòng mỗi á
 
 V1 giữ byte ảnh raster gốc đã kiểm, không chuyển định dạng để tránh cần hai loại hash. Nhiều ánh xạ có thể dùng chung file theo content_hash, nhưng mỗi ánh xạ có image_id riêng. Không tự duyệt chỉ vì alt/tên file khớp.
 
-Thu trang HTTPS từ darksouls3.wikidot.com, thu ảnh HTTPS từ darksouls3.wdfiles.com. URL không có credentials, chỉ cổng 443/mặc định. Kiểm mỗi đích redirect, từ chối host ngoài danh sách và địa chỉ private/reserved. Tải tuần tự, timeout 20 giây/request, tối đa 3 redirect; body ảnh tối đa 5 MiB, HTML tối đa 2 MiB. Lỗi tải ghi lại, không đổi host hoặc tải lại toàn kho.
+Thu trang HTTPS từ darksouls3.wikidot.com, thu ảnh HTTPS từ darksouls3.wdfiles.com. URL không có credentials, chỉ cổng 443/mặc định. Kiểm mỗi đích redirect, từ chối host ngoài danh sách và địa chỉ private/reserved; pin IP đã kiểm, giữ Host/SNI. Tải tuần tự, timeout I/O 20 giây (không phải deadline tổng tác vụ), tối đa 3 redirect; body ảnh tối đa 5 MiB, HTML tối đa 2 MiB. Lỗi tải ghi lại, không đổi host hoặc tải lại toàn kho.
 
 ## 4. Lưu và phục vụ ở bước 3
 
@@ -113,3 +113,5 @@ Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ l
 | I14 | Một nguồn tổng hợp nhắc nhiều vật phẩm | Không tự gắn ảnh thực thể chưa có nguồn định danh riêng. |
 
 Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ gọi model thật khi cần đánh giá toàn luồng, đếm riêng lượt agent/HTTP, báo dự kiến trước khi chạy nhiều. Bước 1 chỉ kiểm tính nhất quán tài liệu/khóa dataset và liên kết, không chạy các ca runtime này.
+
+**Bước 2 đã kiểm:** 34 test collector/duyệt ảnh đạt, toàn bộ 332 unit Backend đạt; thu lại ảnh thật giữ manifest/hash/approved. Một phần kiểm downloader/file/redirect của I12 đã có; các ca API/cache/gallery chưa triển khai/chạy. Không gọi Gemini hoặc nhập database ở bước 2.

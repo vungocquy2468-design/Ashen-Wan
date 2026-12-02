@@ -1,6 +1,6 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
-Nhánh: `codex/answer-images`. Bước 1 hoàn tất về thiết kế; các bước sau chưa bắt đầu. Xem [plan.md](plan.md) và [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
+Nhánh: `codex/answer-images`. Bước 1–2 hoàn tất; các bước 3–7 chưa bắt đầu. Xem [plan.md](plan.md) và [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
 
 ## 1. Chốt hợp đồng ảnh
 
@@ -14,15 +14,17 @@ Kết quả 02/12/2026: chốt tài liệu hợp đồng, kiểm sáu khóa th�
 
 ## 2. Thu và duyệt ảnh Estus Shard
 
-- [ ] Công cụ thu ảnh chỉ dùng trang nguồn có trong dataset; lọc ảnh trang trí, kiểm URL/file và ghi kết quả có thể chạy lại.
-- [ ] Có một ảnh nhận diện đã duyệt, tên/nguồn/ghi công/hash đầy đủ; không sửa CSV nguồn.
+- [x] Công cụ thu ảnh chỉ dùng trang nguồn có trong dataset; lọc ảnh trang trí, kiểm URL/file và ghi kết quả có thể chạy lại.
+- [x] Có một ảnh nhận diện đã duyệt, tên/nguồn/ghi công/hash đầy đủ; không sửa CSV nguồn.
 
 Kiểm chứng: xem ảnh thật, mở trang nguồn và kiểm manifest/file/hash; HTTP giả cho lỗi tải/redirect/định dạng nếu triển khai downloader.
 Phụ thuộc: 1. File dự kiến: script thu ảnh, manifest, ảnh và tài liệu nguồn (3–5 file).
 
+Kết quả 02/12/2026: [ảnh và manifest](../data/media/README.md), collector list/download/approve; 34 test collector và toàn bộ 332 unit đạt, không skip ở bản cuối. Validate-only CSV nguồn đạt, không gọi Gemini. Chờ người dùng đồng ý bước 3.
+
 ## Mốc: Dữ liệu thử nghiệm
 
-- [ ] Manifest nối đúng bản ghi Estus Shard, ảnh đúng và CSV cũ nguyên vẹn.
+- [x] Manifest nối đúng bản ghi Estus Shard, ảnh đúng và CSV cũ nguyên vẹn (validate-only khớp hash/quan hệ/số lượng).
 
 ## 3. Nạp và phục vụ ảnh local
 

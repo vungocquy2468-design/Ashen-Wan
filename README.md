@@ -1,5 +1,7 @@
 # Ashen Wan
 
+Ảnh có nguồn: đã có [collector offline và một ảnh Estus Shard đã duyệt](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–2). Chưa hiển thị ảnh trong câu trả lời; [kế hoạch/các bước còn lại](tasks/todo.md).
+
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
 Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](#docker-gpu) dành riêng cho máy của author, dùng chung code, cache model và dữ liệu. Người clone dự án dùng hướng dẫn CPU mặc định.

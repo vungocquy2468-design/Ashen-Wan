@@ -1,5 +1,7 @@
 # Sơ đồ kiến trúc Ashen Wan
 
+**Ảnh có nguồn (02/12/2026, bước 2):** collector offline `scripts/collect_images.py` → Wikidot/WDFiles → `data/media/` đã có một ảnh Estus Shard được duyệt. Luồng này chưa nối vào PostgreSQL/chat/API/web; các sơ đồ runtime bên dưới vẫn mô tả hệ thống hiện tại. [Hợp đồng/tiến độ](answer-images.md), [lệnh thu ảnh](../data/media/README.md).
+
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
 | # | Sơ đồ | Trả lời câu hỏi |

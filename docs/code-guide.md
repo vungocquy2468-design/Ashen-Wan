@@ -71,6 +71,8 @@ Khi gọi `GET /api/health/connections`, FastAPI gọi `connections(response)`; 
 
 ## 2. Nhập CSV vào PostgreSQL
 
+**Ảnh bổ sung (02/12/2026, bước 2):** `backend/scripts/collect_images.py` → `app/ingest/media.py` đọc danh tính CSV, thu ảnh Wikidot theo whitelist rồi ghi `data/media/`. list/download/approve không gọi PostgreSQL/Gemini và không nằm trong request chat. Pillow 13.0.0 thuộc extra media/dev, chưa thêm vào image runtime. [Lệnh/dữ liệu](../data/media/README.md), [hợp đồng](answer-images.md). Import ảnh vào database là bước 3 chưa thực hiện.
+
 Bắt đầu ở **[scripts/ingest.py](../backend/scripts/ingest.py)**. File này có `main()` riêng cho lệnh nhập dữ liệu.
 
 ```text

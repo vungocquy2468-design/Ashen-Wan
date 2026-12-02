@@ -14,7 +14,11 @@ dynamic = ["dependencies"]
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.4.1.post1",
+    "Pillow==13.0.0",
 ]
+
+# Thu/kiểm ảnh offline; không thêm dependency vào image chat runtime ở bước 2.
+media = ["Pillow==13.0.0"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
