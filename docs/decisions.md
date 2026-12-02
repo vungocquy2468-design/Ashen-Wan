@@ -814,3 +814,12 @@ Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh 
 - Nếu bổ sung tiếp 125 đích mới/bảy ngoại lệ cũ hoặc vị trí nhặt, cần ảnh nguồn có thể đối chiếu danh tính/địa điểm; không gán ảnh của bản ghi khác hoặc mở host theo suy đoán. Ảnh khu vực hiện là phong cảnh, không phải bản đồ nhặt đồ.
 - Theo dõi cách dịch Fire Keeper trong câu hỏi thật, chỉ đo Gemini khi có hạn mức và báo riêng số lượt/HTTP; giữ trần ba lượt, không có lượt sửa dịch riêng.
 - Bước 2 xử lý đầu ra 502 vẫn chờ người dùng đồng ý và log mới; không tự mở rộng nhiệm vụ hiện tại. Chưa stage/commit/push.
+
+## 03/12/2026 — Commit và gộp vào develop theo yêu cầu
+
+Người dùng đã cho phép commit và merge, thay thế yêu cầu giữ uncommitted trước đó. Đã tách bảy commit theo nội dung và fast-forward develop 22811ac→1f0d5c7, gồm đủ năm commit ảnh trước đó và bảy commit mới; không xung đột, giữ nhánh tính năng, chưa push. Rà soát trước merge sửa test phụ thuộc CSV đang ignore bằng snapshot versioned của đủ 1.582 khóa; vẫn kiểm nguồn thực khi hiện diện, không skip/hạ coverage. 455 unit/11 integration/13 web và build đạt, mutation phát hiện sai hàng ending, snapshot không CSV bảy test đạt. Hash 49 CSV và file của 1.730 ánh xạ giữ đúng sau merge, tree hai nhánh khớp. Tạo commit tài liệu cuối trên develop để ghi kết quả. [Bằng chứng Git](commit-merge-evaluation.json).
+
+## Bước tiếp theo — sau merge 03/12/2026
+
+- Yêu cầu commit/gộp đã hoàn tất ở local develop; chưa push remote. Tiếp tục làm trên develop hoặc tạo nhánh mới cho yêu cầu tiếp theo.
+- Những giới hạn ảnh (125 đích mới/bảy ngoại lệ cũ, chưa có bản đồ vị trí nhặt) và đánh giá dịch/model thật giữ nguyên. Bước 2 sửa đầu ra 502 chưa triển khai, vẫn cần yêu cầu và bằng chứng log mới; không tăng trần ba lượt.

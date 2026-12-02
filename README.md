@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Ảnh có nguồn (03/12/2026): nhánh `codex/answer-images` đã khảo sát toàn bộ **1.582 thực thể gốc thuộc 24 bảng**, gồm các nhóm ngoài tám ô Khám phá. **1.450 thực thể có ảnh đã duyệt**; đợt bổ sung có 391 ánh xạ cho 246/371 thực thể ngoài tám ô, còn 125 chưa có ảnh phù hợp. PostgreSQL giữ 1.729 ánh xạ approved và một rejected; file ảnh nằm trong data/media. Gallery có chú thích/nguồn/phóng to, dòng ghi công đã ẩn và metadata vẫn được giữ. Ảnh khu vực là phong cảnh, ảnh vị trí nhặt chưa có nguồn xác minh. [Danh mục và ngoại lệ](docs/image-catalog.md), [kiểm chứng mới](docs/extra-image-catalog-evaluation.json), [tiến độ](tasks/todo.md). **Đang commit và gộp vào develop theo yêu cầu mới ngày 03/12.**
+Ảnh có nguồn (03/12/2026): nhánh `codex/answer-images` đã khảo sát toàn bộ **1.582 thực thể gốc thuộc 24 bảng**, gồm các nhóm ngoài tám ô Khám phá. **1.450 thực thể có ảnh đã duyệt**; đợt bổ sung có 391 ánh xạ cho 246/371 thực thể ngoài tám ô, còn 125 chưa có ảnh phù hợp. PostgreSQL giữ 1.729 ánh xạ approved và một rejected; file ảnh nằm trong data/media. Gallery có chú thích/nguồn/phóng to, dòng ghi công đã ẩn và metadata vẫn được giữ. Ảnh khu vực là phong cảnh, ảnh vị trí nhặt chưa có nguồn xác minh. [Danh mục và ngoại lệ](docs/image-catalog.md), [kiểm chứng mới](docs/extra-image-catalog-evaluation.json), [tiến độ](tasks/todo.md). **Đã commit và gộp vào develop ngày 03/12/2026; chưa push remote.**
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 

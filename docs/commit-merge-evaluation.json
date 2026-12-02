@@ -1,0 +1,66 @@
+{
+  "date_vietnam": "2026-12-03",
+  "user_authorized_commit_and_merge": true,
+  "source_branch": "codex/answer-images",
+  "target_branch": "develop",
+  "target_before": "22811ac",
+  "feature_head": "1f0d5c7b17d45d331d66da2f77d6c8b4963627ca",
+  "merge_mode": "fast-forward",
+  "merge_conflicts": 0,
+  "feature_commits_integrated": 12,
+  "new_commits_before_merge": [
+    {
+      "commit": "1d1ce3d",
+      "subject": "fix: diagnose invalid Gemini output without logging private data",
+      "files": 6
+    },
+    {
+      "commit": "61ad5fc",
+      "subject": "feat: expand the reviewed image catalogue across entity groups",
+      "files": 1628
+    },
+    {
+      "commit": "e19c5d5",
+      "subject": "fix: use toi for Fire Keeper first-person translations",
+      "files": 2
+    },
+    {
+      "commit": "2573990",
+      "subject": "feat: add location questions to every exploration category",
+      "files": 1
+    },
+    {
+      "commit": "a97f7e0",
+      "subject": "fix: hide image credits while preserving source metadata",
+      "files": 1
+    },
+    {
+      "commit": "0ca83d7",
+      "subject": "feat: show cited sources in an outside-dismissible dialog",
+      "files": 4
+    },
+    {
+      "commit": "1f0d5c7",
+      "subject": "docs: record image coverage and verification results",
+      "files": 21
+    }
+  ],
+  "working_tree_clean_after_merge": true,
+  "merged_tree_equals_feature": true,
+  "source_csv_hashes_unchanged": 49,
+  "all_manifest_file_hashes_checked": 1730,
+  "checks": {
+    "backend_unit": 455,
+    "postgres_redis_integration": 11,
+    "web_tests": 13,
+    "web_typecheck_build": true,
+    "root_snapshot_without_game_csv": 7,
+    "ending_mutation_detected": true,
+    "restored_ending_tests_passed": 3
+  },
+  "review_fix": "Pin all 1582 canonical roots in a versioned fixture; keep live CSV hash/root comparison when present.",
+  "google_http_requests_this_task": 0,
+  "pushed": false,
+  "feature_branch_retained": true,
+  "notes": "Seven commits grouped by concern, then fast-forward. Final documentation commit records the observed result on develop. Initial merge flag was rejected before merging; retry used supported --no-stat. No merge conflict or code resolution."
+}
