@@ -226,3 +226,13 @@ Người dùng muốn toàn bộ code hiện tại nằm ở develop và xóa c�
 - Làm rõ không có merge commit riêng: ba nhánh codex vốn cùng trỏ một commit với develop, không có lịch sử riêng cần merge. Toàn bộ thay đổi chưa commit đã được lưu trên develop trước khi xóa các nhánh tạm; không bỏ mất code.
 - Chỉ xác nhận và bổ sung lịch sử; không sửa ứng dụng, đổi main, chạy test/build, gọi Gemini hoặc push GitHub.
 - Người dùng xác nhận lại việc không mất code của ba nhánh. Đối chiếu từng ref cũ trong bản sao branches.txt với develop: cả ba đều là ancestor; snapshot 79888da nằm trên develop. Hash các file Backend/Frontend còn nguyên so với bản sao trước gom nhánh, working tree sạch trước cập nhật nhật ký. Chỉ bổ sung xác nhận vào lịch sử, không đổi code hoặc push.
+
+## Bổ sung cùng phiên — 02/12/2026: hướng tối ưu tiếp theo
+
+- Người dùng hỏi còn tối ưu được nữa không. Tiếp tục dùng cùng bản ghi của cuộc trò chuyện dù đã sang ngày Việt Nam 02/12; không tạo nhánh hoặc session mới.
+- Đối chiếu trạng thái develop (working tree sạch trước cập nhật lịch sử), việc còn dở trong decisions, Evidence.add, kiểm trích dẫn, vòng lặp và tài liệu telemetry. Không chạy đo mới.
+- Ưu tiên giảm lời bình ngoài nguồn: A01 đã có ví dụ tốc độ/bộ chiêu thức không được nguồn kèm hỗ trợ; kiểm quote không xác minh mọi ý trong answer. Đây là vấn đề thực tế đã thấy, không phải kết luận mới từ một lần chạy model khác.
+- Hướng giảm token cần thử: tránh chọn đồng thời nội dung trùng giữa chunk tổng hợp và chunk con, vẫn giữ đủ bằng chứng, chỉ số, nguồn gốc và toàn văn bản dịch của các nguồn được hiển thị. Việc gửi source_text một lần/chunk đã có; không đề xuất lại như tính năng chưa làm.
+- Có thể khảo sát cache bản dịch nguồn theo nội dung/phiên bản/quy ước dịch để tránh dịch lại đoạn giống nhau giữa nhiều câu hỏi. Đây là đề xuất cần thiết kế và đo, chưa triển khai hoặc khẳng định mức tiết kiệm.
+- Cần đo nhiều cách hỏi và lặp các ca khó để xác nhận độ ổn định, vì kết quả 5/6 câu trong 2 lượt là bộ nhỏ một lần chạy. Mọi cải thiện giữ một agent, trần 3 lượt, không thêm lượt kiểm/dịch riêng.
+- Chỉ tư vấn và bổ sung lịch sử trên develop; không sửa code ứng dụng, tạo file mới/nhánh mới, chạy test/build hoặc gọi Gemini, không push GitHub.
