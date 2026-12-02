@@ -1,5 +1,7 @@
 # Lượt Gemini, công cụ và số request trong Ashen Wan
 
+**Ảnh trong response (02/12/2026, bước 4):** backend gắn metadata images sau khi kiểm nguồn, dựa trên entity/canonical/parent đã có. Đây không phải công cụ/lượt Gemini mới và không chạy embedding/vector cho ảnh. Cache hit giữ ảnh với 0 lượt/0 HTTP Gemini. [Hợp đồng](answer-images.md), [kiểm chứng](chat-images-evaluation.json). Gallery còn chờ bước 5.
+
 Tài liệu tổng hợp nội dung của 5 ảnh chụp cuộc trao đổi, kèm các điều kiện đã kiểm chứng với code và backend đang chạy ngày 01/12/2026. Các ví dụ dưới đây minh họa cách hệ thống có thể hoạt động, không phải lộ trình cố định Gemini bắt buộc chọn.
 
 ## 1. Một câu hỏi đi qua các lượt Gemini thế nào? — Ảnh 1

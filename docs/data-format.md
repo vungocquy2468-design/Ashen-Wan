@@ -12,6 +12,8 @@ Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm t
 | facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 |
 | entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1 (bước 3) |
 
+Bước 4 bổ sung images vào ChatResponse/cache bằng metadata của bảng này và source_ids đã kiểm; không lưu byte/base64 trong Redis hoặc embedding ảnh. Nguồn text và bốn bảng game giữ nguyên. [Hợp đồng API](answer-images.md), [kiểm bước 4](chat-images-evaluation.json).
+
 ID nguồn được giữ nguyên. Khóa thực thể luôn gồm cả tên bảng và ID. Foreign key kiểm tra cha/canonical, chủ sở hữu chunk/facts và hai đầu quan hệ. Các liên kết cha/canonical được kiểm tra cuối transaction để không phụ thuộc thứ tự CSV.
 
 Mỗi cột `metadata` giữ nguyên toàn bộ hàng nguồn, gồm URL, giấy phép, trạng thái nguồn, NG/variant, level/infusion, branch và các phần tiếp nối. `facts.data` giữ các giá trị dưới dạng chuỗi đúng như CSV, kể cả ô trống, `None`, `N/A`, dấu %, chữ scaling và `+10`. Chưa ép kiểu số hàng loạt; khi làm tra cứu thông số cần xử lý kiểu và điều kiện riêng cho từng trường.

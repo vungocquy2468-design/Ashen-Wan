@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Ảnh có nguồn: đã có [collector, importer và API ảnh Estus Shard](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–3), lưu metadata PostgreSQL và mount file chỉ đọc. Chưa hiển thị ảnh trong câu trả lời; [các bước còn lại](tasks/todo.md).
+Ảnh có nguồn: đã có [collector/import/media và metadata ảnh trong response chat](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–4). Cache giữ ảnh, nguồn đã kiểm quyết định ảnh; gallery còn chờ bước 5. [Tiến độ](tasks/todo.md).
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 

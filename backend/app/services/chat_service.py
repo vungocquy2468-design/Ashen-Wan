@@ -15,6 +15,7 @@ from app.rag.agent.answer import check_answer
 from app.rag.agent.loop import run_agent
 from app.rag.agent.tools import SOURCE_TEXT_CHARS, ToolContext
 from app.services.chat_cache import answer_cached
+from app.services.answer_images import images_for_sources
 from app.telemetry import chat_measurement
 
 INSUFFICIENT = "Chưa đủ bằng chứng trong dữ liệu hiện có để trả lời câu hỏi này."
@@ -68,4 +69,4 @@ def _generate_answer(connection: Connection, client: QdrantClient | None, query:
                       text_vi=item.get("text_vi", ""))
                for index, item in enumerate(checked.sources, 1)]
     return ChatResponse(answer=checked.answer, sources=sources, insufficient_evidence=False,
-                        stats=checked.stats, warnings=warnings, **base)
+                        stats=checked.stats, warnings=warnings, images=images_for_sources(connection, sources), **base)

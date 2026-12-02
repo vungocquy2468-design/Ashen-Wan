@@ -8,6 +8,7 @@ from redis.exceptions import ConnectionError
 
 from app.api.schemas.chat import ChatResponse
 from app.api.schemas.source import Source
+from app.api.schemas.image import AnswerImage
 from app.services import chat_service
 from app.services import chat_cache
 
@@ -168,3 +169,59 @@ def test_different_questions_do_not_share_an_answer(cache):
     ask()
     result = chat_service.answer_question(None, None, "Different question")
     assert not result.cache_hit and cache[1].call_count == 2
+
+
+def install_image(cache):
+    _, generate = cache
+    original = generate.side_effect
+    image = AnswerImage(image_id='a' * 64, entity_name='Claymore', media_url='/api/media/' + 'a' * 64,
+                        caption='Ảnh thử nghiệm', kind='entity', source_ids=[1],
+                        source_page_url='https://darksouls3.wikidot.com/weapon:claymore',
+                        credit='Generated test fixture', width=32, height=24)
+    generate.side_effect = lambda *a, **kw: original(*a, **kw).model_copy(update={'images': [image.model_copy(deep=True)]})
+    return image
+
+
+def test_cache_retains_image_metadata_without_regeneration(cache):
+    install_image(cache)
+    first, second = ask(), ask()
+    assert first.images and second.images == first.images
+    assert second.cache_hit and second.requests == second.http_requests == 0
+    assert cache[1].call_count == 1
+
+
+@pytest.mark.parametrize('patch', [{'media_url': 'https://evil.test/x.png'}, {'source_ids': [99]}])
+def test_corrupt_image_cache_is_regenerated(cache, patch):
+    install_image(cache)
+    ask()
+    values, generate = cache
+    [key] = values
+    payload = json.loads(values[key])
+    payload['images'][0].update(patch)
+    values[key] = json.dumps(payload)
+    result = ask()
+    assert not result.cache_hit and generate.call_count == 2
+    assert result.images[0].source_ids == [1]
+    assert result.images[0].media_url.startswith('/api/media/')
+
+
+def test_old_cache_without_images_is_compatible(cache):
+    ask()
+    values, generate = cache
+    [key] = values
+    payload = json.loads(values[key])
+    payload.pop('images', None)
+    values[key] = json.dumps(payload)
+    result = ask()
+    assert result.cache_hit and result.images == [] and generate.call_count == 1
+
+
+def test_image_revision_and_bypass_use_fresh_metadata(cache, monkeypatch):
+    image = install_image(cache)
+    first = ask()
+    image.caption = 'Ảnh phiên bản mới'
+    fresh = ask(use_cache=False)
+    assert fresh.images[0].caption != first.images[0].caption and not fresh.cache_hit
+    monkeypatch.setattr(chat_service.settings, 'chat_cache_version', 'new-image-data')
+    result = ask()
+    assert not result.cache_hit and result.images[0].caption == image.caption

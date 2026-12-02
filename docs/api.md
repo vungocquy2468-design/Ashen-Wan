@@ -108,7 +108,11 @@ Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/m
 
 ## Hỏi đáp có nguồn (agent)
 
-**Bổ sung ảnh (02/12/2026):** bước 1–3 đã có [collector/import/ảnh Estus Shard](../data/media/README.md) và endpoint media. Trường `images` trong response chat **chưa triển khai** (bước 4), các trường chat bên dưới giữ nguyên.
+**Bổ sung ảnh (02/12/2026, bước 4):** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Một ảnh Estus Shard và endpoint media đã chạy; gallery là bước 5. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [báo cáo và metadata mẫu](chat-images-evaluation.json).
+
+Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
+
+Ghép ảnh sau kiểm quote; direct/clarify/insufficient/unverified trả images rỗng. Không có ảnh hoặc file hỏng/mất vẫn trả chữ; lỗi database giữ cơ chế 503 hiện có. Payload/cache cũ không có images đọc thành []; metadata ảnh sai URL/ID/kích thước/số nguồn bị validation chặn. Cache hit giữ images, không chạy lại agent hoặc lookup ảnh; endpoint media vẫn kiểm approved/file khi tải ảnh.
 
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì giữ thứ tự cũ. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò. [Đo trước/sau](chat-section-coverage-evaluation.json).
 

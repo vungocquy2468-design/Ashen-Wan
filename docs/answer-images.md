@@ -1,7 +1,7 @@
 # Hợp đồng ảnh trong câu trả lời
 
 - Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
-- Trạng thái: **hoàn tất bước 1–3**: hợp đồng, collector, một ảnh approved trong PostgreSQL và endpoint media đang chạy. Chưa thêm images vào ChatResponse/gallery; hỏi người dùng trước bước 4. [Dữ liệu và lệnh](../data/media/README.md).
+- Trạng thái: **hoàn tất bước 1–4**: collector/import/media và images trong ChatResponse/cache đã chạy. Chưa có gallery; hỏi người dùng trước bước 5. [Dữ liệu và lệnh](../data/media/README.md).
 - Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
 
 ## 1. Phạm vi
@@ -69,7 +69,9 @@ GET /api/media/{image_id} chỉ phục vụ file local đã đăng ký và appro
 
 Ảnh có Content-Type đã kiểm, X-Content-Type-Options: nosniff, ETag theo content_hash; cache riêng trình duyệt tối đa 600 giây rồi revalidate để hạn chế ảnh đã thu hồi. Docker mount kho ảnh read-only. Không nhận SVG/GIF/HTML hoặc endpoint proxy URL tùy ý trong V1.
 
-## 5. ChatResponse ở bước 4
+## 5. ChatResponse đã triển khai ở bước 4
+
+AnswerImage kiểm entity_name tối đa 300 ký tự, caption 300, credit 2.000, URL HTTPS Wikidot tối đa 2.048; width/height là integer theo giới hạn file. ChatResponse kiểm image_id không trùng và source_ids tồn tại/đúng thứ tự. File/metadata ảnh hỏng bị bỏ mà vẫn giữ đáp án chữ; lỗi database không bị che. Cache hit không đọc lại DB/file ảnh, nên cần tăng phiên bản khi đổi dữ liệu; UI xử lý ảnh 404 thuộc bước 5.
 
 Thêm images: list[AnswerImage] mặc định rỗng. Giữ các trường chat/cách kiểm quote hiện có. Web cũ bỏ qua trường mới; web mới coi response thiếu images là []. Nếu images có mặt mà sai kiểu, parser từ chối, không âm thầm ép kiểu.
 
@@ -93,7 +95,7 @@ Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ l
 
 ## 6. Bộ ca nghiệm thu
 
-Đây là **yêu cầu kiểm chứng cho bước sau, chưa chạy**:
+Đây là bộ ca nghiệm thu; trạng thái kiểm theo từng bước nằm cuối mục. Các phần gallery/ảnh vị trí vẫn chưa triển khai:
 
 | Mã | Tình huống | Kết quả bắt buộc |
 | --- | --- | --- |
@@ -117,3 +119,5 @@ Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ 
 **Bước 2 đã kiểm:** 34 test collector/duyệt ảnh đạt, toàn bộ 332 unit Backend đạt; thu lại ảnh thật giữ manifest/hash/approved. Một phần kiểm downloader/file/redirect của I12 đã có; các ca API/cache/gallery chưa triển khai/chạy. Không gọi Gemini hoặc nhập database ở bước 2.
 
 **Bước 3 đã kiểm:** 366 unit/9 integration PostgreSQL đạt; import idempotent, pending/rejected, FK, canonical/parent/chu kỳ và migration round-trip trong schema test. API ảnh thật qua backend/proxy trả đúng hash, 200/304/404/422; mount read-only và mã nguồn local/runtime khớp. Tăng cache version sau import. Các ca images trong ChatResponse/gallery vẫn chưa triển khai. [Báo cáo](media-storage-evaluation.json).
+
+**Bước 4 đã kiểm:** 394 unit/10 integration đạt; kiểm gộp ảnh/nguồn, nguồn bị bỏ, URL model, giới hạn, metadata/cache sai và tương thích payload cũ. Smoke Docker với DB/Redis thật, call_agent giả lập: miss 2 lượt/0 HTTP Google, hit 0 lượt/0 HTTP giữ ảnh, bypass tạo mới; URL ảnh thật 200. Không dùng smoke để đánh giá chất lượng model/bản dịch thật. Không đổi ngân sách/công cụ, gallery vẫn chờ bước 5. [Báo cáo](chat-images-evaluation.json).

@@ -139,3 +139,24 @@ def test_migration_round_trip_in_transaction_owned_schema(connection):
         migration.downgrade()
     assert not inspect(connection).has_table('entity_images', schema=schema)
     assert inspect(connection).has_table('entity_images', schema='public')
+
+
+def test_answer_images_merge_canonical_and_view_sources(connection, media_manifest, monkeypatch):
+    from app.api.schemas.source import Source
+    from app.config import settings
+    from app.services.answer_images import images_for_sources
+    root, row, _, _ = media_manifest
+    monkeypatch.setattr(settings, 'media_dir', root)
+    import_images(connection, root)
+    view_id = uuid4().hex * 2
+    connection.execute(insert(entities).values(table_name='items', entity_id=view_id, name='view', chunk_count=0,
+                       canonical_table='items', canonical_entity_id=row['entity_id'],
+                       parent_table='items', parent_entity_id=row['entity_id'], metadata={'record_role': 'view'}))
+    sources = [Source(id=i, chunk_id=f'source-chunk-{i}', table_name='items', entity_id=identity,
+                      entity_name='Media test', source_url=row['source_page_url'], text='Media test')
+               for i, identity in enumerate([row['entity_id'], view_id], 1)]
+    [image] = images_for_sources(connection, sources)
+    assert image.source_ids == [1, 2] and image.image_id == row['image_id']
+    assert image.entity_name == 'Media test'
+    connection.execute(update(entity_images).where(entity_images.c.image_id == row['image_id']).values(review_status='rejected'))
+    assert images_for_sources(connection, sources) == []

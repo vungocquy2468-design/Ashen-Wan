@@ -4,7 +4,7 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 ## Phạm vi hiện tại
 
-**Ảnh (02/12/2026, bước 3):** collector/importer chạy trên venv extra media/dev (Pillow 13.0.0); endpoint runtime không cần decoder. Migration c6f2b9a4d831 và một ảnh đã nhập; backend mount ./data/media:/media:ro, MEDIA_DIR=/media. Sau đổi ảnh/duyệt trong DB phải tăng CHAT_CACHE_VERSION và tạo lại backend. Đã build/nạp lại riêng backend, giữ web và các dịch vụ dữ liệu. [Lệnh thu/duyệt/import và API thử](../data/media/README.md), [kết quả](media-storage-evaluation.json). Không tự nhập ảnh khi make dev; dữ liệu ảnh cần được kiểm/import bằng CLI, chat/gallery chưa gắn ảnh.
+**Ảnh (02/12/2026, bước 4):** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. MEDIA_DIR=/media với mount ./data/media:/media:ro. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng CHAT_CACHE_VERSION và tạo lại backend; đổi code tự tách khóa cache bằng source_revision. Đã build/nạp lại riêng backend có images trong chat, giữ web/storage và chưa làm gallery. [Lệnh](../data/media/README.md), [kiểm bước 4](chat-images-evaluation.json).
 
 Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent Gemini (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 

@@ -17,6 +17,7 @@ def agent(monkeypatch):
     """Thay vòng lặp agent bằng kết quả cố định; ghi lại tham số service truyền vào."""
     calls = []
     monkeypatch.setattr(chat_service.settings, "chat_cache_enabled", False)
+    monkeypatch.setattr(chat_service, "images_for_sources", lambda connection, sources: [])
 
     def install(final, requests=2):
         evidence = Evidence(items={CHUNK["chunk_id"]: CHUNK}, stats={"weapons_upgrades:claymore": STAT})

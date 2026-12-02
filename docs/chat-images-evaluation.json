@@ -1,0 +1,85 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "step": 4,
+  "unit_tests": {
+    "passed": 394,
+    "seconds": 21.69,
+    "skipped": 0
+  },
+  "postgres_integration_tests": {
+    "passed": 10,
+    "seconds": 1.45,
+    "skipped": 0
+  },
+  "runtime_smoke": {
+    "environment": "Docker image, FastAPI TestClient, real PostgreSQL/Redis/media file",
+    "model": "call_agent stubbed; generator._post forbidden; translation is a fixture",
+    "miss": {
+      "status": 200,
+      "agent_rounds": 2,
+      "http_requests": 0,
+      "tool_calls": 1,
+      "cache_hit": false,
+      "images": [
+        {
+          "image_id": "57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e",
+          "entity_name": "Estus Shard",
+          "media_url": "/api/media/57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e",
+          "caption": "Ảnh nhận diện Estus Shard",
+          "kind": "entity",
+          "source_ids": [
+            1
+          ],
+          "source_page_url": "https://darksouls3.wikidot.com/tool:estus-shard",
+          "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+          "width": 512,
+          "height": 512
+        }
+      ]
+    },
+    "hit": {
+      "status": 200,
+      "agent_rounds": 0,
+      "http_requests": 0,
+      "same_images": true,
+      "cache_hit": true
+    },
+    "bypass": {
+      "status": 200,
+      "agent_rounds": 2,
+      "http_requests": 0,
+      "same_images": true,
+      "cache_hit": false
+    },
+    "mock_model_turns_total": 4,
+    "asset_status": 200,
+    "asset_bytes": 17296,
+    "unique_test_cache_key_deleted": true
+  },
+  "database_counts_unchanged": {
+    "entities": 27253,
+    "facts": 27253,
+    "chunks": 34676,
+    "relations": 26197,
+    "entity_images": 1
+  },
+  "app_source_sha256_local_and_container": "051aa01d15bbc94581f2a165a272ac5f0b2242a65e88b88b030473f5ad88b148",
+  "live_checks": [
+    "OpenAPI optional images/AnswerImage",
+    "backend/proxy media bytes and SHA-256",
+    "API/web HTTP 200",
+    "all five services healthy"
+  ],
+  "mutation_check": "wrong source_id appended; same-entity test failed; exact bytes/mtime restored and test passed",
+  "gemini_google_http_calls": 0,
+  "not_tested": [
+    "real model answer/translation quality",
+    "frontend gallery"
+  ],
+  "notes": [
+    "No agent tools, prompt or round budget changed",
+    "Cache contains metadata only, never image bytes",
+    "No database/media-data change in step 4; code revision partitions previous cache keys"
+  ]
+}

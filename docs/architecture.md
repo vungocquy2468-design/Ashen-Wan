@@ -1,6 +1,6 @@
 # Sơ đồ kiến trúc Ashen Wan
 
-**Ảnh có nguồn (02/12/2026, bước 3):** collector → data/media → importer → entity_images; GET /api/media/{image_id} qua API → service → storage trả byte đã kiểm. Backend mount media read-only. Đã có một ảnh Estus Shard approved; chưa gắn ảnh vào ChatResponse/gallery. [Hợp đồng](answer-images.md), [lệnh và dữ liệu](../data/media/README.md).
+**Ảnh có nguồn (02/12/2026, bước 4):** collector → data/media → importer → entity_images; endpoint media phục vụ file chỉ đọc. Sau check_answer, service gắn images vào ChatResponse theo thực thể của nguồn hợp lệ, canonical/parent và source_ids đã đánh lại; không thêm công cụ/model. Cache giữ metadata, hit không lookup lại; gallery chưa làm. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 

@@ -1,8 +1,9 @@
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.source import Source
+from app.api.schemas.image import AnswerImage
 
 
 MAX_HISTORY_TURNS = 2
@@ -59,3 +60,19 @@ class ChatResponse(BaseModel):
     steps: list[str] = Field(default_factory=list)  # Công cụ agent đã gọi, theo thứ tự.
     http_requests: int = 0  # Lần thử HTTP transport Gemini, kể cả retry/fallback/lỗi kết nối.
     cache_hit: bool = False
+    images: list[AnswerImage] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode='after')
+    def check_image_sources(self) -> Self:
+        if not self.images:
+            return self
+        source_ids = [source.id for source in self.sources]
+        if (not source_ids or self.insufficient_evidence or self.unverified or self.needs_clarification
+                or len(set(source_ids)) != len(source_ids)):
+            raise ValueError('Images require checked answer sources')
+        if len({image.image_id for image in self.images}) != len(self.images):
+            raise ValueError('Duplicate response images')
+        for image in self.images:
+            if image.source_ids != [value for value in source_ids if value in image.source_ids]:
+                raise ValueError('Image source IDs must reference sources in response order')
+        return self

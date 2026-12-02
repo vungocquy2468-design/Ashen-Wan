@@ -1,6 +1,6 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
-Ngày: 02/12/2026. Nhánh: `codex/answer-images`. Bước 1–3 đã xong: [hợp đồng](../docs/answer-images.md), [ảnh/collector/import/API media](../data/media/README.md). Các bước 4–7 chưa triển khai. Theo yêu cầu người dùng, hoàn tất mỗi bước phải báo và hỏi trước khi sang bước kế tiếp.
+Ngày: 02/12/2026. Nhánh: `codex/answer-images`. Bước 1–4 đã xong: [hợp đồng](../docs/answer-images.md), [dữ liệu và API](../data/media/README.md). Bước 5–7 chưa triển khai. Theo yêu cầu người dùng, hỏi sau mỗi bước trước khi chuyển tiếp.
 
 ## Mục tiêu và phạm vi
 
@@ -48,4 +48,4 @@ Chi tiết tiêu chí, phụ thuộc và kiểm tra nằm trong [todo.md](todo.m
 
 ## Những việc chưa làm
 
-Đã chốt hợp đồng, làm collector/importer, duyệt và nạp một ảnh Estus Shard; migration/API media và mount read-only đã chạy trong Docker. 366 unit/9 integration đạt, API qua backend/proxy đúng hash và HTTP/cache headers. Chưa thêm images vào chat, chưa làm gallery hoặc gọi Gemini. Dừng để người dùng quyết định sang bước 4.
+Đã hoàn tất collector/import/media và images trong ChatResponse/cache. 394 unit/10 integration đạt; smoke Docker model giả lập với DB/Redis thật, miss 2 lượt, hit 0 lượt/0 HTTP, giữ metadata ảnh. Chưa làm gallery hoặc gọi Google thật trong bước này; chờ người dùng đồng ý bước 5.

@@ -1,6 +1,6 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
-Nhánh: `codex/answer-images`. Bước 1–3 hoàn tất; các bước 4–7 chưa bắt đầu. Xem [plan.md](plan.md) và [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
+Nhánh: `codex/answer-images`. Bước 1–4 hoàn tất; bước 5–7 chưa bắt đầu. Xem [plan.md](plan.md), [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
 
 ## 1. Chốt hợp đồng ảnh
 
@@ -38,12 +38,14 @@ Kết quả 02/12/2026: 366 unit/9 integration đạt; một dòng ảnh thật,
 
 ## 4. Gắn ảnh vào response đã kiểm nguồn
 
-- [ ] images chỉ chứa ảnh đã duyệt của thực thể thuộc nguồn hợp lệ; không lặp ảnh theo chunk và không tự nhận URL model.
-- [ ] Câu không nguồn/thiếu ảnh vẫn hoạt động; response cũ và cache cũ có images rỗng hợp lệ.
-- [ ] Cache hit giữ ảnh, không gọi lại agent; tăng phiên bản khi dữ liệu ảnh đổi.
+- [x] images chỉ chứa ảnh đã duyệt của thực thể thuộc nguồn hợp lệ; không lặp ảnh theo chunk và không tự nhận URL model.
+- [x] Câu không nguồn/thiếu ảnh vẫn hoạt động; response cũ và cache cũ có images rỗng hợp lệ.
+- [x] Cache hit giữ ảnh, không gọi lại agent; tăng phiên bản khi dữ liệu ảnh đổi.
 
 Kiểm chứng: unit service/schema/cache với dữ liệu giả; trường hợp hai thực thể, nguồn bị loại và biến thể; không tăng số lần gọi agent trong test.
 Phụ thuộc: 3. File dự kiến: schema ảnh/chat, service ảnh/chat và test liên quan (tách thành các phần tối đa 5 file khi triển khai).
+
+Kết quả 02/12/2026: 394 unit/10 integration đạt; smoke Docker model giả lập, DB/Redis thật có ảnh Estus Shard trong response, cache hit giữ ảnh và 0 lượt/0 HTTP. Không đổi ngân sách/công cụ hoặc gọi Google. Backend đã nạp lại; chưa làm gallery. [Báo cáo](../docs/chat-images-evaluation.json). Chờ đồng ý bước 5.
 
 ## 5. Hiển thị toàn luồng Estus Shard
 

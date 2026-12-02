@@ -33,6 +33,8 @@ Các thời gian được đo ở các tầng lồng nhau; không cộng `gemini
 
 ## Cache hợp lệ
 
+**Ảnh (02/12/2026, bước 4):** cache JSON giữ cả images (metadata, không có byte/base64). Hit giữ ảnh với 0 lượt/0 HTTP, không truy lại DB/file ảnh. Payload cũ thiếu images đọc thành []; URL/ID ảnh hoặc source_ids hỏng làm cache miss và tạo mới theo cơ chế có sẵn. Đổi code tự đổi source_revision; khi thay dữ liệu/duyệt ảnh phải tăng CHAT_CACHE_VERSION và nạp lại backend. Endpoint media vẫn kiểm approved/hash/file; URL trong cache có thể trả 404 nếu ảnh đã bị thu hồi hoặc mất, UI xử lý ở bước 5. [Kiểm chứng](chat-images-evaluation.json).
+
 Chỉ lưu đáp án có nguồn đã qua bước kiểm quote, không `insufficient_evidence`, `unverified`, `needs_clarification` hoặc `warnings`; mọi nguồn phải có `text` và `text_vi` không rỗng. Không lưu chào hỏi/direct, câu hỏi lại, lỗi, đáp án thiếu nguồn/bản dịch hoặc payload trên 1 MB. Điều kiện này không thay thế việc đánh giá độ đúng ngữ nghĩa hoặc chất lượng bản dịch.
 
 Khóa SHA-256 có tiền tố `ashen:chat:v1:`; không chứa câu hỏi dạng rõ. Khóa xét chính xác câu hỏi, hai cặp hỏi–đáp thực sự được gửi model (đáp án lịch sử cắt 1.500 ký tự), bộ lọc, limit, cấu hình không chứa bí mật và mã băm mã nguồn/prompt của bản triển khai. Đổi model, prompt/code hoặc phiên bản dữ liệu tạo khóa khác. Câu hỏi giống nhau nhưng lịch sử khác không dùng chung đáp án; muốn thử hit dễ nhất, gửi cùng payload hoặc mở cuộc trò chuyện mới rồi hỏi cùng câu.
