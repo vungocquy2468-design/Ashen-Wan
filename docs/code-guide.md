@@ -71,7 +71,7 @@ Khi gọi `GET /api/health/connections`, FastAPI gọi `connections(response)`; 
 
 ## 2. Nhập CSV vào PostgreSQL
 
-**Ảnh bổ sung (02/12/2026, bước 4):** collect_images.py → ingest/media.py thu/duyệt; import_images.py → ingest/media_import.py → storage/postgres/media.py nhập metadata. GET /api/media/{image_id} → media_service.py → storage kiểm approved/path/hash. Sau check_answer, chat_service.py gọi services/answer_images.py → lookup canonical/parent + read_image, gộp image_id/source_ids và dựng schemas/image.py:AnswerImage. ChatResponse kiểm quan hệ với sources; Redis serialize/validate toàn metadata. Request không cần Pillow, không gọi model thêm. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
+**Ảnh bổ sung (02/12/2026, bước 1–5):** collect_images.py → ingest/media.py thu/duyệt; import_images.py → ingest/media_import.py → storage/postgres/media.py nhập metadata. GET /api/media/{image_id} → media_service.py → storage kiểm approved/path/hash. Sau check_answer, chat_service.py gọi services/answer_images.py → lookup canonical/parent + read_image, gộp image_id/source_ids và dựng schemas/image.py:AnswerImage. ChatResponse kiểm quan hệ với sources; Redis serialize/validate toàn metadata. Web api/chat.ts kiểm images và chuẩn hóa trường vắng thành []; MessageList → AnswerImages.tsx hiển thị 4 ảnh đầu, xem thêm và dialog native. Request không cần Pillow, không gọi model thêm. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI](chat-gallery-evaluation.json).
 
 Bắt đầu ở **[scripts/ingest.py](../backend/scripts/ingest.py)**. File này có `main()` riêng cho lệnh nhập dữ liệu.
 

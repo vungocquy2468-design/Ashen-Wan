@@ -1,6 +1,6 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
-Ngày: 02/12/2026. Nhánh: `codex/answer-images`. Bước 1–4 đã xong: [hợp đồng](../docs/answer-images.md), [dữ liệu và API](../data/media/README.md). Bước 5–7 chưa triển khai. Theo yêu cầu người dùng, hỏi sau mỗi bước trước khi chuyển tiếp.
+Ngày: 02/12/2026. Nhánh: `codex/answer-images`. Bước 1–5 đã xong: [hợp đồng](../docs/answer-images.md), [dữ liệu và API](../data/media/README.md), [gallery](../docs/chat-gallery-evaluation.json). Bước 6–7 chưa triển khai. Theo yêu cầu người dùng, hỏi sau mỗi bước trước khi chuyển tiếp.
 
 ## Mục tiêu và phạm vi
 
@@ -48,4 +48,4 @@ Chi tiết tiêu chí, phụ thuộc và kiểm tra nằm trong [todo.md](todo.m
 
 ## Những việc chưa làm
 
-Đã hoàn tất collector/import/media và images trong ChatResponse/cache. 394 unit/10 integration đạt; smoke Docker model giả lập với DB/Redis thật, miss 2 lượt, hit 0 lượt/0 HTTP, giữ metadata ảnh. Chưa làm gallery hoặc gọi Google thật trong bước này; chờ người dùng đồng ý bước 5.
+Đã hoàn tất collector/import/media, images trong ChatResponse/cache và gallery. Bước 4 có 394 unit/10 integration; bước 5 có 13 test web/build, browser production preview và Docker ở 4 bề rộng. Media Estus thật, response chat giả lập, không gọi Google. Chờ người dùng đồng ý bước 6 mở rộng bốn Coal và Undead Bone Shard, kiểm câu nhiều đối tượng/cache/tải trang; chưa làm ảnh vị trí.

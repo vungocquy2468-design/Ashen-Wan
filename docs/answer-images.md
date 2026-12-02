@@ -1,7 +1,7 @@
 # Hợp đồng ảnh trong câu trả lời
 
 - Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
-- Trạng thái: **hoàn tất bước 1–4**: collector/import/media và images trong ChatResponse/cache đã chạy. Chưa có gallery; hỏi người dùng trước bước 5. [Dữ liệu và lệnh](../data/media/README.md).
+- Trạng thái: **hoàn tất bước 1–5**: collector/import/media, images trong ChatResponse/cache và gallery Estus Shard đã chạy. Hỏi người dùng trước bước 6 mở rộng sáu đối tượng. [Dữ liệu và lệnh](../data/media/README.md), [kiểm chứng UI](chat-gallery-evaluation.json).
 - Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
 
 ## 1. Phạm vi
@@ -95,7 +95,7 @@ Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ l
 
 ## 6. Bộ ca nghiệm thu
 
-Đây là bộ ca nghiệm thu; trạng thái kiểm theo từng bước nằm cuối mục. Các phần gallery/ảnh vị trí vẫn chưa triển khai:
+Đây là bộ ca nghiệm thu; trạng thái kiểm theo từng bước nằm cuối mục. Gallery đã triển khai ở bước 5; ảnh vị trí vẫn chưa triển khai:
 
 | Mã | Tình huống | Kết quả bắt buộc |
 | --- | --- | --- |
@@ -121,3 +121,5 @@ Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ 
 **Bước 3 đã kiểm:** 366 unit/9 integration PostgreSQL đạt; import idempotent, pending/rejected, FK, canonical/parent/chu kỳ và migration round-trip trong schema test. API ảnh thật qua backend/proxy trả đúng hash, 200/304/404/422; mount read-only và mã nguồn local/runtime khớp. Tăng cache version sau import. Các ca images trong ChatResponse/gallery vẫn chưa triển khai. [Báo cáo](media-storage-evaluation.json).
 
 **Bước 4 đã kiểm:** 394 unit/10 integration đạt; kiểm gộp ảnh/nguồn, nguồn bị bỏ, URL model, giới hạn, metadata/cache sai và tương thích payload cũ. Smoke Docker với DB/Redis thật, call_agent giả lập: miss 2 lượt/0 HTTP Google, hit 0 lượt/0 HTTP giữ ảnh, bypass tạo mới; URL ảnh thật 200. Không dùng smoke để đánh giá chất lượng model/bản dịch thật. Không đổi ngân sách/công cụ, gallery vẫn chờ bước 5. [Báo cáo](chat-images-evaluation.json).
+
+**Bước 5 đã kiểm:** 13 test web đạt (bao gồm response cũ và 24 payload ảnh sai), TypeScript/build production đạt. Browser production preview và web Docker đã kiểm 320/390/768/1440px: đúng ảnh thật/chú thích/credit/nguồn, không tràn, mở/đóng bằng chuột/Enter/Space/Escape, Tab trong modal và trả focus. Ảnh hỏng giữ đáp án, thiếu images/[] không tạo gallery; 6 ID ảnh giả lập kiểm 4→6→4, không phải 6 ảnh dữ liệu thật. Ảnh qua proxy đúng 17.296 byte/SHA-256 của manifest. Response chat giả lập dùng metadata thật bước 4, không gọi Google hoặc đánh giá chất lượng model; không đổi backend/dữ liệu/trần lượt. [Báo cáo](chat-gallery-evaluation.json).

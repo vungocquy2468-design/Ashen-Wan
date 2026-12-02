@@ -49,16 +49,18 @@ Kết quả 02/12/2026: 394 unit/10 integration đạt; smoke Docker model giả
 
 ## 5. Hiển thị toàn luồng Estus Shard
 
-- [ ] Web đọc images tương thích response cũ, hiển thị đúng ảnh/chú thích/nguồn; thiếu/hỏng ảnh không phá câu trả lời.
-- [ ] Phóng to/đóng bằng chuột và bàn phím, focus hợp lý; không tràn ở 320/390/768/1440px.
-- [ ] Ảnh thật trong Docker khớp manifest và response; ghi kết quả end-to-end trước khi mở rộng.
+- [x] Web đọc images tương thích response cũ, hiển thị đúng ảnh/chú thích/nguồn; thiếu/hỏng ảnh không phá câu trả lời.
+- [x] Phóng to/đóng bằng chuột và bàn phím, focus hợp lý; không tràn ở 320/390/768/1440px.
+- [x] Ảnh thật trong Docker khớp manifest và response; ghi kết quả end-to-end trước khi mở rộng.
 
 Kiểm chứng: npm test, npm run build và browser trên bản production; phần ghép ảnh có thể kiểm bằng response đã lưu để không tốn Gemini. Câu Gemini thật có quota phải thông báo dự kiến trước khi chạy nhiều.
 Phụ thuộc: 4. File dự kiến: kiểu API, parser, component ảnh mới, MessageList và style (khoảng 5 file).
 
+Kết quả 02/12/2026: 13 test web/build đạt; browser production preview và Docker 4 bề rộng đạt, không lỗi console. Metadata Estus thật từ bước 4, media thật đúng hash/17.296 byte; response chat được giả lập, không gọi Gemini. Kiểm thêm ảnh lỗi/response cũ và xem thêm bằng 6 ID giả. Web Docker đã nạp lại. [Báo cáo](../docs/chat-gallery-evaluation.json). Dừng trước bước 6.
+
 ## Mốc: Một đối tượng chạy hoàn chỉnh
 
-- [ ] Estus Shard có đúng ảnh sau câu trả lời, nguồn và cache đúng; không thêm lượt Gemini do gắn ảnh.
+- [x] Estus Shard có đúng ảnh sau câu trả lời, nguồn và cache đúng; không thêm lượt Gemini do gắn ảnh (backend/cache đã kiểm bước 4, UI fixture + media thật đã kiểm bước 5; chưa đo model thật).
 
 ## 6. Mở rộng sáu đối tượng và kiểm hồi quy
 

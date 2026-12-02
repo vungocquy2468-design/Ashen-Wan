@@ -104,11 +104,11 @@ Ví dụ nhập query trong Swagger:
 - 404/no-store: không có ID, pending/rejected, file mất/hỏng hoặc path không hợp lệ. Không trả đường dẫn local hay tải ảnh thay thế từ Internet.
 - 422: sai định dạng ID. 503: lỗi PostgreSQL theo dependency kết nối hiện có.
 
-Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Endpoint đã chạy cho một ảnh Estus Shard; gallery và images trong chat còn là bước sau.
+Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Endpoint, images trong chat và gallery đã chạy cho một ảnh Estus Shard (bước 1–5).
 
 ## Hỏi đáp có nguồn (agent)
 
-**Bổ sung ảnh (02/12/2026, bước 4):** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Một ảnh Estus Shard và endpoint media đã chạy; gallery là bước 5. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [báo cáo và metadata mẫu](chat-images-evaluation.json).
+**Bổ sung ảnh (02/12/2026, bước 1–5):** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Một ảnh Estus Shard, endpoint media và gallery đã chạy; web kiểm hợp đồng, hiện 4 ảnh đầu và cho xem thêm/phóng to. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [metadata mẫu](chat-images-evaluation.json), [kiểm chứng UI](chat-gallery-evaluation.json).
 
 Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
 

@@ -11,7 +11,7 @@ const answer = {
   sources: [{ id: 1, chunk_id: 'chunk-1', entity_id: 'entity-1', table_name: 'items',
     entity_name: 'Estus Shard', source_url: 'https://darksouls3.wikidot.com/tool:estus-shard', text: 'Evidence' }],
   insufficient_evidence: false, needs_clarification: false,
-  clarification_options: [], warnings: [], mode: 'hybrid', stats: [],
+  clarification_options: [], warnings: [], mode: 'hybrid', stats: [], images: [],
 };
 
 test('gửi đúng câu hỏi, không gửi lịch sử giả hoặc key', async () => {
@@ -22,6 +22,51 @@ test('gửi đúng câu hỏi, không gửi lịch sử giả hoặc key', async
     return Response.json(answer);
   };
   assert.deepEqual(await askQuestion('Estus Shard dùng làm gì?'), answer);
+});
+
+const imageId = 'a'.repeat(64);
+const image = { image_id: imageId, entity_name: 'Estus Shard', media_url: `/api/media/${imageId}`,
+  caption: 'Ảnh nhận diện Estus Shard', kind: 'entity', source_ids: [1],
+  source_page_url: 'https://darksouls3.wikidot.com/tool:estus-shard',
+  credit: 'Dark Souls III Wikidot; FromSoftware / Bandai Namco.', width: 512, height: 512 };
+
+test('response cũ thiếu images được chuẩn hóa thành danh sách rỗng', async () => {
+  const { images: _images, ...legacy } = answer;
+  globalThis.fetch = async () => Response.json(legacy);
+  assert.deepEqual((await askQuestion('Estus Shard?')).images, []);
+});
+
+test('giữ metadata ảnh hợp lệ và nguồn theo thứ tự response', async () => {
+  globalThis.fetch = async () => Response.json({ ...answer, images: [image] });
+  assert.deepEqual((await askQuestion('Estus Shard?')).images, [image]);
+  const grouped = { ...image, source_ids: [1, 2] };
+  globalThis.fetch = async () => Response.json({ ...answer,
+    sources: [...answer.sources, { ...answer.sources[0], id: 2 }], images: [grouped] });
+  assert.deepEqual((await askQuestion('Estus Shard?')).images, [grouped]);
+});
+
+test('từ chối ảnh sai hợp đồng, URL ngoài media và nguồn không có bằng chứng', async () => {
+  const patches = [
+    { media_url: 'https://example.com/image.jpg' }, { media_url: `/api/media/${'b'.repeat(64)}` },
+    { image_id: '../file' }, { source_page_url: 'javascript:alert(1)' },
+    { source_page_url: 'https://darksouls3.wikidot.com.evil.test/image' },
+    { source_ids: [] }, { source_ids: [2] }, { source_ids: [1, 1] },
+    { caption: '' }, { credit: ' ' }, { entity_name: 1 }, { kind: 'location' },
+    { width: 0 }, { height: 1.5 }, { width: 8193 }, { width: 8192, height: 8192 },
+  ];
+  const invalid = [null, {}, [image, image], Array.from({ length: 11 }, () => image),
+    ...patches.map((patch) => [{ ...image, ...patch }])];
+  for (const images of invalid) {
+    globalThis.fetch = async () => Response.json({ ...answer, images });
+    await assert.rejects(askQuestion('Estus Shard?'), /không hợp lệ/, JSON.stringify(images));
+  }
+  for (const status of ['insufficient_evidence', 'needs_clarification', 'unverified']) {
+    globalThis.fetch = async () => Response.json({ ...answer, images: [image], [status]: true });
+    await assert.rejects(askQuestion('Estus Shard?'), /không hợp lệ/);
+  }
+  globalThis.fetch = async () => Response.json({ ...answer,
+    sources: [...answer.sources, { ...answer.sources[0], id: 2 }], images: [{ ...image, source_ids: [2, 1] }] });
+  await assert.rejects(askQuestion('Estus Shard?'), /không hợp lệ/);
 });
 
 test('gửi kèm tối đa 2 lượt trước đã có trả lời', async () => {

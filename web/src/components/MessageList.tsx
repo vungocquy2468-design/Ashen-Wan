@@ -3,6 +3,7 @@ import type { Turn } from '../api/types';
 import SourceList from './SourceList';
 import SourceContent from './SourceContent';
 import StatTable from './StatTable';
+import AnswerImages from './AnswerImages';
 
 // Markdown nằm ở chunk riêng (xem AnswerBody.tsx). Bắt đầu tải ngay khi có lượt hỏi đầu tiên,
 // trong lúc chờ backend trả lời, nên thường đã sẵn khi câu trả lời về.
@@ -39,6 +40,7 @@ export default function MessageList({ turns, busy, onRetry, onClarify }: {
           </div>}
           {turn.response.warnings.length > 0 && <details className="warnings"><summary>Lưu ý tra cứu</summary>
             <ul>{turn.response.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></details>}
+          <AnswerImages images={turn.response.images} />
           <StatTable rows={turn.response.stats} />
           <SourceList sources={turn.response.sources} turnId={turn.id} />
           <SourceContent sources={turn.response.sources} />

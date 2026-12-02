@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Ảnh có nguồn: đã có [collector/import/media và metadata ảnh trong response chat](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–4). Cache giữ ảnh, nguồn đã kiểm quyết định ảnh; gallery còn chờ bước 5. [Tiến độ](tasks/todo.md).
+Ảnh có nguồn: đã có [collector/import/media, metadata chat và gallery](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–5). Estus Shard hiển thị ảnh/chú thích/ghi công/nguồn, mở lớn bằng chuột hoặc bàn phím. Cache giữ metadata; chờ đồng ý bước 6 mở rộng sáu đối tượng. [Tiến độ](tasks/todo.md).
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 

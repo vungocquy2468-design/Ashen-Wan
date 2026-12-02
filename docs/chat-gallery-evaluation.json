@@ -1,0 +1,337 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "step": 5,
+  "web_tests": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "invalid_image_payload_cases": 24,
+    "red_before_change": [
+      "legacy images absent -> undefined",
+      "invalid images null accepted"
+    ]
+  },
+  "builds": {
+    "typescript": true,
+    "production_preview": true,
+    "container_node": "v24.22.2",
+    "container_build_environment": "NODE_ENV=production",
+    "same_output_names": true,
+    "assets": {
+      "css": "index-C_-WcSWA.css",
+      "main": "index-Bb4fhPwm.js",
+      "markdown": "AnswerBody-CANfFGc4.js"
+    }
+  },
+  "browser_runs": [
+    {
+      "url": "http://127.0.0.1:4173",
+      "media": {
+        "status": 200,
+        "bytes": 17296,
+        "sha256": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+        "path": "/api/media/57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e"
+      },
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        }
+      ],
+      "other_states": [
+        {
+          "state": "six synthetic IDs using one photo, last photo broken",
+          "first": 4,
+          "expanded": 6,
+          "collapsed": 4,
+          "broken_placeholder": true,
+          "answer_preserved": true,
+          "console_errors": []
+        },
+        {
+          "state": "legacy",
+          "gallery_absent": true,
+          "answer_preserved": true,
+          "console_errors": []
+        },
+        {
+          "state": "empty",
+          "gallery_absent": true,
+          "answer_preserved": true,
+          "console_errors": []
+        }
+      ]
+    },
+    {
+      "url": "http://127.0.0.1:25173",
+      "media": {
+        "status": 200,
+        "bytes": 17296,
+        "sha256": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+        "path": "/api/media/57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e"
+      },
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "images": 1,
+          "thumbnail_fits": true,
+          "horizontal_overflow": false,
+          "answer_before_gallery": true,
+          "sources_after_gallery": true,
+          "modal": {
+            "focusedClose": true,
+            "overflow": false,
+            "fits": true
+          },
+          "interactions": [
+            "mouse open",
+            "Enter open",
+            "Space open",
+            "Escape close",
+            "button close",
+            "backdrop close",
+            "focus returns",
+            "Tab stays modal"
+          ],
+          "console_errors": []
+        }
+      ],
+      "other_states": [
+        {
+          "state": "six synthetic IDs using one photo, last photo broken",
+          "first": 4,
+          "expanded": 6,
+          "collapsed": 4,
+          "broken_placeholder": true,
+          "answer_preserved": true,
+          "console_errors": []
+        },
+        {
+          "state": "legacy",
+          "gallery_absent": true,
+          "answer_preserved": true,
+          "console_errors": []
+        },
+        {
+          "state": "empty",
+          "gallery_absent": true,
+          "answer_preserved": true,
+          "console_errors": []
+        }
+      ]
+    }
+  ],
+  "design_checks": {
+    "existing_brand": "DS3 palette, Noto Serif/Cinzel and ornament retained; no redraw",
+    "question": "Which object is described by this answer?",
+    "face": "original approved Estus Shard photo beside its caption and attribution",
+    "source_lint": {
+      "fail": 0,
+      "warn": 0
+    },
+    "frozen_dom_inspection": {
+      "interactive": false,
+      "fail": 0,
+      "warn": 1,
+      "findings": [
+        {
+          "level": "WARN",
+          "id": "unused-canvas",
+          "width": 1440,
+          "message": "The content stops 196px short of the right edge while it starts -1px from the sidebar."
+        }
+      ],
+      "warning_reason": "Existing centered 820px reading column is intentional; inspector counts the offscreen accessible h1 as its left edge. No overflow in interactive viewport checks."
+    },
+    "screenshots": ".taste-skill/answer-images/ (local ignored artifacts)"
+  },
+  "runtime": {
+    "web_rebuilt": true,
+    "all_five_services_healthy": true,
+    "web_source_sha256_local_and_container": "50e0bf29b7fb70ef1d43e879105677be440b022f711e71cae84c2d53a83ed3dd",
+    "backend_changed": false,
+    "media_data_changed": false,
+    "agent_round_budget_changed": false
+  },
+  "gemini_google_http_calls": 0,
+  "limitations": [
+    "Chat responses intercepted with UI fixtures and real step-4 image metadata; no real model answer quality measured",
+    "Six-ID gallery case reuses one photo; only one Estus Shard photo exists in reviewed data",
+    "Backend/DB/cache unit/integration suites were not rerun in step 5; their results remain in step-4 report",
+    "Frozen DOM inspector checks layout only; real mouse/keyboard/React flows are covered by separate CDP runs",
+    "Coal/Undead Bone Shard expansion and location images remain steps 6-7 pending user approval"
+  ]
+}

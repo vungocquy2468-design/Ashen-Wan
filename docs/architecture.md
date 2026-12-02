@@ -1,6 +1,6 @@
 # Sơ đồ kiến trúc Ashen Wan
 
-**Ảnh có nguồn (02/12/2026, bước 4):** collector → data/media → importer → entity_images; endpoint media phục vụ file chỉ đọc. Sau check_answer, service gắn images vào ChatResponse theo thực thể của nguồn hợp lệ, canonical/parent và source_ids đã đánh lại; không thêm công cụ/model. Cache giữ metadata, hit không lookup lại; gallery chưa làm. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
+**Ảnh có nguồn (02/12/2026, bước 1–5):** collector → data/media → importer → entity_images; endpoint media phục vụ file chỉ đọc. Sau check_answer, service gắn images vào ChatResponse theo thực thể của nguồn hợp lệ, canonical/parent và source_ids đã đánh lại; không thêm công cụ/model. Cache giữ metadata, hit không lookup lại. Web kiểm hợp đồng ảnh, MessageList → AnswerImages hiển thị gallery và dialog native; thiếu/hỏng ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI](chat-gallery-evaluation.json).
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
