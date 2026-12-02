@@ -721,5 +721,22 @@
     "Browser chat response is a captured real API fixture with mocked model HTTP; media uses the real backend/proxy.",
     "No real model or Internet latency benchmark."
   ],
-  "committed": false
+  "committed": true,
+  "git_integration": {
+    "date": "2026-12-03",
+    "feature_commit": "6cf04a7",
+    "history_commit": "c9d5c6e",
+    "merged_into": "develop",
+    "method": "fast-forward",
+    "deleted_local_branch": "codex/show-all-answer-images",
+    "remaining_local_branches": [
+      "develop",
+      "main"
+    ],
+    "pushed": false,
+    "fresh_web_tests": 13,
+    "fresh_typecheck_and_build": "passed",
+    "browser_rerun": false,
+    "source_hashes_match_prior_browser_verification": true
+  }
 }

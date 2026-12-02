@@ -17,7 +17,7 @@
 | 7 — Mở rộng danh mục/khảo sát vị trí | ☑ | Toàn bộ tám nhóm: 1.204/1.211 đích có ảnh approved, bảy ngoại lệ; batch/resume/review/report, import/cache/runtime/browser đạt. Đã khảo sát vị trí; chưa triển khai ảnh vị trí vì nguồn chưa xác minh |
 | Bổ sung — Toàn bộ nhóm ngoài tám ô | ☑ | Khảo sát 371/371 đích của 15 bảng; 246 có ảnh/391 ánh xạ, 125 thiếu báo rõ; import/cache/runtime/browser đạt, 49 CSV và 1.339 ánh xạ cũ nguyên vẹn |
 | Bổ sung — Fire Keeper tự xưng tôi | ☑ | Prompt/SourceTranslation áp dụng cho answer/text_vi; payload runtime và nguồn Anh nguyên vẹn đã kiểm, chưa đánh giá Gemini thật |
-| Hiện toàn bộ ảnh — 03/12 | ☑ | Bỏ Xem thêm/Thu gọn, render mọi ảnh của response; 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật, chưa commit. [Bằng chứng](all-answer-images-evaluation.json) |
+| Hiện toàn bộ ảnh — 03/12 | ☑ | Bỏ Xem thêm/Thu gọn, render mọi ảnh của response; 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật; đã commit/gộp develop, nhánh tính năng đã xóa. [Bằng chứng](all-answer-images-evaluation.json) |
 | Commit và gộp develop — 03/12 | ☑ | Bảy commit mới theo nội dung; fast-forward 22811ac→1f0d5c7, không xung đột; 455 unit/11 integration/13 web/build đạt, bản ghi kết quả ở [báo cáo Git](commit-merge-evaluation.json); chưa push |
 
 **Chẩn đoán 502 (02/12/2026):** bước 1 đã có agent_output_error phân biệt thiếu tool/sai FinalAnswer, log trace/lượt/model thực tế và field/type an toàn. 423 unit/56 tập trung, bốn ca API Docker giả lập HTTP đạt; build/nạp lại backend, 0 HTTP Google. Chưa xác định trường sai của lỗi Hollow Soldier cũ; chờ bước 2 theo log mới. [Báo cáo](agent-output-diagnostics-evaluation.json). Không commit.

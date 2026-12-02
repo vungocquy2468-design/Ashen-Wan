@@ -58,4 +58,4 @@ Người dùng chọn toàn bộ nhóm còn lại. Khảo sát 371 canonical g�
 
 ## UI bổ sung: toàn bộ ảnh — 03/12/2026
 
-Đã bỏ Xem thêm/Thu gọn và giới hạn bốn thẻ trong gallery; mọi ảnh có trong response hiện ngay, API tối đa 10 giữ nguyên. Native lazy loading/nguồn/phóng to/focus vẫn hoạt động. 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật. Nhánh codex/show-all-answer-images, chưa commit. [Kiểm chứng](../docs/all-answer-images-evaluation.json).
+Đã bỏ Xem thêm/Thu gọn và giới hạn bốn thẻ trong gallery; mọi ảnh có trong response hiện ngay, API tối đa 10 giữ nguyên. Native lazy loading/nguồn/phóng to/focus vẫn hoạt động. 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật. Đã commit UI 6cf04a7 và lịch sử c9d5c6e, gộp fast-forward vào develop và xóa nhánh codex/show-all-answer-images theo yêu cầu; chỉ còn main/develop local, chưa push. [Kiểm chứng](../docs/all-answer-images-evaluation.json).

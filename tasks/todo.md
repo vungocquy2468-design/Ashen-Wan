@@ -103,4 +103,4 @@ Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/
 - [x] Kiểm red trước sửa 4≠10, sau sửa 13 web test/build và browser production preview/Docker ở 320/390/768/1024/1440px; nguồn/phóng to/focus/không tràn/console đạt.
 - [x] Nạp lại web Docker, giữ backend/data/cache/model và trần ba lượt.
 
-Chưa commit/gộp nhánh codex/show-all-answer-images; không gọi Gemini. [Bằng chứng](../docs/all-answer-images-evaluation.json).
+Đã commit UI 6cf04a7 và lịch sử c9d5c6e, fast-forward vào develop; đã xóa nhánh codex/show-all-answer-images, chỉ giữ main/develop local. Chưa push; không gọi Gemini. [Bằng chứng](../docs/all-answer-images-evaluation.json).

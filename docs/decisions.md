@@ -835,3 +835,12 @@ Browser red trên Docker cũ: cần 10 thẻ nhưng chỉ có 4. Bản mới 13 
 - Yêu cầu hiện toàn bộ ảnh đã hoàn tất trên nhánh codex/show-all-answer-images; tải lại trang để nhận bản web mới. Chưa commit/gộp nhánh mới hoặc push; giữ các commit develop đã có.
 - Native lazy loading vẫn hoạt động theo viewport; không còn ràng buộc chỉ tải bốn file ban đầu. Số đo 4→N→4 trong báo cáo cũ là lịch sử, chưa có A/B hiệu năng Internet mới.
 - Những giới hạn ảnh/dịch và xử lý đầu ra 502 bước 2 giữ nguyên; chưa đổi API model theo phần tư vấn.
+
+## 03/12/2026 — Gộp nhánh UI và dọn nhánh local
+
+Người dùng yêu cầu gộp các nhánh còn lại vào develop rồi chỉ giữ main/develop. Lưu UI/tài liệu ở 6cf04a7 và lịch sử ở c9d5c6e; fast-forward develop e5317f5→c9d5c6e, không xung đột. Đối chiếu tree/quan hệ tổ tiên rồi xóa codex/show-all-answer-images bằng -d. main giữ nguyên 651475f. 13 web test/0 skip và typecheck/build chạy mới đạt; hai source hash khớp bản đã kiểm browser trước đó. Không chạy lại browser/Backend/Docker/Gemini.
+
+## Bước tiếp theo — sau dọn nhánh 03/12/2026
+
+- Đã hoàn tất yêu cầu gộp/xóa nhánh local; hiện làm trên develop, chỉ còn main/develop. Chưa push hoặc thay đổi remote.
+- Các giới hạn ảnh/dịch và bước 2 xử lý đầu ra 502 giữ nguyên; không mở thêm công việc trong thao tác Git này.

@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-03
 - Số thứ tự trong ngày: 01
-- Phạm vi: Tài liệu
+- Phạm vi: Frontend + Tài liệu
 - Nội dung chính theo phạm vi: đọc code Backend và chỉ ra nơi gửi request Gemini, điều phối agent, prompt và cấu hình model.
 
 ## Yêu cầu
@@ -40,3 +40,11 @@ Không có; đã xác định vị trí gọi LLM để trả lời người dù
 - Áp dụng git-workflow-and-versioning và code-review-and-quality; rà soát đúng yêu cầu, độ đơn giản, ranh giới module, an toàn link và hiệu năng: render mọi ảnh trong hợp đồng tối đa 10, giữ lazy loading/dialog/focus, không có lỗi chặn merge.
 - Chạy mới npm test: 13 đạt, không skip; npm run build: typecheck và Vite production build đạt. git diff --check đạt. Hai hash source LF-normalized khớp runtime_source_hashes_lf_normalized trong docs/all-answer-images-evaluation.json, nên giữ bằng chứng browser trước đó; không chạy lại browser, Backend test, Docker hoặc Gemini trong lượt này.
 - Chuẩn bị tách commit UI/tài liệu và lịch sử, sau đó fast-forward develop và xóa nhánh bằng git branch -d. Kết quả thực tế sẽ bổ sung sau thao tác.
+
+### Kết quả gộp và dọn nhánh
+
+- Đã tạo commit 6cf04a7 (UI/tài liệu/kiểm chứng) và c9d5c6e (lịch sử). Fast-forward develop e5317f5→c9d5c6e thành công, không xung đột.
+- Đối chiếu tree develop và nhánh tính năng giống nhau, xác nhận nhánh là tổ tiên develop rồi xóa bằng git branch -d codex/show-all-answer-images; không dùng -D.
+- Xác nhận chỉ còn hai nhánh local main/develop; HEAD ở develop, main vẫn 651475f1c8bea0c06cd3fc5030b5e1649be9dfa2. Working tree sạch sau merge; tiếp tục commit tài liệu kết quả để giữ trạng thái sạch khi chốt. Không push/fetch hoặc đổi remote.
+- Cập nhật trạng thái hiện tại trong README, roadmap, decisions, tasks/plan, tasks/todo, báo cáo UI và lịch sử/index. Các mục phiên trước được giữ làm lịch sử. Không sửa thêm code sau bộ test/build đã đạt.
+- Hoàn tất yêu cầu; chưa chạy lại Backend test/browser/Docker vì chỉ commit/gộp đúng cây source đã kiểm.
