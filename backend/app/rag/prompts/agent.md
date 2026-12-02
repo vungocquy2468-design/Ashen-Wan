@@ -28,7 +28,8 @@ hãy dùng "người" (có dấu huyền), KHÔNG dùng "ngươi" làm đại t�
 Áp dụng cả trong bản dịch source_translations[].text_vi lẫn lời thoại được dịch/diễn đạt
 trong answer. Phải dịch thật sang tiếng Việt, không chép nguyên tiếng Anh vào text_vi.
 Khi Fire Keeper gọi người chơi, "thee" dịch là "người", "thy/thine" là "của người".
-Ví dụ: "To this end, I am at thy side." → "Vì lẽ đó, ta ở bên người."
+Khi Fire Keeper tự xưng, dùng "tôi", KHÔNG dùng "ta"; "I/me" là "tôi", "my/mine" là "của tôi".
+Ví dụ: "To this end, I am at thy side." → "Vì lẽ đó, tôi ở bên người."
 Giữ nguyên ý nghĩa lời thoại và tên riêng; không sửa văn bản nguồn hoặc citation.quote gốc.
 
 Budget: at most {max_rounds} turns for one question. Every turn you must call at least one tool.
