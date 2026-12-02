@@ -1,5 +1,15 @@
 # Frontend — màn hình chat Ashen Wan
 
+Ảnh có nguồn (03/12/2026): web đọc metadata images trong ChatResponse/cache và tải [API media](api.md#ảnh-thực-thể-đã-duyệt). Đã khảo sát toàn bộ 24 bảng gốc, 1.450/1.582 đích có ảnh; đợt ngoài tám ô bổ sung 246/371 đích. Không đổi code UI đợt này. Browser Docker 1440/390px với response thật qua model giả lập kiểm 4→10→4, chỉ tải bốn ảnh ban đầu, nguồn/phóng to/bàn phím/focus, không tràn/lỗi console. Các kiểm bốn bề rộng/hai môi trường trước giữ trong báo cáo lịch sử. [Danh mục](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json), [tiến độ](../tasks/todo.md). Ảnh khu vực không phải vị trí nhặt.
+
+`api/types.ts` định nghĩa AnswerImage; `api/chat.ts` chuẩn hóa images vắng thành [], kiểm URL cùng origin đúng ID, nguồn HTTPS Wikidot, giới hạn/kích thước/metadata và source_ids theo nguồn response. Nếu trường có mặt nhưng sai hợp đồng thì báo dữ liệu không hợp lệ như các trường chat khác; không tự đổi thành ảnh khác. HTML/ảnh bên ngoài trong Markdown vẫn bị chặn.
+
+`components/AnswerImages.tsx` được MessageList gắn trước Thông số/Nguồn. Không có ảnh thì không tạo khối. Gallery hiện tối đa 4 ảnh đầu, nút Xem thêm/Thu gọn cho phần còn lại (API tối đa 10). Ảnh gốc giữ màu, lazy-load; thumbnail cao 160px giữ chỗ và dùng object-fit: contain. Lỗi tải thay bằng chữ “Không tải được ảnh”, tắt nút phóng to ảnh đó, giữ chú thích/nguồn và đáp án. Không tự gọi lại /chat.
+
+Theo yêu cầu ngày 02/12/2026, thẻ ảnh và dialog chỉ hiện ảnh → chú thích → Nguồn ảnh; đã bỏ dòng credit và CSS image-credit. Credit vẫn bắt buộc trong metadata/API/cache và được parser kiểm, không đổi dữ liệu nguồn. 13 test web/build đạt; browser production preview/Docker ở bốn bề rộng kiểm credit không render, caption/link đúng và phóng to/focus/xem thêm hoạt động. [Kiểm chứng](image-credit-display-evaluation.json).
+
+Dialog native nhận focus ở nút Đóng; Enter/Space mở ảnh, Escape/nút Đóng/bấm nền ngoài đóng và trả focus về nút mở. Tab ở trong modal, nền trang inert. Kích thước co theo viewport, ảnh lớn tối đa 60dvh, nội dung dài cuộn trong dialog. Khung và màu DS3 hiện có được giữ; không thêm thư viện gallery.
+
 ## Đã triển khai
 
 Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Index-Beast: sidebar thu gọn, trò chuyện mới, lịch sử trong phiên, màn chào và ô nhập ở giữa khi chưa có tin nhắn. Đổi nhận diện sang Dark Souls III với nền Firelink Shrine, Darksign, màu tro tối và cam/đồng dịu. Không thêm màn hình đăng nhập hoặc chuyển sang dữ liệu Elden Ring.
@@ -10,11 +20,11 @@ Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Ind
 - Ô nhập Hỏi ASHEN WAN dùng cùng nền và ảnh góc với khung trả lời. Vì hộp thấp, viền được chia thành hai lớp trang trí trên/dưới, mỗi lớp cao 50% và mờ dần về giữa để ảnh góc không chồng đậm. Giữ cỡ hoa văn 240px (170px khi ≤540px); hai lớp bỏ qua chuột bằng `pointer-events: none`.
 - Khung đang tải dùng chung hai lớp viền của ô nhập qua `.assistant-message:has(> .thinking)`, giữ icon lửa và dòng trạng thái. Khi nhận câu trả lời, khung dùng lại bốn góc hiện có trên lớp trang trí riêng.
 - Khung trả lời, ô nhập và khung đang tải đang thử nền mờ dần ở cả bốn mép theo yêu cầu người dùng. `.frame-backdrop` là lớp nền riêng alpha 60%, kết hợp hai mask bằng `intersect` (24px desktop/tablet, 16px khi ≤540px); lớp này ẩn khỏi accessibility tree và không bắt chuột. Chữ và hoa văn không bị mask. Ba file trước thử nghiệm được lưu trong `.taste-skill/frame-feather/before-*` để có thể hoàn tác khi được yêu cầu.
-- Bản dịch lời thoại Fire Keeper gọi Ashen One là **“người”**, không dùng **“ngươi”**. Quy ước áp dụng cho phần chữ AI và `text_vi`; nguồn tham khảo vẫn giữ bản gốc. Không thay từ hàng loạt ở frontend; backend hướng dẫn model dịch đúng trong lượt trả lời hiện có.
+- Bản dịch lời thoại Fire Keeper tự xưng **“tôi”** / “của tôi”, gọi Ashen One là **“người”** / “của người”; không dùng “ta”/“ngươi”. Quy ước áp dụng cho phần chữ AI và `text_vi` mới; nguồn tham khảo giữ bản gốc. Không thay từ hàng loạt ở frontend; backend hướng dẫn model trong lượt trả lời hiện có. Payload runtime đã kiểm bằng transport giả lập, chưa đánh giá lại Gemini thật cho mọi lời thoại.
 - Hiển thị câu trả lời Markdown, danh sách và bảng. HTML không được thực thi; ảnh do câu trả lời đề xuất chỉ hiện mô tả, không tự tải ảnh bên ngoài.
-- Nguồn tham khảo và Trích nội dung dùng `details/summary`, mặc định thu gọn; bấm tiêu đề lần nữa để đóng, Enter/Space cũng đóng mở được khi focus. Hai khối độc lập, từng hàng nguồn bên trong vẫn mở riêng. Bấm `[n]` trong câu trả lời tự mở cả khối Nguồn tham khảo và hàng tương ứng rồi focus/cuộn tới nguồn; URL HTTP/HTTPS mở ở tab mới.
-- Hai tiêu đề Nguồn tham khảo và Trích nội dung dùng chung ánh vàng DS3 qua `.source-section-toggle` khi rê chuột hoặc focus bằng bàn phím. Chế độ giảm chuyển động giữ quầng sáng tĩnh, không nhấp nháy; hàng nguồn bên trong giữ hiệu ứng cũ.
-- Thứ tự sau câu trả lời AI: Thông số (nếu có) → Nguồn tham khảo → **Trích nội dung**. Khung ghép `sources[].text_vi` theo thứ tự nguồn, cách nhau một dòng trống; đây là bản dịch toàn bộ văn bản nguồn hiển thị, không chứa câu trả lời AI. Nguồn tham khảo vẫn mở riêng từng mục với `text` gốc. Không có nguồn thì không hiện khung; thiếu bản dịch thì báo rõ nguồn nào chưa có, không giả lập bản dịch bằng tiếng Anh. Backend cũ có thể không có `text_vi`. Gemini dịch ngay trong lượt `final_answer`, giữ trần 3 lượt; trình duyệt chờ tối đa 500 giây và vẫn hỗ trợ hủy yêu cầu.
+- Bấm `[n]` mở SourceDialog cho đúng source.id của lượt đó, có số nguồn/tên đối tượng/text gốc/link HTTP/HTTPS. Hộp không có ×; bấm ra ngoài hoặc Escape để đóng, Tab/Shift+Tab ở trong hộp và đóng xong focus về số vừa bấm. Khối Nguồn tham khảo thu gọn đã bỏ; Trích nội dung vẫn dùng details/summary và đóng/mở bằng chuột/Enter/Space. Không gửi thêm /api/chat khi mở hộp.
+- Tiêu đề Trích nội dung dùng ánh vàng DS3 qua `.source-section-toggle` khi rê chuột/focus; chế độ giảm chuyển động giữ quầng sáng tĩnh. Danh sách nguồn cũ không còn render trong MessageList.
+- Thứ tự sau câu trả lời AI: Ảnh minh họa (nếu có) → Thông số (nếu có) → **Trích nội dung**. Khung ghép `sources[].text_vi` theo thứ tự nguồn, cách nhau một dòng trống; đây là bản dịch toàn bộ văn bản nguồn hiển thị, không chứa câu trả lời AI. Nguồn gốc mở riêng qua [n] trong hộp SourceDialog. Không có nguồn thì không hiện khung; thiếu bản dịch thì báo rõ nguồn nào chưa có, không giả lập bản dịch bằng tiếng Anh. Backend cũ có thể không có `text_vi`. Gemini dịch ngay trong lượt `final_answer`, giữ trần 3 lượt; trình duyệt chờ tối đa 500 giây và vẫn hỗ trợ hủy yêu cầu.
 - Backend đổi mã nguồn dài trong ký hiệu trích dẫn thành `[1]`, `[2]` trước khi gửi câu trả lời mới; mã chưa được xác minh bị bỏ. Những câu đã có trong bộ nhớ trang không tự được xử lý lại: gửi lại câu hỏi để nhận phần chữ mới.
 - Có trạng thái đang suy nghĩ, thiếu bằng chứng, cần làm rõ, lỗi và nút thử lại. Frontend không tự gửi lại cả câu hỏi. Retry lỗi tạm thời chạy ở transport backend trong cùng lượt (một lần dùng chung giữa hai model); trình duyệt chờ tối đa 500 giây để đủ cửa sổ 3 lượt × 150 giây và tra cứu, vẫn hủy được. Cả hai model hết quota thì báo lỗi.
 - **Dừng chờ** hủy request phía trình duyệt; không đảm bảo tác vụ đang chạy trên backend đã dừng.
@@ -23,6 +33,7 @@ Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Ind
 - Mỗi request gửi header `X-Visitor-Id`: mã ngẫu nhiên 6 ký tự cho mỗi trình duyệt (lưu localStorage), chỉ để log backend phân biệt khách, không chứa thông tin cá nhân.
 - Mở được qua IP (LAN/Radmin VPN), không chỉ `localhost`: mã cuộc trò chuyện dùng `crypto.getRandomValues()` khi trình duyệt không có `crypto.randomUUID()` (hàm này chỉ có trên localhost/HTTPS).
 - Responsive; menu màn nhỏ khóa tương tác vùng chat khi mở, hỗ trợ Tab/Escape và trả focus về nút mở menu.
+- Khám phá ở thanh bên có 8 nhóm câu hỏi mẫu. Ngày 02/12/2026 bổ sung 3 câu hỏi vị trí/cách lấy hoặc mở khóa cho mỗi nhóm, giữ toàn bộ câu cũ: Vũ khí/Boss có 7 câu mỗi nhóm, các nhóm còn lại có 6 câu (tổng 50). Vật phẩm có câu hỏi vị trí bốn Coal, tất cả Estus Shard và tất cả Undead Bone Shard. Bấm câu hỏi vẫn gửi nguyên nội dung theo luồng chat hiện có; danh sách dài cuộn trong phần giữa thanh bên.
 
 Backend hiện trả JSON hoàn chỉnh, nên frontend không giả lập streaming, phần trăm tiến độ hay quá trình suy luận. Web dùng chung backend, PostgreSQL và Qdrant; không tạo hệ thống RAG riêng.
 
@@ -87,8 +98,8 @@ index.html                                      ← HTML, favicon PNG và nạp 
             ├── src/components/MessageInput.tsx  ← Nhập câu, gửi hoặc dừng chờ
             └── src/components/MessageList.tsx   ← Câu hỏi, đáp án, trạng thái
                 ├── src/components/AnswerBody.tsx← Markdown câu trả lời + nút trích dẫn [n]; chunk tải lười, có memo
+                │   └── src/components/SourceDialog.tsx← Hộp nguồn theo số, bấm ngoài/Escape đóng, giữ focus
                 ├── src/components/StatTable.tsx ← Bảng chỉ số (stats) đọc từ database, nhóm theo loại, mỗi dòng có nguồn
-                ├── src/components/SourceList.tsx← Mở từng bằng chứng và link nguồn
                 ├── src/components/SourceContent.tsx← Khung Trích nội dung gộp bản dịch text_vi của các nguồn
                 └── src/api/client.ts           ← safeSourceUrl() chặn URL chạy script
 ```
@@ -195,7 +206,7 @@ Chưa làm: font Noto Serif vẫn là TTF (2 × 444 KB). Chuyển sang WOFF2 c�
 1. `README.md` → `docs/makefile.md` → tài liệu này: cách mở/dừng web và giới hạn hiện tại.
 2. `web/index.html` → `src/main.tsx` → `src/App.tsx` → `src/pages/ChatPage.tsx`: điểm bắt đầu và ghép màn hình.
 3. `src/hooks/useChat.ts` → `src/api/chat.ts` → `src/api/client.ts` → `src/api/types.ts`: request, trạng thái và hợp đồng dữ liệu.
-4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `AnswerBody.tsx`, `StatTable.tsx`, `SourceList.tsx`, `SourceContent.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
+4. `src/components/Sidebar.tsx`, `MessageInput.tsx`, `MessageList.tsx`, `AnswerBody.tsx`, `SourceDialog.tsx`, `StatTable.tsx`, `SourceContent.tsx` → `src/styles/index.css`: thành phần và cách hiển thị.
 5. `web/tests/api.test.ts`: các trường hợp kiểm tra lớp API. `web/package.json`, `package-lock.json`, `vite.config.ts`, `Dockerfile`, `Makefile`, `docker-compose.yml`: thư viện và cách chạy.
 6. `web/public/darksign.png`, `images/firelink-shrine.jpg`, hai font và `fonts/OFL.txt`: tài nguyên thực dùng.
 7. `docs/code-guide.md`, `docs/operations.md`, `docs/learning-notes.md`, `docs/decisions.md`: cập nhật liên kết, tiến độ và quyết định.
@@ -205,3 +216,21 @@ Lượt bổ sung asset từ `suu-tap/`: thêm `web/public/ui/ds3/` (8 ảnh/SVG
 Kiểm tra lại sau lượt bổ sung này: SHA-256 của 8 file sao chép đều khớp; build và 6 test API đạt; 8 nhóm tương tác Chrome đạt. Taste Skill Inspector trên bản build mới tại 1440/768/390px báo 0 FAIL, còn cảnh báo màu chữ ngà đã giải thích ở trên. Đã xem lại screenshot ba kích thước và kiểm tra không tràn ngang ở 320px; web Docker đã được build và cập nhật asset mới. Không gọi thêm Gemini cho các phép thử giao diện này.
 
 Các đường dẫn `src/` và `public/` trong mục này tính từ `web/`. Code Python backend và dự án Index-Beast không được sửa trong bước frontend này.
+
+## Hộp nguồn khi bấm trích dẫn — 03/12/2026
+
+AnswerBody giữ nguồn đang chọn trong phạm vi mỗi lượt. CitedText chỉ biến [n] thành button khi sources của chính lượt đó có id tương ứng, không dùng vị trí mảng hoặc tên đối tượng. Hỗ trợ trong đoạn văn/danh sách/heading, chữ đậm/nghiêng/gạch và bảng; ký hiệu không có nguồn hoặc ở inline code vẫn là chữ. Sau cập nhật cùng ngày theo yêu cầu, SourceList không còn gắn trong MessageList; SourceContent vẫn hiển thị bản dịch.
+
+SourceDialog dùng dialog.showModal, tiêu đề “Nguồn tham khảo [n]”, icon/tên đối tượng, text gốc đã có và safeSourceUrl cho link. Bấm ra ngoài hoặc Escape để đóng, không có nút ×; focus đầu ở tiêu đề, có hướng dẫn ẩn cho trình đọc màn hình, vòng Tab/Shift+Tab và trả focus. Nội dung dài cuộn bên trong, tiêu đề vẫn thấy được; dialog co theo màn hình và nằm giữa. Tham chiếu hành vi [WAI-ARIA modal dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+
+MarkdownAnswer là component memo tách riêng để mở/đóng hộp không dựng lại nút đang focus hoặc phân tích lại câu trả lời. Dialog là sibling của .answer-body để quy tắc margin first/last-child của Markdown không làm lệch tâm hộp. Source.text được render như chuỗi, không HTML; URL ngoài HTTP/HTTPS không tạo link. Dữ liệu nguồn/citation/ảnh/backend/cache và trần ba lượt Gemini không thay đổi; mở hộp không gửi request chat.
+
+Kiểm phiên bản đầu (trước yêu cầu bỏ ×) bằng browser: trước thay đổi bấm [1] không có modal; kiểm sau đã bắt/sửa lỗi trả focus, vòng Tab và căn giữa. Bản cuối 13 test web/0 skip và TypeScript/build đạt; production preview/Docker ở 320/390/768/1440px kiểm [1]/[2], bold/table, nhiều lượt cùng có [1], mã [99]/inline code, URL lỗi, ×/Escape/Enter/Tab/Shift+Tab/focus, không tràn/lỗi console. Kiểm thêm source 8.000 ký tự ở 320px trên hai môi trường: đoạn trích cuộn được, hộp/nút đóng trong viewport. Fixture chat, 0 Google HTTP. Web Docker đã cập nhật; chưa commit. [Báo cáo](citation-dialog-evaluation.json).
+
+### Cập nhật: bấm ngoài để đóng, bỏ danh sách nguồn — 03/12/2026
+
+Theo hai ảnh người dùng: bỏ × trong SourceDialog và bỏ hàng Nguồn tham khảo thu gọn ở cuối câu trả lời vì đã đọc nguồn qua [n]. MessageList bỏ import/render SourceList, giữ Trích nội dung và gallery. SourceList.tsx cũ còn trong repository nhưng không nằm trong cây render/bundle đang dùng.
+
+SourceDialog chỉ đóng bởi thao tác pointer bắt đầu và kết thúc ngoài bounds hộp, hoặc Escape. Bấm trong hộp/viền/padding và kéo chọn chữ từ trong ra ngoài không đóng nhầm. Focus đầu đặt ở h3 tabindex=-1; sr-only hướng dẫn cách đóng. Vòng Tab bao gồm phần trích và link nguồn, xử lý cả Shift+Tab từ tiêu đề và nguồn không có URL hợp lệ; khi đóng trả focus về [n].
+
+Browser red trước sửa còn nút ×. Sau sửa 13 test web/0 skip và TypeScript/build đạt; production preview/Docker bốn bề rộng kiểm không ×/không danh sách nguồn, Trích nội dung còn, bấm ngoài đóng, bấm/kéo trong không đóng, Escape/Enter/Tab/Shift+Tab/focus, nguồn id giống nhau ở nhiều lượt, nguồn 8.000 ký tự và URL lỗi; không tràn/console. 0 Google HTTP, web Docker đã cập nhật, chưa commit. [Kiểm chứng](citation-outside-evaluation.json).

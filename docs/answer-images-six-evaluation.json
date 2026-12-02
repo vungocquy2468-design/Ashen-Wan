@@ -1,0 +1,689 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "step": 6,
+  "commit_created": false,
+  "base_commit_unchanged": "860ce76",
+  "changes": {
+    "application_logic_changed": false,
+    "frontend_code_changed": false,
+    "new_reviewed_images": 5,
+    "approved_images_total": 6,
+    "source_csv_files_checked": 42,
+    "source_csv_hashes_unchanged": true,
+    "original_estus_row_and_file_unchanged": true
+  },
+  "assets": [
+    {
+      "image_id": "57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e",
+      "table_name": "items",
+      "entity_id": "f047433b6ac37068d4750bcea71e51c12fefd7a0c6896b6aaf3468cf86143e97",
+      "source_page_url": "https://darksouls3.wikidot.com/tool:estus-shard",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:tools/estus-shard-dish.jpg",
+      "local_path": "images/702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5.jpg",
+      "caption": "Ảnh nhận diện Estus Shard",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "17296",
+      "review_status": "approved"
+    },
+    {
+      "image_id": "68a3738bebb29e56c639db62e4c459f69f1042e846f279afbcc918830731e3c8",
+      "table_name": "items",
+      "entity_id": "e07dc18f3af082d338d7ff4d415fba62118e76ecd8cbc9cf16af7c94a328a475",
+      "source_page_url": "https://darksouls3.wikidot.com/key-item:farron-coal",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:key-items/farron-coal-dish.jpg",
+      "local_path": "images/baa44acce459d113610c0e30e3215f80031f1ac553269498928cc8c4e3321d59.jpg",
+      "caption": "Ảnh nhận diện Farron Coal",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "baa44acce459d113610c0e30e3215f80031f1ac553269498928cc8c4e3321d59",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "30138",
+      "review_status": "approved"
+    },
+    {
+      "image_id": "6e8917ed85dd65138c37192618f68675674cb143ec4e2e4893fbaa211682f9eb",
+      "table_name": "items",
+      "entity_id": "838f7d09f934e6f5065e7726208b96689199a5ee537a9b0b84d74a6059f01409",
+      "source_page_url": "https://darksouls3.wikidot.com/key-item:profaned-coal",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:key-items/profaned-coal-dish.jpg",
+      "local_path": "images/ce52e0665d996a1656bf239fd4f45b786a0c3e49deecd5d5a25ed4f1bd897721.jpg",
+      "caption": "Ảnh nhận diện Profaned Coal",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "ce52e0665d996a1656bf239fd4f45b786a0c3e49deecd5d5a25ed4f1bd897721",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "32572",
+      "review_status": "approved"
+    },
+    {
+      "image_id": "7a7bd12a8d56b8767a9f073d276a4d37008845668ddd2beb9601022869ebd260",
+      "table_name": "items",
+      "entity_id": "7eab56beef36c544954b6f29fb8ff763bd70cbd4a7f242c0c4e3e32482e31577",
+      "source_page_url": "https://darksouls3.wikidot.com/key-item:sage-s-coal",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:key-items/sage-s-coal-dish.jpg",
+      "local_path": "images/08ae0938a9ad801684bb5035d9b8cfbcb5aa26f4ab83d09396553b5e2158bca7.jpg",
+      "caption": "Ảnh nhận diện Sage's Coal",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "08ae0938a9ad801684bb5035d9b8cfbcb5aa26f4ab83d09396553b5e2158bca7",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "28520",
+      "review_status": "approved"
+    },
+    {
+      "image_id": "8987af9d59953182ecd5f7d40c85d1f58628dc1f7d81e6ad3341ccc9f79ba5bd",
+      "table_name": "items",
+      "entity_id": "0f976630484bb86c4956c0aac229aa2bcf41be91f02e473f5126806da688f464",
+      "source_page_url": "https://darksouls3.wikidot.com/tool:undead-bone-shard",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:tools/undead-bone-shard-dish.jpg",
+      "local_path": "images/308299fb1eaf08e292fc971b2a3334eb5332e2a99c6fda4dfc5791799c8d8325.jpg",
+      "caption": "Ảnh nhận diện Undead Bone Shard",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "308299fb1eaf08e292fc971b2a3334eb5332e2a99c6fda4dfc5791799c8d8325",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "22723",
+      "review_status": "approved"
+    },
+    {
+      "image_id": "fa8628d7911dc2289bda1152afdb35640e481bc75ea7e822b7ac3094f873b055",
+      "table_name": "items",
+      "entity_id": "5b08ecea675150c0cddf1f6ad348009e632df491d0537ec9d8ed4dc1c6e5f8ee",
+      "source_page_url": "https://darksouls3.wikidot.com/key-item:giant-s-coal",
+      "original_image_url": "https://darksouls3.wdfiles.com/local--files/image-set:key-items/giant-s-coal-dish.jpg",
+      "local_path": "images/43108a18d105aa261e4463382772f852a910a23d039f00f370feb115e5f556c7.jpg",
+      "caption": "Ảnh nhận diện Giant's Coal",
+      "credit": "Ảnh vật phẩm từ Dark Souls III Wikidot; game phát triển bởi FromSoftware, phát hành bởi Bandai Namco.",
+      "rights_note": "Chưa xác minh giấy phép riêng của file ảnh; giữ liên kết nguồn, không tự gán giấy phép nội dung wiki cho ảnh game.",
+      "content_hash": "43108a18d105aa261e4463382772f852a910a23d039f00f370feb115e5f556c7",
+      "mime_type": "image/jpeg",
+      "width": "512",
+      "height": "512",
+      "byte_size": "35087",
+      "review_status": "approved"
+    }
+  ],
+  "review": {
+    "method": "Fetched each canonical source page; inspected its main-image title and downloaded file visually before approve",
+    "all_images_identification_only": true,
+    "location_maps_added": false,
+    "collector_repeat_preserves_bytes_and_approval": true,
+    "image_specific_license_confirmed": false
+  },
+  "tests": {
+    "unit": {
+      "passed": 400,
+      "skipped": 0,
+      "seconds": 26.73
+    },
+    "new_dataset_tests": {
+      "passed": 6,
+      "before_data_change": "5 missing-target failures, Estus passed"
+    },
+    "postgres_redis_integration": {
+      "passed": 11,
+      "skipped": 0,
+      "seconds": 2.82
+    },
+    "web": {
+      "passed": 13,
+      "skipped": 0
+    },
+    "typescript_and_production_build": true
+  },
+  "import": {
+    "before": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "after": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "images_before": 1,
+    "images_after": 6,
+    "first": {
+      "rows": 6,
+      "approved": 6,
+      "pending": 0,
+      "rejected": 0
+    },
+    "repeat": {
+      "rows": 6,
+      "approved": 6,
+      "pending": 0,
+      "rejected": 0
+    }
+  },
+  "cache": {
+    "old_version": "media-step3-20261202-3ac5c2a7",
+    "new_version": "answer-images-six-v1-20261202",
+    "other_env_bytes_unchanged": true,
+    "runtime_recreated": true,
+    "legacy_key_partition_proved": true,
+    "test_keys_deleted": true,
+    "images_metadata_bytes_for_six": 3151
+  },
+  "runtime_smoke": {
+    "model": "call_agent stubbed; generator._post forbidden",
+    "google_http_requests": 0,
+    "cache_version": "answer-images-six-v1-20261202",
+    "cases": [
+      {
+        "case": "Estus Shard",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 125.659
+      },
+      {
+        "case": "Farron Coal",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Farron Coal"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 20.162
+      },
+      {
+        "case": "Sage's Coal",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Sage's Coal"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 17.489
+      },
+      {
+        "case": "Giant's Coal",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Giant's Coal"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 16.327
+      },
+      {
+        "case": "Profaned Coal",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Profaned Coal"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 16.016
+      },
+      {
+        "case": "Undead Bone Shard",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Undead Bone Shard"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 20.309
+      },
+      {
+        "case": "four coals",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 4,
+        "cache_hit": false,
+        "images": [
+          "Farron Coal",
+          "Sage's Coal",
+          "Giant's Coal",
+          "Profaned Coal"
+        ],
+        "sources": 4,
+        "warnings": 0,
+        "elapsed_ms": 67.913
+      },
+      {
+        "case": "six objects",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 6,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard",
+          "Farron Coal",
+          "Sage's Coal",
+          "Giant's Coal",
+          "Profaned Coal",
+          "Undead Bone Shard"
+        ],
+        "sources": 6,
+        "warnings": 0,
+        "elapsed_ms": 120.404
+      },
+      {
+        "case": "same item two chunks",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard"
+        ],
+        "sources": 2,
+        "warnings": 0,
+        "elapsed_ms": 15.126
+      },
+      {
+        "case": "discarded citation",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 2,
+        "cache_hit": false,
+        "images": [
+          "Farron Coal"
+        ],
+        "sources": 1,
+        "warnings": 1,
+        "elapsed_ms": 17.782
+      },
+      {
+        "case": "unrelated item",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 18.902
+      },
+      {
+        "case": "new version miss",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 6,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard",
+          "Farron Coal",
+          "Sage's Coal",
+          "Giant's Coal",
+          "Profaned Coal",
+          "Undead Bone Shard"
+        ],
+        "sources": 6,
+        "warnings": 0,
+        "elapsed_ms": 202.157
+      },
+      {
+        "case": "new version hit",
+        "agent_rounds": 0,
+        "http_requests": 0,
+        "tool_calls": 0,
+        "cache_hit": true,
+        "images": [
+          "Estus Shard",
+          "Farron Coal",
+          "Sage's Coal",
+          "Giant's Coal",
+          "Profaned Coal",
+          "Undead Bone Shard"
+        ],
+        "sources": 6,
+        "warnings": 0,
+        "elapsed_ms": 35.306
+      },
+      {
+        "case": "bypass",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 6,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard",
+          "Farron Coal",
+          "Sage's Coal",
+          "Giant's Coal",
+          "Profaned Coal",
+          "Undead Bone Shard"
+        ],
+        "sources": 6,
+        "warnings": 0,
+        "elapsed_ms": 67.262
+      }
+    ],
+    "actual_aliases": [
+      {
+        "name": "Estus Shard",
+        "view": "miscellaneous_items",
+        "same_image": true
+      },
+      {
+        "name": "Farron Coal",
+        "view": "utility_items",
+        "same_image": true
+      },
+      {
+        "name": "Sage's Coal",
+        "view": "utility_items",
+        "same_image": true
+      },
+      {
+        "name": "Giant's Coal",
+        "view": "utility_items",
+        "same_image": true
+      },
+      {
+        "name": "Profaned Coal",
+        "view": "utility_items",
+        "same_image": true
+      },
+      {
+        "name": "Undead Bone Shard",
+        "view": "miscellaneous_items",
+        "same_image": true
+      }
+    ],
+    "mock_model_calls_total": 29
+  },
+  "http_media": {
+    "environment": "local Docker web proxy 127.0.0.1:25173; sequential HTTP GET with keepalive; warm server/filesystem, not public network benchmark",
+    "asset_total_bytes": 166336,
+    "assets": [
+      {
+        "caption": "Ảnh nhận diện Estus Shard",
+        "image_id": "57c36f8982319c00314f8280bf61b0da3417c69912f53ee02f9c4d141c2bbf2e",
+        "bytes": 17296,
+        "sha256": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+        "median_full_response_ms": 24.767,
+        "range_ms": [
+          22.85,
+          156.495
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      },
+      {
+        "caption": "Ảnh nhận diện Farron Coal",
+        "image_id": "68a3738bebb29e56c639db62e4c459f69f1042e846f279afbcc918830731e3c8",
+        "bytes": 30138,
+        "sha256": "baa44acce459d113610c0e30e3215f80031f1ac553269498928cc8c4e3321d59",
+        "median_full_response_ms": 32.698,
+        "range_ms": [
+          19.444,
+          51.037
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      },
+      {
+        "caption": "Ảnh nhận diện Profaned Coal",
+        "image_id": "6e8917ed85dd65138c37192618f68675674cb143ec4e2e4893fbaa211682f9eb",
+        "bytes": 32572,
+        "sha256": "ce52e0665d996a1656bf239fd4f45b786a0c3e49deecd5d5a25ed4f1bd897721",
+        "median_full_response_ms": 43.223,
+        "range_ms": [
+          25.403,
+          51.703
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      },
+      {
+        "caption": "Ảnh nhận diện Sage's Coal",
+        "image_id": "7a7bd12a8d56b8767a9f073d276a4d37008845668ddd2beb9601022869ebd260",
+        "bytes": 28520,
+        "sha256": "08ae0938a9ad801684bb5035d9b8cfbcb5aa26f4ab83d09396553b5e2158bca7",
+        "median_full_response_ms": 28.568,
+        "range_ms": [
+          23.18,
+          69.77
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      },
+      {
+        "caption": "Ảnh nhận diện Undead Bone Shard",
+        "image_id": "8987af9d59953182ecd5f7d40c85d1f58628dc1f7d81e6ad3341ccc9f79ba5bd",
+        "bytes": 22723,
+        "sha256": "308299fb1eaf08e292fc971b2a3334eb5332e2a99c6fda4dfc5791799c8d8325",
+        "median_full_response_ms": 26.182,
+        "range_ms": [
+          22.61,
+          38.888
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      },
+      {
+        "caption": "Ảnh nhận diện Giant's Coal",
+        "image_id": "fa8628d7911dc2289bda1152afdb35640e481bc75ea7e822b7ac3094f873b055",
+        "bytes": 35087,
+        "sha256": "43108a18d105aa261e4463382772f852a910a23d039f00f370feb115e5f556c7",
+        "median_full_response_ms": 39.405,
+        "range_ms": [
+          27.424,
+          90.784
+        ],
+        "samples": 5,
+        "conditional_status": 304
+      }
+    ],
+    "unknown_status": 404,
+    "collector_repeat_preserves_manifest_and_review": true
+  },
+  "browser": [
+    {
+      "url": "http://127.0.0.1:4173",
+      "chat_response": "Captured real Docker API/tools/DB response with only model transport stubbed; no browser media interception",
+      "media_intercepted": false,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        }
+      ],
+      "captions_sources_media_ids_checked_against_api": true,
+      "six_distinct_media_urls": true,
+      "four_coals": {
+        "images": 4,
+        "show_more_absent": true,
+        "console_errors": []
+      }
+    },
+    {
+      "url": "http://127.0.0.1:25173",
+      "chat_response": "Captured real Docker API/tools/DB response with only model transport stubbed; no browser media interception",
+      "media_intercepted": false,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 6,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        }
+      ],
+      "captions_sources_media_ids_checked_against_api": true,
+      "six_distinct_media_urls": true,
+      "four_coals": {
+        "images": 4,
+        "show_more_absent": true,
+        "console_errors": []
+      }
+    }
+  ],
+  "google_http_calls_total": 0,
+  "limitations": [
+    "Only model transport and translations are fixtures; no claim about real Gemini answer/translation quality or tool-choice reliability",
+    "HTTP timings are warm local Docker web-proxy measurements, not Internet or Gemini latency",
+    "Browser intercepts captured /api/chat response; media requests use real proxy/API/files",
+    "No game-data ingest/reindex, router, new tool, image embeddings or extra agent rounds; only image metadata imported",
+    "Photos identify objects and do not depict pickup locations; step 7 is pending user approval",
+    "Working tree retained; no commit or push performed"
+  ],
+  "local_evidence_artifacts": ".taste-skill/step6-*.json and .taste-skill/step6-browser/ (ignored local artifacts)",
+  "runtime_source_verification": {
+    "backend_lf_normalized_sha256_local_and_container": "2ba376de0ac1ef07c84631f08bb524265f6f347d2f60dbf36ea371c90d0c5dd0",
+    "web_lf_normalized_sha256_local_and_container": "ecee0678ec2fbca0b7cc8396d8d887af269d42bff373a69df79047b557460f90",
+    "raw_backend_hash_local": "f6d067f2ca3da1c71d82b3a77bd520a185548b00c5f1eddc810f2a76ca37dc95",
+    "raw_backend_hash_container": "051aa01d15bbc94581f2a165a272ac5f0b2242a65e88b88b030473f5ad88b148",
+    "raw_bytes_equal": false,
+    "reason": "CRLF/LF differences; LF-normalized source/config hashes match. No application logic edited in step 6.",
+    "all_five_services_healthy": true
+  },
+  "final_checks": {
+    "markdown_local_links": 444,
+    "missing_local_links": 0,
+    "source_csv_hashes_unchanged": true,
+    "original_estus_csv_row_bytes_unchanged": true
+  }
+}

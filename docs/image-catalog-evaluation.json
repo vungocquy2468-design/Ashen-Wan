@@ -1,0 +1,844 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "base_commit": "860ce76",
+  "step": 7,
+  "scope": "All canonical roots without parent across eight exploration groups / nine tables",
+  "coverage": {
+    "targets": 1211,
+    "published_entities": 1204,
+    "approved_mappings": 1338,
+    "approved_unique_files": 1280,
+    "physical_approved_bytes": 130916662,
+    "mapped_approved_bytes": 135766066,
+    "largest_bytes": 2594139,
+    "missing_or_rejected": [
+      {
+        "table": "weapons",
+        "name": "Fist",
+        "status": "rejected"
+      },
+      {
+        "table": "armor",
+        "name": "Armor Page Template",
+        "status": "error"
+      },
+      {
+        "table": "armor",
+        "name": "Fire Link Helm",
+        "status": "error"
+      },
+      {
+        "table": "armor",
+        "name": "Sellsword Gauntlets",
+        "status": "error"
+      },
+      {
+        "table": "armor",
+        "name": "Sunless Gauntlets",
+        "status": "error"
+      },
+      {
+        "table": "items",
+        "name": "Spears of the Church Sigil",
+        "status": "error"
+      },
+      {
+        "table": "npcs",
+        "name": "Londor Pale Shade",
+        "status": "missing"
+      }
+    ]
+  },
+  "groups": {
+    "weapons": {
+      "total": 193,
+      "approved": 192,
+      "rejected": 1
+    },
+    "shields": {
+      "total": 45,
+      "approved": 45
+    },
+    "armor": {
+      "total": 359,
+      "approved": 355,
+      "error": 4
+    },
+    "armor_sets": {
+      "total": 91,
+      "approved": 91
+    },
+    "rings": {
+      "total": 116,
+      "approved": 116
+    },
+    "spells": {
+      "total": 106,
+      "approved": 106
+    },
+    "items": {
+      "total": 218,
+      "approved": 217,
+      "error": 1
+    },
+    "npcs": {
+      "total": 54,
+      "approved": 53,
+      "missing": 1
+    },
+    "bosses": {
+      "total": 29,
+      "approved": 29
+    }
+  },
+  "processed": 1211,
+  "exceptions": [
+    {
+      "table_name": "weapons",
+      "entity_id": "9b69c212557f9f904228536880a4ff4cb6b3b717fe2fcdd320f837d45c9d1e2b",
+      "entity_name": "Fist",
+      "source_url": "https://darksouls3.wikidot.com/equipmentgroup:fist",
+      "status": "rejected",
+      "image_ids": [
+        "570d59ef77ec95921bccf72407d8d29869602db652fe2cbba2820d116d9496f2"
+      ],
+      "candidates": []
+    },
+    {
+      "table_name": "armor",
+      "entity_id": "9706862d5b1a8e6e2960be037aa2bad408fc369f0eb5b5cb0447a35f9a1abd85",
+      "entity_name": "Armor Page Template",
+      "source_url": "https://darksouls3.wikidot.com/armor:_template",
+      "status": "error",
+      "image_ids": [],
+      "candidates": [],
+      "error": "HTTPStatusError: Client error '400 Bad Request' for url 'https://107.20.139.170/local--files/image-set:armor-pieces/%%name%%.jpg'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/400"
+    },
+    {
+      "table_name": "armor",
+      "entity_id": "d05f61bee2e8cdc94a6840ecf59a231bfb0dfc109c05817cf1975482401e6e29",
+      "entity_name": "Fire Link Helm",
+      "source_url": "https://darksouls3.wikidot.com/armor:fire-link-helm",
+      "status": "error",
+      "image_ids": [],
+      "candidates": [],
+      "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://107.20.139.176/local--files/image-set:armor-pieces/fire-link-helm.jpg'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    },
+    {
+      "table_name": "armor",
+      "entity_id": "55b9f92cd9faa85a4582c4bea9d3004ae3c1e91aa3926eee4e3395f38fe367a7",
+      "entity_name": "Sellsword Gauntlets",
+      "source_url": "https://darksouls3.wikidot.com/armor:sellsword-gauntlets",
+      "status": "error",
+      "image_ids": [],
+      "candidates": [],
+      "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://107.20.139.176/local--files/image-set:armor-pieces/sellsword-gauntlets.jpg'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    },
+    {
+      "table_name": "armor",
+      "entity_id": "b8f75c65261d95c8c82f384f1797b38626210e1a7ee61fa985a746fc1eeaba1a",
+      "entity_name": "Sunless Gauntlets",
+      "source_url": "https://darksouls3.wikidot.com/armor:sunless-gauntlets",
+      "status": "error",
+      "image_ids": [],
+      "candidates": [],
+      "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://107.20.139.176/local--files/image-set:armor-pieces/sunless-gauntlets.jpg'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    },
+    {
+      "table_name": "items",
+      "entity_id": "4ffc2b4eab25bb03bed85fcc5da4de4ad3b1b320d64ce05d4ecd089679038e9a",
+      "entity_name": "Spears of the Church Sigil",
+      "source_url": "https://darksouls3.wikidot.com/spears-of-the-church-sigil",
+      "status": "error",
+      "image_ids": [],
+      "candidates": [],
+      "error": "HTTPStatusError: Client error '404 Not Found' for url 'https://107.20.139.176/local--resized-images/spears-of-the-church-sigil/None/medium.jpg'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404"
+    },
+    {
+      "table_name": "npcs",
+      "entity_id": "38fc9db512f5e25c882fd6b8406f5abb8cc3a5403449877a24d1dc3f1c3f405d",
+      "entity_name": "Londor Pale Shade",
+      "source_url": "https://darksouls3.wikidot.com/npc:londor-pale-shade",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    }
+  ],
+  "visual_review": {
+    "date_vietnam": "2026-12-02",
+    "visually_inspected_new_images": 1333,
+    "contact_sheets_viewed": 28,
+    "approved_new": 1332,
+    "rejected_new": 1,
+    "preserved_old_approved": 6,
+    "total_states": {
+      "approved": 1338,
+      "rejected": 1
+    },
+    "rejected_reasons": {
+      "570d59ef77ec95921bccf72407d8d29869602db652fe2cbba2820d116d9496f2": "Source file literally_nothing.png is blank; no identifying picture for unarmed Fist."
+    },
+    "method": "Viewed every sheet and source identity; explicit ID decisions applied atomically only after collector stopped; no approval from marker/title alone"
+  },
+  "manifest_rows": 1339,
+  "import": {
+    "before": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "after": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "images_before": 6,
+    "images_after": 1339,
+    "first": {
+      "rows": 1339,
+      "approved": 1338,
+      "pending": 0,
+      "rejected": 1
+    },
+    "repeat": {
+      "rows": 1339,
+      "approved": 1338,
+      "pending": 0,
+      "rejected": 1
+    }
+  },
+  "cache": {
+    "old_version": "answer-images-six-v1-20261202",
+    "new_version": "answer-images-catalog-v1-20261202",
+    "other_env_bytes_unchanged": true
+  },
+  "integrity": {
+    "source_csv_files_unchanged": 49,
+    "starter_mapping_rows_and_file_hashes_preserved": 6
+  },
+  "tests": {
+    "unit": {
+      "passed": 415,
+      "skipped": 0,
+      "seconds": 23.38
+    },
+    "integration": {
+      "passed": 11,
+      "skipped": 0,
+      "seconds": 3.01,
+      "scope": "PostgreSQL media storage and Redis chat cache"
+    },
+    "web": {
+      "passed": 13,
+      "skipped": 0,
+      "typescript_and_production_build": "passed"
+    }
+  },
+  "runtime": {
+    "model": "call_agent stubbed; generator._post forbidden",
+    "google_http_requests": 0,
+    "cache_version": "answer-images-catalog-v1-20261202",
+    "cases": [
+      {
+        "case": "Claymore",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Claymore"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 399.126
+      },
+      {
+        "case": "Grass Crest Shield",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Grass Crest Shield"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 35.832
+      },
+      {
+        "case": "Fallen Knight Set",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Fallen Knight Set",
+          "Fallen Knight Set"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 47.116
+      },
+      {
+        "case": "Havel's Ring",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Havel's Ring"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 27.302
+      },
+      {
+        "case": "Soul Arrow",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Soul Arrow"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 28.912
+      },
+      {
+        "case": "Estus Shard",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Estus Shard"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 23.209
+      },
+      {
+        "case": "Fire Keeper",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Fire Keeper"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 28.386
+      },
+      {
+        "case": "Iudex Gundyr",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Iudex Gundyr"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 28.458
+      },
+      {
+        "case": "eight exploration groups",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 8,
+        "cache_hit": false,
+        "images": [
+          "Claymore",
+          "Grass Crest Shield",
+          "Fallen Knight Set",
+          "Fallen Knight Set",
+          "Havel's Ring",
+          "Soul Arrow",
+          "Estus Shard",
+          "Fire Keeper",
+          "Iudex Gundyr"
+        ],
+        "sources": 8,
+        "warnings": 0,
+        "elapsed_ms": 170.696
+      },
+      {
+        "case": "individual armor piece",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Fallen Knight Armor"
+        ],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 24.497
+      },
+      {
+        "case": "same weapon two chunks",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [
+          "Claymore"
+        ],
+        "sources": 2,
+        "warnings": 0,
+        "elapsed_ms": 23.827
+      },
+      {
+        "case": "discarded NPC citation",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 2,
+        "cache_hit": false,
+        "images": [
+          "Claymore"
+        ],
+        "sources": 1,
+        "warnings": 1,
+        "elapsed_ms": 23.658
+      },
+      {
+        "case": "area source mentioning other objects",
+        "agent_rounds": 2,
+        "http_requests": 0,
+        "tool_calls": 1,
+        "cache_hit": false,
+        "images": [],
+        "sources": 1,
+        "warnings": 0,
+        "elapsed_ms": 13.025
+      },
+      {
+        "case": "new version miss",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 8,
+        "cache_hit": false,
+        "images": [
+          "Claymore",
+          "Grass Crest Shield",
+          "Fallen Knight Set",
+          "Fallen Knight Set",
+          "Havel's Ring",
+          "Soul Arrow",
+          "Estus Shard",
+          "Fire Keeper",
+          "Iudex Gundyr"
+        ],
+        "sources": 8,
+        "warnings": 0,
+        "elapsed_ms": 151.558
+      },
+      {
+        "case": "new version hit",
+        "agent_rounds": 0,
+        "http_requests": 0,
+        "tool_calls": 0,
+        "cache_hit": true,
+        "images": [
+          "Claymore",
+          "Grass Crest Shield",
+          "Fallen Knight Set",
+          "Fallen Knight Set",
+          "Havel's Ring",
+          "Soul Arrow",
+          "Estus Shard",
+          "Fire Keeper",
+          "Iudex Gundyr"
+        ],
+        "sources": 8,
+        "warnings": 0,
+        "elapsed_ms": 10.263
+      },
+      {
+        "case": "bypass",
+        "agent_rounds": 3,
+        "http_requests": 0,
+        "tool_calls": 8,
+        "cache_hit": false,
+        "images": [
+          "Claymore",
+          "Grass Crest Shield",
+          "Fallen Knight Set",
+          "Fallen Knight Set",
+          "Havel's Ring",
+          "Soul Arrow",
+          "Estus Shard",
+          "Fire Keeper",
+          "Iudex Gundyr"
+        ],
+        "sources": 8,
+        "warnings": 0,
+        "elapsed_ms": 202.816
+      }
+    ],
+    "cache_version_partitions_legacy_payload": true,
+    "response_metadata_bytes": 4651,
+    "actual_aliases": [
+      {
+        "name": "Claymore",
+        "view": "weapons_upgrades",
+        "same_image": true
+      },
+      {
+        "name": "Claymore",
+        "view": "weapons_upgrades",
+        "same_image": true
+      },
+      {
+        "name": "Grass Crest Shield",
+        "view": "shields_upgrades",
+        "same_image": true
+      },
+      {
+        "name": "Grass Crest Shield",
+        "view": "shields_upgrades",
+        "same_image": true
+      },
+      {
+        "name": "Soul Arrow",
+        "view": "sorceries",
+        "same_image": true
+      },
+      {
+        "name": "Estus Shard",
+        "view": "miscellaneous_items",
+        "same_image": true
+      },
+      {
+        "name": "Fire Keeper",
+        "view": "npcs_stats",
+        "same_image": true
+      },
+      {
+        "name": "Fire Keeper",
+        "view": "npcs_stats",
+        "same_image": true
+      },
+      {
+        "name": "Iudex Gundyr",
+        "view": "bosses_stats",
+        "same_image": true
+      },
+      {
+        "name": "Iudex Gundyr",
+        "view": "bosses_stats",
+        "same_image": true
+      }
+    ],
+    "test_cache_keys_deleted": true,
+    "mock_model_calls_total": 33
+  },
+  "http_media": {
+    "environment": "Warm local Docker web proxy, sequential GET/keepalive; not Internet/Gemini latency",
+    "samples": [
+      {
+        "table": "items",
+        "caption": "Ảnh nhận diện Lightning Bolt",
+        "bytes": 28405,
+        "median_ms": 34.148,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "weapons",
+        "caption": "Ảnh nhận diện Broken Straight Sword",
+        "bytes": 20207,
+        "median_ms": 60.107,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "npcs",
+        "caption": "Ảnh nhận diện Anri of Astora",
+        "bytes": 40075,
+        "median_ms": 48.511,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "armor",
+        "caption": "Ảnh nhận diện Faraam Armor",
+        "bytes": 17559,
+        "median_ms": 52.432,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "shields",
+        "caption": "Ảnh nhận diện Ancient Dragon Greatshield",
+        "bytes": 201790,
+        "median_ms": 89.033,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "armor_sets",
+        "caption": "Ảnh nhận diện Black Leather Set",
+        "bytes": 144769,
+        "median_ms": 53.109,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "rings",
+        "caption": "Ảnh nhận diện Scholar Ring",
+        "bytes": 36146,
+        "median_ms": 30.251,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "spells",
+        "caption": "Ảnh nhận diện Aural Decoy",
+        "bytes": 35705,
+        "median_ms": 42.198,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "bosses",
+        "caption": "Ảnh nhận diện Pontiff Sulyvahn",
+        "bytes": 789622,
+        "median_ms": 32.751,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "bosses",
+        "caption": "Ảnh nhận diện Gravetender & Greatwolf",
+        "bytes": 2594139,
+        "median_ms": 127.777,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "bosses",
+        "caption": "Ảnh nhận diện Gravetender & Greatwolf",
+        "bytes": 2578892,
+        "median_ms": 60.711,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      },
+      {
+        "table": "bosses",
+        "caption": "Ảnh nhận diện Gravetender & Greatwolf",
+        "bytes": 2461536,
+        "median_ms": 53.095,
+        "samples": 3,
+        "hash_mime_match": true,
+        "conditional_status": 304
+      }
+    ],
+    "rejected_status": 404,
+    "unknown_status": 404
+  },
+  "browser": {
+    "production": {
+      "url": "http://127.0.0.1:4173",
+      "media_intercepted": false,
+      "chat": "Captured Docker API response; only model transport stubbed",
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        }
+      ],
+      "unrelated_area": {
+        "images": 0,
+        "gallery_absent": true,
+        "console_errors": []
+      }
+    },
+    "docker": {
+      "url": "http://127.0.0.1:25173",
+      "media_intercepted": false,
+      "chat": "Captured Docker API response; only model transport stubbed",
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 9,
+          "collapsed_images": 4,
+          "overflow": false,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        }
+      ],
+      "unrelated_area": {
+        "images": 0,
+        "gallery_absent": true,
+        "console_errors": []
+      }
+    }
+  },
+  "source_verification": {
+    "method": "SHA256 over LF-normalized source files; local and Docker match",
+    "backend": "ddfb5e8c7879c7e7bee125bccfae48a420fc55f6e846d56cb7e6f9f3abf551ce",
+    "web": "ecee0678ec2fbca0b7cc8396d8d887af269d42bff373a69df79047b557460f90"
+  },
+  "google_http_requests": 0,
+  "agent_max_rounds": 3,
+  "last_round": "final_answer only",
+  "location_images": {
+    "implemented": false,
+    "survey_pages": 9,
+    "audit": "data/media/reports/location-source-audit.json",
+    "reason": "No verified pickup-location image in surveyed pages; external map links could not be accessed/verified; requires source and section/location contract"
+  },
+  "limitations": [
+    "Deterministic transport fixtures do not assess real Gemini retrieval choices, answer wording or translation quality.",
+    "Only 12 sampled assets were checked through HTTP; the complete manifest/file set was validated on both imports.",
+    "HTTP latency is warm local keepalive, not Internet or model latency.",
+    "Approved denotes reviewed identity/metadata; does not establish image redistribution licensing."
+  ],
+  "git": {
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "final_checks": {
+    "markdown_files": 15,
+    "existing_local_link_targets": 474,
+    "broken_links": [],
+    "git_diff_check": "passed",
+    "staged_files": 0,
+    "head": "860ce76",
+    "branch": "codex/answer-images",
+    "services": {
+      "backend": "healthy",
+      "postgres": "healthy",
+      "qdrant": "healthy",
+      "redis": "healthy",
+      "web": "healthy"
+    }
+  }
+}

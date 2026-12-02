@@ -2,6 +2,36 @@
 
 **Hiện tại (01/12/2026):** chat chạy theo **Phần C**, agent Gemini tự chọn công cụ. Phần A (tra cứu) vẫn phục vụ `GET /api/search`; Phần B (planner bằng code) đã được thay và chỉ còn là nhật ký.
 
+**Frontend (02/12/2026):** đã bổ sung 3 câu gợi ý vị trí/cách lấy cho mỗi nhóm trong 8 ô Khám phá, giữ câu cũ (50 câu tổng cộng). Ô Vật phẩm có vị trí bốn Coal, toàn bộ Estus Shard và Undead Bone Shard; chi tiết ở [frontend.md](frontend.md). Gallery đã ẩn dòng ghi công giữa caption và link nguồn theo yêu cầu; metadata giữ nguyên. 13 test web/build và browser production preview/Docker bốn bề rộng đạt. [Kiểm chứng UI mới](image-credit-display-evaluation.json).
+
+**Ảnh và lời Fire Keeper (03/12/2026):** nhánh `codex/answer-images`, đã khảo sát thêm toàn bộ 371 đích ngoài tám ô trong 15 bảng; thu/duyệt 391 ánh xạ cho 246 đích, 125 đích mới thiếu ảnh được báo rõ. Tổng 1.450/1.582 đích có ảnh, 1.729 approved/một rejected; giữ nguyên bảy ngoại lệ cũ. Quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người trong answer/text_vi mới; giữ nguồn gốc. 455 unit/11 integration, 24 ca runtime giả HTTP, browser Docker 1440/390px đạt; 0 Google HTTP, chưa chấm lại model thật. Đã import hai lần/đổi cache version/nạp backend, giữ trần ba lượt. Ảnh vị trí nhặt chưa có nguồn xác minh. **Người dùng đã cho phép commit/gộp vào develop ngày 03/12; đang thực hiện.** [Checklist](../tasks/todo.md), [danh mục](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json).
+
+| Bước ảnh | Trạng thái | Kết quả |
+| --- | --- | --- |
+| 1 — Hợp đồng | ☑ | Cấu trúc manifest/API và 14 ca nghiệm thu đã chốt |
+| 2 — Thu/duyệt Estus Shard | ☑ | Collector offline và một ảnh approved, kiểm hash/nguồn/tải lại đạt |
+| 3 — Database và API media | ☑ | Migration/import idempotent, một ảnh approved, endpoint và mount ro đã chạy |
+| 4 — Images trong chat/cache | ☑ | Nguồn đã kiểm, gộp ảnh/source_ids, metadata an toàn, cache hit giữ ảnh |
+| 5 — Gallery Estus Shard | ☑ | Parser tương thích response cũ, ảnh/nguồn/credit, native dialog, xem thêm và ảnh hỏng; web Docker đã nạp lại |
+| 6 — Bộ sáu vật phẩm | ☑ | Sáu approved/166.336 byte; import lại không trùng, đúng nguồn/alias/khử lặp/cache, browser 4→6→4 đạt |
+| 7 — Mở rộng danh mục/khảo sát vị trí | ☑ | Toàn bộ tám nhóm: 1.204/1.211 đích có ảnh approved, bảy ngoại lệ; batch/resume/review/report, import/cache/runtime/browser đạt. Đã khảo sát vị trí; chưa triển khai ảnh vị trí vì nguồn chưa xác minh |
+| Bổ sung — Toàn bộ nhóm ngoài tám ô | ☑ | Khảo sát 371/371 đích của 15 bảng; 246 có ảnh/391 ánh xạ, 125 thiếu báo rõ; import/cache/runtime/browser đạt, 49 CSV và 1.339 ánh xạ cũ nguyên vẹn |
+| Bổ sung — Fire Keeper tự xưng tôi | ☑ | Prompt/SourceTranslation áp dụng cho answer/text_vi; payload runtime và nguồn Anh nguyên vẹn đã kiểm, chưa đánh giá Gemini thật |
+
+**Chẩn đoán 502 (02/12/2026):** bước 1 đã có agent_output_error phân biệt thiếu tool/sai FinalAnswer, log trace/lượt/model thực tế và field/type an toàn. 423 unit/56 tập trung, bốn ca API Docker giả lập HTTP đạt; build/nạp lại backend, 0 HTTP Google. Chưa xác định trường sai của lỗi Hollow Soldier cũ; chờ bước 2 theo log mới. [Báo cáo](agent-output-diagnostics-evaluation.json). Không commit.
+
+| Bước xử lý 502 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| 1 — Log chẩn đoán | ☑ | Hai reason, model fallback đúng, field/type che dữ liệu; unit/Docker đạt |
+| 2 — Sửa đầu ra theo lỗi thực tế | ☐ | Chờ người dùng đồng ý và bằng chứng log mới; giữ kiểm nguồn/trần ba lượt |
+| 3 — Thông báo UI và hồi quy lỗi thực tế | ☐ | Chưa triển khai |
+
+**Hộp nguồn (03/12/2026):** bấm [n] mở đúng nguồn trong hộp riêng, bấm ngoài/Escape đóng; đã bỏ × và mục Nguồn tham khảo thu gọn bên dưới; có vòng Tab và trả focus. Dùng dữ liệu đã nhận, 0 Google HTTP, web Docker đã cập nhật. [Báo cáo mới](citation-outside-evaluation.json).
+
+| Hạng mục nguồn trên UI | Trạng thái | Kiểm chứng |
+| --- | --- | --- |
+| Bấm số mở hộp nguồn | ☑ | Bấm ngoài/Escape đóng, không ×/không danh sách nguồn lặp; 13 test/build, browser hai môi trường/bốn bề rộng, nguồn dài/id/bàn phím/focus đạt |
+
 Lập ngày 30/11/2026. Nguyên tắc chung:
 
 - **Đo trước, sửa sau.** Mỗi bước chỉ một thay đổi, chạy lại toàn bộ bộ đánh giá để biết cải thiện hay hỏng đến từ đâu.

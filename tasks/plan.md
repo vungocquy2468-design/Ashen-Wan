@@ -1,6 +1,6 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
-Ngày: 02/12/2026. Nhánh: `codex/answer-images`. Bước 1–5 đã xong: [hợp đồng](../docs/answer-images.md), [dữ liệu và API](../data/media/README.md), [gallery](../docs/chat-gallery-evaluation.json). Bước 6–7 chưa triển khai. Theo yêu cầu người dùng, hỏi sau mỗi bước trước khi chuyển tiếp.
+Lập ngày 02/12, cập nhật 03/12/2026. Nhánh: `codex/answer-images`. Bước 1–7 và đợt bổ sung ngoài tám ô đã xong phần thu/duyệt/báo cáo: khảo sát 1.582 đích trong 24 bảng gốc, 1.450 có ảnh đã duyệt. Riêng đợt mới 246/371 đích có ảnh, 125 thiếu cùng bảy ngoại lệ cũ được ghi rõ. Có thu/duyệt theo lô, báo cáo và chạy tiếp; ảnh vị trí nhặt chưa có nguồn xác minh. [Hợp đồng](../docs/answer-images.md), [danh mục](../docs/image-catalog.md), [kiểm chứng mới](../docs/extra-image-catalog-evaluation.json). Chỉ commit khi được yêu cầu rõ ràng.
 
 ## Mục tiêu và phạm vi
 
@@ -48,4 +48,10 @@ Chi tiết tiêu chí, phụ thuộc và kiểm tra nằm trong [todo.md](todo.m
 
 ## Những việc chưa làm
 
-Đã hoàn tất collector/import/media, images trong ChatResponse/cache và gallery. Bước 4 có 394 unit/10 integration; bước 5 có 13 test web/build, browser production preview và Docker ở 4 bề rộng. Media Estus thật, response chat giả lập, không gọi Google. Chờ người dùng đồng ý bước 6 mở rộng bốn Coal và Undead Bone Shard, kiểm câu nhiều đối tượng/cache/tải trang; chưa làm ảnh vị trí.
+Đã hoàn tất collector/import/media, ChatResponse/cache/gallery và danh mục tám nhóm. 415 unit/11 integration PostgreSQL+Redis, web 13 test/build, browser production preview/Docker bốn bề rộng đạt; model giả lập, API/DB/Redis/file thật, 0 Google HTTP. [Báo cáo bước 7](../docs/image-catalog-evaluation.json). Chưa triển khai ảnh vị trí/bản đồ: cần xác minh nguồn và hợp đồng chunk/section/địa điểm trước; chưa đo chất lượng model thật. Chưa stage/commit/push bước 6–7.
+
+## Bổ sung đã thực hiện 03/12/2026
+
+Người dùng chọn toàn bộ nhóm còn lại. Khảo sát 371 canonical gốc trong 15 bảng ngoài tám ô, bổ sung scoped parser và 391 ánh xạ đã xem/duyệt cho 246 đích. 125 đích thiếu ảnh được liệt kê, không gán ảnh suy đoán; tổng 1.450/1.582 đích có ảnh. Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người trong answer/text_vi mới, giữ nguồn gốc. [Danh mục](../docs/image-catalog.md), [kiểm chứng](../docs/extra-image-catalog-evaluation.json).
+
+455 unit/11 integration, import hai lần, cache version mới/backend build và 24 ca runtime giả HTTP đạt. Browser Docker 1440/390px đạt 4→10→4; không đổi UI, không chạy lại web unit/build và không gọi Google. Giữ nguyên dữ liệu game, các ánh xạ cũ và trần ba lượt; chưa commit. Còn thiếu nguồn ảnh phù hợp cho 125 đích mới/bảy ngoại lệ cũ và ảnh vị trí nhặt. Chưa đánh giá lại chất lượng dịch/model thật; xử lý đầu ra 502 bước 2 vẫn chưa bắt đầu.

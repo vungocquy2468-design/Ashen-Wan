@@ -1,6 +1,6 @@
 # Sơ đồ kiến trúc Ashen Wan
 
-**Ảnh có nguồn (02/12/2026, bước 1–5):** collector → data/media → importer → entity_images; endpoint media phục vụ file chỉ đọc. Sau check_answer, service gắn images vào ChatResponse theo thực thể của nguồn hợp lệ, canonical/parent và source_ids đã đánh lại; không thêm công cụ/model. Cache giữ metadata, hit không lookup lại. Web kiểm hợp đồng ảnh, MessageList → AnswerImages hiển thị gallery và dialog native; thiếu/hỏng ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI](chat-gallery-evaluation.json).
+**Ảnh có nguồn (03/12/2026):** collector theo lô → data/media → duyệt ID tường minh → importer → entity_images; endpoint media phục vụ file chỉ đọc. Đã khảo sát 24 bảng gốc, 1.450/1.582 đích có ảnh, gồm 246/371 đích ngoài tám ô. Sau check_answer, service gắn ảnh theo nguồn hợp lệ/canonical/parent/source_ids, không thêm công cụ/model. Cache giữ metadata; web gallery/dialog, thiếu ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [quy trình và ngoại lệ](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json). Ảnh khu vực không phải vị trí nhặt; ảnh vị trí chưa triển khai.
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
@@ -477,7 +477,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; bổ sung entity_images 1 dòng (02/12/2026). `pg_trgm` hỗ trợ khớp tên gõ sai. Schema đầy đủ gồm caption/credit/rights_note và URL gốc: [models.py](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
+Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; entity_images 1.730 dòng (1.729 approved, một rejected, 03/12/2026). Hai lần import đợt mới không đổi bốn bảng kiến thức. `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md), [kết quả nhập mới](extra-image-catalog-evaluation.json).
 
 ---
 
@@ -491,16 +491,17 @@ flowchart TB
     page --> input["components/MessageInput.tsx<br/>gửi / dừng chờ"]
     page --> list["components/MessageList.tsx<br/>câu hỏi, trả lời, bonfire khi chờ"]
     list --> statt["components/StatTable.tsx<br/>bảng Thông số theo loại"]
-    list --> srcl["components/SourceList.tsx<br/>khối nguồn đóng/mở · nguồn con [1] [2]"]
+    list --> ans["components/AnswerBody.tsx<br/>số trích dẫn [1] [2]"]
+    ans --> dlg["components/SourceDialog.tsx<br/>bấm ngoài hoặc Escape đóng"]
     list --> merged["components/SourceContent.tsx<br/>Trích nội dung đóng/mở · gộp bản dịch text_vi"]
     hook --> chatapi["api/chat.ts<br/>gửi câu hỏi, kiểm dữ liệu trả về"]
     chatapi --> client["api/client.ts<br/>gọi HTTP, mã khách, giới hạn thời gian"]
     client -->|"POST /api/chat qua proxy Vite"| backend(["Backend :28000"])
-    side & srcl --> icons["ui/icons.ts<br/>icon DS3, câu hỏi mẫu"]
+    side & dlg --> icons["ui/icons.ts<br/>icon DS3, câu hỏi mẫu"]
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
-    class main,app,page,side,input,list,statt,srcl,merged ui
+    class main,app,page,side,input,list,statt,ans,dlg,merged ui
     class hook,chatapi,client,icons code
 ```
 
@@ -538,3 +539,11 @@ flowchart LR
 ```
 
 Bộ câu: [retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json), [retrieval_queries_extended.json](../backend/tests/fixtures/retrieval_queries_extended.json), [chat_cases.json](../backend/tests/fixtures/chat_cases.json). Kết quả từng bước: [roadmap.md](roadmap.md), quyết định và lý do: [decisions.md](decisions.md).
+
+## Chẩn đoán kết quả model không hợp lệ
+
+Bước log 502 ngày 02/12/2026: generator._post cập nhật last_model trong ContextVar ChatMetrics cho từng HTTP; rag/agent/loop ghi agent_output_error ở nhánh thiếu function_call hoặc FinalAnswer validation lỗi. Trường validation đi qua allowlist schema, tên khóa lạ bị che, tối đa 20 lỗi; không log nội dung đầu ra. API/status/cache/retry/luồng RAG và trần ba lượt không đổi, final_answer sai vẫn kết thúc ngay. [Runbook](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), [423 unit và kiểm Docker](agent-output-diagnostics-evaluation.json).
+
+Cập nhật giao diện ảnh 02/12/2026: AnswerImages chỉ render ảnh/caption/link nguồn, ẩn dòng credit ở thẻ và dialog theo yêu cầu. Metadata ghi công vẫn đi qua API/cache/parser; không đổi tầng backend, dữ liệu, lượt model hoặc source_revision của backend. [Kiểm chứng](image-credit-display-evaluation.json).
+
+Hộp nguồn 03/12/2026: AnswerBody → MarkdownAnswer/CitedText chọn Source.id của lượt đang đọc → SourceDialog hiển thị text/link có sẵn. State và dialog thuộc frontend, không gọi thêm backend/model. SourceList đã bỏ khỏi MessageList theo yêu cầu mới, SourceContent vẫn hiển thị bản dịch. Hộp nguồn bỏ ×, bấm ngoài/Escape đóng. [Hành vi và kiểm chứng mới](citation-outside-evaluation.json).

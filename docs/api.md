@@ -104,13 +104,13 @@ Ví dụ nhập query trong Swagger:
 - 404/no-store: không có ID, pending/rejected, file mất/hỏng hoặc path không hợp lệ. Không trả đường dẫn local hay tải ảnh thay thế từ Internet.
 - 422: sai định dạng ID. 503: lỗi PostgreSQL theo dependency kết nối hiện có.
 
-Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Endpoint, images trong chat và gallery đã chạy cho một ảnh Estus Shard (bước 1–5).
+Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Ngày 03/12 đã khảo sát 24 bảng gốc: 1.450/1.582 đích có ảnh, riêng ngoài tám ô 246/371; 125 đích mới và bảy ngoại lệ cũ chưa có ảnh phù hợp. [Kết quả](image-catalog.md).
 
 ## Hỏi đáp có nguồn (agent)
 
-**Bổ sung ảnh (02/12/2026, bước 1–5):** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Một ảnh Estus Shard, endpoint media và gallery đã chạy; web kiểm hợp đồng, hiện 4 ảnh đầu và cho xem thêm/phóng to. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [metadata mẫu](chat-images-evaluation.json), [kiểm chứng UI](chat-gallery-evaluation.json).
+**Ảnh cập nhật 03/12/2026:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm. Manifest/DB có 1.729 ánh xạ approved, một rejected; web hiện 4 ảnh đầu và cho xem thêm/phóng to. Hợp đồng không đổi khi mở rộng danh mục. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Kiểm chứng ngoài tám ô/cache](extra-image-catalog-evaluation.json), [hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md), [kiểm chứng UI ban đầu](chat-gallery-evaluation.json).
 
-Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
+Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. Credit vẫn bắt buộc trong response/validation/cache; từ yêu cầu UI ngày 02/12/2026, gallery/dialog không render dòng credit, chỉ hiện caption và link nguồn. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
 
 Ghép ảnh sau kiểm quote; direct/clarify/insufficient/unverified trả images rỗng. Không có ảnh hoặc file hỏng/mất vẫn trả chữ; lỗi database giữ cơ chế 503 hiện có. Payload/cache cũ không có images đọc thành []; metadata ảnh sai URL/ID/kích thước/số nguồn bị validation chặn. Cache hit giữ images, không chạy lại agent hoặc lookup ảnh; endpoint media vẫn kiểm approved/file khi tải ảnh.
 
@@ -143,7 +143,7 @@ Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; 
 
 `search` nhận thêm `read_sections` (tối đa 3 nhóm section). Nhóm đầu xác định ngữ cảnh bắt buộc, ví dụ `location`; công cụ tìm trong pool rộng hơn (tối đa 4 × `limit`, không quá 32), bỏ qua đối tượng thiếu nhóm đầu, đọc một chunk mỗi nhóm cho tối đa 3 đối tượng có ngữ cảnh và bỏ trùng chunk. Phần này bổ sung tối đa 9 chunk ngoài kết quả tìm kiếm. Chỉ số gốc trong `get_entity`/`find_entity` xuất hiện một lần mỗi đối tượng trong từng kết quả; khi trích từ bảng chỉ số, dùng đúng nhãn nhận được như `STR req: 11`, không tự đổi thành tên trường khác.
 
-Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… Nếu model chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256, backend đổi từng mã sang số của nguồn đã qua kiểm trích dẫn, bỏ mã không hợp lệ và gộp ký hiệu trùng trong cùng nhóm. Mã có trong dữ liệu tra cứu nhưng chưa được trích dẫn hợp lệ cũng không tạo thành nguồn mới. `sources[].chunk_id` vẫn là metadata để đối chiếu; mã dài không được hiển thị trong phần chữ thay cho số nguồn.
+Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… Nếu model chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256, backend đổi từng mã sang số của nguồn đã qua kiểm trích dẫn, bỏ mã không hợp lệ và gộp ký hiệu trùng trong cùng nhóm. Mã có trong dữ liệu tra cứu nhưng chưa được trích dẫn hợp lệ cũng không tạo thành nguồn mới. `sources[].chunk_id` vẫn là metadata để đối chiếu; mã dài không được hiển thị trong phần chữ thay cho số nguồn. Web mở hộp khi bấm [n] bằng cách tra sources[].id trong chính response; dùng text/source_url đã trả, không thêm endpoint hoặc lượt Gemini.
 
 Nếu tên chính xác tồn tại nhưng `get_entity` không tìm thấy nhóm section được yêu cầu, công cụ trả overview của đúng tên đó, kèm `requested_sections_missing` và lời nhắc không suy ra các thông tin còn thiếu từ overview. Việc này giúp agent đọc nguồn gốc trước khi tìm đối tượng liên quan, thay vì nhầm section không có với tên không tồn tại.
 
@@ -202,6 +202,8 @@ Lỗi riêng của `/api/chat`:
 | 502 | Gemini từ chối request/model, không gọi công cụ nào, hoặc trả `final_answer` sai schema |
 | 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
 | 504 | Một lượt gọi Gemini timeout |
+
+Chẩn đoán nội bộ 502 (02/12/2026): terminal có event `agent_output_error` cho `no_tool_call` hoặc `invalid_final_answer`, cùng trace/lượt/model thực tế và trường/loại lỗi validation đã lọc. Status/response API và thông báo UI giữ nguyên trong bước 1. [Cách đọc log](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), [kiểm chứng](agent-output-diagnostics-evaluation.json).
 
 Lỗi của từng công cụ (SQL, Qdrant, tham số sai) không làm hỏng request: công cụ chạy trong savepoint và trả `{"error": …}` để agent tự sửa ở lượt sau. Response không trả key hoặc nội dung lỗi riêng của Google.
 

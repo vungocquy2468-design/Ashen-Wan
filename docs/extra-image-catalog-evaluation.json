@@ -1,0 +1,1966 @@
+{
+  "date_vietnam": "2026-12-03",
+  "branch": "codex/answer-images",
+  "head_unchanged": "860ce76",
+  "fire_keeper_style": {
+    "first_person": "tôi / của tôi",
+    "player_address": "người / của người",
+    "applies_to": [
+      "answer",
+      "source_translations.text_vi"
+    ],
+    "original_english_and_quotes_preserved": true,
+    "runtime_http_payload_policy_checked": true,
+    "real_model_quality_checked": false
+  },
+  "extra_image_catalog": {
+    "manifest_rows": 1730,
+    "states": {
+      "approved": 1729,
+      "rejected": 1
+    },
+    "published_entities": 1450,
+    "canonical_targets": 1582,
+    "extra_groups": {
+      "character_stats": {
+        "total": 39,
+        "approved": 39
+      },
+      "classes": {
+        "total": 10,
+        "approved": 10
+      },
+      "covenant_ranks": {
+        "total": 16,
+        "approved": 16
+      },
+      "covenants": {
+        "total": 9,
+        "approved": 9
+      },
+      "endings": {
+        "total": 4,
+        "approved": 4
+      },
+      "enemies": {
+        "total": 134,
+        "approved": 127,
+        "missing": 7
+      },
+      "gifts": {
+        "total": 9,
+        "approved": 9
+      },
+      "infusions": {
+        "total": 16,
+        "missing": 16
+      },
+      "locations": {
+        "total": 22,
+        "approved": 20,
+        "missing": 2
+      },
+      "objects": {
+        "total": 12,
+        "approved": 12
+      },
+      "prologue": {
+        "total": 1,
+        "missing": 1
+      },
+      "quests": {
+        "total": 9,
+        "missing": 9
+      },
+      "reinforcement": {
+        "total": 23,
+        "missing": 23
+      },
+      "soul_transposition": {
+        "total": 49,
+        "missing": 49
+      },
+      "stat_modifiers": {
+        "total": 18,
+        "missing": 18
+      }
+    },
+    "new_mappings": 391,
+    "extra_entities_with_images": 246,
+    "unique_approved_files": 1612,
+    "approved_bytes": 297412112,
+    "new_unique_files": 332,
+    "new_bytes": 166495450,
+    "old_manifest_rows_unchanged": 1339,
+    "source_csvs_unchanged": 49
+  },
+  "missing_records": [
+    {
+      "table_name": "enemies",
+      "entity_id": "cff3286ff168bd86ee094e2bae76e6b702ff70c2549cb9faccff1aa997a7ce5c",
+      "entity_name": "Havel the Rock",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:havel-the-rock",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "a2376ad895b9d5fafd88958073ce0810837c3b49352bbdba79e89db2497c49f5",
+      "entity_name": "Londor Pale Shade",
+      "source_url": "https://darksouls3.wikidot.com/npc:londor-pale-shade",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "84426ca28d75097683c8c5aad527bdf0d4788e5d46c9e37fb56848f40d4f5494",
+      "entity_name": "Sword Master",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:sword-master",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "34aee463d71aebaa031f3c84b3e80a7d61f7f27c48ef0eaebdbae4f8195903b7",
+      "entity_name": "Unkindled Apprentice",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:unkindled-apprentice",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "2069d1933072e25b2106c1d2fe4ccec0fa46a718ee7f646ba6236b0c82252596",
+      "entity_name": "Unkindled Brigand",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:unkindled-brigand",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "255333ee032b50d1e4f340845696eb40e4bd48a583ef77a8b194bc10f8956467",
+      "entity_name": "Unkindled Butcher",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:unkindled-butcher",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "enemies",
+      "entity_id": "bd67d67896e26f09397221187ce9eaa1a8c8f0a1eb2d756db4b4e8ae328932e7",
+      "entity_name": "Unkindled Watchdog",
+      "source_url": "https://darksouls3.wikidot.com/enemygroup:unkindled-watchdog",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "d826af7e2f718057639c4110961c319352445eea62f9ef305fbdd89d9796d21d",
+      "entity_name": "Blessed",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "2362c5aac6adf46629f916aa1275d2d794796bbf36c3bf8df42122a9a07f2c78",
+      "entity_name": "Blood",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "684aee643145a00db3381b93cf69ab2e78db27f283e06eecdc35d9d7f8f590ea",
+      "entity_name": "Chaos",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "efe0763976534e4e9edad7890311ec540d0cfa565dab15eaa54d46e4326e070b",
+      "entity_name": "Crystal",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "600e182cc91f8b5dcd8127b435bde623f5192e066c16d33be2472415db300b9f",
+      "entity_name": "Dark",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "727ba492b9b141e936155a0a0be8c95733677b1a8d6d1e6d4f2e00ad9a089c7e",
+      "entity_name": "Deep",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "2424c189bd41d700224bc56a416be4f73aa452e8c96c4562a5561c4ec02f86b6",
+      "entity_name": "Fire",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "caf5ad888f8c29a5d576d1f6c8ad09ff39866744b252108f9ab322247319ffb0",
+      "entity_name": "Heavy",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "f44017a8fe3974b7c2f5e59b92c3ab053406c35a0f4fbbd24aa7b59b0e6f43c4",
+      "entity_name": "Hollow",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "1acd7b2b21d33be977255ff651edc6a2975c24d0b7fc5e452caae3d4d82398eb",
+      "entity_name": "Lightning",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "63f01cf18cd1e56b9b112eaf776e577cca49add34a08cc060659adfc41d0279f",
+      "entity_name": "Poison",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "4b688bc5a3ec90619a71566e35d7275e4d812a946d2a0b367c06e2e3e35e8d12",
+      "entity_name": "Raw",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "253507000969c0230bea828141d0eee89a0f782ce3a8ca01c895699a197310e0",
+      "entity_name": "Refined",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "311ad83ec88b466e54032e947fc72cf47a6abbc12b3cd6c2e7b900a97219bf05",
+      "entity_name": "Sharp",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "59c93044b54f294f118083eb5d5dd391f559b3b1d41620f8baea85dc544d0743",
+      "entity_name": "Shriving Stone",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "infusions",
+      "entity_id": "633c397229e2c5d19777747437f613acda914320baca20de1b688f46b1140f48",
+      "entity_name": "Simple",
+      "source_url": "https://darksouls3.wikidot.com/infusion",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "locations",
+      "entity_id": "5bcec984519f6fe4d7f6d04d54759a0b30a52318deb3f40da89dd83839d641a4",
+      "entity_name": "Painted World of Ariandel",
+      "source_url": "https://darksouls3.wikidot.com/locationgroup:painted-world-of-ariandel",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "locations",
+      "entity_id": "aef50754753490bcd63d328ca6d5ce9ddbdd38500fef6e2bb74cb746f97b81e6",
+      "entity_name": "The Ringed City",
+      "source_url": "https://darksouls3.wikidot.com/locationgroup:the-ringed-city",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "prologue",
+      "entity_id": "eab807118aba5c408288e29e92ac3836ce097d066f7f5efbcde549346f89e749",
+      "entity_name": "Prologue",
+      "source_url": "https://darksouls3.wikidot.com/prologue",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "08a356f053510a0b513f4eb83f41ecbb544bb9a72c46825aab551bb0c9e0d30a",
+      "entity_name": "Amnesiac Lapp",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "57dd0207546faf778a92f92df1bf0bb4650ec10008d826c7aaafc28cd41022de",
+      "entity_name": "Anri of Astora's Questline",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "146793d8b3d0aa5b7cd75d0bc7a2efeb9698519aa04905253edd4c32fca7a6f1",
+      "entity_name": "Greirat of the Undead Settlement",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "8ca1bed6981195e45f4ff920c29be45b733ac437d8f573ed3152fb65ab1b4b9a",
+      "entity_name": "Hawkwood the Deserter",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "239c4b9a2a4ebb8994476d45d9de844d424c030814f62abbe11e40680267684d",
+      "entity_name": "Irina of Carim",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "b885f1270d119cad9c57c08298f818e68265be7562b62ebddab0aa8f065c7ec0",
+      "entity_name": "Ringfinger Leonhard",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "31bb0538d21091e77bef19d33beab24f090b7a1e82c2dea84f0521fb597fee56",
+      "entity_name": "Siegward of Catarina",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "2f167adc8472a72f5e344d2513411024c59a157efeb58400ca034f84bd2b121b",
+      "entity_name": "Sirris of the Sunless Realms",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "quests",
+      "entity_id": "f32175ea1a01a2a99fb597393b1badac75aaade714b699cd12cc5c7be8cb4a35",
+      "entity_name": "The Lord of Hollows Questline",
+      "source_url": "https://darksouls3.wikidot.com/quests",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "0e7bec8f72c90bdb5bbec7023ce5af6aaf08d89e5351540aff5ca9d6a9752588",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "2237d0c33ee7239104552c1cf1ab28df5b3ef4441e982f21e1bb21079188383f",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "38312324904d86ea45774178a8822129fe9e92a03578aa68bb012dcbc72e87dc",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "54e12948020b9b0fc6d0f7b78948ad3a8e6bde5ffadc1a009b30eb0ec8c5b077",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/boss-soul-equipment",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "6c090a11e89fa12e028d0a80c2a255485fb7358f7513377801baa6f99a9882c1",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "80b41c2d005b4488e8643074033dedbafa7f7b76a939273dd6dace5e9d8cc1fb",
+      "entity_name": "Boss",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "30231863fa256d909f1d6de7543e86346a336fd97de00b80eed6f5209ae4a823",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "3b12013d2991d3082184897bd45425236d8852d24840c3123205f153d174b9fd",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/regular",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "73440dc0d1a7132f354d9f3382870701ea94c828142cddc4b8954b14a01e63bb",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "7b2f449c8fbf78c9c7f2fb2c172084f7304178925e45e7e83193ae597cae1b3d",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "97537c25e184b282952e66884124c4ab2a01c027f6e06805d03bf885f95a8252",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "97cecc4665737dc56a2588cf8486b22a1f2c3d3fc89552949449ed00726ca129",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "a4d7da439d3c830101ab77a106ae666c8ea074b99c43d38b2ecbf4165d421c53",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "afd50af464c9d9898043a0c7fcfa911126abb94fdd33af78e6706a059170480b",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "b4371fa6059d377f5f949c5b083dfe4db5f093aff3418c3542bcd90415c7dc1b",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "b5ee0ee9b5e8eb69b1b68d02240a9ee5be8cdf768eabd97a5c82e6e4937deb91",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "d4ce3d00ed6115686d7d7375ccb1e71b376195941c06ddac6c320f9d916cc1f5",
+      "entity_name": "Regular",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "0bf233d6ccdc12c4c56b42d9a48dc4bd2678360729e5a6b407c532e484f463fe",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "32be14373f6546d4e25bdc5ff5f9231f5dccc4152298e95c86b9638cc0cdcacc",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "60ad0dde6a675e60b6ba4c7a9e1643725d0c3bc75a6c63141c3ba601b3e631c5",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "8758a27d1826b693324cd6df05925fc47442680996ce7c8d21b767b190704bd3",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/unique",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "dd1020b2a0e8ba734d99359291cbf9100e4f776f7ef24412b868d710f57c15b3",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "reinforcement",
+      "entity_id": "fe22f5ae87a564597bdf3eb00a46b4c02efab20c14a6d809c125aad393582b17",
+      "entity_name": "Unique",
+      "source_url": "https://darksouls3.wikidot.com/reinforcement",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "85d34e5a4fa721ec94265e75d5c1589cbe84ee64687bf18a96b36fda0cb1b1fe",
+      "entity_name": "Arstor's Spear",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "fb1e4e6d36aa458e17bbd6a1747279a86ded884f8fa25cfde8382daa986d3230",
+      "entity_name": "Black Serpent",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "04a15c7af96c6fd6b3d702777d11f611808124ba28e6f6edf318e9155518d771",
+      "entity_name": "Boulder Heave",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "cee0aec9e9fc83808bdf164dfc13bd31fc9221a419938d8f22be5808bffcfb83",
+      "entity_name": "Bountiful Sunlight",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "bc9c593e19cf698365258d4d231dff394376765db97e2088d9debc96f7ef3527",
+      "entity_name": "Chaos Bed Vestiges",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "bd50a5020467e78a810f577094d495961fa8bd674ef16429b9730a33548294e2",
+      "entity_name": "Cleric's Candlestick",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "0738787e541ec5621b57ec7dec28d8879fd8192c468a450ee40b7930876b8436",
+      "entity_name": "Crystal Hail",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "656c67d8b11cab9863f936458718976664cc9231552643b8d361f8edf752f474",
+      "entity_name": "Crystal Sage's Rapier",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "8d98e718b3b2d425b653709dbe5cdc7955ce9786fe4a2af5ea985bf26016ec19",
+      "entity_name": "Dancer's Enchanted Swords",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "8a19375ae4345f7823ea3ee5b2671ff37e837a53022bd4436c413a0ebed7104f",
+      "entity_name": "Darkmoon Longbow",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "10d86b67d1722e4ed02cf81a28b6dc78f0a13d569a42c1121148470d9d9f41d4",
+      "entity_name": "Deep Soul",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "0d8eb0bc70eaa56f7f6d3074cbb797454c65254ad7174ced46e1f5d8689c84aa",
+      "entity_name": "Demon's Fist",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "8a4194ed671a82587c90b4551761a31faf0e7e8bfb3d4e15b74b8ed29a7083b2",
+      "entity_name": "Demon's Greataxe",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "5602f418b6436944ab5a4e64463560f122db79092da7155041b4ee7ce74a9b97",
+      "entity_name": "Demon's Scar",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "1f4030977b9a3946e9401c35c021e23571cbbcb64c9247934ce2eb4535661072",
+      "entity_name": "Dragonslayer Greataxe",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "b33025948f4cd7e63bc858e9a0f4ebf8eb557eeb565805784e5a2b5b66814873",
+      "entity_name": "Dragonslayer Greatshield",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "480431e4c4b1e7ab5789d36b0d31c12f03bfaa3dfd7d3bdbb37a32bc10b13a37",
+      "entity_name": "Dragonslayer Swordspear",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "29e70992ab91d687617cd4d52782036069b0e7bdaad4c8079122310818c9a8d6",
+      "entity_name": "Farron Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "2033d791bbf7f8c3c8b94e35461b19607ae478045a1d11ae6c0c3a44a916301f",
+      "entity_name": "Firelink Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "3173b0b717816ee3bec99306644dea796b85ff1ad154a6a1ef43fa68cb6d7d0b",
+      "entity_name": "Frayed Blade",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "cb86d6e852060958f9f99d5da62ca14aec42b8590e6136a83b91569830da8869",
+      "entity_name": "Friede's Great Scythe",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "1dcdff202b85596f9ee24a406a9f65147fa351184e027dd89ddc933362be2632",
+      "entity_name": "Gael's Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "69067f67ab07c8544488e0323884f06062571632b5c45cc612182b87856a3e00",
+      "entity_name": "Greatsword of Judgment",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "af54a7f11c608b088d23b9e5e3e8842f79c9daedf447a14d2f7b987a52c8c7ef",
+      "entity_name": "Gundyr's Halberd",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "050d9327f3583d0233a14899ed2017b397d30d7bb30751c78abd1a03c677c05a",
+      "entity_name": "Havel's Ring",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "3f850b55315fcf7a43d78569b81ed4f68fa903638d2e1ddc1ca476f5e6d7a8fc",
+      "entity_name": "Hollowslayer Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "b37497aa02b13210520af8585fd2f47933e6e75abf5144df0927995ca0539617",
+      "entity_name": "Lifehunt Scythe",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "06fb76c7a1c23451ac26804d4b224e7a5ba8fe39b6491c18a3c3f9f53eac4975",
+      "entity_name": "Lightning Storm",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "c1821c69da0c68c039757f70a6375735842ff403f4157a8f3ea7697306fb3f9f",
+      "entity_name": "Lorian's Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "84a0d22bd5c77fb962523fd3b404d2d8742b36d98925f3b2fa46010e90291ada",
+      "entity_name": "Lothric's Holy Sword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "63e6a849d15d632a845d359584a60bb95f55bdba25d0a8860f888fc3c7ee2c6a",
+      "entity_name": "Moonlight Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "88694d3fef11236832fef894a94b9202aefc040380dcb4fa274b9bcbd700b753",
+      "entity_name": "Old King's Great Hammer",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "effc5e4971e71123f3e4f8fc8cca4f7fa50ec523d1123e242d153ae0d99aa34e",
+      "entity_name": "Old Moonlight",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "4f3ea02f691f1217ae997dcd53a249851513c7dabc136de1409618e13b03b887",
+      "entity_name": "Pontiff's Left Eye",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "bf2a618bfa21d60009ad3a2fe543a8d6d687ea30f4c532f153e1751a2f0d2c7d",
+      "entity_name": "Prisoner's Chain",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "02f3c80a4430d383918a100e9a3e2502a49ae078b1d755c9f9d95f57a95367fc",
+      "entity_name": "Profaned Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "8318f4dab25c51b52f14c8d951b3fc0984915ef040b3bbb4efac9998c2ab1db5",
+      "entity_name": "Repeating Crossbow",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "629538b2e9a0545c3995fdb6b1893d6359e2440e0f36e3bdf9a2f630dd16ed16",
+      "entity_name": "Rose of Ariandel",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "fa13f031c2c2325a416a9d5d799b2fa4464fb3ac18f13c224a4f7b53268c1f0e",
+      "entity_name": "Seething Chaos",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "228d13b573121922afcbd84814ecc7f4696ab26b02c4e92dfe4b905f24a2db0c",
+      "entity_name": "Soothing Sunlight",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "c6f14ea97b39a806ab91fcf4450efff0b8780cc88d2e1195143db4449ebc37c4",
+      "entity_name": "Storm Curved Sword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "be7eeec70a5bedd183aa382aa7846180bbf12260a3025bd4af213f2bcd66606f",
+      "entity_name": "Sunlight Spear",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "85e3c938e774d212c8d777e5f62061a905f63095fe5f97a83cd279ede9b01df0",
+      "entity_name": "Twin Princes' Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "b560c3b597d0777ded4cd671c35f7d8ae7d2a6ecac90964023c7c7bed35f561b",
+      "entity_name": "Vordt's Great Hammer",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "7ba4fc8d234ea06b58e60f0dedc12b4a645f975b1e109fcf6a99ac2a85a05724",
+      "entity_name": "White Dragon Breath",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "0afd74ed2c9360bf2236e8f1e258bc113363c0bcfc6491ea59d871c9888a2abe",
+      "entity_name": "Wolf Knight's Greatsword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "e33255fe8fcdd277e1c115defca04c311cee1a3efffe3d16aa28c6a48e1fc6e2",
+      "entity_name": "Wolnir's Holy Sword",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "1d1b92d00906c8cb4881adc3c6e0a69ddfcab644ef86c751c259c8ce4c10366e",
+      "entity_name": "Yhorm's Great Machete",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "soul_transposition",
+      "entity_id": "ec6953da9b0280908be5a392bb7131073cab3d7e4722f657cea83d8f431dbff2",
+      "entity_name": "Yhorm's Greatshield",
+      "source_url": "https://darksouls3.wikidot.com/transposition",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "519b790df1015236ba41f7e993ee0ea9ebe53650d62a53c587a7efd3dbbf6115",
+      "entity_name": "Carthus Milkring",
+      "source_url": "https://darksouls3.wikidot.com/dexterity",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "661e8ff7d692266d679bce239ebef4ff898271e3b001780f85889236b526c584",
+      "entity_name": "Carthus Milkring",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "54290b0b2e02fa6ec08d5447079476892951ff4e22f143285f7682635d5d5dc1",
+      "entity_name": "Hunter's Ring",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "7cac8f1681d19746d1e5b23d03e3725cd87386335e26957cfaa3709eee9c1630",
+      "entity_name": "Hunter's Ring",
+      "source_url": "https://darksouls3.wikidot.com/dexterity",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "691a6327c46b634f3392074fb5f3227ab441984670ed63c2df48b559efcefa82",
+      "entity_name": "Knight's Ring",
+      "source_url": "https://darksouls3.wikidot.com/strength",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "d682b9459e06be8cd44fb2b6b58afcedeebd304d9cc133e248c11ff7ab33cb63",
+      "entity_name": "Knight's Ring",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "0e99d51e69bb0fb3a983146c53e816056f5efe066088b0719590da1516902548",
+      "entity_name": "Priestess Ring",
+      "source_url": "https://darksouls3.wikidot.com/faith",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "54a78468e3273ace31675d0518946e3678934e9347e6f80fb2137032784f72b0",
+      "entity_name": "Priestess Ring",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "6aeef1ad44e09cb7a12cf856ccee532874908c6077f8fa61e6e445df3364134c",
+      "entity_name": "Prisoner's Chain",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "aac85edac31fe16b3bac3dccf06706c11a56261fae12fe58cd3a7e4f4a6ee1cf",
+      "entity_name": "Prisoner's Chain",
+      "source_url": "https://darksouls3.wikidot.com/vitality",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "b2cfb723b926651de08c04a323a1e64785fc06e20e417691b0457c2156da724d",
+      "entity_name": "Prisoner's Chain",
+      "source_url": "https://darksouls3.wikidot.com/endurance",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "fc750181dd2bcea73830713c7522ed9014158f535b58b42ca610e567cbe1cd07",
+      "entity_name": "Prisoner's Chain",
+      "source_url": "https://darksouls3.wikidot.com/vigor",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "5496e769422adcda3461271419e316cbc57008b7853f5facc89d015a34f7ba99",
+      "entity_name": "Sage Ring",
+      "source_url": "https://darksouls3.wikidot.com/dexterity",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "7292915f860b96a73a0cf4eaf033e5a3a16ec0240426a6a328475d7ee69737cd",
+      "entity_name": "Saint-tree Bellvine",
+      "source_url": "https://darksouls3.wikidot.com/dexterity",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "4b1966e2501cec312a09a539abd94bf03a85a33b8f79c88bc895183fbfd056dd",
+      "entity_name": "Scholar Ring",
+      "source_url": "https://darksouls3.wikidot.com/intelligence",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "7eb2edf7774c85e3555b9d048f94e8c2dea33096f933b84424b8950995c32e11",
+      "entity_name": "Scholar Ring",
+      "source_url": "https://darksouls3.wikidot.com/stats",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "410829add68f184a12b5da90c355c2690586e313804a68494cf1c499a7db5c02",
+      "entity_name": "Two-handing",
+      "source_url": "https://darksouls3.wikidot.com/strength",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    },
+    {
+      "table_name": "stat_modifiers",
+      "entity_id": "2d5f5c69c14ffc3d7129aa576bc0424fcf384787c4bcea069083af5d74baf034",
+      "entity_name": "Witchtree Branch",
+      "source_url": "https://darksouls3.wikidot.com/dexterity",
+      "status": "missing",
+      "image_ids": [],
+      "candidates": []
+    }
+  ],
+  "review": {
+    "new_explicit_id_decisions": 391,
+    "contact_sheets_viewed": 8,
+    "approved_new": 391,
+    "rejected_new": 0,
+    "decision_file": "data/media/reports/review-decisions-extra.json",
+    "scope_notes": "Covenant ranks share covenant emblems; endings use explicitly labelled trophy illustrations. No pickup map/location claims."
+  },
+  "import": {
+    "before": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "after": {
+      "entities": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "facts": 27253
+    },
+    "images_before": 1339,
+    "images_after": 1730,
+    "first": {
+      "rows": 1730,
+      "approved": 1729,
+      "pending": 0,
+      "rejected": 1
+    },
+    "repeat": {
+      "rows": 1730,
+      "approved": 1729,
+      "pending": 0,
+      "rejected": 1
+    }
+  },
+  "validation": {
+    "unit": {
+      "passed": 455,
+      "skipped": 0,
+      "seconds": 13.84
+    },
+    "integration_postgres_redis": {
+      "passed": 11,
+      "skipped": 0,
+      "seconds": 2.86
+    },
+    "red_before_green": [
+      "15 extra tables + default roots",
+      "scoped layouts and page boundaries",
+      "exact ending rows and HTTPS redirects",
+      "Endurance identity and Dreg Heap legacy area path",
+      "all canonical roots acceptance"
+    ],
+    "runtime_cases": [
+      {
+        "case": "character_stats",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "classes",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "covenant_ranks",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "covenants",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "endings",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "enemies",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 5,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "gifts",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "locations",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "objects",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "eight extra groups",
+        "agent_rounds": 3,
+        "mock_http_attempts": 3,
+        "cache_hit": false,
+        "sources": 8,
+        "images": 10,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "same enemy two chunks",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 2,
+        "images": 5,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "dropped enemy citation",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 1,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing infusions",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing prologue",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing quests",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing reinforcement",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing soul_transposition",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing stat_modifiers",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing Havel the Rock",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "missing The Ringed City",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 0,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "Fire Keeper greeting policy",
+        "agent_rounds": 2,
+        "mock_http_attempts": 2,
+        "cache_hit": false,
+        "sources": 1,
+        "images": 1,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "new cache miss",
+        "agent_rounds": 3,
+        "mock_http_attempts": 3,
+        "cache_hit": false,
+        "sources": 8,
+        "images": 10,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "new cache hit",
+        "agent_rounds": 0,
+        "mock_http_attempts": 0,
+        "cache_hit": true,
+        "sources": 8,
+        "images": 10,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      },
+      {
+        "case": "cache bypass",
+        "agent_rounds": 3,
+        "mock_http_attempts": 3,
+        "cache_hit": false,
+        "sources": 8,
+        "images": 10,
+        "warnings": 0,
+        "media_hashes_and_304_checked": true
+      }
+    ],
+    "runtime_case_count": 24,
+    "mock_http_attempts": 49,
+    "google_http_requests": 0,
+    "metadata_bytes_ten_images": 5175,
+    "cache_version": "answer-images-extra-v1-20261203",
+    "cache_miss_hit_bypass_and_legacy_namespace": true,
+    "only_test_cache_keys_deleted": true,
+    "backend_built_recreated": true,
+    "five_services_healthy": true,
+    "runtime_source_hashes_lf_normalized": {
+      "app/ingest/media.py": "879673b0c828ab0adf3ac3421edf12889f08edf61e6231f13df94c03580ed7df",
+      "app/ingest/media_catalog.py": "27e379aa154b65e5137f85a5701adc84a7263f8fe1ffbd4ca67f3c67e7b0da06",
+      "app/rag/agent/tools.py": "ed51ff73980da9dd0e0966d2ce8b023d0160c7d7e12e944d82f03af6b794fa8c",
+      "app/rag/prompts/agent.md": "d4577502ff3c85e638a76e425780696457a37c05f259461af0ed88d778205a14",
+      "scripts/collect_image_catalog.py": "c61bd7929b309ef1d48945300cccaedf6f4f8b129a1b03a9817f7ace4372f708"
+    },
+    "web_browser": {
+      "url": "http://127.0.0.1:25173",
+      "chat_response": "Captured real Docker API/tools/DB response with only model transport stubbed; no browser media interception",
+      "google_http_requests": 0,
+      "results": [
+        {
+          "width": 1440,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 10,
+          "collapsed_images": 4,
+          "figures": [
+            {
+              "caption": "Ảnh nhận diện Endurance",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/endurance",
+              "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Knight",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/class:knight",
+              "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Aldrich Faithful",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/covenants",
+              "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Warriors of Sunlight",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+              "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+              "fits": true
+            },
+            {
+              "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/ending",
+              "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+              "fits": true
+            }
+          ],
+          "overflow": false,
+          "resources": [
+            {
+              "url": "http://127.0.0.1:25173/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+              "duration_ms": 119.8,
+              "encoded_bytes": 2238,
+              "transfer_bytes": 2538
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+              "duration_ms": 114.9,
+              "encoded_bytes": 31197,
+              "transfer_bytes": 31497
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+              "duration_ms": 117.4,
+              "encoded_bytes": 31737,
+              "transfer_bytes": 32037
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+              "duration_ms": 121.1,
+              "encoded_bytes": 31818,
+              "transfer_bytes": 32118
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+              "duration_ms": 45.9,
+              "encoded_bytes": 21299,
+              "transfer_bytes": 21599
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+              "duration_ms": 53.7,
+              "encoded_bytes": 774015,
+              "transfer_bytes": 774315
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+              "duration_ms": 96.4,
+              "encoded_bytes": 786914,
+              "transfer_bytes": 787214
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+              "duration_ms": 100.6,
+              "encoded_bytes": 866764,
+              "transfer_bytes": 867064
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+              "duration_ms": 95.6,
+              "encoded_bytes": 701504,
+              "transfer_bytes": 701804
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+              "duration_ms": 100.9,
+              "encoded_bytes": 909588,
+              "transfer_bytes": 909888
+            }
+          ],
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "height": 1000,
+          "initial_images": 4,
+          "initial_distinct_media_requests": 4,
+          "expanded_images": 10,
+          "collapsed_images": 4,
+          "figures": [
+            {
+              "caption": "Ảnh nhận diện Endurance",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/endurance",
+              "media": "/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Knight",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/class:knight",
+              "media": "/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Aldrich Faithful",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/covenants",
+              "media": "/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Warriors of Sunlight",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/covenant:warriors-of-sunlight",
+              "media": "/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+              "fits": true
+            },
+            {
+              "caption": "Biểu tượng minh hoạ The End of Fire (alternative)",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/ending",
+              "media": "/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+              "fits": true
+            },
+            {
+              "caption": "Ảnh nhận diện Hollow Soldier",
+              "creditAbsent": true,
+              "captionChildren": [
+                "image-caption",
+                "image-source"
+              ],
+              "source": "https://darksouls3.wikidot.com/enemygroup:hollow-soldier",
+              "media": "/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+              "fits": true
+            }
+          ],
+          "overflow": false,
+          "resources": [
+            {
+              "url": "http://127.0.0.1:25173/api/media/26737909c63724381e44f99c37a94376924ac391e801dcd551ef9915a3fbf7f3",
+              "duration_ms": 52.4,
+              "encoded_bytes": 2238,
+              "transfer_bytes": 2538
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/21b8bd43369a3f25db0477c088f55fc88c21d08650e5b2b47c5b63013e559e16",
+              "duration_ms": 51.1,
+              "encoded_bytes": 31197,
+              "transfer_bytes": 31497
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/611dbc31b1a2948cb4459315ee65624a0a46398d555d4151a22a0b0b552e0fa6",
+              "duration_ms": 48.1,
+              "encoded_bytes": 31737,
+              "transfer_bytes": 32037
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/77aa125df822cd4467efa9de34ae2e2c51e35a47cd8d6f6897a25e45b6df8f0a",
+              "duration_ms": 52.2,
+              "encoded_bytes": 31818,
+              "transfer_bytes": 32118
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/29175332b69e792ce6dd0e56b11db932aad5c5079cf00223945af6221cc9014e",
+              "duration_ms": 27.8,
+              "encoded_bytes": 21299,
+              "transfer_bytes": 21599
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/0fdcdee260af4497f7f7c0302c5a78dcf1522722f54eb14ff1e668162764f194",
+              "duration_ms": 40.2,
+              "encoded_bytes": 774015,
+              "transfer_bytes": 774315
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/365fd90da4643551d6cbafc377f8432fb5001ec9948c282efd0fb834987bda62",
+              "duration_ms": 49.7,
+              "encoded_bytes": 866764,
+              "transfer_bytes": 867064
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/a59975544f783e2cf086d7d57974f0f25609ad955ab42c932124e231d4b18f61",
+              "duration_ms": 55.5,
+              "encoded_bytes": 909588,
+              "transfer_bytes": 909888
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/79c7c0c1ecafbcc67325552e8218b48325489687e4815f53404c98862fdea4ec",
+              "duration_ms": 59.5,
+              "encoded_bytes": 786914,
+              "transfer_bytes": 787214
+            },
+            {
+              "url": "http://127.0.0.1:25173/api/media/d6ff44516a616acc0b1738aafe8886cb49b52cc44d34e5d2a2d2def02b3549ef",
+              "duration_ms": 65.1,
+              "encoded_bytes": 701504,
+              "transfer_bytes": 701804
+            }
+          ],
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_reopen_close_focus": true,
+          "console_errors": []
+        }
+      ],
+      "credit_hidden_in_card_and_dialog": true,
+      "metadata_credit_preserved": true
+    },
+    "web_unit_and_build_rerun": false,
+    "web_rerun_reason": "No frontend source changes; existing production Docker verified with new real API fixture and real media.",
+    "final_checks": {
+      "source_csv_hashes_unchanged": 49,
+      "old_manifest_rows_and_files_preserved": 1339,
+      "markdown_files_checked": 15,
+      "local_link_targets_exist": 528,
+      "git_diff_check": true,
+      "branch": "codex/answer-images",
+      "head": "860ce76",
+      "staging_empty": true
+    }
+  },
+  "limitations": [
+    "No real Gemini request: mocked output does not measure model translation quality or latency.",
+    "125 of 371 extra roots have no suitable candidate in the verified source layout; no guessed replacement.",
+    "Seven original exceptions remain: global coverage 1450/1582, not every image on Wikidot.",
+    "Location photos depict areas, not item pickup maps. Files preserve original bytes; browser lazy-loads first four.",
+    "Historical latency measurements predate this larger catalogue; not an A/B comparison.",
+    "No knowledge ingest/vector reindex, max three agent rounds unchanged. No stage, commit or push."
+  ],
+  "premerge_review": {
+    "date_vietnam": "2026-12-03",
+    "root_fixture": "backend/tests/fixtures/image_catalog_roots.json",
+    "no_game_csv_before": {
+      "passed": 6,
+      "failed": 1
+    },
+    "no_game_csv_after": {
+      "passed": 7,
+      "failed": 0
+    },
+    "ending_mutation": {
+      "failed_when_inverted": 2,
+      "passed_after_restoration": 3
+    },
+    "web_tests": 13,
+    "web_build": true,
+    "integration_passed": 11,
+    "secret_signature_scan_matches": 0,
+    "unit_passed": 455,
+    "unit_seconds": 10.34
+  }
+}

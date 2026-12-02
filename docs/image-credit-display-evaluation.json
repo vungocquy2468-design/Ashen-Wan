@@ -1,0 +1,179 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "change": "Hide credit text between image caption and source in card and zoom dialog",
+  "code_files": [
+    "web/src/components/AnswerImages.tsx",
+    "web/src/styles/index.css"
+  ],
+  "api_credit_preserved": true,
+  "backend_changed": false,
+  "data_changed": false,
+  "tests": {
+    "web_passed": 13,
+    "skipped": 0,
+    "new_unit_tests": 0,
+    "typescript_and_build": "passed"
+  },
+  "browser": {
+    "production": {
+      "url": "http://127.0.0.1:4173",
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        }
+      ],
+      "unrelated_area": {
+        "images": 0,
+        "gallery_absent": true,
+        "console_errors": []
+      }
+    },
+    "docker": {
+      "url": "http://127.0.0.1:25173",
+      "viewports": [
+        {
+          "width": 1440,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        },
+        {
+          "width": 320,
+          "overflow": false,
+          "images": 9,
+          "initial_requests": 4,
+          "credit_absent": true,
+          "caption_then_source": true,
+          "modal": {
+            "fits": true,
+            "overflow": false
+          },
+          "keyboard_focus": true,
+          "console_errors": []
+        }
+      ],
+      "unrelated_area": {
+        "images": 0,
+        "gallery_absent": true,
+        "console_errors": []
+      }
+    }
+  },
+  "web_docker_rebuilt_recreated": true,
+  "local_runtime_lf_sha256": {
+    "src/components/AnswerImages.tsx": "52f154457b6e5ff71ae515c69858f9be26d67ad37a41d29256897722c619a8c5",
+    "src/styles/index.css": "0c674cbc3a7c78ffdda6dc6267a902d5156d5d692406404c9cc8beab199bcaa4"
+  },
+  "services": {
+    "backend": "healthy",
+    "postgres": "healthy",
+    "qdrant": "healthy",
+    "redis": "healthy",
+    "web": "healthy"
+  },
+  "google_http_requests": 0,
+  "fixture": "Captured API response with credit still present; only /api/chat mocked in browser, images served by real backend",
+  "git": {
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "final_checks": {
+    "markdown_files": 11,
+    "local_links": 463,
+    "git_diff_check": "passed",
+    "staged_files": 0,
+    "head": "860ce76",
+    "preview_stopped": true
+  }
+}

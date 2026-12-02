@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Ảnh có nguồn: đã có [collector/import/media, metadata chat và gallery](data/media/README.md) trên nhánh `codex/answer-images` (bước 1–5). Estus Shard hiển thị ảnh/chú thích/ghi công/nguồn, mở lớn bằng chuột hoặc bàn phím. Cache giữ metadata; chờ đồng ý bước 6 mở rộng sáu đối tượng. [Tiến độ](tasks/todo.md).
+Ảnh có nguồn (03/12/2026): nhánh `codex/answer-images` đã khảo sát toàn bộ **1.582 thực thể gốc thuộc 24 bảng**, gồm các nhóm ngoài tám ô Khám phá. **1.450 thực thể có ảnh đã duyệt**; đợt bổ sung có 391 ánh xạ cho 246/371 thực thể ngoài tám ô, còn 125 chưa có ảnh phù hợp. PostgreSQL giữ 1.729 ánh xạ approved và một rejected; file ảnh nằm trong data/media. Gallery có chú thích/nguồn/phóng to, dòng ghi công đã ẩn và metadata vẫn được giữ. Ảnh khu vực là phong cảnh, ảnh vị trí nhặt chưa có nguồn xác minh. [Danh mục và ngoại lệ](docs/image-catalog.md), [kiểm chứng mới](docs/extra-image-catalog-evaluation.json), [tiến độ](tasks/todo.md). **Đang commit và gộp vào develop theo yêu cầu mới ngày 03/12.**
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
@@ -47,17 +47,17 @@ Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, k
 
 Đo chọn lọc 8 câu ngày 01/12/2026: 7/8 câu kết thúc ở lượt 2 (trước sửa 1/8), tổng lượt 23 → 17; 8/8 đạt bộ kiểm tra nguồn/chỉ số hiện có. Đây là mẫu nhỏ, chưa chấm toàn bộ câu chữ hoặc bộ 42 câu. Chi tiết và các vòng trung gian: [kết quả C9](docs/roadmap.md#01122026--c9-ưu-tiên-kết-thúc-ở-lượt-2), [báo cáo JSON](docs/chat-two-turn-evaluation.json).
 
-Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP Gemini kể cả retry/fallback; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md).
+Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP Gemini kể cả retry/fallback; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md). Lỗi đầu ra 502 có thêm `agent_output_error` để biết thiếu lời gọi công cụ hay sai cấu trúc trả lời, kèm trường lỗi đã lọc; [hướng dẫn chẩn đoán](docs/chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
 
 Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi Gemini chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
 
-Sau câu trả lời AI, web hiển thị Thông số (nếu có), Nguồn tham khảo giữ bản gốc rồi khung **Trích nội dung** gộp bản dịch tiếng Việt toàn bộ văn bản các nguồn đang hiển thị. Gemini dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
+Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. Gemini dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
 
-**Nguồn tham khảo** và **Trích nội dung** mặc định thu gọn; bấm tiêu đề để mở, bấm lại để đóng. Hai khối hoạt động độc lập. Bấm số nguồn `[n]` trong câu trả lời tự mở cả khối Nguồn tham khảo và mục nguồn tương ứng.
+**Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm Gemini/API. [Kiểm chứng](docs/citation-outside-evaluation.json).
 
 Tin nhắn người hỏi mang nhãn **Ashen One**; trợ lý vẫn là **Ashen Wan**. Câu hỏi chỉ xác định nhân vật chính/Ashen One được trả lời từ quy ước vai của ứng dụng: đó là nhân vật người chơi điều khiển, “chính là bạn”. Câu hỏi về cốt truyện, nhiệm vụ, chỉ số… vẫn tra và trích nguồn.
 
-Khi dịch lời thoại Fire Keeper nói với người chơi, dùng **“người”** thay cho **“ngươi”**, cả trong câu trả lời và Trích nội dung. Văn bản nguồn và quote dùng để kiểm chứng vẫn giữ nguyên.
+Khi dịch lời thoại Fire Keeper, cô tự xưng **“tôi”** (của tôi), gọi người chơi là **“người”** (của người); không dùng “ta”/“ngươi”. Áp dụng cho câu trả lời và Trích nội dung mới. Văn bản nguồn và quote dùng để kiểm chứng giữ nguyên. Quy ước nằm trong prompt/mô tả công cụ; chưa đo lại mọi lời thoại bằng Gemini thật.
 
 Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi Gemini; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 

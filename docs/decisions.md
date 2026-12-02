@@ -673,6 +673,99 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 
 ## Bước tiếp theo
 
+### 03/12/2026 — Đóng hộp nguồn bằng bấm ngoài, bỏ mục nguồn lặp
+
+- Người dùng muốn xóa × trong hộp, bấm ngoài để đóng; ảnh thứ hai chỉ mục Nguồn tham khảo thu gọn, nên MessageList bỏ import/render SourceList. Trích nội dung và ảnh game vẫn giữ. File SourceList.tsx cũ không còn được mount, không xóa dữ liệu nguồn hoặc API.
+- SourceDialog ghi nhận pointer-down ngoài bounds rồi chỉ đóng nếu click cũng ở ngoài; bấm trong/kéo chọn từ trong ra ngoài không đóng nhầm. Escape và trả focus giữ nguyên; focus đầu chuyển sang tiêu đề, có hint sr-only, vòng Tab gồm excerpt/link và xử lý cả nguồn không link. Xóa CSS nút ×.
+- Browser red bắt nút đóng còn hiển thị trước sửa. 13 test web/0 skip, TypeScript/build đạt; production preview/Docker bốn bề rộng kiểm không ×/không mục nguồn cũ, bản dịch còn, đúng nguồn, bấm ngoài/drag/keyboard/focus, nguồn 8.000 ký tự/URL lỗi và không console/overflow. Web Docker build/tạo lại, 0 Google HTTP. [Báo cáo](citation-outside-evaluation.json).
+- Yêu cầu UI đã xong, chưa stage/commit/push. Backend/cache/data/ảnh không đổi. Bước 2 xử lý đầu ra 502 vẫn chờ đồng ý và log thực tế mới.
+
+### 03/12/2026 — Bấm trích dẫn để mở hộp nguồn
+
+- Người dùng yêu cầu bấm [1]/các số khác mở một ô cho đúng nguồn và có × để tắt; tiếp tục sau khi phiên được ngắt. Thay hành vi nhảy/cuộn xuống danh sách bằng button mở SourceDialog theo Source.id trong chính lượt, hỗ trợ đoạn văn/danh sách/heading/định dạng inline/bảng. Số thiếu nguồn/inline code vẫn là chữ; SourceList/SourceContent giữ chức năng cũ.
+- Dialog native có tên/số nguồn, icon, text gốc và link đã kiểm HTTP/HTTPS; ×/Escape, vòng Tab/Shift+Tab, autofocus và trả focus. MarkdownAnswer memo tránh dựng lại nút khi state modal đổi; dialog nằm ngoài .answer-body để CSS margin Markdown không làm hộp lệch tâm. Không đổi Source/ChatResponse/backend/cache/ảnh hay thêm lượt Gemini.
+- Browser red trước triển khai không có popup; kiểm tiếp bắt lỗi mất focus, Tab và căn giữa rồi sửa. Bản cuối 13 test web/0 skip, TypeScript/build đạt; browser production preview/Docker ở 320/390/768/1440px kiểm nguồn đúng/cùng số khác lượt, bold/table, số lạ/code, URL lỗi, đóng/mở/focus, không tràn/console. Kiểm riêng source 8.000 ký tự ở 320px cuộn được. 0 Google HTTP; [báo cáo](citation-dialog-evaluation.json).
+- Web image đã build/tạo lại; một lỗi TLS Docker Hub tạm thời đã qua khi retry build nguyên lệnh. Không stage/commit/push. Yêu cầu popup đã hoàn tất; bước 2 xử lý đầu ra 502 vẫn chờ người dùng đồng ý và log thực tế mới.
+
+### 02/12/2026 — Ẩn dòng ghi công dưới ảnh theo yêu cầu
+
+- Người dùng muốn bỏ phần chữ giữa “Ảnh nhận diện …” và “Nguồn ảnh”. Bỏ hai phần render credit trong AnswerImages (thẻ/dialog) và CSS image-credit đã hết chỗ dùng. Credit vẫn có trong manifest/DB/API/cache, parser vẫn kiểm, caption/source/ảnh gốc không thay đổi.
+- Chỉ hai file code frontend, không thêm test unit cho thay đổi trình bày nhỏ; chạy lại 13 test API web và TypeScript/build đạt. Browser headless CDP bằng profile tạm (Chrome DevTools MCP không có trong phiên) kiểm production preview và Docker ở 320/390/768/1440px: thẻ có đúng caption/link, dialog không credit, media thật tải được, 4→9→4, bàn phím/focus, không tràn/lỗi console. Response chat fixture giữ credit đầy đủ, không gọi Google. [Báo cáo](image-credit-display-evaluation.json).
+- Web Docker đã build/tạo lại riêng web, backend/data/.env/cache version không đổi; không stage/commit/push. Yêu cầu UI này đã xong, chưa bắt đầu bước 2 sửa đầu ra 502 (vẫn cần người dùng đồng ý và log lỗi mới).
+
+### 02/12/2026 — Bước 1 log chẩn đoán lỗi đầu ra Gemini 502
+
+- Người dùng đồng ý triển khai bước log sau khi xem đề xuất ba bước. Tiếp tục nhánh codex/answer-images, giữ toàn bộ thay đổi ảnh/FrontEnd đang dở và không stage/commit/push.
+- ChatMetrics có last_model request-local; _post cập nhật từng lần thử để phản ánh fallback. Loop thêm event agent_output_error: no_tool_call hoặc invalid_final_answer; cùng trace_id, round, model, status=error. Với validation ghi tổng error_count, tối đa 20 field/type, chỉ tên trường schema và chỉ số list; khóa lạ là <extra>, không log input/msg/ctx hoặc nội dung trả lời/trích dẫn/bản dịch.
+- Viết test trước: bảy ca đỏ vì thiếu event/model context. Sau sửa 56 tập trung/423 unit đạt, 0 skip; kiểm final sai ở lượt 1/2/3 dừng ngay, không chạy tool còn lại cùng response, trường lạ root/nested không lọt log, chặn log quá dài, request sau không giữ model cũ. Không đổi schema/prompt/API/UI/kiểm nguồn/retry/trần ba lượt hoặc nạp lỗi vào cache.
+- Build/tạo lại backend, ba source hash LF-normalized local/runtime khớp, năm service healthy; health ba kho qua web proxy 200. Bốn ca TestClient trong Docker giữ API/loop/find_entity/PostgreSQL thật, chỉ transport HTTP giả lập; thiếu tool/sai final/fallback sai final 502, hợp lệ 200. Chín HTTP giả lập, 0 Google HTTP, hai lượt/ca, đúng model/lượt/trace/error details. [Báo cáo](agent-output-diagnostics-evaluation.json), [runbook](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
+- **Bước tiếp theo:** chờ người dùng đồng ý bước 2 và log thực tế mới để sửa đúng schema/mô tả công cụ/prompt/bộ đọc; hai lỗi Hollow Soldier cũ thiếu dữ liệu nên chưa xác định field sai. Chưa chạy model thật, chưa thực hiện phần UI/retry của các đề xuất trước. Code tự đổi source_revision; không đổi .env/cache version hoặc dữ liệu.
+
+
+### 02/12/2026 — Bước 7 toàn bộ tám nhóm và khảo sát vị trí
+
+- Người dùng chọn toàn bộ đối tượng tám nhóm. targets lấy 1.211 canonical gốc không parent từ chín bảng (Giáp gồm armor/armor_sets). Thêm collector batch/resume/checkpoint/report và helper duyệt danh sách image_id đã xem; không tự duyệt bằng tên/marker. Chỉ một collector, không approve/import đồng thời.
+- Mở parser ảnh bộ giáp trong table.armorset-image-table/span.master-image; alias file first-party giữ đường dẫn sang HTTPS CDN sau khi đối chiếu redirect nguồn. Không mở host mới/HTTP thường hoặc giảm validator. Khảo sát trang một lần cho nhiều candidate; URL cùng byte giữ một ID và nguồn đầu tiên.
+- Xem 1.333 ảnh mới qua 28 bảng ảnh, duyệt 1.332/loại một Fist trắng, giữ nguyên sáu approved cũ. 1.204/1.211 đích có ảnh; manifest/DB 1.339 ánh xạ (1.338 approved, một rejected), 1.280 file approved/130.916.662 byte. Bảy ngoại lệ: Fist, Armor Page Template, Fire Link Helm, Sellsword Gauntlets, Sunless Gauntlets, Spears of the Church Sigil, Londor Pale Shade. Không tự sửa dữ liệu/đoán ảnh cho các trường hợp này.
+- Import hai lần idempotent; entities/facts/chunks/relations giữ 27.253/27.253/34.676/26.197, 49 CSV nguồn giữ hash. Tăng CHAT_CACHE_VERSION sang answer-images-catalog-v1-20261202, build/nạp lại backend; không flush Redis hoặc đổi phần khác .env.
+- 415 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/agent loop/tools/DB/Redis/file thật với transport model giả lập kiểm 16 ca/10 alias; tám nhóm chín ảnh trong ba lượt, nguồn bị loại/khử lặp/câu khu vực/cache miss-hit-bypass đúng. Hit 0 lượt/0 HTTP; tổng 0 Google HTTP, chưa chấm lựa chọn/trả lời/bản dịch Gemini thật. Không đổi schema chat/kind=entity/nguồn/trần lượt hoặc thêm embedding/model.
+- Browser production preview/Docker ở 320/390/768/1440px kiểm 4→9→4, tải bốn ảnh đầu, caption/credit/source, dialog/Escape/Enter/focus, không tràn/lỗi console. HTTP mẫu 12 ảnh đúng byte/hash/MIME/304; rejected/unknown 404. Đo local 30,3–127,8ms, không đại diện Internet/Gemini. [Báo cáo](image-catalog-evaluation.json), [coverage/quy trình](image-catalog.md).
+- Khảo sát chín trang Coal/Shard/khu vực chưa xác minh ảnh chỗ nhặt; bản đồ kouryakubo ngoài host chưa truy cập/kiểm được. Không đưa ảnh phong cảnh vào kind=location/map. **Việc còn lại:** chỉ triển khai ảnh vị trí khi xác minh được nguồn và chốt hợp đồng chunk/section/địa điểm; cần người dùng đồng ý phạm vi tiếp theo. **Không stage/commit/push theo yêu cầu.**
+
+
+### 02/12/2026 — Bước 6 bộ sáu ảnh nhận diện
+
+- Người dùng cho tiếp tục bước 6, đồng thời đã chỉ dẫn **chỉ commit khi được yêu cầu rõ ràng**. Giữ codex/answer-images và toàn bộ thay đổi trong working tree, không stage/commit/push; bước 7 vẫn cần hỏi trước.
+- Dùng collector hiện có, lấy main-image từ đúng trang canonical của Farron Coal, Sage's Coal, Giant's Coal, Profaned Coal và Undead Bone Shard. Xem từng ảnh/title/nguồn rồi mới approve; giữ nguyên file và dòng Estus. Sáu ảnh JPEG 512×512, tổng 166.336 byte. Rights-note giữ giới hạn cũ, approved chỉ xác nhận danh tính/metadata.
+- Nhập manifest hai lần giữ sáu dòng entity_images; entities/facts 27.253, chunks 34.676, relations 26.197 không đổi, toàn bộ CSV nguồn khớp hash trước. PostgreSQL giữ metadata, file local qua mount ro; không thêm BLOB, embedding ảnh, sửa truy xuất, công cụ, prompt hoặc UI.
+- Tăng riêng CHAT_CACHE_VERSION và tạo lại backend. Kiểm payload cũ dưới khóa phiên bản trước không được đọc ở phiên bản mới; miss/hit/bypass giữ sáu ảnh, hit 0 lượt/0 HTTP; khóa test riêng đã xóa, không flush Redis chung.
+- 400 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Thêm sáu test asset thật: trước thu có năm ca thiếu ảnh thất bại, sau duyệt tất cả đạt. Runtime 14 ca, sáu alias thật: ảnh đúng ID/source_ids, nhiều chunk cùng ảnh gộp nguồn, citation bị bỏ không góp ảnh, Claymore không nhận ảnh Coal/Shard. Model transport/translation giả lập; sáu đối tượng 3 lượt với final_answer ở lượt 3, không tăng trần/calls mỗi lượt; 0 HTTP Google, không đánh giá chất lượng model thật.
+- Browser production preview và Docker ở 320/390/768/1440px đạt, 4→6→4 và phóng to/Escape/Enter/focus về nút mở; metadata từ API smoke, media không chặn mà tải proxy/file thật. Chỉ có bốn request media trước xem thêm; bốn Coal có bốn ảnh, không cần nút xem thêm. Không tràn hoặc lỗi console.
+- 5 GET/ảnh qua proxy local đúng byte/hash/MIME, conditional 304, ID lạ 404. Median mỗi file khoảng 24,8–43,2ms khi server/filesystem nóng; không suy ra độ trễ Internet/Gemini. [Báo cáo](answer-images-six-evaluation.json), [nguồn/duyệt ảnh](../data/media/README.md).
+- Bước tiếp theo: **chờ đồng ý bước 7**, mở rộng theo nhóm và khảo sát nguồn ảnh vị trí/bản đồ. Ảnh hiện tại chỉ nhận diện, chưa có bản đồ/vị trí nhặt. Không commit cho đến khi người dùng bảo commit.
+
+### 02/12/2026 — Bước 5 gallery ảnh trong câu trả lời
+
+- Người dùng yêu cầu tiếp tục bước 5 trên codex/answer-images. Web thêm AnswerImage và kiểm images tại ranh giới API: trường vắng thành [], metadata sai bị từ chối; ID/local URL/source_ids/giới hạn theo backend. Không cho Markdown tải ảnh tùy ý.
+- MessageList hiển thị AnswerImages dưới phần trả lời, trước Thông số/Nguồn. Giữ màu/khung DS3, ảnh gốc không sửa; 4 ảnh đầu, xem thêm/thu gọn, chú thích/ghi công và link nguồn. Lỗi ảnh giữ chữ/nguồn, không tự gọi lại chat.
+- Dùng dialog native thay vì thêm thư viện: focus Đóng, mở bằng Enter/Space/chuột; đóng bằng Escape/nút/bấm nền ngoài và trả focus. Ảnh nhỏ giữ chỗ 160px; sửa sizing sau khi browser phát hiện ảnh tràn chú thích. Lỗi tái mở bằng Enter trong harness do thiếu text của sự kiện CDP; sửa harness, không thêm handler bàn phím trùng hành vi native.
+- 13 test web đạt sau hai test mới thất bại trước sửa; 24 payload ảnh sai bị chặn, TypeScript/build đạt. Browser production preview và web Docker ở 4 bề rộng kiểm ảnh thật/metadata/nguồn, không tràn, focus/bàn phím và không lỗi console. Kiểm 4→6→4 bằng ID giả dùng cùng ảnh, cuối bị hỏng; không phải sáu ảnh thật đã thu.
+- Web Docker đã build/nạp lại, source hash local/runtime khớp; media qua proxy đúng 17.296 byte/SHA-256 manifest, năm service healthy. Không thay backend/data/cache version/trần 3 lượt và không gọi Google; chất lượng model thật chưa đo. [Báo cáo](chat-gallery-evaluation.json).
+- Bước tiếp theo: **chờ người dùng đồng ý bước 6**, thu/duyệt thêm bốn Coal và Undead Bone Shard, kiểm nhiều đối tượng/cache/tải trang. Chưa làm bước 6–7.
+
+### 02/12/2026 — Bước 4 gắn ảnh vào ChatResponse
+
+- Người dùng đồng ý bước 4. Thêm AnswerImage và images mặc định rỗng vào ChatResponse, kiểm URL local đúng image_id, nguồn HTTPS Wikidot, kích thước và source_ids trỏ nguồn hợp lệ/đúng thứ tự, không ảnh trùng. Không đổi final_answer/công cụ/prompt hoặc trần 3 lượt.
+- Service ghép ảnh sau check_answer và đánh số nguồn; lookup canonical/parent theo danh tính nguồn, gộp chunk/view cùng ảnh và hợp nhất source_ids. Chỉ metadata approved có file/hash hợp lệ, tối đa 10 ảnh. Không suy ảnh từ tên trong văn bản; thiếu/hỏng ảnh vẫn giữ chữ, lỗi database không bị che.
+- Redis serialize/validate metadata bằng schema; cache hit giữ ảnh và 0 lượt/0 HTTP, không query ảnh lại. Payload cũ thiếu images tương thích; URL/source_ids hỏng làm miss. Dữ liệu ảnh/DB không đổi bước này; source_revision mới tự tách khóa cache, khi thay dữ liệu vẫn phải tăng CHAT_CACHE_VERSION.
+- 394 unit/10 integration đạt. Smoke image Docker thật + DB/Redis/file thật, call_agent giả lập và chặn generator._post: miss 2 lượt/0 HTTP Google, hit 0/0 giữ ảnh, bypass tạo mới; file ảnh 200. Khóa test riêng đã xóa; không đo chất lượng Google/bản dịch từ fixture. Kiểm đột biến source_ids bị test bắt và khôi phục nguyên byte.
+- Backend đã build/nạp lại, local/runtime hash khớp, API/schema/proxy/file và năm dịch vụ healthy. [Báo cáo](chat-images-evaluation.json).
+- Bước tiếp theo: **chờ đồng ý bước 5**, thêm parser/types và gallery trong giao diện. Chưa sửa frontend hoặc gọi Gemini thật trong bước 4.
+
+### 02/12/2026 — Bước 3 lưu và phục vụ ảnh local
+
+- Người dùng đồng ý bước 3. Migration c6f2b9a4d831 tạo entity_images với FK/index/checks; collector/importer dùng chung validator, import một transaction, chỉ cho cập nhật caption/credit/rights_note/review_status và không xóa ảnh vắng trong manifest. Có lookup canonical/parent, chặn chu kỳ; không sửa truy xuất RAG hoặc prompt.
+- GET /api/media/{image_id} qua API → service → storage chỉ trả ảnh approved có path/hash/byte đúng. Response có MIME, nosniff, inline, ETag và private max-age=600 must-revalidate; 304 vẫn kiểm DB/file, miss 404/no-store, ID sai 422. Không fetch nguồn hoặc cần Pillow trong request.
+- Đã import thật hai lần giữ đúng một dòng Estus Shard; bốn bảng game giữ số dòng cũ. Tăng riêng CHAT_CACHE_VERSION trong cấu hình local và kiểm các giá trị còn lại không đổi; không ghi bí mật vào lịch sử. Build/nạp lại backend với media mount read-only, giữ web/storage.
+- 366 unit/9 integration đạt; thử upgrade/downgrade trong schema test riêng và rollback. Kiểm đột biến bộ lọc approved bị test bắt, khôi phục nguyên byte. API thật qua backend/proxy đúng 200/304/404/422/hash; code local/runtime khớp. [Báo cáo](media-storage-evaluation.json).
+- Bước tiếp theo: **chờ đồng ý bước 4**, bổ sung images vào ChatResponse theo nguồn đã kiểm. Chưa gắn ảnh vào chat hoặc làm gallery, không gọi Gemini trong bước 3.
+
+### 02/12/2026 — Bước 2 thu và duyệt Estus Shard
+
+- Người dùng đã đồng ý bước 2. Giữ nhánh `codex/answer-images`; collector Python chạy offline đối với chat, extra media/dev có Pillow 13.0.0, không thêm vào runtime Docker.
+- Chỉ lấy main-image trong page-content của trang đã nối entity; người vận hành chọn URL ứng viên, tải pending rồi xem/đối chiếu trước khi approve. URL/DNS/redirect được kiểm, kết nối pin IP và giữ Host/SNI. Manifest atomic, hash/ID ổn định, không ghi qua symlink/junction ra ngoài kho.
+- Đã duyệt một JPEG Estus Shard 512×512, 17.296 byte; [ảnh, manifest và lệnh](../data/media/README.md). Giữ nguồn/ghi công/ghi chú quyền riêng, không suy giấy phép ảnh từ giấy phép nội dung wiki. Chạy lại giữ manifest/hash/approved.
+- 34 test collector và toàn bộ 332 unit đạt; kiểm đột biến HTTPS bị test bắt và đã khôi phục nguyên byte. Validate-only dataset nguồn đạt 27.253 entities/facts, 34.676 chunks, 26.197 relations. Không gọi Gemini/DB hoặc build/restart dịch vụ.
+- Bước tiếp theo: **chờ người dùng đồng ý bước 3** rồi làm migration/import ảnh và phục vụ file local. Trường images/gallery thuộc các bước sau, chưa chạy trong chat.
+
+### 02/12/2026 — Bước 1 ảnh trong câu trả lời
+
+- Người dùng yêu cầu tạo nhánh trước khi làm và hỏi sau mỗi bước. Đã tạo `codex/answer-images` từ develop, bảo toàn hash của 8 file có thay đổi sẵn.
+- Chốt [hợp đồng ảnh](answer-images.md): manifest riêng, ảnh raster local đã duyệt, nối bằng thực thể/canonical/parent, bổ sung ảnh sau kiểm nguồn; API images và route media sẽ làm ở bước 3–4. Không để model tạo URL ảnh, không thêm lượt Gemini; giữ trần 3.
+- Bộ thử sáu đối tượng dùng items làm thực thể chuẩn, view dùng lại ảnh; ảnh vị trí/bản đồ làm sau. Hợp đồng có 14 ca nghiệm thu, chưa chạy runtime. Đây là hoàn thành thiết kế bước 1, chưa triển khai toàn tính năng.
+- Bước tiếp theo: **chờ người dùng đồng ý bước 2**, rồi thu và duyệt ảnh Estus Shard. Không tự chuyển bước dù đã cho phép triển khai cả hướng tính năng.
+
+- Khám phá (02/12/2026) đã thêm 3 câu hỏi vị trí/cách lấy vào mỗi nhóm, giữ toàn bộ câu cũ: 50 câu, trong đó Vật phẩm có bốn Coal, Estus Shard và Undead Bone Shard. Đây là bổ sung nội dung gợi ý; khả năng trả lời đầy đủ từng câu vẫn phụ thuộc bằng chứng và trần 3 lượt hiện có.
 - C20 đã triển khai: theo dõi độ ổn định chọn section và lượt 2 trên bộ rộng hơn; A03 còn cần lượt 3. A01 còn lời bình ngoài nguồn ở cả baseline/bản mới, cần xử lý cùng C8; không xem check_case đạt là mọi ý đã được nguồn hỗ trợ.
 
 **Đổi chữ loading (01/12/2026):** người dùng yêu cầu `Đang nhen lửa....` thay dòng cũ. Đã sửa đúng bốn dấu chấm trong MessageList, đồng bộ tài liệu frontend/asset, build và nạp lại web; không đổi logic hoặc hiệu ứng. Không chạy lại browser/unit/backend và không gọi Gemini cho thay đổi văn bản.
@@ -702,3 +795,22 @@ Phần C (agent) đã gộp vào `develop` (làm trên nhánh `feature/agent-orc
 - Kiến trúc K2–K4. Web có thể hiện `steps` để người dùng thấy agent đã tra gì.
 
 Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh chạy trong [README](../README.md).
+
+## 03/12/2026 — Fire Keeper tự xưng tôi và ảnh toàn bộ nhóm còn lại
+
+**Yêu cầu.** Đổi tự xưng ta thành tôi. Lấy ảnh ngoài tám ô; sau câu hỏi làm rõ, người dùng chọn toàn bộ nhóm còn lại, không chỉ năm nhóm ví dụ. Giữ nhánh codex/answer-images, không commit khi chưa được yêu cầu.
+
+**Thực hiện.** Prompt và SourceTranslation.text_vi hướng dẫn I/me→tôi, my/mine→của tôi, vẫn thee/thy→người/của người cho answer/text_vi mới. Không thay text/quote Anh hoặc thay từ toàn cục. Collector mặc định phủ 24 bảng gốc; 371 đích thêm trong 15 bảng dùng ảnh main-image hoặc đúng bố cục nguồn khu vực/infobox/icon/hàng ending. Chỉ nâng redirect HTTP đúng host trang thành request HTTPS; giữ các ràng buộc DNS/host/size/hash/quyền duyệt. Không thêm router, tool/model/embedding ảnh, không tăng ba lượt.
+
+**Dữ liệu.** Thu 391 ánh xạ, xem tám sheet và duyệt ID tường minh cho 246/371 đích. Covenant rank dùng huy hiệu covenant, ending là biểu tượng minh hoạ từ đúng hàng nguồn. 125 đích mới thiếu ảnh được liệt kê, giữ nguyên bảy ngoại lệ cũ. Tổng 1.450/1.582 đích có ảnh, manifest/DB 1.730 dòng gồm 1.729 approved/một rejected. 1.612 file riêng/297.412.112 byte. Bốn bảng kiến thức, 49 CSV và 1.339 ánh xạ trước giữ nguyên; không reindex.
+
+**Kiểm chứng.** Test đỏ trước sửa ở các capability mới; bản cuối 455 unit/11 integration không skip. Import hai lần không trùng. 24 ca Docker API/loop/tools/DB/Redis/media thật và HTTP model giả kiểm source_ids, đúng hash/304, khử lặp/citation bị loại, thiếu ảnh giữ chữ, tối đa ba lượt/10 ảnh và hit 0/0. Payload model chứa quy ước Fire Keeper, nguồn Anh còn nguyên. Fixture đầu cắt quote giữa từ nên bị validator loại đúng; sửa fixture lấy từ trọn, không đổi kiểm nguồn. Một wrapper in log gặp encoding cp1252, đã dùng JSON ASCII, không ảnh hưởng app. Browser Docker 1440/390px 4→10→4/phóng to/focus/không tràn/lỗi console đạt; không sửa UI hoặc chạy lại web unit/build. 0 Google HTTP nên không suy chất lượng dịch/model thật hoặc latency từ mock.
+
+**Triển khai.** CHAT_CACHE_VERSION=answer-images-extra-v1-20261203, chỉ thay dòng version; không xóa cache người dùng. Backend build/tạo lại, năm source file local/runtime khớp và năm service healthy. [Báo cáo](extra-image-catalog-evaluation.json), [coverage/ngoại lệ](image-catalog.md).
+
+## Bước tiếp theo — cập nhật 03/12/2026
+
+- Hai yêu cầu hiện tại đã hoàn tất phần quy ước dịch và thu/duyệt toàn bộ nhóm còn lại với danh sách thiếu rõ ràng; hỏi câu mới để nhận version mới, response cũ không tự dịch lại.
+- Nếu bổ sung tiếp 125 đích mới/bảy ngoại lệ cũ hoặc vị trí nhặt, cần ảnh nguồn có thể đối chiếu danh tính/địa điểm; không gán ảnh của bản ghi khác hoặc mở host theo suy đoán. Ảnh khu vực hiện là phong cảnh, không phải bản đồ nhặt đồ.
+- Theo dõi cách dịch Fire Keeper trong câu hỏi thật, chỉ đo Gemini khi có hạn mức và báo riêng số lượt/HTTP; giữ trần ba lượt, không có lượt sửa dịch riêng.
+- Bước 2 xử lý đầu ra 502 vẫn chờ người dùng đồng ý và log mới; không tự mở rộng nhiệm vụ hiện tại. Chưa stage/commit/push.

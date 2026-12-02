@@ -1,0 +1,285 @@
+{
+  "date_vietnam": "2026-12-03",
+  "conversation_started": "2026-12-02",
+  "branch": "codex/answer-images",
+  "request": "Click citation [n] to open that source in a box with an X close button",
+  "code_files": [
+    "web/src/components/AnswerBody.tsx",
+    "web/src/components/SourceDialog.tsx",
+    "web/src/styles/index.css"
+  ],
+  "behavior": {
+    "source_lookup": "sources.find by Source.id within the current answer",
+    "content": [
+      "citation number",
+      "entity name",
+      "original source text",
+      "safe original page link"
+    ],
+    "close": [
+      "X",
+      "Escape"
+    ],
+    "keyboard": [
+      "Enter opens",
+      "Tab and Shift+Tab cycle in modal",
+      "focus returns to invoking citation"
+    ],
+    "supported_markers": [
+      "paragraph",
+      "list",
+      "heading",
+      "bold",
+      "italic",
+      "strikethrough",
+      "table cell"
+    ],
+    "inert_markers": [
+      "unknown source ids",
+      "inline code"
+    ],
+    "source_list_unchanged": true,
+    "new_api_requests_on_open": false
+  },
+  "tests": {
+    "web_existing": {
+      "passed": 13,
+      "skipped": 0,
+      "duration_ms": 280.9739
+    },
+    "typescript_and_production_build": "passed",
+    "browser_red": "Before implementation clicking [1] opened the old disclosure; modal assertion failed.",
+    "additional_failures_fixed": [
+      "Focus lost when Markdown was rebuilt on dialog state changes; isolated memoized Markdown.",
+      "Tab left the page tab sequence; explicitly cycle boundary focus inside the modal.",
+      "Markdown last-child margin rule bottom-aligned dialog; render modal outside Markdown wrapper and assert centering."
+    ],
+    "browser": {
+      "production": {
+        "url": "http://127.0.0.1:4173",
+        "results": [
+          {
+            "width": 1440,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 768,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 390,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 320,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          }
+        ],
+        "chat": "API fixture only; no Google requests",
+        "google_http_requests": 0
+      },
+      "docker": {
+        "url": "http://127.0.0.1:25173",
+        "results": [
+          {
+            "width": 1440,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 768,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 390,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          },
+          {
+            "width": 320,
+            "modal": {
+              "fits": true,
+              "overflow": false,
+              "centered": true
+            },
+            "source1_correct": true,
+            "source2_correct": true,
+            "multiple_turns_same_ids_scoped": true,
+            "unknown_and_code_markers_inert": true,
+            "unsafe_source_url_not_linked": true,
+            "close_escape_enter_focus": true,
+            "console_errors": []
+          }
+        ],
+        "chat": "API fixture only; no Google requests",
+        "google_http_requests": 0
+      }
+    },
+    "long_source_8000_chars_at_320px": {
+      "scrolls_in_excerpt": true,
+      "dialog_stays_in_viewport": true,
+      "results": {
+        "production": {
+          "url": "http://127.0.0.1:4173",
+          "results": [
+            {
+              "width": 320,
+              "modal": {
+                "fits": true,
+                "overflow": false,
+                "centered": true
+              },
+              "source1_correct": true,
+              "source2_correct": true,
+              "multiple_turns_same_ids_scoped": true,
+              "unknown_and_code_markers_inert": true,
+              "unsafe_source_url_not_linked": true,
+              "close_escape_enter_focus": true,
+              "console_errors": []
+            }
+          ],
+          "chat": "API fixture only; no Google requests",
+          "google_http_requests": 0
+        },
+        "docker": {
+          "url": "http://127.0.0.1:25173",
+          "results": [
+            {
+              "width": 320,
+              "modal": {
+                "fits": true,
+                "overflow": false,
+                "centered": true
+              },
+              "source1_correct": true,
+              "source2_correct": true,
+              "multiple_turns_same_ids_scoped": true,
+              "unknown_and_code_markers_inert": true,
+              "unsafe_source_url_not_linked": true,
+              "close_escape_enter_focus": true,
+              "console_errors": []
+            }
+          ],
+          "chat": "API fixture only; no Google requests",
+          "google_http_requests": 0
+        }
+      }
+    },
+    "not_run": [
+      "Backend unit/integration suites: no backend/API/storage change",
+      "Real Gemini evaluation: UI uses sources already returned"
+    ]
+  },
+  "deployment": {
+    "web_image_rebuilt": true,
+    "web_container_recreated": true,
+    "source_files_lf_normalized_sha256": {
+      "src/components/AnswerBody.tsx": "6fbbabfd1cbe9395f6100f0519fcf137f5def64f949ed535454b0733ccda4aad",
+      "src/components/SourceDialog.tsx": "8043517d38c1a7af1c90af210a41da35b055000fc028981846c57779946958ab",
+      "src/styles/index.css": "ed4c3a12baa8e0ac52599baa0d2f3b146f36050a856bab665c40a815f9a1dc83"
+    },
+    "local_runtime_match": true,
+    "services": {
+      "backend": "healthy",
+      "postgres": "healthy",
+      "qdrant": "healthy",
+      "redis": "healthy",
+      "web": "healthy"
+    },
+    "transient_build_issue": "One Docker Hub TLS handshake timeout; unchanged build passed on retry."
+  },
+  "google_http_requests": 0,
+  "backend_changed": false,
+  "data_changed": false,
+  "cache_version_changed": false,
+  "limits": "Browser chat responses are fixtures derived from existing API data; no claims about model answer quality.",
+  "git": {
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "final_checks": {
+    "markdown_files": 9,
+    "existing_local_links": 446,
+    "git_diff_check": "passed",
+    "staged_files": 0,
+    "head": "860ce76",
+    "branch": "codex/answer-images",
+    "preview_stopped": true
+  }
+}

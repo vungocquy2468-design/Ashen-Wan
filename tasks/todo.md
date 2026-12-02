@@ -1,6 +1,6 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
-Nhánh: `codex/answer-images`. Bước 1–4 hoàn tất; bước 5–7 chưa bắt đầu. Xem [plan.md](plan.md), [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
+Nhánh: `codex/answer-images`. Bước 1–7 hoàn tất phần ảnh nhận diện/khảo sát; ảnh vị trí chưa triển khai do nguồn chưa xác minh. [Plan](plan.md), [hợp đồng](../docs/answer-images.md), [kết quả bước 7](../docs/image-catalog.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục; không commit khi chưa được yêu cầu.**
 
 ## 1. Chốt hợp đồng ảnh
 
@@ -64,21 +64,35 @@ Kết quả 02/12/2026: 13 test web/build đạt; browser production preview và
 
 ## 6. Mở rộng sáu đối tượng và kiểm hồi quy
 
-- [ ] Đủ Farron Coal, Sage's Coal, Giant's Coal, Profaned Coal, Estus Shard và Undead Bone Shard; duyệt từng ảnh và nguồn.
-- [ ] Câu nhiều đối tượng có đúng các ảnh, khử lặp và xem thêm; câu không liên quan không kèm ảnh thử nghiệm.
-- [ ] Đo kích thước/tốc độ tải, kiểm cache phiên bản mới; cập nhật tài liệu và lịch sử với bằng chứng thực tế.
+- [x] Đủ Farron Coal, Sage's Coal, Giant's Coal, Profaned Coal, Estus Shard và Undead Bone Shard; duyệt từng ảnh và nguồn.
+- [x] Câu nhiều đối tượng có đúng các ảnh, khử lặp và xem thêm; câu không liên quan không kèm ảnh thử nghiệm.
+- [x] Đo kích thước/tốc độ tải, kiểm cache phiên bản mới; cập nhật tài liệu và lịch sử với bằng chứng thực tế.
 
 Kiểm chứng: bộ ca backend/web liên quan, browser mobile/desktop, Docker; tách kiểm ánh xạ xác định khỏi kiểm model thật. Nếu gọi Gemini thật, lưu riêng agent_rounds/http_requests, không suy ra quota từ số lượt.
 Phụ thuộc: 5. Phạm vi theo lô dữ liệu nhỏ; tài liệu dự kiến data/README, API/frontend/architecture, roadmap/decisions và lịch sử, cập nhật theo từng phần.
 
+Kết quả 02/12/2026: thêm năm file JPEG, sáu approved/166.336 byte; nhập hai lần không trùng, CSV nguồn và số dòng game giữ nguyên. 400 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/DB/Redis/file thật với model giả lập kiểm 14 ca và 6 alias: từng ảnh đúng nguồn, bốn Coal 2 lượt, sáu đối tượng 3 lượt, khử lặp/loại citation/Claymore/cache miss-hit-bypass đạt. Cache version đã tăng, backend tạo lại. Browser production preview/Docker ở bốn bề rộng kiểm 4→6→4, chỉ tải bốn ảnh trước xem thêm, phóng to/focus và không lỗi console. 0 HTTP Google, không đổi logic ứng dụng hoặc commit. [Báo cáo](../docs/answer-images-six-evaluation.json). Dừng trước bước 7.
+
 ## Mốc: Bộ thử nghiệm hoàn tất
 
-- [ ] Đúng ảnh/nguồn cho sáu đối tượng, không lỗi khi thiếu ảnh, trần 3 lượt giữ nguyên.
+- [x] Đúng ảnh/nguồn cho sáu đối tượng, không lỗi khi thiếu ảnh, trần 3 lượt giữ nguyên (đường xác định/fixture model đã kiểm; chưa đo model thật).
 
 ## 7. Mở rộng danh mục và ảnh vị trí
 
-- [ ] Mở rộng ảnh nhận diện theo từng nhóm, có báo cáo đủ/thiếu/lỗi và khả năng chạy lại.
-- [ ] Chỉ triển khai ảnh vị trí/bản đồ sau khi xác nhận nguồn; nối đến chunk/section/địa điểm cụ thể và kiểm chú thích.
+- [x] Mở rộng ảnh nhận diện đến toàn bộ tám nhóm theo lựa chọn người dùng, có báo cáo đủ/thiếu/lỗi và khả năng chạy lại.
+- [x] Khảo sát điều kiện nguồn ảnh vị trí/bản đồ; chưa có nguồn xác minh nên chưa triển khai. Khi có nguồn, cần hợp đồng chunk/section/địa điểm và kiểm chú thích riêng.
 
 Kiểm chứng: lấy mẫu thủ công từng nhóm, kiểm liên kết thực thể và ảnh vị trí thật; đo hồi quy trước/sau từng đợt.
 Phụ thuộc: 6. Ước lượng sau khi khảo sát nguồn ảnh, không cào toàn kho trong lượt lập kế hoạch.
+
+Kết quả 02/12/2026: khảo sát đủ 1.211 đích, 1.204 có ảnh approved; 1.339 ánh xạ (1.338 approved, một rejected), 1.280 file approved/130.916.662 byte. Đã xem 1.333 ảnh mới qua 28 bảng ảnh, giữ nguyên sáu ảnh cũ; bảy ngoại lệ ghi trong [coverage](../docs/image-catalog.md). Nhập hai lần không trùng, 49 CSV và số dòng game giữ nguyên; cache version mới/backend đã nạp lại. 415 unit/11 integration, web 13 test/build; runtime 16 ca/10 alias, tám nhóm chín ảnh tối đa ba lượt, cache hit 0/0; browser hai môi trường/bốn bề rộng kiểm 4→9→4. Không gọi Google hoặc commit. Khảo sát chín trang nguồn chưa xác minh được ảnh vị trí nhặt, bản đồ ngoài host còn chưa kiểm; không gắn ảnh phong cảnh làm vị trí. [Báo cáo](../docs/image-catalog-evaluation.json).
+
+## Bổ sung: Toàn bộ nhóm ngoài tám ô và Fire Keeper — 03/12/2026
+
+- [x] Khảo sát toàn bộ 371 đích/15 bảng ngoài tám ô theo xác nhận người dùng.
+- [x] Bổ sung parser có phạm vi và kiểm ranh giới; xem tám sheet, duyệt 391 ánh xạ cho 246 đích; ghi rõ 125 đích thiếu ảnh.
+- [x] Import PostgreSQL hai lần không trùng; giữ nguyên 1.339 ánh xạ cũ, 49 CSV và bốn bảng kiến thức.
+- [x] Đổi cache version, build/tạo lại backend; kiểm API/media/cache và browser với dữ liệu mới.
+- [x] Đổi quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người cho answer/text_vi, giữ text/quote Anh; kiểm payload runtime bằng HTTP giả lập.
+
+Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/không pending, 1.612 file riêng/297.412.112 byte. 455 unit/11 integration, 24 ca runtime model HTTP giả lập/0 Google HTTP, browser Docker 1440/390px 4→10→4 đạt. Không sửa frontend hoặc chạy lại web unit/build. [Coverage/đích thiếu](../docs/image-catalog.md), [báo cáo](../docs/extra-image-catalog-evaluation.json). Chưa đo chất lượng dịch bằng Gemini thật; ảnh vị trí nhặt/bản đồ và bước 2 xử lý đầu ra 502 chưa triển khai. Không stage/commit/push.

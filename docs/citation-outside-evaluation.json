@@ -1,0 +1,229 @@
+{
+  "date_vietnam": "2026-12-03",
+  "branch": "codex/answer-images",
+  "request": "Remove source-dialog X, dismiss by outside click, remove the reference disclosure shown in second screenshot",
+  "code_files": [
+    "web/src/components/SourceDialog.tsx",
+    "web/src/components/MessageList.tsx",
+    "web/src/styles/index.css"
+  ],
+  "behavior": {
+    "source_dialog_close": "Pointer press and click both outside the dialog bounds; Escape also closes",
+    "inside_click_and_drag": "Do not close when selecting or dragging content from inside",
+    "initial_focus": "Dialog title, with hidden Escape/outside-close instructions",
+    "keyboard": "Tab and Shift+Tab contained, including title and no-link cases; restore invoking citation on close",
+    "removed_from_message": "SourceList disclosure and its MessageList import",
+    "preserved": [
+      "inline citation source lookup",
+      "source text and safe external link",
+      "SourceContent translations",
+      "game image gallery",
+      "API metadata"
+    ]
+  },
+  "tests": {
+    "web": {
+      "passed": 13,
+      "skipped": 0,
+      "duration_ms": 171.5839
+    },
+    "typescript_and_production_build": "passed",
+    "browser_red": "Before implementation source-popup close-button assertion failed as expected",
+    "browser": {
+      "production": {
+        "url": "http://127.0.0.1:4173",
+        "results": [
+          {
+            "width": 1440,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 768,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 390,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 320,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          }
+        ],
+        "google_http_requests": 0,
+        "chat": "API fixture only; popup does not request another answer"
+      },
+      "docker": {
+        "url": "http://127.0.0.1:25173",
+        "results": [
+          {
+            "width": 1440,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 768,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 390,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          },
+          {
+            "width": 320,
+            "modal": {
+              "fits": true,
+              "centered": true,
+              "overflow": false
+            },
+            "no_close_button": true,
+            "no_old_reference_list": true,
+            "translation_section_preserved": true,
+            "outside_closes": true,
+            "inside_and_drag_preserve": true,
+            "escape_focus_tab": true,
+            "source_ids_scoped": true,
+            "long_source_scrolls": true,
+            "unsafe_url_blocked": true,
+            "console_errors": []
+          }
+        ],
+        "google_http_requests": 0,
+        "chat": "API fixture only; popup does not request another answer"
+      }
+    },
+    "not_run": [
+      "Backend suites: frontend-only change",
+      "Real Gemini evaluation: no provider calls needed"
+    ]
+  },
+  "deployment": {
+    "web_rebuilt_recreated": true,
+    "local_runtime_lf_sha256": {
+      "src/components/SourceDialog.tsx": "53bc8a597b470e827055a10545f4f2834970b377507b8013f782fe0b36272fa2",
+      "src/components/MessageList.tsx": "38d35fafa48af395ae7d8ac8ed80e53e0d5edfd573aa1fc8897c65ffe6612861",
+      "src/styles/index.css": "9e17d1f222f345217a109b2cfd588c044f9f12b1db2275630a0df3156176f8ab"
+    },
+    "source_files_match": true,
+    "services": {
+      "backend": "healthy",
+      "postgres": "healthy",
+      "qdrant": "healthy",
+      "redis": "healthy",
+      "web": "healthy"
+    }
+  },
+  "google_http_requests": 0,
+  "backend_changed": false,
+  "data_changed": false,
+  "git": {
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "final_checks": {
+    "markdown_files": 8,
+    "local_links": 435,
+    "git_diff_check": "passed",
+    "staged_files": 0,
+    "head": "860ce76",
+    "preview_stopped": true
+  }
+}
