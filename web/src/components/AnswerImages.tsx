@@ -11,7 +11,6 @@ function ImageFigure({ image, onOpen }: { image: AnswerImage; onOpen: (image: An
           loading="lazy" decoding="async" onError={() => setFailed(true)} />}
     </button>
     <figcaption><p className="image-caption">{image.caption}</p>
-      <p className="image-credit">{image.credit}</p>
       <a className="image-source" href={image.source_page_url} target="_blank" rel="noopener noreferrer">Nguồn ảnh ↗</a>
     </figcaption>
   </figure>;
@@ -51,7 +50,7 @@ export default function AnswerImages({ images = [] }: { images?: AnswerImage[] }
         {failedLarge ? <p className="image-unavailable" role="status">Không tải được ảnh</p>
           : <img className="image-full" src={active.media_url} alt={active.caption} width={active.width} height={active.height}
             onError={() => setFailedLarge(true)} />}
-        <p className="image-caption">{active.caption}</p><p className="image-credit">{active.credit}</p>
+        <p className="image-caption">{active.caption}</p>
         <a className="image-source" href={active.source_page_url} target="_blank" rel="noopener noreferrer">Nguồn ảnh ↗</a>
       </>}
     </dialog>
