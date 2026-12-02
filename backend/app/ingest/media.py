@@ -54,6 +54,10 @@ def fetch(client: httpx.Client, url: str, host: str, limit: int) -> bytes:
                 if redirect == 3 or not response.headers.get('location'):
                     raise ValueError('Too many or invalid redirects')
                 url = urljoin(url, response.headers['location'])
+                parts = urlsplit(url)
+                if host == PAGE_HOST and parts.scheme == 'http' and parts.netloc == PAGE_HOST:
+                    # Legacy Wikidot page redirects can advertise HTTP; the actual next request remains HTTPS.
+                    url = parts._replace(scheme='https').geturl()
                 continue
             response.raise_for_status()
             if response.status_code != 200:
@@ -71,11 +75,18 @@ def fetch(client: httpx.Client, url: str, host: str, limit: int) -> bytes:
 
 
 class _MainImages(HTMLParser):
-    def __init__(self, page_url: str):
+    def __init__(self, page_url: str, armor_sets: bool = False, entity: Record | None = None):
         super().__init__()
         self.page_url = page_url
         self.depth = 0
         self.images: list[Record] = []
+        self.armor_sets = armor_sets
+        self.set_table = 0
+        self.master_span = 0
+        self.table = (entity or {}).get('table_name', '')
+        self.name = (entity or {}).get('entity_name', '')
+        self.parents: list[tuple[str, list[str]]] = []
+        self.ending_rows: list[dict] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
@@ -84,18 +95,82 @@ class _MainImages(HTMLParser):
                 self.depth += 1
             elif attributes.get('id') == 'page-content':
                 self.depth = 1
-        # The site's main-image marker narrows candidates; it does not grant approval.
-        if tag == 'img' and self.depth and 'main-image' in (attributes.get('class') or '').split():
+        classes = (attributes.get('class') or '').split()
+        if tag not in {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}:
+            self.parents.append((tag, classes))
+        within = lambda name: any(name in parent_classes for _, parent_classes in self.parents)
+        if self.depth and self.armor_sets:
+            if tag == 'table' and (self.set_table or 'armorset-image-table' in classes):
+                self.set_table += 1
+            if tag == 'span' and self.set_table and (self.master_span or 'master-image' in classes):
+                self.master_span += 1
+        source = attributes.get('src') or ''
+        set_image = (self.set_table and self.master_span
+                     and source.startswith(f'https://{IMAGE_HOST}/local--files/image-set-armor-sets:'))
+        path = urlsplit(urljoin(self.page_url, source)).path
+        page_slug = urlsplit(self.page_url).path.strip('/')
+        if self.table == 'endings' and self.depth:
+            if tag == 'tr':
+                self.ending_rows.append({'label': [], 'active': False, 'complete': False, 'images': []})
+            elif self.ending_rows:
+                row = self.ending_rows[-1]
+                if tag == 'strong' and not row['complete']:
+                    row['active'] = True
+                if tag == 'img' and path.startswith('/local--files/trophies/'):
+                    row['images'].append((source, attributes))
+        covenant_icon = path.startswith('/local--files/image-sets:covenant-icons/')
+        scoped = ((self.table == 'objects' and within('flex-infobox') and within('master-image'))
+                  or (self.table == 'covenants' and covenant_icon and within('covenant-infobox') and 'master-image' in classes)
+                  or (self.table == 'covenant_ranks' and covenant_icon and within('image-infobox')
+                      and 'master-image' in classes and attributes.get('title') in {self.name, self.name + ' Icon'})
+                  or (self.table == 'character_stats' and path.startswith('/local--files/image-sets:menu-icons/')
+                      and any(parent == 'table' for parent, _ in self.parents)
+                      and (attributes.get('title') in {self.name, self.name + ' Icon'}
+                           or (self.name.casefold() == page_slug.casefold() and path.rsplit('/', 1)[-1] == page_slug + '.png'))))
+        # Site markers narrow candidates; neither path grants approval.
+        if tag == 'img' and self.depth and ('main-image' in classes or set_image or scoped):
             if source := attributes.get('src'):
-                url = urljoin(self.page_url, source)
-                validate_url(url, IMAGE_HOST)
-                candidate = {'url': url, 'title': attributes.get('title') or '', 'alt': attributes.get('alt') or ''}
-                if candidate not in self.images:
-                    self.images.append(candidate)
+                self._add(source, attributes)
+        if tag == 'a' and self.depth and self.table == 'locations' and within('flex-left') and 'with-lb' in classes:
+            original = attributes.get('href') or ''
+            if urlsplit(urljoin(self.page_url, original)).path.startswith(('/local--files/image-set:areas/', '/local--files/areas/')):
+                self._add(original, attributes)
+
+    def _add(self, source: str, attributes: dict[str, str | None]) -> None:
+        url = urljoin(self.page_url, source)
+        parts = urlsplit(url)
+        # Only the existing first-party file alias may become an HTTPS CDN URL.
+        if (parts.scheme in ('http', 'https') and parts.netloc in (PAGE_HOST, IMAGE_HOST)
+                and parts.path.startswith('/local--files/')):
+            url = parts._replace(scheme='https', netloc=IMAGE_HOST).geturl()
+        validate_url(url, IMAGE_HOST)
+        candidate = {'url': url, 'title': attributes.get('title') or '', 'alt': attributes.get('alt') or ''}
+        if candidate not in self.images:
+            self.images.append(candidate)
 
     def handle_endtag(self, tag: str) -> None:
+        if self.ending_rows:
+            if tag == 'strong':
+                self.ending_rows[-1].update(active=False, complete=True)
+            if tag == 'tr':
+                row = self.ending_rows.pop()
+                if ' '.join(''.join(row['label']).split()) == self.name:
+                    for source, attributes in row['images']:
+                        self._add(source, attributes)
+        for index in range(len(self.parents) - 1, -1, -1):
+            if self.parents[index][0] == tag:
+                del self.parents[index:]
+                break
+        if tag == 'span' and self.master_span:
+            self.master_span -= 1
+        if tag == 'table' and self.set_table:
+            self.set_table -= 1
         if tag == 'div' and self.depth:
             self.depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.ending_rows and self.ending_rows[-1]['active']:
+            self.ending_rows[-1]['label'].append(data)
 
 
 def load_entity(dataset: Path, table: str, entity_id: str) -> Record:
@@ -112,7 +187,7 @@ def load_entity(dataset: Path, table: str, entity_id: str) -> Record:
 
 
 def image_candidates(client: httpx.Client, entity: Record) -> list[Record]:
-    parser = _MainImages(entity['source_url'])
+    parser = _MainImages(entity['source_url'], armor_sets=entity['table_name'] == 'armor_sets', entity=entity)
     parser.feed(fetch(client, entity['source_url'], PAGE_HOST, MAX_HTML_BYTES).decode('utf-8'))
     parser.close()
     return parser.images
@@ -182,12 +257,30 @@ def _identifier(row: Record) -> str:
     return sha256('\n'.join(row[key] for key in ('table_name', 'entity_id', 'kind', 'content_hash')).encode()).hexdigest()
 
 
-def collect_image(client: httpx.Client, entity: Record, root: Path, image_url: str, caption: str) -> Record:
+def _caption(caption: str) -> str:
     caption = caption.strip()
     if not caption or len(caption) > 300 or any(char in caption for char in '\r\n\x00'):
         raise ValueError('Invalid caption')
+    return caption
+
+
+def collect_image(client: httpx.Client, entity: Record, root: Path, image_url: str, caption: str) -> Record:
+    caption = _caption(caption)
     if image_url not in {candidate['url'] for candidate in image_candidates(client, entity)}:
         raise ValueError('Image URL is not a main-image candidate on the source page')
+    return _collect_candidate(client, entity, root, image_url, caption)
+
+
+def collect_entity_images(client: httpx.Client, entity: Record, root: Path, caption: str) -> tuple[list[Record], list[Record]]:
+    caption = _caption(caption)
+    candidates = image_candidates(client, entity)
+    # Discovery and download share this verified candidate set; never trust a caller-supplied list.
+    urls = dict.fromkeys(candidate['url'] for candidate in candidates)
+    rows = [_collect_candidate(client, entity, root, url, caption, duplicate_url=True) for url in urls] if len(candidates) <= 8 else []
+    return candidates, list({row['image_id']: row for row in rows}.values())
+
+
+def _collect_candidate(client: httpx.Client, entity: Record, root: Path, image_url: str, caption: str, *, duplicate_url: bool = False) -> Record:
     payload = fetch(client, image_url, IMAGE_HOST, MAX_IMAGE_BYTES)
     info = image_metadata(payload)
     row = {'table_name': entity['table_name'], 'entity_id': entity['entity_id'], 'source_page_url': entity['source_url'],
@@ -198,7 +291,8 @@ def collect_image(client: httpx.Client, entity: Record, root: Path, image_url: s
     rows = read_manifest(root)
     previous = next((item for item in rows if item['image_id'] == row['image_id']), None)
     if previous:
-        if any(previous[key] != value for key, value in row.items() if key not in ('credit', 'rights_note', 'review_status')):
+        mutable = {'credit', 'rights_note', 'review_status'} | ({'original_image_url'} if duplicate_url else set())
+        if any(previous[key] != value for key, value in row.items() if key not in mutable):
             raise ValueError('Existing mapping differs; review it before changing metadata')
     folder = _path(root, 'images')
     folder.mkdir(parents=True, exist_ok=True)
@@ -241,18 +335,29 @@ def validate_image_record(root: Path, row: Record) -> None:
 
 
 def approve_image(root: Path, image_id: str, credit: str, rights_note: str, *, entity: Record) -> Record:
+    return review_images(root, {image_id: 'approved'}, credit, rights_note, entities=[entity])[0]
+
+
+def review_images(root: Path, decisions: dict[str, str], credit: str, rights_note: str, *, entities: list[Record]) -> list[Record]:
+    """Apply an explicit, visually reviewed ID list atomically; never discover or auto-approve here."""
     if not credit.strip() or not rights_note.strip() or any(char in credit + rights_note for char in '\r\n\x00'):
         raise ValueError('Review requires credit and rights_note')
+    if not decisions or set(decisions.values()) - {'approved', 'rejected'}:
+        raise ValueError('Review requires explicit approved/rejected decisions')
     rows = read_manifest(root)
-    matches = [row for row in rows if row['image_id'] == image_id]
-    if len(matches) != 1:
+    if set(decisions) - {row['image_id'] for row in rows}:
         raise ValueError('Unknown image_id')
-    row = matches[0]
-    expected = (entity['table_name'], entity['entity_id'], entity['source_url'])
-    if (row['table_name'], row['entity_id'], row['source_page_url']) != expected:
-        raise ValueError('Manifest source differs from the dataset')
-    candidate = {**row, 'review_status': 'approved', 'credit': credit.strip(), 'rights_note': rights_note.strip()}
-    validate_image_record(root, candidate)
-    row.update(candidate)
+    owners = {(entity['table_name'], entity['entity_id']): entity for entity in entities}
+    reviewed = []
+    for row in rows:
+        if row['image_id'] not in decisions:
+            continue
+        owner = owners.get((row['table_name'], row['entity_id']))
+        if owner is None or owner['source_url'] != row['source_page_url']:
+            raise ValueError('Manifest source differs from the dataset')
+        candidate = {**row, 'review_status': decisions[row['image_id']], 'credit': credit.strip(), 'rights_note': rights_note.strip()}
+        validate_image_record(root, candidate)
+        row.update(candidate)
+        reviewed.append(row)
     _write_manifest(root, rows)
-    return row
+    return reviewed

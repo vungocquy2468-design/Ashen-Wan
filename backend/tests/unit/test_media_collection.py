@@ -52,6 +52,147 @@ def test_candidate_is_main_image_inside_page_content_only():
     assert candidates == [{'url': IMAGE, 'title': 'Estus Shard', 'alt': '${name} Image'}]
 
 
+@pytest.mark.parametrize('table,name,markup,expected', [
+    ('locations', 'Anor Londo', '<div class="flex-left"><div class="gallery-box"><a class="with-lb" href="https://darksouls3.wdfiles.com/local--files/image-set:areas/anor.jpg"><img src="https://darksouls3.wdfiles.com/local--resized-images/anor/thumbnail.jpg"></a></div></div>', 'image-set:areas/anor.jpg'),
+    ('locations', 'The Dreg Heap', '<div class="flex-left"><a class="with-lb" href="http://darksouls3.wdfiles.com/local--files/areas/the_dreg_heap.JPG"><img src="http://darksouls3.wdfiles.com/local--files/areas/the_dreg_heap.JPG"></a></div>', 'areas/the_dreg_heap.JPG'),
+    ('objects', 'Altar', '<div class="flex-infobox"><span class="master-image"><a><img src="http://darksouls3.wdfiles.com/local--files/image-set-npc/altar.png"></a></span></div>', 'image-set-npc/altar.png'),
+    ('covenants', 'Aldrich Faithful', '<table class="covenant-infobox"><tr><td class="master-image-cell"><img class="master-image" src="https://darksouls3.wdfiles.com/local--files/image-sets:covenant-icons/aldrich.png"></td></tr></table>', 'image-sets:covenant-icons/aldrich.png'),
+    ('covenant_ranks', 'Aldrich Faithful', '<div class="image-infobox"><img class="master-image" title="Aldrich Faithful" src="https://darksouls3.wdfiles.com/local--files/image-sets:covenant-icons/aldrich.png"></div><div class="image-infobox"><img class="master-image" title="Other" src="https://darksouls3.wdfiles.com/local--files/image-sets:covenant-icons/other.png"></div>', 'image-sets:covenant-icons/aldrich.png'),
+    ('character_stats', 'Attunement', '<table><tr><td><img title="Attunement Icon" src="https://darksouls3.wdfiles.com/local--files/image-sets:menu-icons/attunement.png"></td></tr></table>', 'image-sets:menu-icons/attunement.png'),
+])
+def test_scoped_layouts_only_offer_images_for_their_entity_group(table, name, markup, expected):
+    html = '<div id="page-content">' + markup + '</div>' + markup
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        found = media.image_candidates(client, {**ENTITY, 'table_name': table, 'entity_name': name})
+        assert [row['url'] for row in found] == [f'https://{media.IMAGE_HOST}/local--files/{expected}']
+        assert media.image_candidates(client, ENTITY) == []
+
+
+def test_location_ignores_gallery_outside_primary_infobox_and_non_area_files():
+    html = '''<div id="page-content"><a class="with-lb" href="https://darksouls3.wdfiles.com/local--files/image-set:areas/other.jpg"></a>
+    <div class="flex-left"><a class="with-lb" href="https://darksouls3.wdfiles.com/local--files/menu/icon.png"></a></div></div>'''
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert media.image_candidates(client, {**ENTITY, 'table_name': 'locations'}) == []
+
+
+def test_stat_modifier_does_not_receive_the_stat_page_icon():
+    html = '<div id="page-content"><img title="Dexterity Icon" src="https://darksouls3.wdfiles.com/local--files/image-sets:menu-icons/dexterity.png"></div>'
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert media.image_candidates(client, {**ENTITY, 'table_name': 'stat_modifiers', 'entity_name': 'Carthus Milkring'}) == []
+
+
+def test_stat_icon_can_use_consistent_page_and_file_identity_when_title_is_mistyped():
+    html = '<div id="page-content"><table><tr><td><img title="Attunement Icon" src="https://darksouls3.wdfiles.com/local--files/image-sets:menu-icons/endurance.png"></td></tr></table></div>'
+    entity = {**ENTITY, 'table_name': 'character_stats', 'entity_name': 'Endurance', 'source_url': 'https://darksouls3.wikidot.com/endurance'}
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert len(media.image_candidates(client, entity)) == 1
+        assert media.image_candidates(client, {**entity, 'entity_name': 'Other Stat'}) == []
+
+
+def test_scoped_gallery_does_not_bypass_source_host_validation():
+    html = '<div id="page-content"><div class="flex-left"><a class="with-lb" href="https://evil.test/local--files/image-set:areas/anor.jpg"></a></div></div>'
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        with pytest.raises(ValueError, match='Disallowed'):
+            media.image_candidates(client, {**ENTITY, 'table_name': 'locations'})
+
+
+def test_ending_uses_only_the_exact_named_row_on_the_source_page():
+    html = '''<div id="page-content"><table><tr><td><img src="http://darksouls3.wdfiles.com/local--files/trophies/end.jpg"></td>
+    <td><strong>The End of Fire</strong></td></tr><tr><td><img src="https://darksouls3.wdfiles.com/local--files/trophies/other.jpg"></td>
+    <td><strong>The Usurpation of Fire</strong></td></tr></table></div>'''
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        found = media.image_candidates(client, {**ENTITY, 'table_name': 'endings', 'entity_name': 'The End of Fire'})
+    assert [row['url'] for row in found] == ['https://darksouls3.wdfiles.com/local--files/trophies/end.jpg']
+
+
+def test_ending_does_not_select_another_ending_when_its_row_is_missing():
+    html = '<div id="page-content"><table><tr><td><img src="https://darksouls3.wdfiles.com/local--files/trophies/end.jpg"></td><td><strong>Other Ending</strong></td></tr></table></div>'
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert media.image_candidates(client, {**ENTITY, 'table_name': 'endings', 'entity_name': 'The End of Fire'}) == []
+
+
+def test_legacy_page_redirect_is_upgraded_without_sending_plain_http():
+    requests = []
+    def handle(request):
+        requests.append(request)
+        if len(requests) == 1:
+            return httpx.Response(301, headers={'location': 'http://darksouls3.wikidot.com/enemygroup:cathedral-evangelist'})
+        return httpx.Response(200, content=b'page')
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        assert media.fetch(client, PAGE, media.PAGE_HOST, 100) == b'page'
+    assert [request.url.scheme for request in requests] == ['https', 'https']
+    assert requests[-1].url.path == '/enemygroup:cathedral-evangelist'
+
+
+@pytest.mark.parametrize('target', ['http://user@darksouls3.wikidot.com/x', 'http://darksouls3.wikidot.com:8080/x',
+                                  'http://darksouls3.wikidot.com.evil.test/x', 'http://darksouls3.wikidot.com/x#secret'])
+def test_page_redirect_upgrade_keeps_all_url_boundaries(target):
+    requests = []
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(301, headers={'location': target})
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        with pytest.raises(ValueError, match='Disallowed'):
+            media.fetch(client, PAGE, media.PAGE_HOST, 100)
+    assert len(requests) == 1
+
+
+def test_collect_entity_reads_source_once_and_never_approves(tmp_path):
+    requests = []
+    def handle(request):
+        requests.append(request.headers['host'])
+        return httpx.Response(200, text=HTML) if request.headers['host'] == media.PAGE_HOST else httpx.Response(200, content=picture())
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        candidates, rows = media.collect_entity_images(client, ENTITY, tmp_path, 'Ảnh nhận diện Estus Shard')
+    assert len(candidates) == len(rows) == 1
+    assert requests == [media.PAGE_HOST, media.IMAGE_HOST]
+    assert rows[0]['review_status'] == 'pending'
+
+
+def test_legacy_first_party_file_alias_uses_https_cdn_only():
+    html = '<div id="page-content"><img class="main-image" src="http://darksouls3.wikidot.com/local--files/example/a%20b.png"></div>'
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert media.image_candidates(client, ENTITY)[0]['url'] == 'https://darksouls3.wdfiles.com/local--files/example/a%20b.png'
+
+
+@pytest.mark.parametrize('url', [
+    'http://user@darksouls3.wikidot.com/local--files/example/a.png',
+    'http://darksouls3.wikidot.com:8080/local--files/example/a.png',
+    'http://darksouls3.wikidot.com.evil.test/local--files/example/a.png',
+    'http://darksouls3.wikidot.com/local--files/example/a.png#fragment',
+])
+def test_legacy_alias_does_not_relax_url_boundaries(url):
+    html = f'<div id="page-content"><img class="main-image" src="{url}"></div>'
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        with pytest.raises(ValueError, match='Disallowed'):
+            media.image_candidates(client, ENTITY)
+
+
+def test_duplicate_content_candidates_keep_first_provenance(tmp_path):
+    other = 'https://darksouls3.wdfiles.com/duplicate.jpg'
+    html = HTML.replace('</td>', f'<img class="main-image" src="{other}"></td>')
+    def handle(request):
+        return httpx.Response(200, text=html) if request.headers['host'] == media.PAGE_HOST else httpx.Response(200, content=picture())
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        candidates, rows = media.collect_entity_images(client, ENTITY, tmp_path, 'Ảnh nhận diện Estus Shard')
+    assert len(candidates) == 2 and len(rows) == 1
+    assert rows[0]['original_image_url'] == IMAGE
+    assert len(media.read_manifest(tmp_path)) == 1
+
+
+def test_armor_set_candidates_are_scoped_to_its_source_table():
+    front = 'https://darksouls3.wdfiles.com/local--files/image-set-armor-sets:front/front.jpg'
+    back = 'https://darksouls3.wdfiles.com/local--files/image-set-armor-sets:back/back.jpg'
+    html = f'''<div id="page-content"><table class="armorset-image-table"><tr><td>
+      <span class="master-image"><img class="image" src="{front}"></span></td>
+      <td><span class="master-image"><img class="image" src="{back}"></span></td>
+      <td><span class="master-image"><img src="https://darksouls3.wdfiles.com/local--resized-images/broken/medium.jpg"></span></td>
+      </tr></table><span class="master-image"><img src="{IMAGE}"></span></div>'''
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=html))) as client:
+        assert [row['url'] for row in media.image_candidates(client, {**ENTITY, 'table_name': 'armor_sets'})] == [front, back]
+        assert media.image_candidates(client, ENTITY) == []
+
+
 @pytest.mark.parametrize('url', [
     'http://darksouls3.wikidot.com/tool:estus-shard',
     'https://darksouls3.wikidot.com.evil.test/x',
