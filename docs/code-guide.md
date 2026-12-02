@@ -71,7 +71,7 @@ Khi gọi `GET /api/health/connections`, FastAPI gọi `connections(response)`; 
 
 ## 2. Nhập CSV vào PostgreSQL
 
-**Ảnh bổ sung (02/12/2026, bước 2):** `backend/scripts/collect_images.py` → `app/ingest/media.py` đọc danh tính CSV, thu ảnh Wikidot theo whitelist rồi ghi `data/media/`. list/download/approve không gọi PostgreSQL/Gemini và không nằm trong request chat. Pillow 13.0.0 thuộc extra media/dev, chưa thêm vào image runtime. [Lệnh/dữ liệu](../data/media/README.md), [hợp đồng](answer-images.md). Import ảnh vào database là bước 3 chưa thực hiện.
+**Ảnh bổ sung (02/12/2026, bước 3):** collect_images.py → ingest/media.py thu/duyệt ảnh offline; import_images.py → ingest/media_import.py kiểm manifest/file → storage/postgres/media.py ghi entity_images trong transaction. read_manifest/validate_image_record là helper dùng chung collector/importer. GET /api/media/{image_id} → api/routes/media.py → services/media_service.py → storage/postgres/media.py + storage/media.py kiểm path/hash/file. Canonical/view/detail parent được đọc từ entities; chu kỳ/thiếu link trả rỗng. Import cần venv extra media/dev (Pillow 13.0.0), endpoint runtime không import Pillow. [Lệnh/dữ liệu](../data/media/README.md), [hợp đồng](answer-images.md). Chưa nối ảnh vào chat/gallery.
 
 Bắt đầu ở **[scripts/ingest.py](../backend/scripts/ingest.py)**. File này có `main()` riêng cho lệnh nhập dữ liệu.
 

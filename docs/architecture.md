@@ -1,6 +1,6 @@
 # Sơ đồ kiến trúc Ashen Wan
 
-**Ảnh có nguồn (02/12/2026, bước 2):** collector offline `scripts/collect_images.py` → Wikidot/WDFiles → `data/media/` đã có một ảnh Estus Shard được duyệt. Luồng này chưa nối vào PostgreSQL/chat/API/web; các sơ đồ runtime bên dưới vẫn mô tả hệ thống hiện tại. [Hợp đồng/tiến độ](answer-images.md), [lệnh thu ảnh](../data/media/README.md).
+**Ảnh có nguồn (02/12/2026, bước 3):** collector → data/media → importer → entity_images; GET /api/media/{image_id} qua API → service → storage trả byte đã kiểm. Backend mount media read-only. Đã có một ảnh Estus Shard approved; chưa gắn ảnh vào ChatResponse/gallery. [Hợp đồng](answer-images.md), [lệnh và dữ liệu](../data/media/README.md).
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
@@ -14,7 +14,7 @@ Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở b
 | 5 | [Công cụ search (hybrid)](#5-công-cụ-search-hybrid) | Agent tìm theo từ khóa và theo nghĩa thế nào? |
 | 6 | [Vòng lặp agent và bộ công cụ](#6-vòng-lặp-agent-và-bộ-công-cụ) | Agent có những công cụ nào, ngân sách request giữ ra sao? |
 | 7 | [Kiểm trích dẫn](#7-kiểm-trích-dẫn) | Server kiểm câu trả lời của agent thế nào mà không quyết định thay agent? |
-| 8 | [Mô hình dữ liệu](#8-mô-hình-dữ-liệu-postgresql) | Bốn bảng PostgreSQL liên kết với nhau thế nào? |
+| 8 | [Mô hình dữ liệu](#8-mô-hình-dữ-liệu-postgresql) | Các bảng kiến thức và ảnh PostgreSQL liên kết thế nào? |
 | 9 | [Giao diện web](#9-giao-diện-web) | Component React nào gọi gì? |
 | 10 | [Kiểm thử và đánh giá](#10-kiểm-thử-và-đánh-giá) | Lệnh nào đo phần nào, có tốn hạn mức Gemini không? |
 
@@ -108,7 +108,7 @@ flowchart LR
 
     subgraph data["Lưu trữ — Docker"]
         direction TB
-        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations")]
+        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images")]
         qd[("Qdrant 1.20 · :26333<br/>34.676 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end
@@ -420,6 +420,7 @@ flowchart TD
 erDiagram
     ENTITIES ||--|| FACTS : "cùng khóa (table_name, entity_id)"
     ENTITIES ||--o{ CHUNKS : "có các đoạn văn"
+    ENTITIES ||--o{ ENTITY_IMAGES : "ảnh có nguồn"
     ENTITIES ||--o{ RELATIONS : "là nguồn (from)"
     ENTITIES ||--o{ RELATIONS : "là đích (to)"
     ENTITIES |o--o{ ENTITIES : "parent / canonical"
@@ -451,6 +452,19 @@ erDiagram
         int token_count
         jsonb metadata "entity_name, level, infusion"
     }
+    ENTITY_IMAGES {
+        text image_id PK
+        text table_name FK
+        text entity_id FK
+        text content_hash
+        text local_path
+        text review_status
+        text source_page_url
+        text mime_type
+        int byte_size
+        int width
+        int height
+    }
     RELATIONS {
         text relation_id PK
         text from_table FK
@@ -463,7 +477,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197. `pg_trgm` hỗ trợ khớp tên gõ sai. Định nghĩa bảng: [models.py](../backend/app/storage/postgres/models.py).
+Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; bổ sung entity_images 1 dòng (02/12/2026). `pg_trgm` hỗ trợ khớp tên gõ sai. Schema đầy đủ gồm caption/credit/rights_note và URL gốc: [models.py](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
 
 ---
 

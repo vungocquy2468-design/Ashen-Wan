@@ -2,7 +2,7 @@
 
 Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
-**Ảnh bổ sung (02/12/2026):** [data/media](../data/media/README.md) đã có manifest 16 cột và một ảnh Estus Shard đã duyệt; tách khỏi CSV nguồn. Bước 2 chỉ ghi file offline, chưa có bảng ảnh hoặc migration trong database. Schema/khóa nối dự kiến ở [hợp đồng ảnh](answer-images.md).
+**Ảnh bổ sung (02/12/2026):** [data/media](../data/media/README.md) có manifest 16 cột và ảnh Estus Shard; migration `c6f2b9a4d831` đã tạo entity_images, import một dòng approved. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB.
 
 | Bảng | Khóa chính | Nội dung | Số dòng snapshot |
 | --- | --- | --- | ---: |
@@ -10,6 +10,7 @@ Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm t
 | chunks | chunk_id | Văn bản, section, nhóm ngữ cảnh, URL, token_count, metadata | 34.676 |
 | relations | relation_id | Cạnh có hướng, đầu/đích, loại quan hệ, nhóm nguyên liệu, metadata | 26.197 |
 | facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 |
+| entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1 (bước 3) |
 
 ID nguồn được giữ nguyên. Khóa thực thể luôn gồm cả tên bảng và ID. Foreign key kiểm tra cha/canonical, chủ sở hữu chunk/facts và hai đầu quan hệ. Các liên kết cha/canonical được kiểm tra cuối transaction để không phụ thuộc thứ tự CSV.
 

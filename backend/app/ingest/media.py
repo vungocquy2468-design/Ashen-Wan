@@ -146,7 +146,7 @@ def _path(root: Path, relative: str) -> Path:
     return path
 
 
-def _read_manifest(root: Path) -> list[Record]:
+def read_manifest(root: Path) -> list[Record]:
     path = _path(root, 'entity_images.csv')
     if not path.exists():
         return []
@@ -195,7 +195,7 @@ def collect_image(client: httpx.Client, entity: Record, root: Path, image_url: s
            'kind': 'entity', 'caption': caption, 'credit': '', 'rights_note': '', 'review_status': 'pending',
            **{key: value for key, value in info.items() if key != 'extension'}}
     row['image_id'] = _identifier(row)
-    rows = _read_manifest(root)
+    rows = read_manifest(root)
     previous = next((item for item in rows if item['image_id'] == row['image_id']), None)
     if previous:
         if any(previous[key] != value for key, value in row.items() if key not in ('credit', 'rights_note', 'review_status')):
@@ -215,17 +215,12 @@ def collect_image(client: httpx.Client, entity: Record, root: Path, image_url: s
     return row
 
 
-def approve_image(root: Path, image_id: str, credit: str, rights_note: str, *, entity: Record) -> Record:
-    if not credit.strip() or not rights_note.strip() or any(char in credit + rights_note for char in '\r\n\x00'):
+def validate_image_record(root: Path, row: Record) -> None:
+    if (row['review_status'] not in ('pending', 'approved', 'rejected') or not row['caption'].strip()
+            or len(row['caption'].strip()) > 300 or any(char in value for value in row.values() for char in '\r\n\x00')):
+        raise ValueError('Invalid image metadata')
+    if row['review_status'] == 'approved' and (not row['credit'].strip() or not row['rights_note'].strip()):
         raise ValueError('Review requires credit and rights_note')
-    rows = _read_manifest(root)
-    matches = [row for row in rows if row['image_id'] == image_id]
-    if len(matches) != 1:
-        raise ValueError('Unknown image_id')
-    row = matches[0]
-    expected = (entity['table_name'], entity['entity_id'], entity['source_url'])
-    if (row['table_name'], row['entity_id'], row['source_page_url']) != expected:
-        raise ValueError('Manifest source differs from the dataset')
     if not re.fullmatch('[0-9a-f]{64}', row['content_hash']) or row['image_id'] != _identifier(row):
         raise ValueError('Invalid image identity/hash')
     if not re.fullmatch(r'images/[0-9a-f]{64}\.(jpg|png|webp)', row['local_path']):
@@ -243,6 +238,21 @@ def approve_image(root: Path, image_id: str, credit: str, rights_note: str, *, e
         raise ValueError('Image path/kind does not match file')
     validate_url(row['source_page_url'], PAGE_HOST)
     validate_url(row['original_image_url'], IMAGE_HOST)
-    row.update(review_status='approved', credit=credit.strip(), rights_note=rights_note.strip())
+
+
+def approve_image(root: Path, image_id: str, credit: str, rights_note: str, *, entity: Record) -> Record:
+    if not credit.strip() or not rights_note.strip() or any(char in credit + rights_note for char in '\r\n\x00'):
+        raise ValueError('Review requires credit and rights_note')
+    rows = read_manifest(root)
+    matches = [row for row in rows if row['image_id'] == image_id]
+    if len(matches) != 1:
+        raise ValueError('Unknown image_id')
+    row = matches[0]
+    expected = (entity['table_name'], entity['entity_id'], entity['source_url'])
+    if (row['table_name'], row['entity_id'], row['source_page_url']) != expected:
+        raise ValueError('Manifest source differs from the dataset')
+    candidate = {**row, 'review_status': 'approved', 'credit': credit.strip(), 'rights_note': rights_note.strip()}
+    validate_image_record(root, candidate)
+    row.update(candidate)
     _write_manifest(root, rows)
     return row

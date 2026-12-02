@@ -84,6 +84,7 @@ services:
     restart: "no"
     environment:
       API_PUBLIC_URL: http://localhost:${BACKEND_PORT:-28000}
+      MEDIA_DIR: /media
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "15433"
       POSTGRES_DB: ${POSTGRES_DB:-ashen_wan}
@@ -109,6 +110,7 @@ services:
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-ashen_chunks_qwen3_v1}
     volumes:
       - ./models:/models
+      - ./data/media:/media:ro
     ports:
       - "127.0.0.1:${BACKEND_PORT:-28000}:18000"
     healthcheck:

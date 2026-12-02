@@ -1,6 +1,6 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
-Nhánh: `codex/answer-images`. Bước 1–2 hoàn tất; các bước 3–7 chưa bắt đầu. Xem [plan.md](plan.md) và [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
+Nhánh: `codex/answer-images`. Bước 1–3 hoàn tất; các bước 4–7 chưa bắt đầu. Xem [plan.md](plan.md) và [hợp đồng](../docs/answer-images.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục.**
 
 ## 1. Chốt hợp đồng ảnh
 
@@ -28,11 +28,13 @@ Kết quả 02/12/2026: [ảnh và manifest](../data/media/README.md), collector
 
 ## 3. Nạp và phục vụ ảnh local
 
-- [ ] Migration/import ảnh kiểm khóa ngoại, idempotency và ảnh chưa duyệt; truy được canonical/parent.
-- [ ] Endpoint media chỉ phục vụ file đã đăng ký, thiếu file trả kết quả phù hợp; kho ảnh có trong Docker runtime.
+- [x] Migration/import ảnh kiểm khóa ngoại, idempotency và ảnh chưa duyệt; truy được canonical/parent.
+- [x] Endpoint media chỉ phục vụ file đã đăng ký, thiếu file trả kết quả phù hợp; kho ảnh có trong Docker runtime.
 
 Kiểm chứng: test import/truy vấn với PostgreSQL và test endpoint file/ID không tồn tại/đường dẫn không hợp lệ; kiểm ảnh qua Docker.
 Phụ thuộc: 2. File dự kiến: migration, module lưu ảnh, importer, route media và Compose (khoảng 5 file, tách tiếp nếu vượt).
+
+Kết quả 02/12/2026: 366 unit/9 integration đạt; một dòng ảnh thật, import hai lần không trùng, FK/canonical/parent/chu kỳ đúng, migration round-trip test riêng. API qua backend/proxy đúng byte/hash/200/304/404/422; mount ro, source hash khớp. Tăng cache version và nạp lại riêng backend. [Báo cáo](../docs/media-storage-evaluation.json). Chờ đồng ý bước 4; chưa tick các phần chat/gallery.
 
 ## 4. Gắn ảnh vào response đã kiểm nguồn
 

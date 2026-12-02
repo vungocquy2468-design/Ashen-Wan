@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     api_public_url: str = "http://localhost:28000"
+    media_dir: Path = Path(__file__).resolve().parents[2] / "data" / "media"
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=25432, ge=1, le=65535)
     postgres_db: str = "ashen_wan"

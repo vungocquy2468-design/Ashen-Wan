@@ -95,9 +95,20 @@ Ví dụ nhập query trong Swagger:
 - `Lothric Knight Sword Sharp +10`
 - `Lothric Knight Sword Heavy +99` → không tìm thấy biến thể, không thay bằng +10.
 
+## Ảnh thực thể đã duyệt
+
+`GET /api/media/{image_id}` — image_id là 64 ký tự hex chữ thường trong manifest, không phải đường dẫn hoặc URL.
+
+- 200: byte JPEG/PNG/WebP của ảnh approved đã đăng ký; file/hash/dung lượng được kiểm trước khi trả. `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`.
+- `ETag: "<content_hash>"`, `Cache-Control: private, max-age=600, must-revalidate`. If-None-Match khớp (kể cả weak/list/*) trả 304 không body, sau khi vẫn kiểm DB và file.
+- 404/no-store: không có ID, pending/rejected, file mất/hỏng hoặc path không hợp lệ. Không trả đường dẫn local hay tải ảnh thay thế từ Internet.
+- 422: sai định dạng ID. 503: lỗi PostgreSQL theo dependency kết nối hiện có.
+
+Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Endpoint đã chạy cho một ảnh Estus Shard; gallery và images trong chat còn là bước sau.
+
 ## Hỏi đáp có nguồn (agent)
 
-**Bổ sung ảnh (02/12/2026):** [hợp đồng](answer-images.md) và [collector offline/ảnh Estus Shard](../data/media/README.md) đã hoàn tất bước 1–2 trên nhánh `codex/answer-images`. Trường `images` và endpoint `/api/media/{image_id}` **chưa được triển khai**; API hiện tại bên dưới giữ nguyên.
+**Bổ sung ảnh (02/12/2026):** bước 1–3 đã có [collector/import/ảnh Estus Shard](../data/media/README.md) và endpoint media. Trường `images` trong response chat **chưa triển khai** (bước 4), các trường chat bên dưới giữ nguyên.
 
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì giữ thứ tự cũ. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò. [Đo trước/sau](chat-section-coverage-evaluation.json).
 

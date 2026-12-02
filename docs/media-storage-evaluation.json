@@ -1,0 +1,70 @@
+{
+  "date_vietnam": "2026-12-02",
+  "branch": "codex/answer-images",
+  "step": 3,
+  "unit_tests": {
+    "passed": 366,
+    "skipped": 0
+  },
+  "postgres_integration_tests": {
+    "passed": 9,
+    "skipped": 0
+  },
+  "database": {
+    "before": {
+      "entities": 27253,
+      "facts": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "migration": "9a4c1e7b2d60"
+    },
+    "after": {
+      "entities": 27253,
+      "facts": 27253,
+      "chunks": 34676,
+      "relations": 26197,
+      "entity_images": 1
+    },
+    "migration": "c6f2b9a4d831",
+    "test_schemas_remaining": 0,
+    "real_import_repeated": true,
+    "canonical_and_view_same_image": true
+  },
+  "runtime": [
+    {
+      "base": "http://localhost:28000",
+      "image_status": 200,
+      "bytes": 17296,
+      "sha256": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+      "conditional_status": 304,
+      "unknown_status": 404,
+      "invalid_status": 422,
+      "connections": 200
+    },
+    {
+      "base": "http://localhost:25173",
+      "image_status": 200,
+      "bytes": 17296,
+      "sha256": "702ee2d0034199c3f04be710fae686d31fb9e4005068e9789dba778f3380ffb5",
+      "conditional_status": 304,
+      "unknown_status": 404,
+      "invalid_status": 422,
+      "connections": 200
+    }
+  ],
+  "media_mount_read_only": true,
+  "app_source_sha256_local_and_container": "9949ac4fb0059a3ccaad3e5d84ab6d2257bfe84297abc5b809394264fc8f0bbf",
+  "checks": [
+    "migration upgrade/downgrade in rolled-back test-owned schema",
+    "approved filter mutation caught; exact original restored",
+    "CPU/GPU Compose config valid",
+    "backend Docker build and runtime migration successful",
+    "cache version updated; all other local environment values preserved"
+  ],
+  "gemini_calls": 0,
+  "not_implemented": [
+    "images in ChatResponse",
+    "gallery",
+    "additional item images"
+  ]
+}

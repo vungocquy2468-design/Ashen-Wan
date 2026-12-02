@@ -1,7 +1,7 @@
 # Hợp đồng ảnh trong câu trả lời
 
 - Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
-- Trạng thái: **hoàn tất bước 1–2**: hợp đồng, collector offline và một ảnh Estus Shard đã duyệt. Chưa triển khai database/API/UI ảnh; hỏi người dùng trước bước 3. [Dữ liệu và lệnh](../data/media/README.md).
+- Trạng thái: **hoàn tất bước 1–3**: hợp đồng, collector, một ảnh approved trong PostgreSQL và endpoint media đang chạy. Chưa thêm images vào ChatResponse/gallery; hỏi người dùng trước bước 4. [Dữ liệu và lệnh](../data/media/README.md).
 - Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
 
 ## 1. Phạm vi
@@ -63,7 +63,7 @@ Thu trang HTTPS từ darksouls3.wikidot.com, thu ảnh HTTPS từ darksouls3.wdf
 
 ## 4. Lưu và phục vụ ở bước 3
 
-Bảng dự kiến entity_images: khóa chính image_id, khóa ngoại table_name/entity_id đến entities; các cột còn lại theo manifest. Import kiểm khóa, hash/file, metadata và trạng thái; từ chối ID trùng nhưng nội dung khác. Chạy lại không nhân bản. Trạng thái/chú thích được cập nhật có kiểm tra; ảnh vắng trong một lần import không tự bị xóa.
+Bảng entity_images đã có ở migration c6f2b9a4d831: khóa chính image_id, khóa ngoại table_name/entity_id đến entities; các cột còn lại theo manifest (byte_size/width/height là integer). Import kiểm mọi file/khóa/nguồn/metadata/trạng thái trong một transaction; từ chối ID trùng khác thuộc tính bất biến, không tự duyệt pending hoặc xóa ảnh vắng trong manifest. Chỉ cập nhật caption/credit/rights_note/review_status. Chạy lại không nhân bản; mọi file manifest phải hợp lệ khi nhập. Lệnh import vẫn dùng venv extra media, endpoint runtime không cần Pillow.
 
 GET /api/media/{image_id} chỉ phục vụ file local đã đăng ký và approved. Chỉ nhận 64 hex, không nhận URL/đường dẫn file. Resolve trong root data/media/images, chặn traversal/symlink ra ngoài. ID không có, chưa duyệt hoặc mất file trả 404; kiểu ID sai trả 422. Không tải nguồn thay thế lúc request.
 
@@ -115,3 +115,5 @@ Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ l
 Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ gọi model thật khi cần đánh giá toàn luồng, đếm riêng lượt agent/HTTP, báo dự kiến trước khi chạy nhiều. Bước 1 chỉ kiểm tính nhất quán tài liệu/khóa dataset và liên kết, không chạy các ca runtime này.
 
 **Bước 2 đã kiểm:** 34 test collector/duyệt ảnh đạt, toàn bộ 332 unit Backend đạt; thu lại ảnh thật giữ manifest/hash/approved. Một phần kiểm downloader/file/redirect của I12 đã có; các ca API/cache/gallery chưa triển khai/chạy. Không gọi Gemini hoặc nhập database ở bước 2.
+
+**Bước 3 đã kiểm:** 366 unit/9 integration PostgreSQL đạt; import idempotent, pending/rejected, FK, canonical/parent/chu kỳ và migration round-trip trong schema test. API ảnh thật qua backend/proxy trả đúng hash, 200/304/404/422; mount read-only và mã nguồn local/runtime khớp. Tăng cache version sau import. Các ca images trong ChatResponse/gallery vẫn chưa triển khai. [Báo cáo](media-storage-evaluation.json).

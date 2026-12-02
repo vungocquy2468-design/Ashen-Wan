@@ -70,3 +70,26 @@ facts = Table(
     Column("data", JSONB, nullable=False),
     ForeignKeyConstraint(["table_name", "entity_id"], ["entities.table_name", "entities.entity_id"], name="fk_facts_entity"),
 )
+
+entity_images = Table(
+    "entity_images", metadata,
+    Column("image_id", Text, primary_key=True),
+    Column("table_name", Text, nullable=False),
+    Column("entity_id", Text, nullable=False),
+    *[Column(name, Text, nullable=False) for name in (
+        "source_page_url", "original_image_url", "local_path", "kind", "caption", "credit",
+        "rights_note", "content_hash", "mime_type", "review_status")],
+    Column("byte_size", Integer, nullable=False),
+    Column("width", Integer, nullable=False),
+    Column("height", Integer, nullable=False),
+    ForeignKeyConstraint(["table_name", "entity_id"], ["entities.table_name", "entities.entity_id"], name="fk_images_entity"),
+    CheckConstraint("image_id ~ '^[0-9a-f]{64}$' AND content_hash ~ '^[0-9a-f]{64}$'", name="ck_images_hashes"),
+    CheckConstraint("kind = 'entity'", name="ck_images_kind"),
+    CheckConstraint("review_status IN ('pending', 'approved', 'rejected')", name="ck_images_review"),
+    CheckConstraint("mime_type IN ('image/jpeg', 'image/png', 'image/webp')", name="ck_images_mime"),
+    CheckConstraint("byte_size BETWEEN 1 AND 5242880", name="ck_images_bytes"),
+    CheckConstraint("width BETWEEN 1 AND 8192 AND height BETWEEN 1 AND 8192 AND width * height <= 25000000", name="ck_images_dimensions"),
+    CheckConstraint("length(btrim(caption)) BETWEEN 1 AND 300", name="ck_images_caption"),
+    CheckConstraint("review_status <> 'approved' OR (length(btrim(credit)) > 0 AND length(btrim(rights_note)) > 0)", name="ck_images_credit"),
+)
+Index("ix_images_entity", entity_images.c.table_name, entity_images.c.entity_id)
