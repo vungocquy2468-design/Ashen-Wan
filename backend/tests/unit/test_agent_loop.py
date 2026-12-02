@@ -1,4 +1,6 @@
 from contextlib import nullcontext
+import json
+import logging
 from unittest.mock import Mock
 
 import pytest
@@ -107,3 +109,89 @@ def test_round_budget_cannot_exceed_three_or_be_zero(agent, rounds):
     with pytest.raises(ValueError, match="between 1 and 3"):
         loop.run_agent(ctx, "?", [], max_rounds=rounds, max_calls=4)
     assert requests == []
+
+
+def output_events(caplog):
+    return [json.loads(record.message) for record in caplog.records
+            if record.name == "ashen_wan.metrics" and json.loads(record.message)["event"] == "agent_output_error"]
+
+
+def test_missing_tool_call_logs_reason_and_context_without_model_output(agent, monkeypatch, caplog):
+    install, requests, ctx = agent
+    monkeypatch.setattr(loop, "run_tool", Mock(return_value={"found": True}))
+    caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
+    install([call("find_entity", {"name": "private-name"})],
+            [{"type": "model_output", "content": [{"type": "text", "text": "private-output"}]}])
+    with chat_measurement() as metrics:
+        metrics.last_model = "fallback-test"
+        with pytest.raises(GeminiError, match="no tool call") as error:
+            loop.run_agent(ctx, "private-question", [], max_rounds=3, max_calls=4)
+    [event] = output_events(caplog)
+    assert event["reason"] == "no_tool_call" and event["status"] == "error"
+    assert event["trace_id"] == metrics.trace_id and event["round"] == 2
+    assert event["model"] == "fallback-test" and error.value.status_code == 502
+    assert len(requests) == 2 and metrics.tool_calls == 1
+    assert "private-" not in json.dumps(event)
+
+
+@pytest.mark.parametrize("rounds", [1, 2, 3])
+def test_invalid_final_logs_safe_field_paths_then_stops(agent, monkeypatch, caplog, rounds):
+    install, requests, ctx = agent
+    monkeypatch.setattr(loop, "run_tool", Mock(return_value={"found": True}))
+    caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
+    broken = {"status": "private-status", "answer": "private-answer",
+              "citations": [{"chunk_id": "private-chunk", "quote": "", "private-nested-key": "private-value"}],
+              "source_translations": [{"chunk_id": "private-chunk", "text_vi": ""}],
+              "stat_ids": ["ok", {"private-key": "private-value"}], "private-extra-key": "private-value"}
+    install(*([[call("search", {"query": "private-query"})]] * (rounds - 1)),
+            [call("final_answer", broken), call("search", {"query": "must-not-run"})])
+    with chat_measurement() as metrics:
+        metrics.last_model = "primary-test"
+        with pytest.raises(GeminiError, match="invalid final answer") as error:
+            loop.run_agent(ctx, "private-question", [], max_rounds=3, max_calls=4)
+    [event] = output_events(caplog)
+    assert event["reason"] == "invalid_final_answer" and event["round"] == rounds
+    assert event["model"] == "primary-test" and event["trace_id"] == metrics.trace_id
+    fields = {item["field"] for item in event["errors"]}
+    assert fields == {"status", "citations.0.quote", "citations.0.<extra>",
+                      "source_translations.0.text_vi", "stat_ids.1", "<extra>"}
+    assert {item["type"] for item in event["errors"]} >= {"literal_error", "string_too_short", "extra_forbidden", "string_type"}
+    assert event["error_count"] == len(event["errors"]) == 6
+    assert "private-" not in json.dumps(event) and error.value.status_code == 502
+    assert len(requests) == rounds and metrics.tool_calls == rounds - 1
+    if rounds == 3:
+        assert requests[-1]["allowed"] == ["final_answer"]
+
+
+def test_missing_final_field_is_identified_without_full_validation_message(agent, caplog):
+    install, _, ctx = agent
+    caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
+    install([call("final_answer", {"status": "answer"})])
+    with chat_measurement(), pytest.raises(GeminiError):
+        loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
+    [event] = output_events(caplog)
+    assert event["errors"] == [{"field": "answer", "type": "missing"}]
+    assert event["error_count"] == 1
+
+
+def test_validation_diagnostics_are_bounded_and_unknown_field_names_are_redacted(agent, caplog):
+    install, _, ctx = agent
+    caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
+    broken = {"status": "direct", "answer": "private-answer",
+              **{f"private-field-{i}": "private-value" for i in range(35)}}
+    install([call("final_answer", broken)])
+    with chat_measurement(), pytest.raises(GeminiError):
+        loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
+    [event] = output_events(caplog)
+    assert event["error_count"] == 35 and len(event["errors"]) == 20
+    assert all(item == {"field": "<extra>", "type": "extra_forbidden"} for item in event["errors"])
+    assert "private-" not in json.dumps(event)
+
+
+def test_valid_final_does_not_emit_an_output_error(agent, caplog):
+    install, _, ctx = agent
+    caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
+    install([call("final_answer", FINAL)])
+    with chat_measurement():
+        loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
+    assert output_events(caplog) == []

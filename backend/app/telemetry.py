@@ -16,6 +16,7 @@ class ChatMetrics:
     trace_id: str = field(default_factory=lambda: uuid4().hex[:16])
     agent_rounds: int = 0
     http_requests: int = 0
+    last_model: str | None = None
     tool_calls: int = 0
     cache: str = "disabled"
     stage_ms: dict[str, float] = field(default_factory=dict)

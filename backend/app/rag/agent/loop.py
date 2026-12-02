@@ -20,10 +20,11 @@ from typing import Any
 from pydantic import ValidationError
 from sqlalchemy.engine import Connection
 
-from app.rag.agent.tools import FINAL_ANSWER, TOOLS, Evidence, FinalAnswer, ToolContext, catalog, run_tool
+from app.rag.agent.tools import (FINAL_ANSWER, TOOLS, Citation, Evidence, FinalAnswer,
+                                 SourceTranslation, ToolContext, catalog, run_tool)
 from app.rag.generator import GeminiError, Step, call_agent
 from app.storage.postgres.repositories import list_entity_tables, list_section_groups
-from app.telemetry import current_metrics, measure
+from app.telemetry import current_metrics, event, measure
 
 logger = logging.getLogger(__name__)
 
@@ -95,8 +96,9 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
             steps.append(f"{FINAL_ANSWER}(status={(final.get('arguments') or {}).get('status')!r})")
             logger.info("Agent finished requests=%d ms=%d steps=%s", round_no,
                         (perf_counter() - started) * 1000, steps)
-            return AgentRun(_final(final), ctx.evidence, round_no, steps)
+            return AgentRun(_final(final, round_no), ctx.evidence, round_no, steps)
         if not calls:
+            _output_error("no_tool_call", round_no)
             raise GeminiError("Gemini returned no tool call")
         rounds_left = max_rounds - round_no
         for index, call in enumerate(calls):
@@ -114,8 +116,37 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
     raise AssertionError("unreachable: the last turn only allows final_answer")
 
 
-def _final(call: Step) -> FinalAnswer:
+def _output_error(reason: str, round_no: int, **details: object) -> None:
+    metrics = current_metrics()
+    event("agent_output_error", status="error", reason=reason, round=round_no,
+          model=metrics.last_model if metrics else None, **details)
+
+
+def _error_field(location: tuple[str | int, ...]) -> str:
+    # Extra keys are model-supplied data, so only schema field names may enter logs.
+    if not location:
+        return "$"
+    field = location[0]
+    if field not in FinalAnswer.model_fields:
+        return "<extra>"
+    path = [str(field)]
+    if len(location) > 1:
+        if field not in {"citations", "source_translations", "stat_ids"} or not isinstance(location[1], int):
+            return f"{field}.<extra>"
+        path.append(str(location[1]))
+    if len(location) > 2:
+        nested = {"citations": Citation, "source_translations": SourceTranslation}
+        fields = nested[field].model_fields if field in nested else {}
+        path.append(str(location[2]) if location[2] in fields else "<extra>")
+    return ".".join(path)
+
+
+def _final(call: Step, round_no: int) -> FinalAnswer:
     try:
         return FinalAnswer.model_validate(call.get("arguments") or {})
-    except ValidationError:
+    except ValidationError as error:
+        failures = error.errors(include_url=False, include_context=False, include_input=False)
+        _output_error("invalid_final_answer", round_no, error_count=error.error_count(),
+                      errors=[{"field": _error_field(item["loc"]), "type": item["type"]}
+                              for item in failures[:20]])
         raise GeminiError("Gemini returned an invalid final answer") from None

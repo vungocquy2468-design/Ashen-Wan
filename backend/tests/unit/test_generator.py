@@ -188,6 +188,21 @@ def test_overload_switches_model_then_retries_only_the_failed_fallback(gemini, m
     assert retry_clock[1] == [1]
 
 
+def test_request_context_keeps_the_actual_fallback_model_for_output_diagnostics(gemini, monkeypatch):
+    from app.telemetry import chat_measurement
+
+    install, requests = gemini
+    monkeypatch.setattr(generator.settings, "gemini_fallback_model", "gemini-3.1-flash-lite")
+    install(lambda request: httpx.Response(503) if len(requests) == 1 else httpx.Response(
+        200, json={"status": "completed", "steps": [CALL]}))
+    with chat_measurement() as metrics:
+        assert ask() == [CALL]
+        assert metrics.last_model == "gemini-3.1-flash-lite"
+        assert metrics.http_requests == len(requests) == 2
+    with chat_measurement() as next_request:
+        assert next_request.last_model is None
+
+
 def test_retry_allowance_is_shared_between_models_not_one_per_model(gemini, monkeypatch, retry_clock):
     install, requests = gemini
     monkeypatch.setattr(generator.settings, "gemini_fallback_model", "gemini-3.1-flash-lite")

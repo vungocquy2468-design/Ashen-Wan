@@ -86,6 +86,7 @@ def _post(key: str, request: Mapping[str, Any], *, timeout: float = GEMINI_TIMEO
             started, status = perf_counter(), "error"
             if metrics := current_metrics():
                 metrics.http_requests += 1
+                metrics.last_model = request.get("model")
             try:
                 response = client.post(GEMINI_URL, headers={"x-goog-api-key": key, "Api-Revision": GEMINI_API_REVISION},
                                        json=request)
