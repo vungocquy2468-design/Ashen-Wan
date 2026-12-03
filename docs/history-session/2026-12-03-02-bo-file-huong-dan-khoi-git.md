@@ -48,3 +48,11 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 - Rà soát diff cấu hình và tài liệu đang chờ; gồm .gitignore, gỡ hai file hướng dẫn khỏi index, lịch sử phiên hiện tại và phần tư vấn quota đã staged từ trước. .env không được Git theo dõi; không đọc nội dung .env.
 - Kiểm git check-ignore, file local còn tồn tại và git diff --check đã đạt; không chạy lại test/build vì phần sửa mới chỉ là cấu hình Git và lịch sử. Không gọi Gemini, không sửa code, không force-push.
 - Tiếp theo: commit các thay đổi đã rà soát, push develop rồi đối chiếu hash remote.
+
+## Bổ sung — Dừng push, bỏ thư mục con data và lọc lịch sử chưa công bố
+
+- Đã tạo commit 46b6c7b và bắt đầu push; theo yêu cầu tạm dừng của người dùng, dừng tiến trình push trước khi remote cập nhật. Đối chiếu trực tiếp bằng git ls-remote: develop trên GitHub vẫn ở 045df4b77a43828d8f5bf0929d64918a2d531846.
+- Người dùng yêu cầu bỏ các thư mục trong data vào .gitignore trước khi đẩy. Đổi quy tắc riêng categories_vs1 thành /data/*/, bỏ 1.621 file data/media khỏi index; tất cả dữ liệu local được giữ. Không còn file tracked trong data.
+- Kiểm tra lịch sử chưa push cho thấy khoảng 313 MB blob tổng cộng (gồm nhiều phiên bản), nên chỉ bỏ index hiện tại không ngăn dữ liệu cũ được gửi lên.
+- Đã hỏi và được người dùng đồng ý lọc các thư mục data khỏi 44 commit chưa push, giữ bản dự phòng local, không sửa lịch sử remote và không force-push. Lưu ý mã commit local sẽ thay đổi.
+- Tiếp theo: lưu thay đổi hiện tại, tạo ref dự phòng, lọc lịch sử develop sau origin/develop rồi xác minh dữ liệu local và phạm vi commit trước khi push.
