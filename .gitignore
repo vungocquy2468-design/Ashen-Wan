@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# File hướng dẫn agent chỉ giữ trên máy local.
+/AGENTS.md
+/CLAUDE.md
+
 # Dữ liệu nguồn chỉ lưu trên máy local.
 /data/categories_vs1/
 /models/

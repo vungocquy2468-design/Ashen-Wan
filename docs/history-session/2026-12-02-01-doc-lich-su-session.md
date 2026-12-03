@@ -700,3 +700,10 @@ Kiểm chốt UI toàn bộ ảnh: 15 Markdown/541 đích liên kết local tồ
 - Chỉ cập nhật lịch sử/index, không sửa code/config, gọi model thật, chạy test, đăng ký dịch vụ, commit hoặc push; giữ thay đổi UI chưa commit.
 
 Bổ sung điều kiện credit đã đối chiếu: Blog Google 13/11 nêu yêu cầu Gemini API nạp trước tối thiểu 5 USD và duy trì balance để dùng promotional credits; FAQ Developer Program giải thích tùy Prepay/Postpay, Prepay balance về 0 thì tạm ngừng trừ credit cho đến khi nạp thêm. Không coi giá thuê bao trong ảnh là toàn bộ chi phí khởi tạo API. Nguồn: https://developers.google.com/profile/help/faq#how-do-google-cloud-credits-work-with-the-gemini-api-and-google-ai-studio .
+
+## Số request/ngày khi mua Google AI Pro — 03/12/2026
+
+- Người dùng hỏi số request tối đa/ngày. Kiểm lại Gemini Apps Help và Gemini API rate-limits chính thức ngày hiện tại. Không đưa số 100/500/1.500 hoặc quota model khác làm mức chắc chắn của gói Pro.
+- Google AI Pro cho app hiện công bố 4x mức chuẩn, giới hạn theo compute/cửa sổ 5 giờ và tuần, không một số câu/ngày cố định áp dụng mọi câu. API Ashen Wan dùng quota theo model và usage tier/project (RPM/TPM/RPD), xem bảng thực tế AI Studio; không suy RPD API chỉ từ thuê bao Google One AI Pro hay 10 USD credit. Credit là ngân sách, không hạn mức request cố định.
+- Hướng dẫn xem https://aistudio.google.com/rate-limit và cột RPD cho đúng project/model; chưa có bảng quota của tài khoản nên chưa chốt con số cụ thể. Mỗi câu Ashen Wan có thể có nhiều lượt/HTTP, cache hit không gọi model; không đồng nhất số HTTP request với số câu người dùng.
+- Nguồn: https://support.google.com/gemini/answer/16275805?hl=en và https://aistudio.google.com/docs/rate-limits . Chỉ tư vấn/cập nhật lịch sử/index, không đổi code/billing/model, chạy test, gọi Gemini thật hoặc commit/push; giữ thay đổi UI chưa commit.
