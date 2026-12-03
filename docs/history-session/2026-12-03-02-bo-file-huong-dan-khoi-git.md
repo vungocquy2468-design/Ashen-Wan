@@ -56,3 +56,12 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 - Kiểm tra lịch sử chưa push cho thấy khoảng 313 MB blob tổng cộng (gồm nhiều phiên bản), nên chỉ bỏ index hiện tại không ngăn dữ liệu cũ được gửi lên.
 - Đã hỏi và được người dùng đồng ý lọc các thư mục data khỏi 44 commit chưa push, giữ bản dự phòng local, không sửa lịch sử remote và không force-push. Lưu ý mã commit local sẽ thay đổi.
 - Tiếp theo: lưu thay đổi hiện tại, tạo ref dự phòng, lọc lịch sử develop sau origin/develop rồi xác minh dữ liệu local và phạm vi commit trước khi push.
+
+### Kết quả lọc và kiểm tra trước push
+
+- Tạo commit bỏ data 139d99e trước khi lọc và ref dự phòng refs/codex/backup/develop-before-data-filter-20261203. Ref này chỉ ở local, không đưa vào lệnh push.
+- Lọc 45 commit (44 commit chưa push ban đầu cộng commit bỏ data) bằng index-filter, chỉ trên develop sau origin/develop. Đã kiểm không có file trực tiếp dưới data trong lịch sử cần giữ; loại các thư mục con data khỏi lịch sử chưa công bố. Không thay đổi nhánh main hoặc commit đã có trên remote.
+- HEAD sau lọc là 06bae43915dcd69708e5bc032127e4ab368067ef. So sánh cây file với ref dự phòng giống hệt; không thay đổi code ứng dụng khi lọc.
+- Snapshot và đối chiếu SHA-256/đường dẫn/kích thước toàn bộ 1.671 file data trước/sau: không có khác biệt. Cả hai file hướng dẫn vẫn local và bị ignore.
+- Không còn commit chạm data trong origin/develop..HEAD; tổng blob chưa push giảm từ 313.123.978 xuống 13.299.532 byte. Đây là tổng dung lượng blob, không phải số byte truyền qua mạng đã nén.
+- origin/develop vẫn là tổ tiên HEAD, nên push thường được; không cần force. Working tree sạch sau lọc trước khi bổ sung kết quả này. Chuẩn bị commit lịch sử kiểm tra và push develop.
