@@ -65,3 +65,9 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 - Snapshot và đối chiếu SHA-256/đường dẫn/kích thước toàn bộ 1.671 file data trước/sau: không có khác biệt. Cả hai file hướng dẫn vẫn local và bị ignore.
 - Không còn commit chạm data trong origin/develop..HEAD; tổng blob chưa push giảm từ 313.123.978 xuống 13.299.532 byte. Đây là tổng dung lượng blob, không phải số byte truyền qua mạng đã nén.
 - origin/develop vẫn là tổ tiên HEAD, nên push thường được; không cần force. Working tree sạch sau lọc trước khi bổ sung kết quả này. Chuẩn bị commit lịch sử kiểm tra và push develop.
+
+### Kết quả đẩy GitHub
+
+- Commit báo cáo 515c993 đã push thành công bằng git push origin develop, fast-forward 045df4b→515c993, không force-push.
+- git ls-remote xác nhận remote develop đúng 515c9930d935541a4892c505f124bea66cdebaf7, trùng HEAD. git ls-tree xác nhận phiên bản hiện tại không còn data, AGENTS.md hoặc CLAUDE.md; working tree sạch tại thời điểm kiểm.
+- Đã hoàn tất loại thư mục con data khỏi các commit chưa công bố và đẩy nhánh develop. Ref dự phòng vẫn ở local; dữ liệu local và code được bảo toàn. Bổ sung kết quả này vào lịch sử rồi commit/push bản ghi để đồng bộ tài liệu.
