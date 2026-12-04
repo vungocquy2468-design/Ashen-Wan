@@ -1,6 +1,6 @@
 from sqlalchemy import (
-    CheckConstraint, Column, ForeignKeyConstraint, Index, Integer,
-    MetaData, Table, Text, func,
+    BigInteger, CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Index, Integer,
+    MetaData, Table, Text, UniqueConstraint, func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -93,3 +93,35 @@ entity_images = Table(
     CheckConstraint("review_status <> 'approved' OR (length(btrim(credit)) > 0 AND length(btrim(rights_note)) > 0)", name="ck_images_credit"),
 )
 Index("ix_images_entity", entity_images.c.table_name, entity_images.c.entity_id)
+
+# Tài khoản đăng nhập qua Google/Discord. Không lưu email: app chỉ cần biết "ai", không cần liên lạc.
+# Vai trò nằm ngay trên tài khoản từ đầu, để sau này thêm trang admin không phải đổi bảng.
+users = Table(
+    "users", metadata,
+    Column("user_id", BigInteger, Identity(), primary_key=True),
+    Column("provider", Text, nullable=False),
+    # Mã tài khoản phía Google/Discord: không đổi khi người dùng đổi tên, nên dùng để nhận ra lần đăng nhập sau.
+    Column("provider_user_id", Text, nullable=False),
+    Column("display_name", Text, nullable=False),
+    Column("avatar_url", Text),
+    Column("role", Text, nullable=False, server_default="user"),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("last_login_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    UniqueConstraint("provider", "provider_user_id", name="uq_users_provider_account"),
+    CheckConstraint("provider IN ('google', 'discord')", name="ck_users_provider"),
+    CheckConstraint("role IN ('user', 'admin')", name="ck_users_role"),
+    CheckConstraint("length(btrim(display_name)) BETWEEN 1 AND 100", name="ck_users_display_name"),
+)
+
+# Phiên đăng nhập: cookie giữ chuỗi ngẫu nhiên, bảng chỉ giữ mã băm SHA-256 của chuỗi đó,
+# nên ai đọc được database cũng không giả được cookie. Xóa tài khoản thì phiên tự xóa theo.
+sessions = Table(
+    "sessions", metadata,
+    Column("token_hash", Text, primary_key=True),
+    Column("user_id", BigInteger, ForeignKey("users.user_id", ondelete="CASCADE", name="fk_sessions_user"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="ck_sessions_token_hash"),
+    CheckConstraint("expires_at > created_at", name="ck_sessions_expiry"),
+)
+Index("ix_sessions_user", sessions.c.user_id)

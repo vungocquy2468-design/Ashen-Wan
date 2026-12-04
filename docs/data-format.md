@@ -11,6 +11,8 @@ Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm t
 | relations | relation_id | Cạnh có hướng, đầu/đích, loại quan hệ, nhóm nguyên liệu, metadata | 26.197 |
 | facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 |
 | entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1 (bước 3) |
+| users | user_id | Tài khoản Google/Discord: mã tài khoản phía nhà cung cấp (duy nhất theo provider), tên hiển thị, ảnh đại diện, `role` user/admin (mặc định user). Không lưu email | 0 (migration e3a7d5c2f108) |
+| sessions | token_hash | Phiên đăng nhập: chỉ mã băm SHA-256 của cookie, hạn dùng; FK đến users, xóa tài khoản thì xóa phiên | 0 |
 
 Bước 4 bổ sung images vào ChatResponse/cache bằng metadata của bảng này và source_ids đã kiểm; không lưu byte/base64 trong Redis hoặc embedding ảnh. Nguồn text và bốn bảng game giữ nguyên. [Hợp đồng API](answer-images.md), [kiểm bước 4](chat-images-evaluation.json).
 
