@@ -105,5 +105,21 @@
     "No frontend changes or browser run",
     "No full standalone integration suite or load benchmark"
   ],
-  "build_recovery": "Pinned OpenTelemetry API 1.45.2 after fresh build selected incompatible 1.46.0 with FastAPI 0.162.2"
+  "build_recovery": "Pinned OpenTelemetry API 1.45.2 after fresh build selected incompatible 1.46.0 with FastAPI 0.162.2",
+  "git_consolidation": {
+    "date": "2026-12-05",
+    "sdk_commit": "8eb10bd",
+    "planning_commit": "a5166af",
+    "target": "develop",
+    "mode": "fast-forward",
+    "from": "5ac4439",
+    "to": "a5166af",
+    "deleted_local_branch": "codex/openai-sdk",
+    "remaining_local_branches": [
+      "develop",
+      "main"
+    ],
+    "pushed": false,
+    "protected_files_and_main_unchanged": true
+  }
 }

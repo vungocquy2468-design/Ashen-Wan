@@ -1,5 +1,7 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
+**Git mới nhất — 05/12/2026:** SDK ở commit `8eb10bd`, kế hoạch/lịch sử ở `a5166af`; đã fast-forward vào `develop` từ `5ac4439` đến `a5166af`, không xung đột, xóa nhánh local `codex/openai-sdk` bằng `-d` sau khi kiểm đã gộp đủ. Local chỉ còn develop/main. Chưa push; các dòng chưa commit bên dưới là trạng thái lịch sử trước thao tác này.
+
 ## Yêu cầu hiện tại — SDK OpenAI chính thức (05/12/2026)
 
 Hoàn tất: 497 unit/pip check đạt; image cuối đã build/recreate, 12 ca runtime với 24 HTTP giả/0 thật đạt; 70 file source/prompt khớp host, .env/prompt/tool nguyên hash. Pin OpenTelemetry API 1.45.2 để tránh lỗi signature 1.46.0 khi build mới. [Báo cáo](../docs/openai-sdk-evaluation.json). Chưa commit/push.

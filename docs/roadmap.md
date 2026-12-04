@@ -7,6 +7,7 @@
 | Transport SDK chính thức | ☑ | openai 3.63.0/HTTPX2 2.16.0, `OpenAI` và Responses raw response; giữ Luna/low/token/prompt/tool/schema và cache/restart |
 | Retry/kiểm thử | ☑ | SDK max_retries=0; baseline 493, bốn ca SDK đỏ trước sửa, 497 unit đạt; bật retry SDK bị ba test bắt, đã khôi phục; pip check đạt |
 | Runtime Docker | ☑ | 12 ca SDK thật/HTTP giả đạt, 24 HTTP giả và 0 OpenAI thật; nguồn/dịch/ảnh, lỗi/retry, sáu lượt và cache hit 0 HTTP. Pin OpenTelemetry API 1.45.2 tương thích FastAPI 0.162.2 sau khi build mới phát hiện lỗi chữ ký get_logger ở 1.46.0 |
+| Gộp SDK vào develop | ☑ | Commit SDK 8eb10bd, tài liệu a5166af; fast-forward từ 5ac4439, xóa codex/openai-sdk bằng -d, local chỉ develop/main; giữ .env/prompt/tool/main, chưa push |
 
 [Báo cáo SDK](openai-sdk-evaluation.json), [thiết kế/cấu hình](openai-migration.md#sdk-python-chính-thức--05122026). OAuth/quota/admin vẫn theo kế hoạch riêng; chỉ chuẩn bị credentials local, chưa triển khai đăng nhập. Không đánh giá chất lượng/chi phí model thật trong đợt SDK.
 

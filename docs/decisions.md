@@ -993,3 +993,11 @@ Build mới chọn OpenTelemetry API 1.46.0 gây lỗi HTTP tại middleware Fas
 ## Bước tiếp theo — sau SDK OpenAI 05/12/2026
 
 Image cuối đã build/recreate và kiểm lại 12 ca runtime đạt; health qua web ok, 70 file source/prompt khớp host, kết quả đã lưu. Tiếp tục Google OAuth khi có yêu cầu; credentials local đã chuẩn bị nhưng secret đã chia sẻ trong chat cần thay trước login thật. Quota/admin/hàng chờ, benchmark chất lượng/chi phí/tải thật vẫn chưa triển khai/đo trong thay đổi SDK. Không tự gọi API trả phí hoặc commit/push.
+
+## 05/12/2026 — Gộp SDK vào develop và xóa nhánh
+
+Theo yêu cầu người dùng, commit 8eb10bd lưu SDK/dependency/test/tài liệu kỹ thuật; a5166af lưu kế hoạch OAuth, placeholder .env.example và lịch sử (gồm bổ sung session 04 có sẵn). Kiểm 21 file trước commit không có credential thật; .env vẫn ignore và không tracked. Fast-forward develop 5ac4439→a5166af, không xung đột; kiểm a5166af là ancestor rồi xóa codex/openai-sdk bằng git branch -d. Local chỉ develop/main, main giữ nguyên 651475f. .env/hướng dẫn local/prompt/tools giữ nguyên hash; không push hoặc thao tác nhánh remote.
+
+## Bước tiếp theo — sau gộp SDK 05/12/2026
+
+Công việc đã nằm trên develop; nhánh SDK đã xóa. Commit tài liệu cuối ghi kết quả gộp, không thay code sau bộ kiểm 497 unit/12 runtime mock đã đạt. Chưa push; chưa gọi OpenAI thật trong đợt SDK hoặc Git này. Google OAuth, hạn mức/admin và kiểm tải/chi phí thật vẫn là bước riêng theo kế hoạch.

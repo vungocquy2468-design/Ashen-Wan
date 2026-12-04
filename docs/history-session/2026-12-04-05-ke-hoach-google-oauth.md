@@ -398,3 +398,11 @@ Yêu cầu chuyển SDK đã hoàn tất và nạp backend. Chưa commit/push ho
 - Review 21 file thay đổi (gồm kế hoạch OAuth và lịch sử có sẵn), kiểm giá trị credential từ .env chỉ trong bộ nhớ và không in; không thấy credential trong file sẽ commit, .env bị ignore. Giữ riêng snapshot hash .env/hướng dẫn local/prompt/tools và ref main để đối chiếu sau gộp.
 - Commit 8eb10bd lưu SDK/dependency/test và tài liệu kiểm chứng (14 file). Các tài liệu Google OAuth, placeholder .env.example, checklist/session hiện tại và bổ sung session 04 có sẵn được lưu riêng; không đưa .env vào Git.
 - Sử dụng bằng chứng 497 unit/12 runtime SDK giả/24 HTTP giả/0 thật đã đạt trên cùng source; không chạy lại test/build khi code không đổi. Chưa gọi API model, thay runtime/data hoặc push trong thao tác Git này. Bước tiếp: commit phần tài liệu còn lại, fast-forward develop, xác minh commit đã chứa rồi xóa nhánh bằng -d và ghi kết quả thực tế.
+
+## Bổ sung 05/12/2026 — Đã gộp SDK và xóa nhánh
+
+- Đã commit SDK/dependency/test/tài liệu kỹ thuật ở 8eb10bd (14 file), kế hoạch OAuth/placeholder/checklist/lịch sử ở a5166af (7 file). Không có credential thật trong các file đã kiểm; .env không stage/track.
+- Working tree sạch trước gộp. Switch develop rồi merge --ff-only codex/openai-sdk: 5ac4439→a5166af, không xung đột. Kiểm a5166af là ancestor của HEAD thành công rồi xóa nhánh bằng git branch -d. Local chỉ develop/main; đang ở develop.
+- Đối chiếu hash .env, AGENTS/CLAUDE local, prompt và tools.py với snapshot trước Git: nguyên vẹn. Ref main giữ 651475f. Không push, xóa remote, sửa code/runtime/data hoặc gọi model.
+- Ghi kết quả thực tế vào roadmap/decisions/tasks/index, báo cáo SDK và bản ghi này bằng commit tài liệu cuối trên develop. Các mục chưa commit/push phía trước giữ nguyên như diễn biến lịch sử; trạng thái mới thay thế các mục đó.
+- Kiểm diff whitespace, branch/ancestor và working tree/index sau commit. Không chạy lại test/build khi source không đổi; giữ bằng chứng 497 unit/12 runtime mock/24 HTTP giả/0 thật, không coi số liệu đó là phép đo mới của thao tác Git.
