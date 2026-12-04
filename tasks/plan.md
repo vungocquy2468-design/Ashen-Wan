@@ -1,5 +1,7 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
+**Trạng thái Git mới nhất (04/12):** theo yêu cầu người dùng, đã commit code afdb41c và tài liệu 65d6af2, fast-forward vào develop và xóa hai nhánh tính năng bằng -d; local chỉ còn develop/main. Các dòng chưa commit ở nhật ký bên dưới mô tả thời điểm trước yêu cầu gộp. Chưa push.
+
 ## Yêu cầu tiếp theo — Bắt đầu lại khi thiếu thông tin/nguồn (04/12/2026)
 
 Người dùng đã làm rõ: bắt đầu lại từ lượt 1 đúng một lần. Mỗi lần chạy giữ ba lượt, tổng tối đa sáu lượt/câu; cập nhật quy tắc local theo yêu cầu mới, giữ nguyên prompt/mô tả công cụ. Làm theo test-driven-development: kiểm đỏ trước, thêm vòng tối đa hai lần chạy ở service, chặn nội dung chưa xác minh và cộng số đo, kiểm unit/API/cache/runtime rồi cập nhật tài liệu. Chào hỏi/clarify và lỗi API không kích hoạt bắt đầu lại. [Hợp đồng](../docs/chat-restart.md), [kiểm chứng](../docs/chat-restart-evaluation.json).

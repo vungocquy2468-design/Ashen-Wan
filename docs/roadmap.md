@@ -9,6 +9,7 @@
 | Kiểm thử và runtime | ☑ | 474 unit, 29 integration, chín ca Docker giả HTTP (15 HTTP giả/0 thật), build/recreate và năm service healthy; một câu OpenAI thật 200/hai lượt/hai HTTP có nguồn/dịch/ảnh |
 | Dọn dấu vết provider trước đây | ☑ | Code/test/comment, tên file, cấu hình, hướng dẫn và nhãn báo cáo dùng OpenAI hoặc tên trung tính; prompt và số liệu lịch sử giữ nguyên. 474 unit/13 web/build đạt; backend/web đã nạp lại |
 | Bắt đầu lại khi thiếu bằng chứng | ☑ | Một lần chạy lại từ lượt 1 với context mới; tổng tối đa sáu lượt, lần hai vẫn thiếu thì hỏi rõ hơn và chặn đáp án model. 493 unit/13 web/build đạt; prompt giữ nguyên |
+| Lưu develop và dọn nhánh — 04/12 | ☑ | Code afdb41c, tài liệu 65d6af2; fast-forward develop không xung đột, xóa hai nhánh tính năng bằng -d. Local chỉ develop/main, main và 54 file được bảo vệ nguyên hash; chưa push |
 | Đo chất lượng/tải rộng | ☐ | Chưa chạy 44 ca trả phí/judge hoặc benchmark 50 người; không suy chất lượng/chi phí chung từ một câu |
 
 Đọc độc lập đã kiểm code; bổ sung Retry-After trong deadline, bảo vệ lỗi provider sai kiểu và usage riêng cho judge. Mutation bỏ chặn tra cứu ở lượt cuối làm test thất bại đúng dự kiến; khôi phục và test đạt. Chi phí 0,625/1,25/2,50 USD/ngày trong tư vấn là giả định token, không phải biểu phí theo lượt. OAuth/quota/admin và xử lý đầu ra 502 thực tế còn theo dõi riêng, không mở rộng trong migration.

@@ -1,5 +1,7 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
+**Trạng thái Git mới nhất (04/12):** theo yêu cầu người dùng, đã commit code afdb41c và tài liệu 65d6af2, fast-forward vào develop và xóa hai nhánh tính năng bằng -d; local chỉ còn develop/main. Các dòng chưa commit ở nhật ký bên dưới mô tả thời điểm trước yêu cầu gộp. Chưa push.
+
 ## Yêu cầu tiếp theo — Bắt đầu lại đúng một lần (04/12/2026)
 
 - [x] Làm rõ với người dùng: thiếu thông tin/nguồn thì chạy lại từ lượt 1 một lần, thay ngân sách toàn câu thành tối đa sáu lượt; mỗi lần vẫn tối đa ba lượt.

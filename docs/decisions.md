@@ -969,3 +969,13 @@ Kiểm runtime đầu bị chặn vì ba service dữ liệu đang dừng; bật
 ## Bước tiếp theo — sau bắt đầu lại một lần 04/12/2026
 
 Chức năng đã triển khai và nạp backend/web; chưa commit/push. Không gọi model thật/judge, chạy bộ trả phí 44 câu, toàn bộ integration, browser hoặc tải 50 người trong thay đổi này. Câu bắt đầu lại có thể dùng thời gian/token của hai lần; không coi giả lập là số đo chất lượng/chi phí/độ trễ thật.
+
+## 04/12/2026 — Lưu vào develop và chỉ giữ hai nhánh local
+
+Theo yêu cầu người dùng, lưu code/config/test/comment vào afdb41c, hướng dẫn/báo cáo/lịch sử vào 65d6af2. Gộp fast-forward develop từ e000c8c đến 65d6af2, không xung đột; xóa codex/openai-provider và feature/login-bonfire bằng git branch -d sau khi kiểm cả hai đã nằm trong develop. Local chỉ còn develop/main, đang ở develop; main giữ nguyên 651475f. Không push hoặc xóa nhánh remote; remote refs vốn chỉ main/develop.
+
+Review và pre-commit: mutation điều kiện dừng bị bốn ca test bắt đúng, khôi phục nguyên byte rồi 16 ca restart đạt. Giữ bằng chứng 493 unit/13 web/build và 13 runtime mock trước đó; không chạy lại toàn bộ trên cùng code. Staged không có secret thật, .env ignore/untracked, prompt không đổi. Một dòng trắng EOF trong bản ghi 2026-12-04-03 có sẵn được bỏ trước commit. Sau gộp, SHA-256 của 54 file bảo vệ (hai prompt, .env, hai hướng dẫn local và 49 CSV game) không đổi. Working tree sạch trước khi ghi kết quả thao tác này.
+
+## Bước tiếp theo — sau dọn nhánh 04/12/2026
+
+Yêu cầu giữ công việc trên develop và chỉ còn develop/main đã hoàn thành. Commit tài liệu cuối ghi kết quả dọn nhánh; chưa push. Khi có yêu cầu mới thì tiếp tục từ develop. Các đánh giá chất lượng/chi phí/tải thật và auth/quota/hàng chờ vẫn theo kế hoạch, chưa được thực hiện thêm trong thao tác Git này.

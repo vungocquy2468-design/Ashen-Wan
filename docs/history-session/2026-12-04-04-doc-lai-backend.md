@@ -336,3 +336,11 @@ Kiểm chốt tính năng: 687 liên kết Markdown local tồn tại; scan văn
 - Tiến hành tách commit code/config/test và commit hướng dẫn/báo cáo/lịch sử, sau đó fast-forward develop và xóa các nhánh đã gộp bằng -d. Chưa push, không thay main, không sửa .env/data/asset local bị ignore. Kết quả thao tác được bổ sung sau khi xác minh.
 
 Pre-commit phát hiện một dòng trắng thừa cuối bản ghi 2026-12-04-03 đã có sẵn trong index; chỉ bỏ dòng trắng EOF, giữ toàn bộ nội dung trước khi tiếp tục. Chưa có commit/merge nào khi preflight này dừng.
+
+### Kết quả lưu develop và dọn nhánh
+
+- Commit afdb41c: code/config/test OpenAI và một lần bắt đầu lại khi thiếu bằng chứng. Commit 65d6af2: hướng dẫn, báo cáo, dọn nhãn/tên tài liệu và toàn bộ lịch sử đang stage, gồm bản ghi tư vấn 2026-12-04-03 có sẵn.
+- Switch develop và merge --ff-only codex/openai-provider thành công từ e000c8c đến 65d6af2, không xung đột. Xác nhận feature/login-bonfire là tổ tiên của commit mới; xóa cả hai nhánh tính năng bằng -d, không dùng -D/reset/hard hoặc sửa lịch sử.
+- Chỉ còn hai nhánh local develop/main, hiện tại develop. Main giữ nguyên; remote refs chỉ origin/main và origin/develop, không thao tác remote/push. .env, AGENTS/CLAUDE local, hai prompt và 49 CSV game (54 file) giữ hash; video/data/asset bị ignore không bị dọn.
+- Working tree/index sạch ngay sau merge/xóa nhánh. Cập nhật roadmap/decisions/tasks/index và ghi kết quả bằng commit tài liệu cuối trên develop; kiểm branch/HEAD/status/whitespace trước trả lời.
+- Không gọi model hoặc thay code sau kiểm; giữ kết quả 493 unit/13 web/build/13 runtime mock đã ghi. Test mutation trước merge khôi phục byte chính xác và 16 ca đạt. Chưa chạy đánh giá trả phí/tải 50 người, chưa push.
