@@ -1,5 +1,25 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
+## Yêu cầu hiện tại — SDK OpenAI chính thức (05/12/2026)
+
+Hoàn tất: 497 unit/pip check đạt; image cuối đã build/recreate, 12 ca runtime với 24 HTTP giả/0 thật đạt; 70 file source/prompt khớp host, .env/prompt/tool nguyên hash. Pin OpenTelemetry API 1.45.2 để tránh lỗi signature 1.46.0 khi build mới. [Báo cáo](../docs/openai-sdk-evaluation.json). Chưa commit/push.
+
+Người dùng yêu cầu triển khai `from openai import OpenAI`. Nhánh `codex/openai-sdk`; giữ mọi thay đổi OAuth/tài liệu có sẵn. Chỉ thay transport/dependency, không triển khai OAuth/quota/admin trong yêu cầu này. Giữ model Luna/low, token, prompt/schema/công cụ, ba lượt/run và một restart khi thiếu bằng chứng. Tắt retry SDK để giữ retry/deadline/telemetry của dự án.
+
+1. Kiểm phiên bản PyPI/docs và viết test SDK với HTTP giả trước sửa; baseline 493 unit.
+2. Pin openai 3.63.0/HTTPX2 2.16.0; gọi Responses SDK và giữ raw JSON cho replay/kiểm nguồn; chuyển các fixture HTTP sang HTTPX2, giữ nguyên assertion nghiệp vụ.
+3. Kiểm unit, mutation retry, dependency; build/recreate backend rồi kiểm API/runtime với SDK thật và HTTP model giả, không gọi OpenAI trả phí.
+4. Đồng bộ tài liệu, roadmap/decisions/lịch sử và giữ credentials/prompt/tool nguyên hash. Không tự commit/push.
+
+
+## Kế hoạch mới — Google OAuth trên localhost (04/12/2026)
+
+Chuẩn bị 05/12: đã điền hai biến credentials vào .env local theo yêu cầu và thêm placeholder rỗng trong .env.example. Chưa nối Settings/Compose hoặc triển khai auth; secret đã chia sẻ cần thay trước khi dùng thật. Không gọi API.
+
+Quyền quản trị đã chốt: thông tin của mình; admin xem danh sách tài khoản, thống kê toàn hệ thống, khóa chat/thu hồi phiên và lỗi đã lọc. User chỉ xem thống kê của mình nếu có. Cả user/admin được chat trong hạn mức; admin được điều chỉnh hạn mức sử dụng của tài khoản, backend vẫn chặn ngân sách chung. Chi tiết ở bảng quyền trong thiết kế; triển khai sau đăng nhập Google.
+
+Người dùng yêu cầu lập kế hoạch/lời khuyên, sau đó chốt Google trước, Discord để sau; chưa có VPS. [Thiết kế và chi phí](../docs/oauth-login-plan.md). Hai bảng users/sessions đã tồn tại; tiếp tục OAuth/cookie, không tạo lại bảng. Cookie giữ token ngẫu nhiên, PostgreSQL giữ SHA-256; không lưu email, role chỉ user/admin. Đây là kế hoạch đề xuất, chưa triển khai; giữ nguyên lịch sử công việc bên dưới.
+
 **Trạng thái Git mới nhất (04/12):** theo yêu cầu người dùng, đã commit code afdb41c và tài liệu 65d6af2, fast-forward vào develop và xóa hai nhánh tính năng bằng -d; local chỉ còn develop/main. Các dòng chưa commit ở nhật ký bên dưới mô tả thời điểm trước yêu cầu gộp. Chưa push.
 
 ## Yêu cầu tiếp theo — Bắt đầu lại khi thiếu thông tin/nguồn (04/12/2026)

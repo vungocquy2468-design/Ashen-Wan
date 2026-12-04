@@ -1,5 +1,42 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
+## SDK OpenAI chính thức — 05/12/2026
+
+- [x] Đọc docs/PyPI, xác nhận Python 3.13.5 tương thích SDK 3.63.0; baseline 493 unit, bốn ca SDK đỏ trước sửa.
+- [x] Chuyển transport sang SDK, pin dependency, tắt retry SDK, giữ raw output; 497 unit và pip check đạt, mutation bật retry SDK bị ba test bắt.
+- [x] Build/recreate image cuối, 12 ca API/SDK thật/HTTP giả đạt (24 HTTP giả/0 thật); health qua web ok, pin OpenTelemetry API 1.45.2 tương thích FastAPI.
+- [x] Đồng bộ hướng dẫn/roadmap/decisions/lịch sử; 70 file source/prompt runtime khớp host, prompt/tool/.env giữ nguyên; chưa commit/push.
+
+
+## Kế hoạch đề xuất — Google OAuth V1 (04/12/2026)
+
+Theo [thiết kế](../docs/oauth-login-plan.md); Google trước, localhost trước, Discord hoãn. Chưa bắt đầu triển khai. Mỗi bước gồm test phù hợp, không gọi LLM để kiểm auth.
+
+- [ ] G1: Cấu hình Google và callback cố định. Nghiệm thu: secret chỉ server; scope không email; sai cấu hình bị chặn. Kiểm: unit config và xem bundle không có secret. Phụ thuộc: không. Dự kiến: config, requirements, .env.example, test config (4 file).
+G1 đã chuẩn bị 05/12: credentials local và placeholder mẫu đã có; còn tích hợp Settings/Compose, kiểm config và thay secret đã chia sẻ trước login thật.
+
+- [ ] G2: Kho users/sessions dùng transaction ghi ngắn. Nghiệm thu: schema hiện có được tái sử dụng; chỉ băm token; hết hạn/thu hồi hoạt động; role cũ được giữ. Kiểm: unit token và integration PostgreSQL bằng rollback. Phụ thuộc G1. Dự kiến: repository auth, transaction dependency, unit, integration (4 file).
+- [ ] G3: Google Authorization Code/OIDC. Nghiệm thu: state gắn browser dùng một lần; token được xác thực đầy đủ; không lưu email/payload/provider tokens. Kiểm: HTTP mock Google, callback sai/lặp/từ chối và upsert đồng thời. Phụ thuộc G2. Dự kiến: service auth, routes auth, router, unit auth, integration auth (5 file).
+- [ ] Mốc sau G1–G3: test backend đạt, thử API với Google giả, cookie/DB/log không lộ thông tin xác thực; chưa gọi OpenAI.
+- [ ] G4: me/logout và phân quyền. Nghiệm thu: 401/403 đúng; CSRF/Origin được kiểm; logout xóa phiên; role được đọc server; nâng admin qua thao tác local có chủ đích. Kiểm: test user/admin/logout/CSRF/hạ quyền. Phụ thuộc G3. Dự kiến: auth dependency, auth service, auth routes, lệnh admin, test auth (5 file).
+- [ ] G5: Nối nút Google trên web. Nghiệm thu: login/reload/logout hoạt động; Discord còn khóa; không có token trong localStorage. Kiểm: web test/build, browser localhost và một login Google thật khi có credentials. Phụ thuộc G4. Dự kiến: màn login, API client auth, sidebar, auth state, test web (5 file; tách nhỏ nếu cấu trúc thực tế cần thêm).
+- [ ] G6: Đồng bộ tài liệu và kiểm trước công khai. Nghiệm thu: tài liệu/cấu hình đúng với code, secret ngoài Git, test phù hợp đạt; ghi rõ quota/anonymous chat còn thiếu nếu chưa làm. Kiểm: backend unit/integration, web build/test, browser luồng đăng nhập; không gọi chat thật chỉ để test auth. Phụ thuộc G5. Dự kiến: architecture, code-guide, frontend, roadmap, decisions (5 file; bản ghi phiên cập nhật riêng).
+- [ ] Mốc Google V1: người dùng tự đặt credentials local, login/logout thật đạt; vẫn chưa triển khai Internet. Quota/hàng chờ và chặn ngân sách là công việc tiếp theo trước mở chat công khai, không được coi đăng nhập là đã bảo vệ chi phí.
+
+## Phạm vi quản trị đã chốt — sau đăng nhập Google
+
+Theo bảng bảy quyền trong [thiết kế](../docs/oauth-login-plan.md), đã bổ sung chat trong hạn mức cho cả hai vai trò và quyền chỉnh hạn mức cho admin. Chưa triển khai.
+
+- [ ] A1: Thông tin của mình và danh sách tài khoản cho admin. Kiểm: user không đọc được danh sách hoặc hồ sơ người khác; admin chỉ nhận trường được phép.
+- [ ] A2: Thống kê câu hỏi/token/chi phí theo user_id. Kiểm: user chỉ đọc số liệu của mình nếu có; admin xem toàn hệ thống; đối chiếu usage, cache/retry/restart và ghi rõ chi phí ước tính khi chưa đối soát.
+- [ ] A3: Khóa chat và thu hồi phiên. Kiểm: khóa vẫn có hiệu lực sau đăng nhập lại; thu hồi làm phiên cũ mất hiệu lực; chỉ admin được thao tác với người khác, có CSRF và sự kiện quản trị; user vẫn tự logout. Cần migration mới cho trạng thái khóa.
+- [ ] A4: Lỗi vận hành đã lọc. Kiểm: user bị chặn; admin không thấy email, token, cookie, OAuth code/state hoặc secret và không mặc nhiên có quyền xem nội dung hội thoại riêng.
+
+- [ ] A5: Chat trong hạn mức được cấp. Kiểm: cả user/admin đều bị chặn khi hết hạn mức; kiểm server và cập nhật bộ đếm nguyên tử để request đồng thời không vượt hạn mức, không tin giá trị client gửi.
+- [ ] A6: Admin điều chỉnh hạn mức tài khoản. Kiểm: user bị từ chối kể cả gọi API trực tiếp; admin thay đổi hợp lệ được lưu và áp dụng ở server, có CSRF và sự kiện quản trị; không tự vượt ngân sách chung toàn hệ thống.
+
+Đây là phạm vi và ca nghiệm thu; chia task triển khai nhỏ sau khi Google V1 chạy được. Admin chỉnh hạn mức tài khoản qua API được kiểm quyền; ngân sách chung tiếp tục do cấu hình server kiểm soát.
+
 **Trạng thái Git mới nhất (04/12):** theo yêu cầu người dùng, đã commit code afdb41c và tài liệu 65d6af2, fast-forward vào develop và xóa hai nhánh tính năng bằng -d; local chỉ còn develop/main. Các dòng chưa commit ở nhật ký bên dưới mô tả thời điểm trước yêu cầu gộp. Chưa push.
 
 ## Yêu cầu tiếp theo — Bắt đầu lại đúng một lần (04/12/2026)

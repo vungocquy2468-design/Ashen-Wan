@@ -344,3 +344,15 @@ Pre-commit phát hiện một dòng trắng thừa cuối bản ghi 2026-12-04-0
 - Chỉ còn hai nhánh local develop/main, hiện tại develop. Main giữ nguyên; remote refs chỉ origin/main và origin/develop, không thao tác remote/push. .env, AGENTS/CLAUDE local, hai prompt và 49 CSV game (54 file) giữ hash; video/data/asset bị ignore không bị dọn.
 - Working tree/index sạch ngay sau merge/xóa nhánh. Cập nhật roadmap/decisions/tasks/index và ghi kết quả bằng commit tài liệu cuối trên develop; kiểm branch/HEAD/status/whitespace trước trả lời.
 - Không gọi model hoặc thay code sau kiểm; giữ kết quả 493 unit/13 web/build/13 runtime mock đã ghi. Test mutation trước merge khôi phục byte chính xác và 16 ca đạt. Chưa chạy đánh giá trả phí/tải 50 người, chưa push.
+
+## Bổ sung — Xác nhận lại hai lần chạy trên develop
+
+- Người dùng hỏi lại cơ chế lần một tối đa ba lượt, thiếu thì bắt đầu lại một lần, lần hai vẫn thiếu thì dừng có còn không sau gộp nhánh.
+- Kiểm develop 5ac4439: service vẫn MAX_ANSWER_ATTEMPTS=2, ToolContext mới, fallback cần làm rõ; loop/config vẫn tối đa ba lượt mỗi lần. Cơ chế tối đa sáu lượt/toàn câu còn nguyên, đủ bằng chứng dừng sớm.
+- So hash ba file service/loop/config với backend Docker: True. Trước khi cập nhật bản ghi, working tree sạch. Chỉ kiểm/ghi lịch sử, không sửa code/prompt/config hoặc chạy test/build/API model.
+
+## Bổ sung — Rà lại dấu vết provider trước đây trên develop
+
+- Người dùng hỏi xác nhận không còn dấu vết provider trước đây. Rà không phân biệt hoa thường trong văn bản/tên file workspace thuộc dự án, gồm file ignore/cache; loại Git/dependency/weights/asset nhị phân, không viết lại lịch sử hoặc prune image Docker cũ.
+- Kết quả: 0 file văn bản khớp, 0 tên file khớp, 0 tên biến .env cũ. Runtime backend: 0 file source khớp, 0 tên biến cũ; model gpt-6-luna. Không đọc/in giá trị key hoặc lưu vào lịch sử.
+- Chỉ kiểm/ghi lịch sử, không sửa code/prompt/config, chạy test/build hoặc gọi model. Nêu rõ kết luận áp dụng cho workspace/runtime hiện tại, không khẳng định lịch sử Git/image cũ không còn tên trước đây.
