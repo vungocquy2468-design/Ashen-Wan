@@ -334,6 +334,8 @@ Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `m
 
 ### Cấu hình hỏi đáp OpenAI
 
+Từ 05/12, backend dùng SDK Python chính thức `openai==3.63.0` với HTTPX2. SDK retry tắt (`max_retries=0`); deadline và một retry HTTP vẫn do dự án quản lý. Cập nhật dependency cần build lại backend; không chỉ restart container cũ.
+
 Đặt key thật vào `OPENAI_API_KEY` trong `.env` tại gốc dự án; `OPENAI_MODEL=gpt-6-luna`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động OpenAI riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình OpenAI; CPU/GPU chỉ quyết định thiết bị embedding local.
 
 Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng OpenAI qua HTTPS, cần mạng và hạn mức OpenAI; model sinh câu trả lời chạy trên dịch vụ OpenAI, không chiếm GPU local để chạy OpenAI. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi lần chạy dùng 1–3 lượt điều phối (trần `AGENT_MAX_ROUNDS=3`); thiếu thông tin/nguồn được bắt đầu lại đúng một lần, tối đa sáu lượt/câu hỏi; timeout ban đầu 120 giây, thêm 30 giây dự phòng chung cho retry. Lỗi tạm thời retry một lần, chờ 1 giây; HTTP retry không được tính thành lượt agent mới. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).

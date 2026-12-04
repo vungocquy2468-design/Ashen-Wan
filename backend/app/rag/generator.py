@@ -1,4 +1,4 @@
-"""OpenAI Responses REST transport, with one bounded HTTP retry inside a model turn.
+"""OpenAI Responses SDK transport, with one bounded HTTP retry inside a model turn.
 
 Prompts are passed through unchanged. Output items, including encrypted reasoning,
 are replayed by the agent loop. No provider/model fallback or whole-question retry.
@@ -13,7 +13,8 @@ from time import monotonic, perf_counter, sleep, time
 from typing import Any
 from uuid import uuid4
 
-import httpx
+import httpx2
+from openai import APIConnectionError, APIStatusError, APITimeoutError, DefaultHttpx2Client, OpenAI
 from pydantic import BaseModel
 
 from app.config import settings
@@ -21,8 +22,10 @@ from app.rag.schemas import strict_schema
 from app.telemetry import current_metrics, event
 
 logger = logging.getLogger(__name__)
+# SDK debug logging includes request bodies; prompts and credentials must stay out of logs.
+logging.getLogger("openai").setLevel(logging.WARNING)
 
-OPENAI_URL = "https://api.openai.com/v1/responses"
+OPENAI_BASE_URL = "https://api.openai.com/v1"
 JSON_TIMEOUT_SECONDS = 30
 MAX_OUTPUT_TOKENS = 2048
 AGENT_TIMEOUT_SECONDS = 120
@@ -66,7 +69,7 @@ def _with_retry[T](call: Callable[[str, str, float], T], *, timeout: float = JSO
             sleep(delay)
 
 
-def _retry_after(response: httpx.Response) -> float | None:
+def _retry_after(response: httpx2.Response) -> float | None:
     for header, divisor in (("retry-after-ms", 1000), ("retry-after", 1)):
         try:
             delay = float(response.headers[header]) / divisor
@@ -99,24 +102,34 @@ def _record_usage(body: Mapping[str, Any]) -> None:
 
 def _post(key: str, request: Mapping[str, Any], *, timeout: float = JSON_TIMEOUT_SECONDS) -> dict[str, Any]:
     try:
-        with httpx.Client(timeout=timeout, trust_env=False) as client:
+        # The outer retry loop owns the deadline and retry budget, including SDK errors.
+        with OpenAI(api_key=key, base_url=OPENAI_BASE_URL, timeout=timeout, max_retries=0,
+                    http_client=DefaultHttpx2Client(timeout=timeout, trust_env=False,
+                                                   follow_redirects=False)) as client:
             started, status = perf_counter(), "error"
             if metrics := current_metrics():
                 metrics.http_requests += 1
                 metrics.last_model = request.get("model")
             try:
-                response = client.post(OPENAI_URL, headers={"Authorization": f"Bearer {key}"}, json=request)
+                try:
+                    raw = client.responses.with_raw_response.create(**request)
+                except APIStatusError as error:
+                    response = error.response
+                else:
+                    response = raw.http_response
                 status = response.status_code
+                _raise_for_status(response)
+                # Preserve all native fields for reasoning replay and validate at our boundary.
+                body = response.json()
             finally:
                 event("llm_http", provider="openai", model=request.get("model"), status=status,
                       elapsed_ms=round((perf_counter() - started) * 1000, 3))
-        _raise_for_status(response)
-        body = response.json()
-    except httpx.TimeoutException:
+    except APITimeoutError:
         raise ModelError("OpenAI timed out; try again later", 504, retryable=True) from None
-    except httpx.HTTPError as error:
+    except APIConnectionError as error:
         raise ModelError("Cannot connect to OpenAI; try again later", 503,
-                         retryable=isinstance(error, (httpx.NetworkError, httpx.RemoteProtocolError))) from None
+                         retryable=isinstance(error.__cause__, (httpx2.NetworkError,
+                                                                 httpx2.RemoteProtocolError))) from None
     except ValueError:
         raise ModelError("OpenAI returned an invalid response", retryable=True) from None
     if not isinstance(body, dict):
@@ -136,7 +149,7 @@ def _post(key: str, request: Mapping[str, Any], *, timeout: float = JSON_TIMEOUT
     return body
 
 
-def _raise_for_status(response: httpx.Response) -> None:
+def _raise_for_status(response: httpx2.Response) -> None:
     if response.status_code in AUTH_FAILURES:
         raise ModelError("OpenAI authentication failed; check OPENAI_API_KEY and project access", 503)
     if response.status_code == 429:

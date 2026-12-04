@@ -3,7 +3,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
-import httpx
+import httpx2 as httpx
 import pytest
 from pydantic import SecretStr
 
@@ -23,7 +23,7 @@ def test_http_count_includes_failed_attempts_and_metrics_do_not_log_payload(monk
             raise httpx.ConnectError("private-provider-error", request=request)
         return httpx.Response(200, json={"status": "completed", "output": []})
 
-    monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs:
+    monkeypatch.setattr(generator, "DefaultHttpx2Client", lambda **kwargs:
                         original(transport=httpx.MockTransport(respond), **kwargs))
     caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
     with telemetry.chat_measurement() as metrics:
@@ -38,7 +38,7 @@ def test_http_count_includes_failed_attempts_and_metrics_do_not_log_payload(monk
 
 def test_http_count_survives_failure(monkeypatch):
     original = httpx.Client
-    monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs: original(
+    monkeypatch.setattr(generator, "DefaultHttpx2Client", lambda **kwargs: original(
         transport=httpx.MockTransport(lambda request: httpx.Response(429)), **kwargs))
     with telemetry.chat_measurement() as metrics:
         with pytest.raises(generator.ModelError):

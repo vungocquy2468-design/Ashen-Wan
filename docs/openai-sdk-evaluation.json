@@ -1,0 +1,109 @@
+{
+  "sdk": "3.63.0",
+  "httpx2": "2.16.0",
+  "cases": [
+    {
+      "name": "direct",
+      "status": 200,
+      "http": 1,
+      "rounds": 1
+    },
+    {
+      "name": "lookup",
+      "status": 200,
+      "http": 2,
+      "rounds": 2
+    },
+    {
+      "name": "retry_lookup",
+      "status": 200,
+      "http": 3,
+      "rounds": 2
+    },
+    {
+      "name": "rate_limit",
+      "status": 200,
+      "http": 2,
+      "rounds": 1
+    },
+    {
+      "name": "invalid_json",
+      "status": 200,
+      "http": 2,
+      "rounds": 1
+    },
+    {
+      "name": "quota",
+      "status": 429,
+      "http": 1,
+      "rounds": null
+    },
+    {
+      "name": "auth",
+      "status": 503,
+      "http": 1,
+      "rounds": null
+    },
+    {
+      "name": "timeout",
+      "status": 504,
+      "http": 2,
+      "rounds": null
+    },
+    {
+      "name": "malformed",
+      "status": 502,
+      "http": 1,
+      "rounds": null
+    },
+    {
+      "name": "incomplete",
+      "status": 502,
+      "http": 1,
+      "rounds": null
+    },
+    {
+      "name": "six_rounds",
+      "status": 200,
+      "http": 6,
+      "rounds": 6
+    },
+    {
+      "name": "cache_round_trip",
+      "status": 200,
+      "http": 2,
+      "cache_hit_http": 0
+    }
+  ],
+  "real_openai_http": 0,
+  "fake_openai_http": 24,
+  "passed": 12,
+  "date": "2026-12-05",
+  "branch": "codex/openai-sdk",
+  "baseline_unit_passed": 493,
+  "sdk_red_before_implementation": 4,
+  "unit_passed": 497,
+  "unit_seconds": 24.43,
+  "mutation": {
+    "change": "SDK max_retries from 0 to 1",
+    "caught_by_tests": 3,
+    "restored": true
+  },
+  "dependency_checks": {
+    "host_pip_check": "passed",
+    "container_pip_check": "passed",
+    "opentelemetry_api": "1.45.2"
+  },
+  "runtime": {
+    "final_image_recreated": true,
+    "matching_source_files": 70,
+    "health_via_web": "ok",
+    "protected_env_prompts_tools_unchanged": true
+  },
+  "limitations": [
+    "No real OpenAI generation/judge/evaluate-chat",
+    "No frontend changes or browser run",
+    "No full standalone integration suite or load benchmark"
+  ],
+  "build_recovery": "Pinned OpenTelemetry API 1.45.2 after fresh build selected incompatible 1.46.0 with FastAPI 0.162.2"
+}

@@ -979,3 +979,17 @@ Review và pre-commit: mutation điều kiện dừng bị bốn ca test bắt �
 ## Bước tiếp theo — sau dọn nhánh 04/12/2026
 
 Yêu cầu giữ công việc trên develop và chỉ còn develop/main đã hoàn thành. Commit tài liệu cuối ghi kết quả dọn nhánh; chưa push. Khi có yêu cầu mới thì tiếp tục từ develop. Các đánh giá chất lượng/chi phí/tải thật và auth/quota/hàng chờ vẫn theo kế hoạch, chưa được thực hiện thêm trong thao tác Git này.
+
+## 05/12/2026 — Dùng SDK Python chính thức của OpenAI
+
+Người dùng yêu cầu chuyển từ HTTP REST tự viết sang `from openai import OpenAI`. Chọn openai 3.63.0 và HTTPX2 2.16.0 phù hợp Python 3.13.5. Giữ ranh giới generator trả dict/list: gọi Responses qua raw response của SDK rồi kiểm dữ liệu như trước, để reasoning mã hóa/trường mở rộng không bị biến đổi. Không đổi prompt, mô tả công cụ, schema, model Luna/low, trần token, ba lượt/run hay một lần bắt đầu lại khi thiếu bằng chứng.
+
+SDK tắt retry mặc định; _with_retry của dự án tiếp tục giữ deadline và một retry HTTP trong lượt. Cố định base URL, không dùng proxy môi trường hoặc theo redirect; tắt debug payload của logger SDK. Giữ httpx 0.28.1 cho các module khác, chỉ đổi fixture của generator/metrics sang HTTPX2, không bỏ assertion nghiệp vụ.
+
+Build mới chọn OpenTelemetry API 1.46.0 gây lỗi HTTP tại middleware FastAPI 0.162.2 vì chữ ký get_logger đã thay đổi. Đối chiếu local 1.45.2 và container 1.46.0 xác định nguyên nhân; pin 1.45.2 trong requirements, khôi phục ngay container rồi build lại image với pin. Không tắt telemetry hoặc sửa FastAPI để né lỗi. Harness thử đầu cũng có hai giả định sai: trích đoạn cắt giữa từ và context chỉ có một item. Sửa fixture dùng từ nguyên văn và kiểm chính xác developer + user khi restart, không sửa app để qua kiểm.
+
+493 unit trước sửa; bốn test SDK đỏ; sau sửa 497 unit đạt và pip check đạt. Mutation retry SDK=1 bị ba test bắt; đã khôi phục. Runtime 12 ca API/SDK/DB/cache/media thật với 24 HTTP model giả, 0 HTTP OpenAI thật đạt. [Báo cáo](openai-sdk-evaluation.json). Không chạy model thật/judge/evaluate-chat hoặc kiểm tải; không sửa frontend hoặc schema dữ liệu. Chưa commit/push, giữ thay đổi OAuth/tài liệu có sẵn.
+
+## Bước tiếp theo — sau SDK OpenAI 05/12/2026
+
+Image cuối đã build/recreate và kiểm lại 12 ca runtime đạt; health qua web ok, 70 file source/prompt khớp host, kết quả đã lưu. Tiếp tục Google OAuth khi có yêu cầu; credentials local đã chuẩn bị nhưng secret đã chia sẻ trong chat cần thay trước login thật. Quota/admin/hàng chờ, benchmark chất lượng/chi phí/tải thật vẫn chưa triển khai/đo trong thay đổi SDK. Không tự gọi API trả phí hoặc commit/push.

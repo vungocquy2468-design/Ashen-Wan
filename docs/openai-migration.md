@@ -1,6 +1,6 @@
 # OpenAI Responses — cấu hình và chuyển đổi 04/12/2026
 
-Backend hiện dùng OpenAI Responses qua `httpx`, model `gpt-6-luna`; không gọi nhà cung cấp cũ hoặc chuyển model dự phòng. Prompt `backend/app/rag/prompts/agent.md`, prompt judge và các mô tả công cụ giữ nguyên nội dung trong lần chuyển này. Các số đo nhà cung cấp cũ và báo cáo JSON trước ngày chuyển là lịch sử, không phải kết quả OpenAI mới.
+Backend hiện dùng SDK Python chính thức `openai==3.63.0` (chuyển ngày 05/12), Responses qua HTTPX2, model `gpt-6-luna`; không gọi nhà cung cấp cũ hoặc chuyển model dự phòng. Prompt `backend/app/rag/prompts/agent.md`, prompt judge và các mô tả công cụ giữ nguyên nội dung trong lần chuyển này. Các số đo nhà cung cấp cũ và báo cáo JSON trước ngày chuyển là lịch sử, không phải kết quả OpenAI mới.
 
 ## Cấu hình đang có hiệu lực
 
@@ -72,3 +72,19 @@ Không chạy cả bộ 44 câu trả phí hoặc judge thật. Các số đo c�
 ## Dọn workspace theo yêu cầu tiếp theo — 04/12/2026
 
 Code/test/comment/hướng dẫn và tên file hiện tại đã dọn định danh provider trước đây. Tài liệu/báo cáo lịch sử dùng nhãn trung tính, giữ số đo; không coi số đo trước migration là kết quả OpenAI. Hai prompt giữ nguyên byte so với hash trước migration. 474 unit backend/13 web test/build đạt; backend/web đã build và nạp lại, hash source runtime khớp host, health 200. Không gọi API model trong đợt dọn; lịch sử commit được giữ. [Báo cáo dọn workspace](provider-cleanup-evaluation.json).
+
+## SDK Python chính thức — 05/12/2026
+
+Theo yêu cầu người dùng, transport chuyển sang `from openai import OpenAI`, pin `openai==3.63.0` và `httpx2==2.16.0` (Python 3.13.5; SDK yêu cầu Python >=3.10). `httpx==0.28.1` vẫn phục vụ các phần khác của dự án. Không đổi model/key/config, prompt, tool/schema, giới hạn ba lượt mỗi run hay hợp đồng bắt đầu lại tối đa một lần.
+
+`generator._post` dùng `OpenAI(..., max_retries=0)` và `client.responses.with_raw_response.create(...)`. Đọc raw HTTP JSON của SDK để giữ nguyên các trường output, kể cả reasoning mã hóa và trường bổ sung, trước khi kiểm hợp đồng hiện tại. Giữ `store=false`, fixed base URL OpenAI, `trust_env=false`, không theo redirect. Các lỗi SDK được chuyển về ModelError và chính sách retry/deadline cũ; SDK không tự retry 408/409 hoặc thêm lần thử ngoài phép đo của app. Client được đóng sau mỗi lần HTTP.
+
+Logger `openai` giữ WARNING vì debug của SDK có thể chứa request body; telemetry riêng của dự án vẫn ghi status/model/usage/thời gian, không chứa key hoặc prompt. Usage incomplete vẫn được ghi trước khi chặn đầu ra. Không dùng typed response để thêm field mặc định hoặc làm mất trường cần replay.
+
+Kiểm đỏ: bốn ca mới thất bại trước sửa. Sau chuyển và cập nhật các fixture HTTP giả sang HTTPX2: 497 unit đạt, pip check không có xung đột. Mutation bật retry SDK thành 1 bị ba ca HTTP 408/409/500 bắt; đã khôi phục nguyên byte. Các assertion payload/retry/deadline/schema/metrics có sẵn được giữ; prompt/tool/.env được đối chiếu hash không đổi. Kết quả runtime Docker ghi riêng trong [báo cáo SDK](openai-sdk-evaluation.json); không suy chất lượng/chi phí model thật từ HTTP giả.
+
+Nguồn đúng phiên bản: [SDK chính thức và raw response/retry](https://github.com/openai/openai-python#accessing-raw-response-data-eg-headers), [PyPI openai 3.63.0](https://pypi.org/project/openai/3.63.0/), cùng source SDK đã cài để kiểm `http_response` và HTTPX2. Toàn bộ kiểm SDK trong đợt này dùng key giả/HTTP model giả, không chạy OpenAI thật/judge/evaluate-chat.
+
+### Dependency khi build sạch
+
+Build Docker đầu tiên chọn dependency gián tiếp `opentelemetry-api==1.46.0`, khác môi trường local `1.45.2`. HTTP request bị lỗi trong middleware telemetry của FastAPI 0.162.2: `get_logger` mới chỉ nhận một positional argument trong khi FastAPI truyền ba. Pin `opentelemetry-api==1.45.2` trong requirements để build tái lập trên API logging tương thích; không tắt middleware hoặc bỏ kiểm runtime để né lỗi. Cả hai phiên bản FastAPI/Starlette của local và container giống nhau, đã đối chiếu signature logger để xác định nguyên nhân. [Release OpenTelemetry 1.46.0](https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.46.0), [bản 1.45.2](https://pypi.org/project/opentelemetry-api/1.45.2/).

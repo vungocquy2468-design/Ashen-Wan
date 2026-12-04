@@ -1,6 +1,14 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-**Hiện tại (04/12/2026):** chat vẫn theo **Phần C**, đã chuyển từ nhà cung cấp cũ sang OpenAI Responses (`gpt-6-luna`, reasoning low). Prompt/mô tả công cụ giữ nguyên; tối đa ba lượt/lần chạy, lượt cuối chỉ final_answer. Theo yêu cầu tiếp theo, thiếu thông tin/nguồn được bắt đầu lại một lần, tổng tối đa sáu lượt/câu; [hợp đồng](chat-restart.md). Phần A vẫn phục vụ GET /api/search; Phần B chỉ còn là nhật ký. [Cấu hình và kiểm chứng OpenAI](openai-migration.md).
+**Hiện tại (05/12/2026):** chat vẫn theo **Phần C**, đã chuyển từ nhà cung cấp cũ sang OpenAI Responses (`gpt-6-luna`, reasoning low); từ 05/12 dùng SDK Python chính thức OpenAI. Prompt/mô tả công cụ giữ nguyên; tối đa ba lượt/lần chạy, lượt cuối chỉ final_answer. Theo yêu cầu tiếp theo, thiếu thông tin/nguồn được bắt đầu lại một lần, tổng tối đa sáu lượt/câu; [hợp đồng](chat-restart.md). Phần A vẫn phục vụ GET /api/search; Phần B chỉ còn là nhật ký. [Cấu hình và kiểm chứng OpenAI](openai-migration.md).
+
+| SDK OpenAI — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Transport SDK chính thức | ☑ | openai 3.63.0/HTTPX2 2.16.0, `OpenAI` và Responses raw response; giữ Luna/low/token/prompt/tool/schema và cache/restart |
+| Retry/kiểm thử | ☑ | SDK max_retries=0; baseline 493, bốn ca SDK đỏ trước sửa, 497 unit đạt; bật retry SDK bị ba test bắt, đã khôi phục; pip check đạt |
+| Runtime Docker | ☑ | 12 ca SDK thật/HTTP giả đạt, 24 HTTP giả và 0 OpenAI thật; nguồn/dịch/ảnh, lỗi/retry, sáu lượt và cache hit 0 HTTP. Pin OpenTelemetry API 1.45.2 tương thích FastAPI 0.162.2 sau khi build mới phát hiện lỗi chữ ký get_logger ở 1.46.0 |
+
+[Báo cáo SDK](openai-sdk-evaluation.json), [thiết kế/cấu hình](openai-migration.md#sdk-python-chính-thức--05122026). OAuth/quota/admin vẫn theo kế hoạch riêng; chỉ chuẩn bị credentials local, chưa triển khai đăng nhập. Không đánh giá chất lượng/chi phí model thật trong đợt SDK.
 
 | Chuyển OpenAI — 04/12 | Trạng thái | Kết quả |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 import json
 from unittest.mock import Mock
 
-import httpx
+import httpx2 as httpx
 import pytest
 from pydantic import BaseModel, SecretStr
 
@@ -31,7 +31,7 @@ def openai(monkeypatch, retry_clock):
         def respond(request):
             requests.append(request)
             return handler(request)
-        monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs: original_client(
+        monkeypatch.setattr(generator, "DefaultHttpx2Client", lambda **kwargs: original_client(
             transport=httpx.MockTransport(respond), **kwargs))
 
     return install, requests
@@ -98,7 +98,7 @@ def test_request_json_parses_schema_output(openai):
 
 def test_missing_key_never_calls_openai(monkeypatch):
     monkeypatch.setattr(generator.settings, "openai_api_key", SecretStr(""))
-    monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs: pytest.fail("Unexpected network call"))
+    monkeypatch.setattr(generator, "DefaultHttpx2Client", lambda **kwargs: pytest.fail("Unexpected network call"))
     with pytest.raises(generator.ModelError, match="OPENAI_API_KEY"):
         ask()
 

@@ -2,7 +2,7 @@ import json
 import logging
 from unittest.mock import Mock
 
-import httpx
+import httpx2 as httpx
 import pytest
 from pydantic import BaseModel, SecretStr
 
@@ -32,7 +32,7 @@ def provider(monkeypatch):
         def respond(request):
             requests.append(request)
             return handler(request)
-        monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs: original(
+        monkeypatch.setattr(generator, "DefaultHttpx2Client", lambda **kwargs: original(
             transport=httpx.MockTransport(respond), **kwargs))
 
     return install, requests
