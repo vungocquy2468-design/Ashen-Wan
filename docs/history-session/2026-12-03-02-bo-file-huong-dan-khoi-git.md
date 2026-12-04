@@ -71,3 +71,53 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 - Commit báo cáo 515c993 đã push thành công bằng git push origin develop, fast-forward 045df4b→515c993, không force-push.
 - git ls-remote xác nhận remote develop đúng 515c9930d935541a4892c505f124bea66cdebaf7, trùng HEAD. git ls-tree xác nhận phiên bản hiện tại không còn data, AGENTS.md hoặc CLAUDE.md; working tree sạch tại thời điểm kiểm.
 - Đã hoàn tất loại thư mục con data khỏi các commit chưa công bố và đẩy nhánh develop. Ref dự phòng vẫn ở local; dữ liệu local và code được bảo toàn. Bổ sung kết quả này vào lịch sử rồi commit/push bản ghi để đồng bộ tài liệu.
+
+## Bổ sung — Hướng dẫn chuyển repo sang Public
+
+- Người dùng gửi ảnh Settings → Danger Zone của repo đang Private và yêu cầu hướng dẫn chuyển Public.
+- Đối chiếu tài liệu GitHub chính thức: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility .
+- Hướng dẫn Change visibility → chọn Public → xác nhận đúng repo → I have read and understand these effects → Make this repository public.
+- Giải thích chuyển Public công khai mã nguồn; không tự triển khai website. Nhắc hai file hướng dẫn đã bỏ ở phiên bản hiện tại nhưng vẫn có trong commit cũ vì trước đó chỉ lọc lịch sử data.
+- Chỉ hướng dẫn, không thao tác GitHub, không thay visibility, không commit/push hoặc chạy test/build. Cập nhật bản ghi này theo quy định lưu lịch sử.
+
+## Bổ sung — Tư vấn ngân sách LLM cho 1.000 người dùng
+
+- Người dùng hỏi khả năng phục vụ khoảng 1.000 người với 100.000–150.000 VND trong vài ngày; đã làm rõ là tổng 1.000 người ghé dùng trong vài ngày. Sau đó nhấn mạnh chỉ hỏi, không yêu cầu triển khai.
+- Áp dụng research để kiểm nguồn chính thức, có một agent nghiên cứu giá độc lập; không gọi API model trả phí, không đổi model/.env/code hoặc billing, không commit/push.
+- Giá Standard mỗi triệu token input/output: Gemini 2.5 Flash-Lite 0,10/0,40 USD; GPT-6 Luna 0,10/0,50 USD; Gemini 3.5 Flash-Lite đang dùng 0,30/2,50 USD. DeepSeek Flash peak 0,30/1,20 USD, không lấy giá off-peak/cached làm mặc định.
+- Nguồn giá: https://aistudio.google.com/docs/pricing ; https://developers.openai.com/api/docs/models/gpt-6-luna ; https://api-docs.deepseek.com/quick_start/pricing/ . Luna 0,05/0,25 USD trên bảng Flex không phải Standard.
+- Dự toán minh họa: 6.000 token input + 1.500 output tính tổng mọi lượt/câu, quy đổi giả định 26.000 VND/USD; không phải token thực đo hoặc tỷ giá giao dịch. Với 3.000 câu: Gemini 2.5 Flash-Lite 93.600 VND, Luna 105.300 VND, Gemini 3.5 Flash-Lite 432.900 VND; chưa tính thuế/phí/server, không dựa vào cache hit hoặc khuyến mãi.
+- Google và OpenAI có minimum prepay 5 USD (~130.000 VND theo quy đổi minh họa), phân biệt tiền nạp với tiền thực dùng. Nguồn: https://aistudio.google.com/docs/billing ; https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing .
+- Đối chiếu code: agent tối đa ba lượt, mỗi lượt gửi lại prompt/tools/history; có retry/fallback, max output agent 65.536. Báo cáo chat-two-turn-evaluation ghi chưa đo token, nên không cam kết số câu theo ngân sách. Cache đáp án có sẵn nhưng không giả định tỷ lệ hit; chưa có kiểm tải 1.000 người.
+- Kết luận tư vấn: ngân sách có thể khả thi riêng LLM nếu mỗi người hỏi ít, cần đo token và kiểm chất lượng/giới hạn trước khi chốt; không đồng nhất tổng lượt ghé với đồng thời. Chỉ lưu lịch sử theo quy định dự án, không triển khai thay đổi.
+
+### Bổ sung — Ngân sách cho một tháng
+
+- Người dùng hỏi nếu dùng trong một tháng. Giữ giả định 1.000 người tổng cộng, phân biệt với 1.000 người mỗi ngày; không tự coi thời gian dài hơn là số câu tăng.
+- Dùng giá Standard đã kiểm trong cùng cuộc trò chuyện và giả định 6.000 input + 1.500 output tổng qua mọi lượt/câu, 26.000 VND/USD; chưa tính server/thuế/phí, chưa đo token thực tế.
+- Với tổng 1.000 người/tháng, mỗi người hỏi tổng 1/3/10 câu trong tháng: Gemini 2.5 Flash-Lite lần lượt 31.200/93.600/312.000 VND; GPT-6 Luna 35.100/105.300/351.000 VND.
+- Nếu 1.000 người mỗi ngày, ba câu/người/ngày, tháng minh họa 30 ngày: 90.000 câu; hai model tương ứng 2.808.000 và 3.159.000 VND.
+- Chỉ tính toán/tư vấn và cập nhật lịch sử; không sửa model/code/.env/billing hoặc triển khai, không gọi API trả phí, không commit/push. Chi phí hosting một tháng phải tính riêng.
+
+### Bổ sung — Lựa chọn OpenAI tiết kiệm cho một tháng
+
+- Người dùng hỏi gói OpenAI đủ một tháng và tiết kiệm. Áp dụng openai-docs và hướng dẫn model-selection; đối chiếu lại model Luna, prepaid billing và phân biệt billing ChatGPT/API bằng nguồn chính thức.
+- Đề xuất để cân nhắc: API trả theo sử dụng với GPT-6 Luna, nạp tối thiểu 5 USD (~130.000 VND trước thuế/phí theo quy đổi minh họa), không coi đây là gói tháng hay số câu không giới hạn. ChatGPT và API có billing riêng; không đề xuất mua Plus để thay phí API.
+- Giá Standard Luna vẫn 0,10 USD/triệu input và 0,50 USD/triệu output; 3.000 câu theo giả định tổng 6.000 input + 1.500 output/câu là 4,05 USD (~105.300 VND), 5 USD khoảng 3.700 câu lý thuyết. Dùng mục tiêu khoảng 3.000 câu/tháng với 1.000 người, ba câu/người/tháng, chưa tính hosting và thuế/phí; không đảm bảo vì chưa đo token/chất lượng.
+- Nguồn: https://developers.openai.com/api/docs/models/gpt-6-luna ; https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing ; https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform .
+- Auto-reload bật mặc định trong quy trình nạp hiện tại; khuyên tắt nếu muốn kiểm soát tiền nạp, không coi prepaid là hard cap tức thời vì tài liệu ghi billing có thể cập nhật trễ.
+- Chỉ tư vấn/lưu lịch sử, không tạo tài khoản, nạp tiền, đổi model/code/cấu hình, gọi API trả phí, commit/push hoặc triển khai.
+
+### Bổ sung — Xác nhận model còn được OpenAI hỗ trợ
+
+- Người dùng hỏi model vẫn được OpenAI hỗ trợ. Kiểm lại trang GPT-6 Luna và danh sách deprecations chính thức ngày 03/12/2026.
+- GPT-6 Luna có trang model chính thức, API ID gpt-6-luna, hỗ trợ Responses API, function calling và structured outputs. Trang deprecations liệt kê Luna ở cột model thay thế được khuyên dùng cho các model cũ, không phải cột model bị ngừng hỗ trợ tại thời điểm kiểm. Đây là trạng thái hiện tại, không đảm bảo thời hạn duy trì mãi mãi hoặc quyền truy cập của mọi tài khoản.
+- Nguồn: https://developers.openai.com/api/docs/models/gpt-6-luna ; https://developers.openai.com/api/docs/deprecations .
+- Tiếp tục chỉ tư vấn; không đổi code/model/.env, đăng ký/nạp tiền, gọi API trả phí, commit/push hoặc triển khai. Chưa đánh giá chất lượng model trên Ashen Wan.
+
+### Bổ sung — Giải thích báo cáo độ phủ section
+
+- Người dùng hỏi mục đích docs/chat-section-coverage-evaluation.json. Đọc nội dung JSON và tìm tất cả tham chiếu trong repo.
+- Xác định đây là báo cáo kiểm chứng ngày 01/12/2026 cho tối ưu lấy đủ nguồn từ nhiều nhóm section ngay lượt đầu, giữ trần ba lượt. Chứa baseline/các pha sau sửa, câu hỏi/câu trả lời/nguồn, log công cụ/lượt/HTTP/thời gian, kiểm tra hồi quy retrieval/replay/SQL, kết quả test và giới hạn phép đo.
+- Tài liệu api, architecture, roadmap, decisions, code-guide và lịch sử phiên trước dẫn link tới báo cáo; không thấy backend/web tham chiếu file này khi chạy. Dùng để lưu bằng chứng, so sánh trước/sau và giải thích lựa chọn kỹ thuật; các kết quả test trong file là lịch sử, không phải test vừa chạy.
+- Phạm vi mẫu nhỏ: sáu ca chat mỗi pha; không coi kết quả này là độ chính xác toàn hệ thống hoặc số đo token/chi phí API. Chỉ đọc/tư vấn và lưu lịch sử, không sửa báo cáo/code/cấu hình, chạy test/build hoặc gọi model.
