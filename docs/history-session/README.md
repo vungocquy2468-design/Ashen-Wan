@@ -17,6 +17,7 @@ Thư mục lưu bản tóm tắt các phiên làm việc với dự án để c�
 
 | Ngày | Phạm vi | Nội dung |
 | --- | --- | --- |
+| 04/12/2026 | **Frontend + Backend + Tài liệu** | [Gộp login-bonfire vào develop](2026-12-04-02-gop-login-bonfire-vao-develop.md): commit phần đang làm, fast-forward đến c711167 không xung đột; 455 unit/4 integration mới/13 web/build và browser đạt. Lệch index Alembic có sẵn được đối chiếu; giữ video local, chưa push, giữ nhánh tính năng. |
 | 04/12/2026 | **Tài liệu** | [Nơi mua OpenAI API](2026-12-04-01-noi-mua-openai-api.md): kiểm tra trang thanh toán chính thức, mức nạp tối thiểu 5 USD và auto-reload; chỉ hướng dẫn, không nạp tiền hoặc đổi cấu hình. |
 | 03/12/2026 | **Tài liệu** | [Bỏ file hướng dẫn và data khỏi Git](2026-12-03-02-bo-file-huong-dan-khoi-git.md): ignore AGENTS.md/CLAUDE.md và /data/*/; đã lọc lịch sử chưa push theo chấp thuận, giữ 1.671 file local nguyên hash và ref dự phòng; push develop thành công, remote 515c993 đã xác minh, không force-push. |
 | 03/12/2026 | **Frontend + Tài liệu** | [Vị trí gọi LLM và gộp nhánh](2026-12-03-01-vi-tri-goi-llm.md): chỉ ra Gemini transport/prompt/config; commit UI toàn bộ ảnh và lịch sử, fast-forward develop đến c9d5c6e, xóa nhánh tính năng; chỉ còn main/develop local. 13 web test/build đạt; chưa push, không gọi model. |

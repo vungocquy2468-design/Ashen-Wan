@@ -913,3 +913,15 @@ Cập nhật tiếp: người dùng đổi ý, muốn trailer trộn với nền
 Cập nhật tiếp: trailer to thêm 40% (61,6vw, tối đa 1260px), được phép che bàn tay sáng; neo mép phải thay vì tâm 75vw để không tràn màn.
 
 Cập nhật tiếp: người dùng thấy để bàn tay sáng hiện vẫn hay hơn; trailer trả về 44vw, tâm 75vw/51%.
+
+## 04/12/2026 — Gộp login-bonfire vào develop
+
+Theo yêu cầu người dùng, lưu phần đang làm trên `feature/login-bonfire` thành các commit: `472eb02` (schema tài khoản/phiên, integration test, tài liệu dữ liệu), `a5539a5` (màn vào, nền canvas, Dùng thử, tài liệu), `c711167` (các bản ghi tư vấn có sẵn). Gộp fast-forward `develop` từ `1599ccf` đến `c711167`, không xung đột. Giữ nhánh tính năng local, chưa push. Hai video trailer vẫn bị ignore và còn trên máy; Git giữ ảnh nền, phụ đề và README tạo lại video.
+
+455 unit backend, 4 integration mới trên PostgreSQL 18.6 tạm, 13 test web/build đạt. Migration upgrade/downgrade/upgrade đạt. So sánh schema hiện tại và metadata develop trên schema nền xác nhận `alembic check` chỉ lệch index cũ `ix_chunks_text_fts`, không do users/sessions. Thử bỏ CHECK role trên database tạm khiến test từ chối role sai thất bại đúng dự kiến; khôi phục CHECK rồi 4 test đạt lại. Browser production preview kiểm màn vào, Dùng thử, reload giữ chat; không lỗi/cảnh báo console. Không gọi Gemini hoặc thay database ứng dụng.
+
+## Bước tiếp theo — sau gộp login-bonfire 04/12/2026
+
+- Tiếp tục trên `develop`; OAuth Google/Discord (1b), nối UI (1c), giới hạn câu hỏi (2) và admin (3) vẫn chưa triển khai. Cần OAuth Client ID/Secret trong `.env` khi làm bước 1b.
+- Chưa push; chỉ đẩy GitHub khi người dùng yêu cầu. Nhánh `feature/login-bonfire` vẫn giữ local.
+- Lệch metadata của index `ix_chunks_text_fts` có sẵn, cần xử lý trong công việc riêng nếu muốn `alembic check` đạt; không xóa index tra cứu trong thao tác gộp.

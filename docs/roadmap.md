@@ -4,7 +4,7 @@
 
 **Frontend (02/12/2026):** đã bổ sung 3 câu gợi ý vị trí/cách lấy cho mỗi nhóm trong 8 ô Khám phá, giữ câu cũ (50 câu tổng cộng). Ô Vật phẩm có vị trí bốn Coal, toàn bộ Estus Shard và Undead Bone Shard; chi tiết ở [frontend.md](frontend.md). Gallery đã ẩn dòng ghi công giữa caption và link nguồn theo yêu cầu; metadata giữ nguyên. 13 test web/build và browser production preview/Docker bốn bề rộng đạt. [Kiểm chứng UI mới](image-credit-display-evaluation.json).
 
-**Màn vào (03/12/2026):** nhánh `feature/login-bonfire`, chưa commit/gộp. Màn vào hai cột theo Index-Beast (menu trái, video phải, đủ khung 16:9 không cắt); Google/Discord khóa “sắp có”, chỉ “Dùng thử” vào chat. Hiệu ứng “ĐÃ THẮP LỬA” đã bỏ theo yêu cầu. Video nền là trailer DS3 đoạn 00:07–02:40, mặc định có tiếng, có nút loa tắt/bật (trình duyệt chặn thì mở ở thao tác đầu tiên); ảnh Firelink Shrine làm poster/dự phòng. 04/12: thêm nền động cả trang (Fire Keeper trao lửa, có đốm sáng nhấp nháy ở bàn tay), trailer thu nhỏ xuống góc dưới phải. Chi tiết [frontend.md](frontend.md#màn-vào--03122026).
+**Màn vào (04/12/2026):** đã commit và gộp `feature/login-bonfire` vào `develop` bằng fast-forward đến `c711167`, không xung đột; chưa push. Màn vào hai cột theo Index-Beast (menu trái, video phải, đủ khung 16:9 không cắt); Google/Discord khóa “sắp có”, chỉ “Dùng thử” vào chat. Hiệu ứng “ĐÃ THẮP LỬA” đã bỏ theo yêu cầu. Video nền là trailer DS3 đoạn 00:07–02:40, mặc định có tiếng, có nút loa tắt/bật (trình duyệt chặn thì mở ở thao tác đầu tiên); ảnh Firelink Shrine làm poster/dự phòng. Nền cả trang là ảnh tĩnh Fire Keeper trao lửa + canvas; trailer giữa thân Ashen One, rộng 44vw, mép mờ. Chi tiết [frontend.md](frontend.md#màn-vào--03122026).
 
 | Bước màn vào | Trạng thái | Kết quả |
 | --- | --- | --- |
@@ -17,6 +17,8 @@
 | 1c — Màn vào dùng đăng nhập thật | ☐ | Mở khóa nút, hiện tên/ảnh ở thanh bên, đăng xuất |
 | 2 — Giới hạn số câu theo tài khoản | ☐ | Bảo vệ hạn mức Gemini free tier (15/phút, 500/ngày) |
 | 3 — Trang admin (log, hạn mức) | ☐ | Làm khi đã có người dùng thật |
+
+Kiểm tra trước gộp 04/12: 455 unit backend, 4 integration users/sessions trên PostgreSQL tạm, 13 test web và build đạt. Migration upgrade/downgrade/upgrade đạt; browser bản build xác nhận Dùng thử vào chat và tải lại giữ màn chat, không lỗi/cảnh báo console. `alembic check` chỉ báo lệch `ix_chunks_text_fts` đã có trên develop (migration tạo index nhưng metadata không khai báo), không có lệch mới từ users/sessions. [Lịch sử gộp](history-session/2026-12-04-02-gop-login-bonfire-vao-develop.md).
 
 **Ảnh và lời Fire Keeper (03/12/2026):** nhánh `codex/answer-images`, đã khảo sát thêm toàn bộ 371 đích ngoài tám ô trong 15 bảng; thu/duyệt 391 ánh xạ cho 246 đích, 125 đích mới thiếu ảnh được báo rõ. Tổng 1.450/1.582 đích có ảnh, 1.729 approved/một rejected; giữ nguyên bảy ngoại lệ cũ. Quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người trong answer/text_vi mới; giữ nguồn gốc. 455 unit/11 integration, 24 ca runtime giả HTTP, browser Docker 1440/390px đạt; 0 Google HTTP, chưa chấm lại model thật. Đã import hai lần/đổi cache version/nạp backend, giữ trần ba lượt. Ảnh vị trí nhặt chưa có nguồn xác minh. **Đã commit và fast-forward vào develop ngày 03/12; chưa push remote.** [Checklist](../tasks/todo.md), [danh mục](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json).
 
