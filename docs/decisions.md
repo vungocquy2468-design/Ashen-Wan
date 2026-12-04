@@ -844,3 +844,72 @@ Người dùng yêu cầu gộp các nhánh còn lại vào develop rồi chỉ 
 
 - Đã hoàn tất yêu cầu gộp/xóa nhánh local; hiện làm trên develop, chỉ còn main/develop. Chưa push hoặc thay đổi remote.
 - Các giới hạn ảnh/dịch và bước 2 xử lý đầu ra 502 giữ nguyên; không mở thêm công việc trong thao tác Git này.
+
+## 03/12/2026 — Màn vào trước chat và hiệu ứng thắp lửa
+
+Đổi quyết định cũ “không thêm màn hình đăng nhập”: người dùng muốn màn vào giống Index-Beast, cho làm trên nhánh `feature/login-bonfire` để bỏ được nếu không ưng. Đăng nhập thật (user, OAuth, cookie, lịch sử theo người) để sau; nút Google/Discord hiện nhưng khóa. Hiệu ứng thắp lửa chỉ chạy trong khung chat, sau Dùng thử, một lần mỗi phiên; nhịp lấy từ cảnh game thật thay cho chớp sáng trắng ở bản demo đầu. Video nền là trailer DS3 do người dùng cung cấp file vì YouTube giới hạn tuổi, không nhúng được; chưa có file thì dùng ảnh Firelink Shrine. Không tách gói riêng cho màn vào vì đây là màn đầu tiên hiện ra. Chi tiết [frontend.md](frontend.md#màn-vào--03122026). Cập nhật cùng ngày: người dùng bỏ hẳn hiệu ứng thắp lửa (xóa `BonfireLit.tsx`, `bonfire.css`); khung video đổi sang đúng 16:9, `object-fit: contain` để hiện đủ khung hình. Tiếng: có lúc bỏ nút để luôn mở tiếng, sau đó người dùng muốn có lại nút bật/tắt; mặc định vẫn có tiếng. Thêm phụ đề tiếng Anh gốc cho lời Fire Keeper (WebVTT); mốc thời gian lấy từ whisper.cpp nên lệch khoảng nửa giây, một cụm hai từ trước câu “Those who would link the fire” nghe không chắc nên bỏ.
+
+## Bước tiếp theo — sau màn vào 03/12/2026
+
+- Đang ở nhánh `feature/login-bonfire`, chưa commit. Người dùng duyệt giao diện; không ưng thì xóa nhánh.
+- Video đã có, mặc định có tiếng, có nút loa để tắt/bật. Chính sách tự phát của trình duyệt có thể chặn tiếng tới thao tác đầu tiên; trang tự mở tiếng ngay lúc đó. Hai file video ~36 MB giữ trên máy (`.gitignore`), chỉ commit README nguồn/lệnh tạo lại; máy khác cần tạo lại video theo README.
+
+## 03/12/2026 — Đăng nhập thật: bảng tài khoản có vai trò
+
+Người dùng chọn thứ tự: (1) đăng nhập thật, có vai trò ngay từ đầu; (2) giới hạn số câu theo tài khoản để giữ hạn mức Gemini free tier (15 request/phút chỉ đủ khoảng một người hỏi 5 câu/phút); (3) trang admin khi đã có người dùng thật. Người dùng đọc code để học nên làm từng bước nhỏ, báo sau mỗi bước.
+
+Bước 1a: migration `e3a7d5c2f108` thêm `users` và `sessions`. Một hệ đăng nhập chung, phân quyền bằng cột `role` (`user`/`admin`, CHECK ở database), không tách hai trang đăng nhập; quyền admin sẽ kiểm ở server, nâng quyền bằng lệnh trên máy chủ chứ không qua web. Nhận ra người dùng bằng (provider, provider_user_id) vì mã này không đổi khi đổi tên; chưa gộp Google và Discord của cùng một người thành một tài khoản (cần thì thêm bảng liên kết sau). Không lưu email vì app không liên lạc với người dùng. Phiên lưu ở PostgreSQL, không ở Redis vì Redis của dự án không ghi đĩa và tự xóa khóa khi đầy (người dùng sẽ bị đăng xuất); cookie giữ chuỗi ngẫu nhiên, bảng chỉ giữ SHA-256 để lộ database không giả được phiên. OAuth sẽ chạy phía server (authorization code, kèm state chống giả mạo) bằng `httpx` có sẵn, không thêm thư viện. Đã chạy upgrade/downgrade/upgrade trên database local, so `models.py` với bảng thật không lệch; 4 integration test ràng buộc và 455 unit test đạt.
+
+## Bước tiếp theo — sau bước 1a đăng nhập 03/12/2026
+
+- Bước 1b: route `/api/auth/{google,discord}/login|callback`, `/api/auth/me`, `/api/auth/logout`; kết nối database được ghi (kết nối hiện tại của API là chỉ đọc). Người dùng cần tạo OAuth Client ID/Secret của Google và Discord rồi tự đặt vào `.env` (không gửi key qua chat).
+- Sau đó 1c (nối màn vào), 2 (giới hạn số câu), 3 (admin). Vẫn trên nhánh `feature/login-bonfire`, chưa commit.
+
+## 04/12/2026 — Nền động cả trang cho màn vào
+
+Người dùng gửi GIF 256×256 cảnh Fire Keeper trao lửa cho Ashen One, muốn bản nét làm nền phía sau màn vào. Tìm được bản gốc là hình nền Wallpaper Engine “Fire Keeper's Blessing” (Steam Workshop `1730392576`); Steam không tải được trực tiếp nên lấy bản xem trước 1920×1080, 10 giây lặp, từ wallpaperengine.space. Đặt làm video nền cố định cả trang, không tiếng, lớp tối phủ lên; giữ trailer ở cột phải vì người dùng chỉ yêu cầu thêm nền. Nén còn 0,8 MB (WebM) và 1,6 MB (MP4), giữ ngoài git như video trailer; poster JPG 120 KB đi cùng. Chi tiết [frontend.md](frontend.md#màn-vào--03122026).
+
+## Bước tiếp theo — sau nền động màn vào 04/12/2026
+
+- Menu đặt trên áo choàng Fire Keeper, ngang hàng bàn tay sáng (`calc(34vw - 4cm)`, `calc(57% - 2cm)`: người dùng chọn bằng ảnh chụp rồi yêu cầu lùi trái 4cm, nâng 2cm), trailer đặc, mép mờ rộng trộn vào nền, giữa thân Ashen One, rộng 44vw. Nền giờ là ảnh tĩnh + canvas (`LoginBackdrop.tsx`); người dùng duyệt độ dày đốm lửa, nhịp thở ánh sáng (4 giây) và độ tối lớp phủ. Chưa commit.
+- Bước 1b đăng nhập (OAuth Google/Discord) vẫn chờ người dùng tạo Client ID/Secret.
+
+Cập nhật cùng ngày: người dùng không thấy nền động. Nguyên nhân: lớp phủ tối 45–78% cả trang và bản 1080p gần như tĩnh ở bàn tay, trong khi GIF họ gửi nhấp nháy mạnh ở đó. Đã giảm lớp phủ (chỉ tối sau cột menu) và thêm đốm sáng nhấp nháy vào video bằng ffmpeg. Ở màn rộng trailer vẫn che bàn tay; người dùng chọn thu nhỏ trailer xuống góc dưới phải (màn hẹp: nằm dưới menu). Sau đó người dùng thấy cả khung nền trôi (bản gốc là scene có parallax) và chỉ cần hiệu ứng như GIF: dựng lại thành ảnh tĩnh + đốm lửa/nến tách từ video bằng mặt nạ màu + đốm sáng nhấp nháy ở tay; không dùng ảnh tĩnh kèm hiệu ứng vẽ bằng canvas vì phải tính lại vị trí bàn tay theo `object-fit: cover` ở mọi khổ màn.
+
+Cập nhật tiếp: người dùng muốn đốm lửa và ánh sáng trắng chuyển động mượt, đều, thêm đốm lửa li ti. Video ghép không đạt vì đốm lửa tách bằng mặt nạ màu bật/tắt theo ngưỡng (lóe đột ngột) và chỉ 30 khung/giây. Đổi sang ảnh tĩnh + canvas vẽ trên trình duyệt (đảo lại lựa chọn ở trên): vị trí bàn tay tính theo cùng khung cover với ảnh, một công thức cho mọi khổ màn. Chuyển động là hàm của thời gian (tàn lửa vận tốc đều, đốm li ti sin chậm, ánh sáng thở chu kỳ 4 giây) nên đều và không phụ thuộc tốc độ khung; bỏ hai file `login-bg.webm/mp4`. Đo 144 khung/giây ở 1600×900, không lỗi console.
+
+Cập nhật tiếp: người dùng hỏi trailer góc có trong suốt được không; chọn `mix-blend-mode: screen` (phần đen biến mất, phụ đề trắng vẫn rõ) thay vì `opacity` (làm nhạt cả phụ đề và nút loa). Sau khi hòa vào nền, phóng trailer lên `clamp(300px, 30vw, 560px)`, phụ đề 14px; giữ góc dưới phải vì đó là vùng tối nhất tranh, không che bàn tay sáng.
+
+Cập nhật tiếp: với screen, phần tối xám xanh của trailer vẫn sáng hơn tranh nên lộ khối chữ nhật. Tăng tương phản trên video (vùng gần đen về đen thì trong suốt hẳn) và mở rộng mép mờ, thay vì đổi sang opacity; cỡ `clamp(320px, 34vw, 640px)`, lùi 1,5vw. Kiểm 1600×900 và 1280×720: không còn thấy cạnh khung, không che bàn tay.
+
+Cập nhật tiếp: người dùng muốn trailer ở giữa thân Ashen One và to hơn. Đặt tâm theo toạ độ thân trên ảnh nền cover (75vw, 51%), rộng `clamp(360px, 44vw, 900px)`; mép trái gần bàn tay nhưng nằm trong dải mờ nên bàn tay sáng vẫn rõ. Màn hẹp giữ trailer dưới menu.
+
+Cập nhật tiếp: người dùng muốn menu ra giữa thân Fire Keeper. Đặt menu cố định theo toạ độ tâm áo choàng trên ảnh nền cover (31vw, 57%); 34vw thử trước thì chữ “sắp có” đè cánh tay bà đang đưa ra. Lớp tối đổi thành quầng elip sau menu thay cho dải tối bên trái (dải trái giờ phủ vùng trống). Màn hẹp giữ bố cục dọc.
+
+Cập nhật tiếp: menu ở 31vw/57% vẫn quá gần bàn tay sáng; dời lên tay trái Fire Keeper đặt trước ngực (29vw, 42%), quầng tối theo cùng tâm.
+
+Cập nhật tiếp: 42% quá cao; hạ menu xuống 57% cho ngang hàng ánh sáng trắng, giữ 29vw.
+
+Cập nhật tiếp: người dùng gửi ảnh cắt chỉ vị trí muốn; dò khớp với ảnh nền ra đúng bản 34vw/57% đầu tiên, nên đặt lại ở đó. Lần dời 31vw → 29vw/42% trước là do tôi tự tránh chữ “sắp có” chạm cánh tay, người dùng không cần.
+
+Cập nhật tiếp: người dùng muốn menu xa ánh sáng trắng khoảng 4cm; dùng thẳng đơn vị `cm` của CSS (`calc(34vw - 4cm)`, 151px) để khớp đúng con số người dùng nói.
+
+Cập nhật tiếp: nâng menu thêm 2cm (`top: calc(57% - 2cm)`), quầng tối cùng tâm.
+
+Cập nhật tiếp: trailer trong suốt quá đà. Screen luôn cộng sáng tranh phía sau, nên thay vì bỏ blend (sẽ lộ khung chữ nhật), làm tối tranh ngay sau trailer bằng quầng elip trong `.login-page::before` và tăng sáng video (`brightness(1.1)`): giữa khung đậm như video thường, mép vẫn tan vào nền.
+
+Cập nhật tiếp: người dùng muốn trailer đậm khoảng 75%. Blend screen không cho độ đậm cố định (phụ thuộc độ sáng tranh từng chỗ), nên đổi sang `opacity: .75` trên video, bỏ screen, filter và quầng tối; mask mép mờ giữ nguyên nên vẫn không lộ khung.
+
+Cập nhật tiếp: người dùng muốn trailer đậm 90% và không cần tránh che bàn tay sáng nữa; `opacity: .9`.
+
+Cập nhật tiếp: người dùng muốn trailer đậm 100%; bỏ `opacity`, giữ mask mép mờ.
+
+Cập nhật tiếp: người dùng nghĩ lại, không muốn video hòa vào nền; bỏ mask mép mờ, trailer là khung đặc cạnh rõ.
+
+Cập nhật tiếp: người dùng muốn khung vẫn mờ dần nhưng video không lẫn vào nền; đặt lại mask với dải hẹp 8% ngang, 10% dọc.
+
+Cập nhật tiếp: người dùng đổi ý, muốn trailer trộn với nền; trở lại mép mờ rộng 20%/22%/12%, video đặc 100%.
+
+Cập nhật tiếp: trailer to thêm 40% (61,6vw, tối đa 1260px), được phép che bàn tay sáng; neo mép phải thay vì tâm 75vw để không tràn màn.
+
+Cập nhật tiếp: người dùng thấy để bàn tay sáng hiện vẫn hay hơn; trailer trả về 44vw, tâm 75vw/51%.

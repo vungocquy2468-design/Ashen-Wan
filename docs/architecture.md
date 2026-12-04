@@ -108,7 +108,7 @@ flowchart LR
 
     subgraph data["Lưu trữ — Docker"]
         direction TB
-        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images")]
+        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions")]
         qd[("Qdrant 1.20 · :26333<br/>34.676 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end
@@ -486,6 +486,7 @@ Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 
 ```mermaid
 flowchart TB
     main["main.tsx"] --> app["App.tsx"] --> page["pages/ChatPage.tsx"]
+    app --> login["pages/LoginPage.tsx"]
     page --> hook["hooks/useChat.ts<br/>giữ cuộc trò chuyện, hủy khi dừng chờ"]
     page --> side["components/Sidebar.tsx<br/>Khám phá · lịch sử phiên"]
     page --> input["components/MessageInput.tsx<br/>gửi / dừng chờ"]

@@ -472,7 +472,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 
 `MessageList` hiển thị nhãn người hỏi Ashen One. `prompts/agent.md` định nghĩa riêng vai người chơi Ashen One và trợ lý Ashen Wan; câu chỉ nhận diện vai nhân vật chính có thể kết thúc bằng direct ngay lượt 1, giải thích “chính là bạn”. Mô tả `FinalAnswer.status` trong `tools.py` đồng bộ ngoại lệ hẹp này. Không có router/regex xử lý ý định; các câu cốt truyện hoặc chỉ số vẫn theo công cụ và citation như trước.
 
-Đọc `web/index.html` → `web/src/main.tsx` → `App.tsx` → `pages/ChatPage.tsx`. Trang dùng `useChat()` quản lý request và truyền callback cho các component. Luồng gửi: `MessageInput.submit()` → `ChatPage.send()` → `useChat.send()` → `api/chat.ts: askQuestion()` → `api/client.ts: apiRequest()` → backend `/api/chat`.
+Đọc `web/index.html` → `web/src/main.tsx` → `App.tsx` → `pages/ChatPage.tsx`. Lần đầu trong phiên, `App.tsx` hiện `pages/LoginPage.tsx` (màn vào, đăng nhập còn khóa); bấm Dùng thử thì vào `ChatPage`. Trang dùng `useChat()` quản lý request và truyền callback cho các component. Luồng gửi: `MessageInput.submit()` → `ChatPage.send()` → `useChat.send()` → `api/chat.ts: askQuestion()` → `api/client.ts: apiRequest()` → backend `/api/chat`.
 
 Sơ đồ nhánh đầy đủ có dấu `←`, vai trò từng file, luồng tham số và lệnh chạy nằm trong [frontend.md](frontend.md#đọc-file-theo-import-và-hàm-gọi). Phần này dùng đường dẫn từ `web/`, khác với các cây backend ở trên.
 

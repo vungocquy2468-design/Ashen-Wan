@@ -1,0 +1,75 @@
+/* Màn vào: menu giữa thân Fire Keeper, trailer trong suốt giữa thân Ashen One, trên nền động cả trang; nhận diện Dark Souls III. */
+.login-page { min-height: 100dvh; display: flex; flex-direction: column; padding: 0 40px 40px; position: relative; isolation: isolate;
+  background: var(--ground); }
+/* Nền động phủ cả trang, nằm sau mọi thứ (isolation của .login-page giữ z-index âm trong trang).
+   Ảnh tĩnh object-fit: cover, canvas hiệu ứng vẽ cùng khung cover (LoginBackdrop.tsx).
+   Lớp tối chỉ là quầng sau menu (giữa thân Fire Keeper) để chữ đọc được; phần còn lại trong để thấy đốm lửa và ánh sáng
+   (bản đầu phủ tối 45–78% cả trang, người dùng không nhận ra nền động). Quầng thấp, dẹt để không tối mặt Fire Keeper. */
+.login-backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+.login-backdrop :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.login-backdrop img { object-fit: cover; }
+.login-page::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 260px 200px at calc(34vw - 4cm) calc(57% - 2cm), rgb(0 0 0 / 55%), rgb(0 0 0 / 25%) 60%, transparent),
+    linear-gradient(90deg, rgb(0 0 0 / 25%), transparent 20%, transparent 85%, rgb(0 0 0 / 25%)); }
+/* Logo giống thanh bên màn chat (index.css .brand/.sidebar-toggle): cùng vị trí (hàng cao 64px, cách mép trái 18px),
+   vòng cao --brand-size, chữ cách mép vòng 12px. */
+.login-brand { --brand-size: 44px; margin-left: -22px; display: flex; align-items: center; gap: 12px; height: 64px; }
+.login-brand strong { font-weight: inherit; color: inherit; }
+/* Chỉ chừa phần nhìn thấy của darksign.png (x 108–416, y 36–430 trên 512px) để khoảng cách tới chữ đúng như thanh bên. */
+.login-mark { position: relative; flex: none; width: calc(var(--brand-size) * 308 / 394); height: var(--brand-size); }
+.login-mark img { position: absolute; max-width: none; height: auto; width: calc(var(--brand-size) * 512 / 394);
+  top: calc(var(--brand-size) * -36 / 394); left: calc(var(--brand-size) * -108 / 394); }
+/* Cột menu hẹp cố định; cột còn lại để trống cho nền động (trailer đã ra góc). */
+.login-layout { flex: 1; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); align-items: center;
+  gap: clamp(28px, 4vw, 72px); width: min(100%, 1800px); margin: 0 auto; }
+.login-content { max-width: 340px; width: 100%; justify-self: center; text-align: center; }
+/* Menu trên áo choàng Fire Keeper. Người dùng chọn vị trí 34vw/57% (ngang hàng ánh sáng ở tay, y 615 trên ảnh 1920×1080),
+   rồi yêu cầu lùi trái 4cm cho xa ánh sáng và nâng lên 2cm; giữ đúng đơn vị cm người dùng nói. */
+.login-content { position: fixed; left: calc(34vw - 4cm); top: calc(57% - 2cm); transform: translate(-50%, -50%); }
+.login-menu { display: grid; gap: 2px; }
+/* Hàng menu dùng chung .menu-row của thanh bên chat (index.css): cùng quầng vàng nhấp nháy khi trỏ/focus.
+   Ở đây chỉ thêm cột cho chữ "sắp có"; .login-row.menu-row để thắng display:flex của .menu-row dù CSS nạp theo thứ tự nào. */
+.login-row.menu-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; padding: 10px 14px; }
+.login-row small { font-size: 12px; color: var(--faint); }
+.login-logo { display: grid; place-items: center; width: 24px; height: 24px; }
+.login-logo svg { width: 18px; height: 18px; fill: currentColor; }
+/* Logo theo màu chữ của hàng: trắng ngà, mờ khi khóa. */
+.login-logo { color: #ece6da; }
+.login-row:disabled .login-logo { opacity: .45; }
+.login-guest { margin-top: 10px; }
+.login-note { margin: 18px 0 0; font-size: 13px; color: var(--faint); }
+/* Trailer đặt giữa thân Ashen One, mép trái cách bàn tay sáng (đã thử to thêm 40% che bàn tay, người dùng muốn giữ ánh sáng).
+   Toạ độ theo ảnh nền 1920×1080 cover: thân ở x≈1440 (75%), y≈552 (51%); bàn tay ở x 980 (51%).
+   Rộng 44vw nên mép trái ở 53vw, cộng mép mờ 20% thì phần thấy rõ bắt đầu ~62vw, không đè bàn tay. */
+.login-visual { position: fixed; left: 75vw; top: 51%; transform: translate(-50%, -50%); margin: 0;
+  width: clamp(360px, 44vw, 900px); aspect-ratio: 16 / 9; }
+/* Video đặc 100%, mép mờ rộng để khung trộn vào tranh nền (người dùng đã thử blend screen, opacity, khung cạnh rõ, mép hẹp
+   rồi chọn lại bản này). Cạnh dưới mờ ít hơn để phụ đề (line 84%) không bị nhạt. */
+.login-visual :is(video, img) { display: block; width: 100%; height: 100%; object-fit: contain;
+  --fade: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  -webkit-mask: var(--fade), linear-gradient(transparent, #000 22%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: var(--fade), linear-gradient(transparent, #000 22%, #000 88%, transparent);
+  mask-composite: intersect; }
+/* Phụ đề kiểu DS3: chữ serif sáng, không hộp nền, bóng đổ để đọc được trên cảnh sáng. */
+.login-visual video::cue { font-family: 'Noto Serif', Georgia, serif; font-size: 16px; color: #e3d9c8;
+  background: transparent; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+/* Nút tiếng chỉ có biểu tượng, không khung/nền; bóng đổ giữ biểu tượng đọc được trên cảnh sáng của trailer. */
+.login-sound { position: absolute; right: 8%; bottom: 10%; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; background: none; color: var(--muted); opacity: .45; filter: drop-shadow(0 0 2px rgb(0 0 0 / 90%));
+  transition: opacity .2s; }
+/* Mờ để không hút mắt khỏi video; rõ lại khi trỏ hoặc focus để vẫn biết là bấm được. */
+.login-sound:is(:hover, :focus-visible) { opacity: 1; }
+.login-sound svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-sound:hover { color: #e3d9c8; }
+.login-sound:focus-visible { outline: 1px solid var(--gold-line); outline-offset: 2px; color: #e3d9c8; }
+
+/* Màn hẹp: trailer theo dòng chảy, nằm dưới menu (đặt ở góc sẽ đè lên menu). */
+@media (max-width: 900px) {
+  .login-page { padding: 0 20px 20px; }
+  .login-brand { --brand-size: 40px; margin-left: -2px; }
+  .login-brand .wordmark { font-size: 21px; }
+  .login-layout { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; margin-top: 20px; }
+  .login-content { position: static; transform: none; }
+  .login-visual { position: relative; left: auto; top: auto; transform: none; width: min(100%, 440px); justify-self: center; }
+}

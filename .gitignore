@@ -34,3 +34,7 @@ Thumbs.db
 
 # Thư mục làm việc của Taste Skill (screenshot, báo cáo inspector)
 .taste-skill/
+
+# Video nền màn vào (~36 MB) giữ trên máy; README trong thư mục ghi nguồn và lệnh tạo lại.
+web/public/videos/*.webm
+web/public/videos/*.mp4

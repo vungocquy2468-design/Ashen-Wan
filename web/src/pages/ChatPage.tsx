@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import BrandWearFilter from '../components/BrandWearFilter';
 import Sidebar from '../components/Sidebar';
 import MessageInput from '../components/MessageInput';
 import MessageList from '../components/MessageList';
@@ -52,18 +53,8 @@ export default function ChatPage() {
     }
   }}>
     <a className="skip-link" href="#main">Đến nội dung chat</a>
-    {/* Filter làm sờn chữ cho mọi .wordmark (logo thanh bên, tiêu đề câu trả lời): nhiễu đục lỗ lốm đốm
-        + xô lệch mép nhẹ, giống chữ khắc đá mòn. Đặt ở gốc trang để vẫn dùng được khi thanh bên bị ẩn. */}
-    <svg className="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
-      <filter id="brand-wear" x="-4%" y="-30%" width="108%" height="160%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="3" result="warp" />
-        <feDisplacementMap in="SourceGraphic" in2="warp" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="rough" />
-        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="11" result="grain" />
-        <feColorMatrix in="grain" type="matrix" result="holes"
-          values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  14 0 0 0 -8.6" />
-        <feComposite in="rough" in2="holes" operator="out" />
-      </filter>
-    </svg>
+    {/* Đặt ở gốc trang để .wordmark vẫn dùng được filter khi thanh bên bị ẩn. */}
+    <BrandWearFilter />
     <button ref={toggle} type="button" className="sidebar-toggle" aria-controls="conversation-sidebar"
       aria-expanded={sidebarOpen} aria-label={sidebarOpen ? 'Đóng thanh bên' : 'Mở thanh bên'}
       title={sidebarOpen ? 'Đóng thanh bên' : 'Mở thanh bên'} onClick={() => {

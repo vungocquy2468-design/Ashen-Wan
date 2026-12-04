@@ -4,6 +4,20 @@
 
 **Frontend (02/12/2026):** đã bổ sung 3 câu gợi ý vị trí/cách lấy cho mỗi nhóm trong 8 ô Khám phá, giữ câu cũ (50 câu tổng cộng). Ô Vật phẩm có vị trí bốn Coal, toàn bộ Estus Shard và Undead Bone Shard; chi tiết ở [frontend.md](frontend.md). Gallery đã ẩn dòng ghi công giữa caption và link nguồn theo yêu cầu; metadata giữ nguyên. 13 test web/build và browser production preview/Docker bốn bề rộng đạt. [Kiểm chứng UI mới](image-credit-display-evaluation.json).
 
+**Màn vào (03/12/2026):** nhánh `feature/login-bonfire`, chưa commit/gộp. Màn vào hai cột theo Index-Beast (menu trái, video phải, đủ khung 16:9 không cắt); Google/Discord khóa “sắp có”, chỉ “Dùng thử” vào chat. Hiệu ứng “ĐÃ THẮP LỬA” đã bỏ theo yêu cầu. Video nền là trailer DS3 đoạn 00:07–02:40, mặc định có tiếng, có nút loa tắt/bật (trình duyệt chặn thì mở ở thao tác đầu tiên); ảnh Firelink Shrine làm poster/dự phòng. 04/12: thêm nền động cả trang (Fire Keeper trao lửa, có đốm sáng nhấp nháy ở bàn tay), trailer thu nhỏ xuống góc dưới phải. Chi tiết [frontend.md](frontend.md#màn-vào--03122026).
+
+| Bước màn vào | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Màn vào + nút khóa | ☑ | Build/13 test web đạt; browser 1280×720 và 375px không lỗi console |
+| Hiệu ứng thắp lửa | ✕ | Đã làm (nhịp theo cảnh game) rồi bỏ theo yêu cầu người dùng; Dùng thử vào chat ngay |
+| Video nền | ☑ | Trailer 00:07–02:40 giữ tiếng, 720p WebM 17 MB + MP4 19 MB trong `web/public/videos/`; mặc định có tiếng, nút loa tắt/bật, phụ đề tiếng Anh lời Fire Keeper (`login.en.vtt`); browser phát WebM có tiếng |
+| Nền động cả trang | ☑ | Wallpaper Engine “Fire Keeper's Blessing” (Fire Keeper trao lửa): ảnh tĩnh `images/login-bg.jpg` 1080p + canvas `LoginBackdrop.tsx` vẽ tàn lửa bay đều, đốm li ti nhấp nháy, nến, ánh sáng tay thở 4 giây (theo tần số màn hình, đo 144 fps; thay video 30 fps có đốm lửa lóe/tắt); lớp tối chỉ sau cột menu, đốm sáng nhấp nháy ghép bằng ffmpeg, menu trên áo choàng Fire Keeper ngang hàng bàn tay sáng (`calc(34vw - 4cm)`, `calc(57% - 2cm)`: vị trí người dùng chọn rồi lùi trái 4cm, nâng 2cm) (quầng tối sau menu), trailer video đặc, mép mờ rộng 20–22% trộn vào nền (đã thử blend screen, opacity 75/90%, khung cạnh rõ, mép hẹp 8%), đặt giữa thân Ashen One, cỡ `clamp(360px, 44vw, 900px)` (đã thử to thêm 40% che bàn tay sáng, trả về) (dưới menu ở màn hẹp); browser 864px và 1600px phát WebM, không lỗi console |
+| 1a — Bảng users/sessions | ☑ | Migration `e3a7d5c2f108` (lên/xuống/lên lại đạt), `role` user/admin, phiên chỉ lưu mã băm; 4 integration + 455 unit đạt |
+| 1b — OAuth Google/Discord + cookie phiên | ☐ | Cần người dùng tạo Client ID/Secret của Google và Discord |
+| 1c — Màn vào dùng đăng nhập thật | ☐ | Mở khóa nút, hiện tên/ảnh ở thanh bên, đăng xuất |
+| 2 — Giới hạn số câu theo tài khoản | ☐ | Bảo vệ hạn mức Gemini free tier (15/phút, 500/ngày) |
+| 3 — Trang admin (log, hạn mức) | ☐ | Làm khi đã có người dùng thật |
+
 **Ảnh và lời Fire Keeper (03/12/2026):** nhánh `codex/answer-images`, đã khảo sát thêm toàn bộ 371 đích ngoài tám ô trong 15 bảng; thu/duyệt 391 ánh xạ cho 246 đích, 125 đích mới thiếu ảnh được báo rõ. Tổng 1.450/1.582 đích có ảnh, 1.729 approved/một rejected; giữ nguyên bảy ngoại lệ cũ. Quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người trong answer/text_vi mới; giữ nguồn gốc. 455 unit/11 integration, 24 ca runtime giả HTTP, browser Docker 1440/390px đạt; 0 Google HTTP, chưa chấm lại model thật. Đã import hai lần/đổi cache version/nạp backend, giữ trần ba lượt. Ảnh vị trí nhặt chưa có nguồn xác minh. **Đã commit và fast-forward vào develop ngày 03/12; chưa push remote.** [Checklist](../tasks/todo.md), [danh mục](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json).
 
 | Bước ảnh | Trạng thái | Kết quả |
