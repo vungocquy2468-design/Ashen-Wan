@@ -1,5 +1,7 @@
 # Dữ liệu PostgreSQL
 
+**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
+
 Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
 **Ảnh bổ sung (02/12/2026):** [data/media](../data/media/README.md) có manifest 16 cột và ảnh Estus Shard; migration `c6f2b9a4d831` đã tạo entity_images, import một dòng approved. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB.
@@ -30,7 +32,7 @@ Collection Qdrant mặc định `ashen_chunks_qwen3_v1` dùng Qwen 1.024 chiều
 
 Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [README](../README.md#first-run).
 
-Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Gemini chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Chưa lưu câu hỏi/câu trả lời hoặc cache chúng trong Redis.
+Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. nhà cung cấp cũ chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Chưa lưu câu hỏi/câu trả lời hoặc cache chúng trong Redis.
 
 Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. Tên ngắn có nhiều ứng viên được xử lý bằng SQL trước bước embedding/sinh câu trả lời: lấy bằng chứng cho tối đa 3 đối tượng, không đổi entity_id hoặc tên lưu trong database.
 

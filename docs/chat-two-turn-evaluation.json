@@ -1,8 +1,8 @@
 {
   "date": "2026-12-01",
   "timezone": "Asia/Saigon",
-  "model": "gemini-3.5-flash-lite",
-  "fallback_model": "gemini-3.1-flash-lite",
+  "model": "legacy-3.5-lightweight-model",
+  "fallback_model": "legacy-3.1-lightweight-model",
   "max_agent_rounds": 3,
   "max_tool_calls_per_round": 4,
   "case_ids": [
@@ -827,7 +827,7 @@
       "phase": "current",
       "case": "C02",
       "primary_status": 503,
-      "fallback_model": "gemini-3.1-flash-lite",
+      "fallback_model": "legacy-3.1-lightweight-model",
       "extra_http_attempts_observed": 1
     }
   ],

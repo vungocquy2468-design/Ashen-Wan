@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-04",
+  "scope": "project-owned workspace text, filenames and active backend/web sources; excludes Git history, dependencies, model weights and binary assets",
+  "backend_unit_tests": {
+    "passed": 474,
+    "seconds": 26.69
+  },
+  "web_tests": {
+    "passed": 13
+  },
+  "web_build": "passed",
+  "compose_backend_web_build_and_recreate": "passed",
+  "runtime": {
+    "backend": {
+      "source_files_checked": 86,
+      "retired_provider_matches": 0,
+      "secret_env_file_absent": true
+    },
+    "web": {
+      "source_files_checked": 22,
+      "retired_provider_matches": 0
+    },
+    "source_hashes_match_host": true,
+    "health": {
+      "status": "ok",
+      "services": {
+        "postgresql": "ok",
+        "qdrant": "ok",
+        "redis": "ok"
+      }
+    }
+  },
+  "prompts_sha256": {
+    "backend/app/rag/prompts/agent.md": "3bc58b39e5ca0191970d58c9d23c29d7fefe8220f557c9eac8d5db795753fbbf",
+    "backend/scripts/judge_prompt.md": "fd8013cbcb30c835838a9c0307eef4fa3903706a62e974a0f539fa091dcd2d44"
+  },
+  "prompt_bytes_match_pre_migration_hashes": true,
+  "prompt_text_matches_HEAD_with_Git_line_endings_normalized": true,
+  "secret_ignored_untracked_and_absent_changed_files": true,
+  "provider_api_calls_this_cleanup": 0,
+  "git_history_rewritten": false,
+  "committed": false,
+  "pushed": false,
+  "initial_text_files_neutralized": 51,
+  "historical_json_numeric_data_preserved": 21,
+  "cache_text_files_neutralized": 53,
+  "cache_json_numeric_data_preserved": 4,
+  "generated_scratch_files_removed": 18,
+  "dataset_csv_files_unchanged": 49,
+  "renamed_document": "docs/agent-turns-and-tools.md",
+  "workspace_scan": {
+    "retired_provider_text_matches": 0,
+    "retired_provider_filename_matches": 0,
+    "local_markdown_links_checked": 668,
+    "missing_local_links": 0,
+    "json_files_parse_checked": 133,
+    "jsonc_configs_excluded": [
+      "web/tsconfig.json",
+      "bot/tsconfig.json"
+    ],
+    "git_diff_check": "passed"
+  }
+}

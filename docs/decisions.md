@@ -2,7 +2,7 @@
 
 Triển khai lần đầu **15/11/2026**: đã triển khai và index đủ **34.676 vector**. Tại thời điểm đó backend tìm đoạn văn có nguồn, chưa có LLM, web hoặc bot.
 
-**Hiện tại — 01/12/2026:** chat là agent Gemini tự chọn công cụ (Phần C, mục cuối file); đoạn sau là trạng thái 29/11. **Trạng thái 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi Gemini 3.5 Flash-Lite đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng), nhớ 2 lượt trước do web gửi kèm; câu hỏi tên trả cố định "Ashen Wan". Web chat đã có, mở được cho LAN/Radmin VPN qua `WEB_BIND`; chưa lưu lịch sử trên server, chưa có bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
+**Hiện tại — 01/12/2026:** chat là agent nhà cung cấp cũ tự chọn công cụ (Phần C, mục cuối file); đoạn sau là trạng thái 29/11. **Trạng thái 29/11/2026:** CPU mặc định; GPU NVIDIA tùy chọn qua Compose bổ sung và các lệnh Make có hậu tố `-gpu`. Tra cứu hỗ trợ SQL đúng biến thể, kết hợp SQL/vector và tên ngắn; bộ 40 câu chấm retriever. Chat gọi nhà cung cấp cũ 3.5 lightweight-model đúng một lượt mỗi câu để viết đáp án có nguồn (hoặc hỏi lại khi câu không nêu đối tượng), nhớ 2 lượt trước do web gửi kèm; câu hỏi tên trả cố định "Ashen Wan". Web chat đã có, mở được cho LAN/Radmin VPN qua `WEB_BIND`; chưa lưu lịch sử trên server, chưa có bot. Các số liệu cũ bên dưới là ghi nhận lịch sử. Hướng dẫn hiện tại: [Makefile](makefile.md).
 
 ## Lựa chọn đang dùng
 
@@ -99,17 +99,17 @@ Sau rà soát, giữ thiết kế hiện tại và chỉ sửa ba điểm: chuy�
 
 Đã chạy lại cả 88 kiểm thử cũ trước/sau sửa, không chỉnh test để đạt. Bộ đánh giá CPU giữ 40/40 và các nhóm giống kết quả trước; đây là kiểm tra hồi quy, không phải phép đo chứng minh tăng tốc đáng kể. Sơ đồ helper mới nằm trong [code-guide.md](code-guide.md).
 
-## 29/11/2026 — Hỏi đáp một lượt bằng Gemini có nguồn
+## 29/11/2026 — Hỏi đáp một lượt bằng nhà cung cấp cũ có nguồn
 
-Thêm `POST /api/chat`, request gồm query, limit mặc định/tối đa 5 và bộ lọc bảng. Dùng lại `retrieve()`, không đổi schema, model Qwen, revision, vector hoặc collection. Không có bằng chứng kèm text/URL thì trả thiếu thông tin, không gọi Gemini. Model có thể báo bằng chứng không đủ; backend trả thông báo cố định và sources rỗng.
+Thêm `POST /api/chat`, request gồm query, limit mặc định/tối đa 5 và bộ lọc bảng. Dùng lại `retrieve()`, không đổi schema, model Qwen, revision, vector hoặc collection. Không có bằng chứng kèm text/URL thì trả thiếu thông tin, không gọi nhà cung cấp cũ. Model có thể báo bằng chứng không đủ; backend trả thông báo cố định và sources rỗng.
 
-Chọn model ID `gemini-3.5-flash-lite` theo [model chính thức](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Dùng REST [Interactions API](https://aistudio.google.com/docs/interactions-overview) qua httpx đã có, không thêm dependency runtime. Đặt system instruction riêng và yêu cầu [JSON theo schema](https://aistudio.google.com/docs/structured-output); `store=false`, timeout 30 giây, không tự retry hoặc dùng tools. Mỗi đoạn tối đa 8.000 ký tự. Key dạng SecretStr, lấy từ biến môi trường do Compose truyền từ `.env`; không đưa vào Git/image, prompt, URL hoặc báo lỗi công khai.
+Chọn model ID `legacy-3.5-lightweight-model` theo model chính thức (tham chiếu cũ đã gỡ). Dùng REST Interactions API (tham chiếu cũ đã gỡ) qua httpx đã có, không thêm dependency runtime. Đặt system instruction riêng và yêu cầu JSON theo schema (tham chiếu cũ đã gỡ); `store=false`, timeout 30 giây, không tự retry hoặc dùng tools. Mỗi đoạn tối đa 8.000 ký tự. Key dạng SecretStr, lấy từ biến môi trường do Compose truyền từ `.env`; không đưa vào Git/image, prompt, URL hoặc báo lỗi công khai.
 
 Model trả answer, citations là ID bằng chứng và insufficient_evidence. Backend đối chiếu các ký hiệu `[id]`, chỉ cho phép ID đã cấp, không nhận URL tự sinh và lấy URL từ PostgreSQL. Kiểm tra này chưa đánh giá ngữ nghĩa mọi phát biểu. Chưa có xác thực hoặc hạn mức riêng để mở dịch vụ public; chỉ publish localhost theo cấu hình hiện tại.
 
-Kiểm tra thực tế ngày 29/11/2026: 124 kiểm thử đạt, gồm PostgreSQL/Qdrant thật và 36 ca mới dùng HTTP/phụ thuộc giả cho Gemini, service và route. Hai cấu hình Compose qua `make config` hợp lệ, `make backend` build và bật container CPU thành công; health connections cả ba dịch vụ đều ok. HTTP thật gọi Gemini: Heavy +10 trả sát thương 190 kèm nguồn; Fire Keeper tiếng Việt trả câu trả lời mode hybrid kèm nguồn; Heavy +99 trả thiếu bằng chứng, sources rỗng. Không full index hoặc nạp lại CSV trong lần thay đổi này. GPU API chưa được chạy lại trong lần này.
+Kiểm tra thực tế ngày 29/11/2026: 124 kiểm thử đạt, gồm PostgreSQL/Qdrant thật và 36 ca mới dùng HTTP/phụ thuộc giả cho nhà cung cấp cũ, service và route. Hai cấu hình Compose qua `make config` hợp lệ, `make backend` build và bật container CPU thành công; health connections cả ba dịch vụ đều ok. HTTP thật gọi nhà cung cấp cũ: Heavy +10 trả sát thương 190 kèm nguồn; Fire Keeper tiếng Việt trả câu trả lời mode hybrid kèm nguồn; Heavy +99 trả thiếu bằng chứng, sources rỗng. Không full index hoặc nạp lại CSV trong lần thay đổi này. GPU API chưa được chạy lại trong lần này.
 
-Bộ 40 câu cũ vẫn chỉ chấm tra cứu, chưa phải bộ đánh giá câu trả lời Gemini. Lỗi quota, key, timeout và JSON/nguồn sai được kiểm tra bằng HTTP giả, không cố tình làm hỏng key hoặc tiêu thụ hết quota thật. Request/response trong [api.md](api.md#hỏi-đáp-có-nguồn-agent); cây import/hàm mới trong [code-guide.md](code-guide.md#chat).
+Bộ 40 câu cũ vẫn chỉ chấm tra cứu, chưa phải bộ đánh giá câu trả lời nhà cung cấp cũ. Lỗi quota, key, timeout và JSON/nguồn sai được kiểm tra bằng HTTP giả, không cố tình làm hỏng key hoặc tiêu thụ hết quota thật. Request/response trong [api.md](api.md#hỏi-đáp-có-nguồn-agent); cây import/hàm mới trong [code-guide.md](code-guide.md#chat).
 
 Các file thay đổi trong bước này và thứ tự đọc:
 
@@ -117,7 +117,7 @@ Các file thay đổi trong bước này và thứ tự đọc:
 | --- | --- | --- |
 | 1 | [README](../README.md), [api.md](api.md), [makefile.md](makefile.md) | Chạy và thử POST /api/chat, cấu hình key, request/response và lỗi |
 | 2 | [schemas/chat.py](../backend/app/api/schemas/chat.py), [schemas/source.py](../backend/app/api/schemas/source.py), [routes/chat.py](../backend/app/api/routes/chat.py), [router.py](../backend/app/api/router.py) | Hợp đồng và điểm vào API |
-| 3 | [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), answer.md (đã xóa), citations.py (đã xóa) | Điều phối, gọi Gemini, prompt và kiểm tra nguồn |
+| 3 | [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), answer.md (đã xóa), citations.py (đã xóa) | Điều phối, gọi nhà cung cấp cũ, prompt và kiểm tra nguồn |
 | 4 | [config.py](../backend/app/config.py), [docker-compose.yml](../docker-compose.yml), [.env.example](../.env.example) | Truyền key/model; file .env thật đã có được giữ nguyên |
 | 5 | [test_generator.py](../backend/tests/unit/test_generator.py), [test_chat.py](../backend/tests/unit/test_chat.py), [test_chat_route.py](../backend/tests/unit/test_chat_route.py) | 36 kiểm thử mới không gọi Google thật |
 | 6 | [code-guide.md](code-guide.md#chat), [data-format.md](data-format.md), [operations.md](operations.md), [learning-notes.md](learning-notes.md), decisions.md — trang này | Sơ đồ import, dữ liệu/vận hành, kiến thức và tiến độ |
@@ -126,7 +126,7 @@ Các file thay đổi trong bước này và thứ tự đọc:
 
 Câu “Blacksmith Andre giúp người chơi làm những gì?” từng trả thiếu bằng chứng dù database có đoạn `general_information` liệt kê dịch vụ. Nguyên nhân: `find_named_chunks()` mặc định ưu tiên stats nên các hàng HP/kháng theo NG chiếm ngữ cảnh. Đổi ưu tiên câu hỏi chung sang general_information/description/facts/lore; khi có từ chỉ thông số hoặc cấp/infusion vẫn ưu tiên stats/upgrade, khi hỏi lore vẫn ưu tiên lore/description. Không hardcode tên Andre vào code nghiệp vụ; chưa phải bộ phân loại ý định đầy đủ.
 
-Khi đã lấy đúng bằng chứng, phát hiện thêm phản hồi Gemini ghi `[1, 2]` hoặc chỉ ghi ID trong trường citations. Bộ kiểm tra cũ yêu cầu ký hiệu đơn trong answer nên từ chối dù ID hợp lệ. Backend nay kiểm tra danh sách ID và định dạng phần hiển thị: tách nhóm thành `[1] [2]`, hoặc thêm ID hợp lệ ở cuối khi chưa có ký hiệu. Vẫn từ chối danh sách rỗng, ID ngoài bằng chứng, ký hiệu mâu thuẫn với JSON và URL tự tạo. Đây là thay đổi hợp đồng định dạng; không tự thêm ID không có trong JSON hoặc bỏ qua kiểm tra nguồn. Prompt ưu tiên nội dung thuần, ID hỗ trợ nằm trong citations.
+Khi đã lấy đúng bằng chứng, phát hiện thêm phản hồi nhà cung cấp cũ ghi `[1, 2]` hoặc chỉ ghi ID trong trường citations. Bộ kiểm tra cũ yêu cầu ký hiệu đơn trong answer nên từ chối dù ID hợp lệ. Backend nay kiểm tra danh sách ID và định dạng phần hiển thị: tách nhóm thành `[1] [2]`, hoặc thêm ID hợp lệ ở cuối khi chưa có ký hiệu. Vẫn từ chối danh sách rỗng, ID ngoài bằng chứng, ký hiệu mâu thuẫn với JSON và URL tự tạo. Đây là thay đổi hợp đồng định dạng; không tự thêm ID không có trong JSON hoặc bỏ qua kiểm tra nguồn. Prompt ưu tiên nội dung thuần, ID hỗ trợ nằm trong citations.
 
 Đã kiểm tra lại: 130 kiểm thử đạt, thêm 4 ca PostgreSQL thật cho câu dịch vụ tiếng Việt/Anh và câu HP, cùng 2 ca định dạng nguồn; giữ kiểm tra từ chối nguồn sai. Bộ 40 câu tra cứu vẫn đạt 40/40. Sau build lại backend CPU, cùng câu hỏi Andre qua HTTP thật trả 200, insufficient_evidence=false và câu trả lời liệt kê dịch vụ kèm nguồn Wikidot. Không nhập CSV, tạo lại vector hoặc sửa model/revision.
 
@@ -138,9 +138,9 @@ Người dùng hỏi “Rosaria có thể làm gì cho người chơi phân bổ
 
 Ứng viên bỏ record_role=view/detail. Chỉ mở rộng tên ngắn có cơ sở từ tên NPC trong dataset và các đối tượng có cùng tên gọi đó; không coi mọi từ trong câu là tên cần chọn. Cùng tên NPC ở npcs/enemies/quests được ưu tiên về npcs. Dấu hiệu loại khiên/nhẫn/vũ khí/covenant hỗ trợ phân biệt, còn câu dịch vụ/vai trò/phân bổ ưu tiên NPC và general_information/facts. Nếu chỉ nhắc NPC để tìm một vật phẩm liên quan, giữ phạm vi vector ban đầu để vẫn tìm được vật phẩm như Estus Shard. Các quy tắc này chưa giải quyết đầy đủ tên dịch, biệt danh không có trong tên nguồn và lỗi chính tả.
 
-Nếu còn nhiều ứng viên, retriever trả items rỗng cùng needs_clarification và tối đa 8 clarification_options gồm name/table_name, trước bước embedding. Chat trả câu hỏi làm rõ, sources rỗng và không gọi Gemini. Thêm hai trường response với mặc định false/danh sách rỗng để tương thích các trường cũ. Người dùng gửi request mới với tên đầy đủ hoặc table_name đã chọn; chưa lưu lựa chọn hội thoại. Ví dụ Swagger chỉ có query để tránh gửi nhầm table_name="string".
+Nếu còn nhiều ứng viên, retriever trả items rỗng cùng needs_clarification và tối đa 8 clarification_options gồm name/table_name, trước bước embedding. Chat trả câu hỏi làm rõ, sources rỗng và không gọi nhà cung cấp cũ. Thêm hai trường response với mặc định false/danh sách rỗng để tương thích các trường cũ. Người dùng gửi request mới với tên đầy đủ hoặc table_name đã chọn; chưa lưu lựa chọn hội thoại. Ví dụ Swagger chỉ có query để tránh gửi nhầm table_name="string".
 
-Đã kiểm tra: 158 kiểm thử đạt, gồm 28 ca mới cho tên ngắn, mơ hồ, loại đối tượng, cùng tên ở bảng phụ, phạm vi tìm vật phẩm liên quan, nhánh chat không gọi Gemini, response và ví dụ OpenAPI. Bộ 40 câu cũ trên CPU giữ 40/40, không thay câu hỏi/tiêu chí để đạt. Compose CPU/GPU hợp lệ; backend CPU đã build/chạy lại. HTTP thật: câu Rosaria tiếng Việt trên trả 200, needs_clarification=false và câu trả lời có nguồn về respec/ngoại hình; chỉ hỏi Rosaria trả câu hỏi làm rõ; table_name=npcs chọn đúng NPC; các câu ngắn về Andre/Siegward tìm đúng nhân vật. Không tạo lại vector hoặc nhập CSV; PostgreSQL giữ entities/facts 27.253, chunks 34.676, relations 26.197.
+Đã kiểm tra: 158 kiểm thử đạt, gồm 28 ca mới cho tên ngắn, mơ hồ, loại đối tượng, cùng tên ở bảng phụ, phạm vi tìm vật phẩm liên quan, nhánh chat không gọi nhà cung cấp cũ, response và ví dụ OpenAPI. Bộ 40 câu cũ trên CPU giữ 40/40, không thay câu hỏi/tiêu chí để đạt. Compose CPU/GPU hợp lệ; backend CPU đã build/chạy lại. HTTP thật: câu Rosaria tiếng Việt trên trả 200, needs_clarification=false và câu trả lời có nguồn về respec/ngoại hình; chỉ hỏi Rosaria trả câu hỏi làm rõ; table_name=npcs chọn đúng NPC; các câu ngắn về Andre/Siegward tìm đúng nhân vật. Không tạo lại vector hoặc nhập CSV; PostgreSQL giữ entities/facts 27.253, chunks 34.676, relations 26.197.
 
 Các file sửa/thêm và thứ tự đọc:
 
@@ -148,7 +148,7 @@ Các file sửa/thêm và thứ tự đọc:
 | --- | --- | --- |
 | 1 | [entity_resolution.py](../backend/app/rag/entity_resolution.py) | Quy tắc tên ngắn, loại/ý định và danh sách lựa chọn |
 | 2 | [repositories.py](../backend/app/storage/postgres/repositories.py), [retriever.py](../backend/app/rag/retriever.py) | Đọc ứng viên, chọn hoặc hỏi lại, chọn bằng chứng và phạm vi vector |
-| 3 | [schemas/chat.py](../backend/app/api/schemas/chat.py), [chat_service.py](../backend/app/services/chat_service.py) | Response làm rõ, ví dụ Swagger và bỏ qua Gemini khi còn mơ hồ |
+| 3 | [schemas/chat.py](../backend/app/api/schemas/chat.py), [chat_service.py](../backend/app/services/chat_service.py) | Response làm rõ, ví dụ Swagger và bỏ qua nhà cung cấp cũ khi còn mơ hồ |
 | 4 | [test_entity_resolution.py](../backend/tests/unit/test_entity_resolution.py), [test_retrieval.py](../backend/tests/integration/test_retrieval.py), [test_chat.py](../backend/tests/unit/test_chat.py), [test_chat_route.py](../backend/tests/unit/test_chat_route.py) | Các tình huống mới và hồi quy |
 | 5 | [README](../README.md), [api.md](api.md), [code-guide.md](code-guide.md), [data-format.md](data-format.md), [learning-notes.md](learning-notes.md), [operations.md](operations.md), decisions.md — trang này | Cách dùng, hợp đồng và sơ đồ theo tiến độ |
 
@@ -162,9 +162,9 @@ Tái hiện câu “Coiled Sword dùng ở đâu và có công dụng gì?”: s
 
 Tái hiện “tôi muốn học phép thuật hỏa thì học ở ai”: vector thuần trả địa điểm, lore phép và sách, thiếu đoạn nói rõ người dạy. PostgreSQL đã có Cornyx/Karla với vai trò trainer/merchant và nhóm Pyromancy, nên đây là thiếu bước nhận ý định/thuật ngữ để chọn bằng chứng.
 
-Thêm query_intent.learning_topic(): ý học/dạy và đúng một nhóm Pyromancy/Sorcery/Miracles, gồm một số cách gọi tiếng Việt. Khi chưa nhận tên cụ thể và bộ lọc cho phép npcs, find_teaching_chunks() đọc đoạn general_information/facts/description có nhóm phép và dấu hiệu dạy/bán. Câu embedding bổ sung tên nhóm cùng teacher/trainer/learn, tìm trong npcs và gộp với SQL; khi SQL tìm được người dạy thì chỉ gộp vector của các NPC đó. Gemini nhận câu hỏi gốc. Không có tên NPC/đáp án viết sẵn trong logic, không thêm LLM gọi trước để viết lại query.
+Thêm query_intent.learning_topic(): ý học/dạy và đúng một nhóm Pyromancy/Sorcery/Miracles, gồm một số cách gọi tiếng Việt. Khi chưa nhận tên cụ thể và bộ lọc cho phép npcs, find_teaching_chunks() đọc đoạn general_information/facts/description có nhóm phép và dấu hiệu dạy/bán. Câu embedding bổ sung tên nhóm cùng teacher/trainer/learn, tìm trong npcs và gộp với SQL; khi SQL tìm được người dạy thì chỉ gộp vector của các NPC đó. nhà cung cấp cũ nhận câu hỏi gốc. Không có tên NPC/đáp án viết sẵn trong logic, không thêm LLM gọi trước để viết lại query.
 
-Đã kiểm tra: 172 kiểm thử đạt, thêm 11 ca thuật ngữ/ý định và 3 ca PostgreSQL thật cho bằng chứng người dạy, câu tự nhiên và bộ lọc. Bộ 40 câu cũ trên CPU giữ 40/40. Backend CPU build/chạy lại thành công. HTTP thật đúng câu gốc trả 200, mode hybrid, insufficient_evidence=false; Gemini trả Cornyx of the Great Swamp và Karla kèm hai nguồn Wikidot từ dữ liệu. Không nhập CSV, index lại hoặc đổi model/revision; đây là thay đổi truy hồi query và bằng chứng.
+Đã kiểm tra: 172 kiểm thử đạt, thêm 11 ca thuật ngữ/ý định và 3 ca PostgreSQL thật cho bằng chứng người dạy, câu tự nhiên và bộ lọc. Bộ 40 câu cũ trên CPU giữ 40/40. Backend CPU build/chạy lại thành công. HTTP thật đúng câu gốc trả 200, mode hybrid, insufficient_evidence=false; nhà cung cấp cũ trả Cornyx of the Great Swamp và Karla kèm hai nguồn Wikidot từ dữ liệu. Không nhập CSV, index lại hoặc đổi model/revision; đây là thay đổi truy hồi query và bằng chứng.
 
 Giới hạn: các thuật ngữ đã định nghĩa là quy tắc, chưa phải hiểu mọi cách nói về phép thuật. Khi thiếu nhóm hoặc nhận nhiều nhóm thì giữ luồng thông thường, không tự chọn nhóm đầu tiên. Chưa bổ sung đánh giá sinh câu trả lời hàng loạt cho toàn bộ phép/NPC.
 
@@ -174,11 +174,11 @@ File thay đổi và thứ tự đọc: [query_intent.py](../backend/app/rag/que
 
 Thêm query_planner.md và query_planner.py cho POST /api/chat. Câu tự nhiên được lập kế hoạch retrieve/clarify từ câu hỏi gốc, history rỗng, danh mục thật và tối đa 20 ứng viên tên/ID PostgreSQL. Cấp +N hoặc cảnh báo ràng buộc giữ luồng quy tắc cũ; infusion chưa có cấp có thể hỏi lại. Tên đơn lẻ còn nhiều danh tính được chốt hỏi lại bằng dữ liệu trước khi gọi model. GET /api/search và lệnh evaluate vẫn chỉ dùng retriever cũ.
 
-Backend kiểm tra JSON/schema, tối đa 3 truy vấn, phạm vi table_name, ID thuộc đúng bảng/ứng viên, tên thực thể mới và các số trong truy vấn. Query chỉ là tên bảng bị từ chối. Trước tra cứu retrieval_feedback=null nên không cho planner kết luận insufficient_evidence. Khi lấy ID cụ thể, lọc items bằng cặp bảng/ID. Nhiều truy vấn được lấy xen kẽ, bỏ trùng chunk_id, giới hạn tổng cộng limit bằng chứng; Gemini viết đáp án bằng câu hỏi gốc. Các kiểm tra này chưa chứng minh ngữ nghĩa toàn bộ kế hoạch đúng.
+Backend kiểm tra JSON/schema, tối đa 3 truy vấn, phạm vi table_name, ID thuộc đúng bảng/ứng viên, tên thực thể mới và các số trong truy vấn. Query chỉ là tên bảng bị từ chối. Trước tra cứu retrieval_feedback=null nên không cho planner kết luận insufficient_evidence. Khi lấy ID cụ thể, lọc items bằng cặp bảng/ID. Nhiều truy vấn được lấy xen kẽ, bỏ trùng chunk_id, giới hạn tổng cộng limit bằng chứng; nhà cung cấp cũ viết đáp án bằng câu hỏi gốc. Các kiểm tra này chưa chứng minh ngữ nghĩa toàn bộ kế hoạch đúng.
 
-Dùng chung request_json() trong generator cho transport HTTP/schema/lỗi, không thêm dependency. Một lượt hiểu câu hỏi và một lượt viết đáp án, tối đa hai lời gọi Gemini cho câu tự nhiên; timeout 30 giây mỗi lượt, không tự retry, store=false. Khi hỏi lại hoặc thiếu bằng chứng thì bỏ lượt viết đáp án; planner có thể đã tiêu thụ quota. Không có vòng agent, lịch sử chat, feedback loop hoặc model thứ hai. Không ghi database hoặc đổi vector/model embedding.
+Dùng chung request_json() trong generator cho transport HTTP/schema/lỗi, không thêm dependency. Một lượt hiểu câu hỏi và một lượt viết đáp án, tối đa hai lời gọi nhà cung cấp cũ cho câu tự nhiên; timeout 30 giây mỗi lượt, không tự retry, store=false. Khi hỏi lại hoặc thiếu bằng chứng thì bỏ lượt viết đáp án; planner có thể đã tiêu thụ quota. Không có vòng agent, lịch sử chat, feedback loop hoặc model thứ hai. Không ghi database hoặc đổi vector/model embedding.
 
-Thử thực tế phát hiện model từng tự chọn NPC cho tên Rosaria trống ngữ cảnh và từng tạo query rời chủ đề/quan hệ. Đã thêm chốt tên đơn lẻ, từ chối query chỉ tên bảng và làm rõ prompt giữ quan hệ cần tìm. Kế hoạch tự thêm tên ngoài ngữ cảnh bị trả 502; một lượt Gemini lỗi dịch vụ trả 503. Không thay bằng câu trả lời ngoài dữ liệu hoặc bỏ validator để che lỗi.
+Thử thực tế phát hiện model từng tự chọn NPC cho tên Rosaria trống ngữ cảnh và từng tạo query rời chủ đề/quan hệ. Đã thêm chốt tên đơn lẻ, từ chối query chỉ tên bảng và làm rõ prompt giữ quan hệ cần tìm. Kế hoạch tự thêm tên ngoài ngữ cảnh bị trả 502; một lượt nhà cung cấp cũ lỗi dịch vụ trả 503. Không thay bằng câu trả lời ngoài dữ liệu hoặc bỏ validator để che lỗi.
 
 Kiểm tra cuối: 192 kiểm thử đạt, gồm 16 ca planner, 3 ca service mới và 1 ca context PostgreSQL thật, giữ các kiểm thử cũ. HTTP thật xác nhận “Cái đó dùng ở đâu?” hỏi lại khi không có lịch sử; Rosaria hỏi lại với ứng viên thật; câu học hỏa thuật trả Cornyx/Karla kèm nguồn; Heavy +10 vẫn trả sát thương 190 qua luồng cũ. Backend CPU đã build/chạy lại. Bộ 40 câu hiện chỉ đánh giá retriever, không phải benchmark planner hoặc chất lượng LLM; chưa đánh giá planner trên toàn bộ 40 câu hoặc GPU trong lần này.
 
@@ -198,7 +198,7 @@ Prompt nằm trong image và được cache trong process: sửa answer.md/query
 
 Người dùng thử “Lothric Knight Sword Heavy có sát thương bao nhiêu?” nhưng chat trả thiếu bằng chứng, không hỏi cấp như dự kiến. Trước đó việc chọn clarify cho thiếu cấp phụ thuộc vào model; kiểm thử giả lập model chọn clarify chưa bảo đảm hành vi thực tế. Thêm missing_upgrade_condition() trước planner/bypass +N, dùng get_upgrade_variants() đọc các cặp level/infusion thực sự có trong metadata chunks theo tên đã nhận.
 
-Với câu hỏi damage/sát thương/scaling/thông số, lọc các biến thể theo điều kiện người dùng đã nói. Thiếu cấp mà còn nhiều cấp thì hỏi cấp; có cấp nhưng thiếu infusion và còn nhiều loại thì hỏi infusion. Mỗi lần chỉ một câu, không gọi Gemini. Câu mô tả/tổng quan/so sánh không bị ép chọn cấp bởi chốt này. Không có biến thể phù hợp hoặc chỉ còn một lựa chọn thì không tạo mơ hồ giả; giữ đường tra cứu/planner hiện có. GET /api/search không đổi.
+Với câu hỏi damage/sát thương/scaling/thông số, lọc các biến thể theo điều kiện người dùng đã nói. Thiếu cấp mà còn nhiều cấp thì hỏi cấp; có cấp nhưng thiếu infusion và còn nhiều loại thì hỏi infusion. Mỗi lần chỉ một câu, không gọi nhà cung cấp cũ. Câu mô tả/tổng quan/so sánh không bị ép chọn cấp bởi chốt này. Không có biến thể phù hợp hoặc chỉ còn một lựa chọn thì không tạo mơ hồ giả; giữ đường tra cứu/planner hiện có. GET /api/search không đổi.
 
 198 kiểm thử đạt, thêm 4 ca unit và 2 ca PostgreSQL thật, giữ test cũ. Sau build lại CPU, HTTP thật xác nhận câu Heavy thiếu cấp trả needs_clarification=true và hỏi +N; Claymore +10 thiếu infusion hỏi infusion; Heavy +10 đầy đủ vẫn trả sát thương 190 có nguồn. Chưa có lịch sử: người dùng cần gửi lại câu đầy đủ, không chỉ +10. Không nạp CSV, ghi database hoặc tạo lại vector.
 
@@ -206,7 +206,7 @@ File sửa và thứ tự đọc: `query_planner.py` (đã xóa) → [repositori
 
 ## 29/11/2026 — Sửa chặn nhầm tên trong planner
 
-Theo mục A của [chat-evaluation.md](chat-evaluation.md), 10 câu (C01, C31, C33, C37, C39, C58, C60, C66, C68, C73) trả 502 “Gemini inserted an entity absent from the question context”. Tái hiện trên PostgreSQL thật: `find_query_names()` tìm chuỗi con trên mọi bảng, nên “level up” khớp `Level` (character_stats), “leather armor” khớp `Leather Armor` (armor) khi truy vấn ở armor_sets, “draw” khớp `Raw`, “hollowing” khớp `Hollow`. Context planner của C01 thiếu Fire Keeper vì Fire/Keeper là từ chung bị alias token bỏ qua.
+Theo mục A của [chat-evaluation.md](chat-evaluation.md), 10 câu (C01, C31, C33, C37, C39, C58, C60, C66, C68, C73) trả 502 “nhà cung cấp cũ inserted an entity absent from the question context”. Tái hiện trên PostgreSQL thật: `find_query_names()` tìm chuỗi con trên mọi bảng, nên “level up” khớp `Level` (character_stats), “leather armor” khớp `Leather Armor` (armor) khi truy vấn ở armor_sets, “draw” khớp `Raw`, “hollowing” khớp `Hollow`. Context planner của C01 thiếu Fire Keeper vì Fire/Keeper là từ chung bị alias token bỏ qua.
 
 Thay đổi, giữ nguyên các chốt bảng/ID/số và hỏi cấp/infusion:
 
@@ -214,9 +214,9 @@ Thay đổi, giữ nguyên các chốt bảng/ID/số và hỏi cấp/infusion:
 - `get_planner_context()` đặt tên đầy đủ nêu trong câu trước ứng viên alias, bỏ hàng view/detail (ví dụ 24 hàng npcs_stats của Fire Keeper) và giữ thứ tự ưu tiên khi cắt 20 ID.
 - Kế hoạch sai được gửi lại planner đúng một lượt với `plan_feedback` gồm lỗi và kế hoạch bị từ chối; vẫn sai thì `plan_question()` trả None để tra cứu câu gốc như GET /api/search. Lỗi dịch vụ 429/503/504 và JSON sai schema không qua nhánh này.
 
-Kiểm tra: 207 kiểm thử đạt, 1 bỏ qua (test Qdrant cần TEST_QDRANT=1), gồm 6 ca unit và 6 ca PostgreSQL thật mới; sửa 3 test cũ vốn yêu cầu GeminiError thành yêu cầu không dùng kế hoạch sai. Sau `make backend`, HTTP thật gửi lại 10 câu: cả 10 trả 200, 9 câu có đáp án kèm nguồn, log không có lượt nào phải quay về câu gốc. C33 “bà Rosaria đổi chỉ số được không?” vẫn hỏi lại Londor Pale Shade hay Rosaria: đây là chốt tên mơ hồ của retriever (“đổi chỉ số” chưa được nhận là câu hỏi dịch vụ), thuộc mục C, chưa sửa. Thử lại C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?” và Heavy thiếu cấp: hành vi giữ như trước (C11 gặp 503 tạm thời, gửi lại đạt). Không chạy lại toàn bộ 90 payload; không ingest/index lại.
+Kiểm tra: 207 kiểm thử đạt, 1 bỏ qua (test Qdrant cần TEST_QDRANT=1), gồm 6 ca unit và 6 ca PostgreSQL thật mới; sửa 3 test cũ vốn yêu cầu LegacyModelError thành yêu cầu không dùng kế hoạch sai. Sau `make backend`, HTTP thật gửi lại 10 câu: cả 10 trả 200, 9 câu có đáp án kèm nguồn, log không có lượt nào phải quay về câu gốc. C33 “bà Rosaria đổi chỉ số được không?” vẫn hỏi lại Londor Pale Shade hay Rosaria: đây là chốt tên mơ hồ của retriever (“đổi chỉ số” chưa được nhận là câu hỏi dịch vụ), thuộc mục C, chưa sửa. Thử lại C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?” và Heavy thiếu cấp: hành vi giữ như trước (C11 gặp 503 tạm thời, gửi lại đạt). Không chạy lại toàn bộ 90 payload; không ingest/index lại.
 
-Sửa đổi có thể thêm một lượt Gemini khi kế hoạch đầu sai. File: `query_planner.py` (đã xóa), `query_planner.md` (đã xóa), [repositories.py](../backend/app/storage/postgres/repositories.py); test: `test_query_planner.py` (đã xóa), [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
+Sửa đổi có thể thêm một lượt nhà cung cấp cũ khi kế hoạch đầu sai. File: `query_planner.py` (đã xóa), `query_planner.md` (đã xóa), [repositories.py](../backend/app/storage/postgres/repositories.py); test: `test_query_planner.py` (đã xóa), [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
 
 ## 29/11/2026 — Giữ đáp án khi planner chọn sai mục tiêu
 
@@ -231,9 +231,9 @@ Thay đổi:
 
 - `plan_error()` từ chối kế hoạch thêm hoặc đổi cấp/infusion so với câu gốc (bỏ điều kiện vẫn cho phép, số vẫn do kiểm tra số cũ giữ); kế hoạch bị từ chối đi qua lượt sửa/dự phòng của mục A.
 - `QueryPlan.offered_entities` ghi các (bảng, ID) đã đưa cho model. `locked_items()` chỉ loại item thuộc tập này mà planner không chọn và tên không có trong câu gốc. Rosaria NPC vẫn loại được Soul of Rosaria.
-- `answer_question()` tra cứu thêm câu gốc qua `retrieve()` làm nhóm cuối khi xen kẽ; bỏ qua nếu nhánh này hỏi lại hoặc có cảnh báo, và không đổi mode/warnings của kế hoạch. Thêm một lượt tra cứu/embedding, không thêm lượt Gemini.
+- `answer_question()` tra cứu thêm câu gốc qua `retrieve()` làm nhóm cuối khi xen kẽ; bỏ qua nếu nhánh này hỏi lại hoặc có cảnh báo, và không đổi mode/warnings của kế hoạch. Thêm một lượt tra cứu/embedding, không thêm lượt nhà cung cấp cũ.
 
-Kiểm tra: 216 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), gồm 7 ca chat và 3 ca planner mới; sửa test lọc entity_ids và test xen kẽ theo hành vi mới. Sau `make backend`, chẩn đoán thật: C59 2/2, C72 2/2, C35 và C70 1/1 lượt có đáp án đúng kèm nguồn. Gửi lại qua HTTP 10 câu mục A và C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?”, Heavy thiếu cấp: hành vi giữ như trước; C31, C33, C60 gặp Gemini 503 rồi đạt khi gửi lại. C33 vẫn hỏi lại (mục C). Một số câu tiếng Việt còn sai chữ (C37, câu học hỏa thuật) thuộc mục D. Không chạy lại toàn bộ 90 payload; không ingest/index lại.
+Kiểm tra: 216 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), gồm 7 ca chat và 3 ca planner mới; sửa test lọc entity_ids và test xen kẽ theo hành vi mới. Sau `make backend`, chẩn đoán thật: C59 2/2, C72 2/2, C35 và C70 1/1 lượt có đáp án đúng kèm nguồn. Gửi lại qua HTTP 10 câu mục A và C11, C12, C15, câu học hỏa thuật, “Cái đó dùng ở đâu?”, Heavy thiếu cấp: hành vi giữ như trước; C31, C33, C60 gặp nhà cung cấp cũ 503 rồi đạt khi gửi lại. C33 vẫn hỏi lại (mục C). Một số câu tiếng Việt còn sai chữ (C37, câu học hỏa thuật) thuộc mục D. Không chạy lại toàn bộ 90 payload; không ingest/index lại.
 
 Còn lại: `GET /api/search` với câu chứa từ trùng infusion (ví dụ “Karla dark sorceries”) vẫn lọc biến thể và trả rỗng; chưa sửa vì đây là hành vi retriever chung. File: `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py); test: [test_chat.py](../backend/tests/unit/test_chat.py), `test_query_planner.py` (đã xóa).
 
@@ -252,35 +252,35 @@ Thay đổi:
 - `name_phrase()` + `find_phrase_chunks()`: khi câu không có tên thực thể nhưng chứa phần đầu (≥ 2 từ, không kết thúc bằng of/the) của tên ứng viên dài hơn, tìm chunk nhắc đúng cụm đó, loại chỗ cụm tiếp tục thành tên dài hơn; chunk vector của tên dài hơn bị bỏ.
 - answer.md (đã xóa): trả lời phần có bằng chứng và nói rõ phần thiếu, với insufficient_evidence=false; tên gần giống là đối tượng khác; bằng chứng của thực thể khác nhắc tên được hỏi vẫn dùng được.
 
-Kiểm tra: 230 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), thêm 14 ca unit/PostgreSQL thật. Chẩn đoán thật sau `make backend`: C33 2/2 trả lời Rosaria đổi chỉ số kèm nguồn, không hỏi lại; C26 3/3 sau khi sửa prompt nêu Coiled Sword được rút từ Iudex Gundyr ở Cemetery of Ash và nói bằng chứng không nêu công dụng (trước khi nêu rõ ý nghĩa cờ: 1/2 rồi 0/3). Gửi lại qua HTTP: câu dữ liệu không có (“Fire Keeper thích ăn món gì?”) và Heavy +99 vẫn từ chối; C01, C31, C33, C35, C37, C39, C58, C59, C73, C11, C12, C15, “Cái đó dùng ở đâu?”, Heavy thiếu cấp giữ hành vi đúng. C72 trả từ chối trong lượt HTTP này; chưa xác định được nguyên nhân vì lượt chẩn đoán sau đó gặp Gemini 429. C60, C66, C68 và câu học hỏa thuật cũng gặp 429; thử lại sau đó vẫn 429 (hết hạn mức), nên năm câu này chưa được kiểm lại sau thay đổi prompt. Câu trả lời C26 lẫn tiếng Anh và tiếng Việt (mục D).
+Kiểm tra: 230 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT), thêm 14 ca unit/PostgreSQL thật. Chẩn đoán thật sau `make backend`: C33 2/2 trả lời Rosaria đổi chỉ số kèm nguồn, không hỏi lại; C26 3/3 sau khi sửa prompt nêu Coiled Sword được rút từ Iudex Gundyr ở Cemetery of Ash và nói bằng chứng không nêu công dụng (trước khi nêu rõ ý nghĩa cờ: 1/2 rồi 0/3). Gửi lại qua HTTP: câu dữ liệu không có (“Fire Keeper thích ăn món gì?”) và Heavy +99 vẫn từ chối; C01, C31, C33, C35, C37, C39, C58, C59, C73, C11, C12, C15, “Cái đó dùng ở đâu?”, Heavy thiếu cấp giữ hành vi đúng. C72 trả từ chối trong lượt HTTP này; chưa xác định được nguyên nhân vì lượt chẩn đoán sau đó gặp nhà cung cấp cũ 429. C60, C66, C68 và câu học hỏa thuật cũng gặp 429; thử lại sau đó vẫn 429 (hết hạn mức), nên năm câu này chưa được kiểm lại sau thay đổi prompt. Câu trả lời C26 lẫn tiếng Anh và tiếng Việt (mục D).
 
 Thay đổi prompt áp dụng cho mọi câu trả lời: câu chỉ có bằng chứng một phần giờ được trả lời một phần thay vì từ chối. Chưa chạy lại toàn bộ 90 payload. File: [entity_resolution.py](../backend/app/rag/entity_resolution.py), [retriever.py](../backend/app/rag/retriever.py), [repositories.py](../backend/app/storage/postgres/repositories.py), `query_planner.py` (đã xóa), [chat_service.py](../backend/app/services/chat_service.py), answer.md (đã xóa).
 
 ## 29/11/2026 — Trả lời thay vì hỏi lại; planner chỉ khi cần; model dự phòng
 
-Vấn đề: sửa câu mơ hồ làm hỏng câu thông thường và ngược lại, vì mỗi lần chỉ kiểm vài câu đang lỗi; nhiều lỗi đến từ planner (Gemini) hiểu sai câu đã rõ. Hôm nay cũng hết 500 lượt/ngày của Gemini 3.5 Flash-Lite.
+Vấn đề: sửa câu mơ hồ làm hỏng câu thông thường và ngược lại, vì mỗi lần chỉ kiểm vài câu đang lỗi; nhiều lỗi đến từ planner (nhà cung cấp cũ) hiểu sai câu đã rõ. Hôm nay cũng hết 500 lượt/ngày của nhà cung cấp cũ 3.5 lightweight-model.
 
 Thay đổi, giữ code ngắn:
 
 - **Bộ hồi quy chat** `make evaluate-chat` ([evaluate_chat.py](../backend/scripts/evaluate_chat.py), [chat_cases.json](../backend/tests/fixtures/chat_cases.json)): 36 câu chia nhóm normal/variant/refuse/clarify/ambiguous/natural, mỗi câu ghi kết quả mong đợi; lỗi 429/5xx thử lại và báo riêng. Chạy sau mỗi lần sửa RAG.
 - **Không hỏi lại** (`retrieve()`): tên ngắn khớp nhiều đối tượng thì lấy bằng chứng tối đa 3 đối tượng (NPC trước, `interleave()`); thiếu cấp/infusion thì `pick_variants()` lấy biến thể thật (cấp thấp nhất/cao nhất; nhánh chuẩn Physical/Default/Unique/Boss/Bow khi thiếu infusion). Biến thể không tồn tại vẫn từ chối. Planner không được hỏi lại kèm lựa chọn; chỉ còn hỏi lại khi câu không có đối tượng nào (“Cái đó dùng ở đâu?”).
-- **Planner chỉ khi quy tắc không hiểu** (`plan_question()`): câu có tên đầy đủ, cấp/infusion, tên ngắn giải được, chủ đề học phép hoặc cụm tên như Coiled Sword không gọi Gemini để phân tích. Bỏ `missing_upgrade_condition()`.
-- **Model dự phòng**: `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`, đã xác minh có trong danh sách model của key) khi model chính trả 429/503; lỗi key/cấu hình/timeout không chuyển.
+- **Planner chỉ khi quy tắc không hiểu** (`plan_question()`): câu có tên đầy đủ, cấp/infusion, tên ngắn giải được, chủ đề học phép hoặc cụm tên như Coiled Sword không gọi nhà cung cấp cũ để phân tích. Bỏ `missing_upgrade_condition()`.
+- **Model dự phòng**: `LEGACY_LLM_FALLBACK_MODEL` (mặc định `legacy-3.1-lightweight-model`, đã xác minh có trong danh sách model của key) khi model chính trả 429/503; lỗi key/cấu hình/timeout không chuyển.
 - answer.md (đã xóa): nhiều đối tượng/biến thể thì nêu từng cái, không hỏi người dùng; câu tiếng Việt viết tiếng Việt có dấu, giữ tên game tiếng Anh.
 
-Kiểm tra: 242 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT). `make evaluate-chat` với Gemini thật (model chính đã hết hạn mức ngày nên chạy bằng model dự phòng): 34/36 lượt đầu; hai câu sai (C04 trả Wolf Ring +1, C68 trả lore từ Fallen Knight) là đáp án đúng nhưng kỳ vọng quá hẹp, đã nới kỳ vọng và chạy lại: 36/36. Chưa chạy lại bằng model chính sau khi hạn mức hồi; chưa chạy lại toàn bộ 90 payload cũ.
+Kiểm tra: 242 kiểm thử đạt, 1 bỏ qua (TEST_QDRANT). `make evaluate-chat` với nhà cung cấp cũ thật (model chính đã hết hạn mức ngày nên chạy bằng model dự phòng): 34/36 lượt đầu; hai câu sai (C04 trả Wolf Ring +1, C68 trả lore từ Fallen Knight) là đáp án đúng nhưng kỳ vọng quá hẹp, đã nới kỳ vọng và chạy lại: 36/36. Chưa chạy lại bằng model chính sau khi hạn mức hồi; chưa chạy lại toàn bộ 90 payload cũ.
 
-## 29/11/2026 — Bỏ planner Gemini: mỗi câu hỏi đúng một request
+## 29/11/2026 — Bỏ planner nhà cung cấp cũ: mỗi câu hỏi đúng một request
 
-Vấn đề: hạn mức Gemini 3.5 Flash-Lite tính theo request (15 RPM, 500 RPD), và đã hết trong ngày. Planner có thể thêm 1–2 request cho mỗi câu (lập kế hoạch, sửa kế hoạch) trước lượt viết đáp án.
+Vấn đề: hạn mức nhà cung cấp cũ 3.5 lightweight-model tính theo request (15 RPM, 500 RPD), và đã hết trong ngày. Planner có thể thêm 1–2 request cho mỗi câu (lập kế hoạch, sửa kế hoạch) trước lượt viết đáp án.
 
-Đo không gọi Gemini (thay `request_json` bằng hàm báo hiệu) trên 36 câu `chat_cases.json`: planner chỉ chạy ở 2 câu (C66, T02). Với C66, `retrieve()` câu gốc đã có `Leather Set` trong top 5. T02 (“Cái đó dùng ở đâu?”) là câu duy nhất cần planner, để hỏi lại.
+Đo không gọi nhà cung cấp cũ (thay `request_json` bằng hàm báo hiệu) trên 36 câu `chat_cases.json`: planner chỉ chạy ở 2 câu (C66, T02). Với C66, `retrieve()` câu gốc đã có `Leather Set` trong top 5. T02 (“Cái đó dùng ở đâu?”) là câu duy nhất cần planner, để hỏi lại.
 
 Quyết định:
 - Xóa `query_planner.py`, `prompts/query_planner.md`, `get_planner_context()` và nhánh `retrieve_planned`/`locked_query`/`locked_items` trong chat service. `answer_question()` gọi `retrieve()` với câu gốc rồi `generate()` đúng một lần.
 - `GeneratedAnswer` thêm `needs_clarification` (mặc định false); answer.md chỉ cho hỏi lại khi câu không nêu đối tượng nào và dựa vào đại từ chưa rõ. Response API giữ `needs_clarification` và `clarification_options` (luôn rỗng) để tương thích.
 
-Đánh đổi: câu rất mơ hồ không được Gemini viết lại thành truy vấn tốt hơn trước khi tìm; vẫn cần một lượt Gemini cho T02 nhưng không còn 2–3 lượt. Model dự phòng vẫn có thể thêm một request khi model chính trả 429/503.
+Đánh đổi: câu rất mơ hồ không được nhà cung cấp cũ viết lại thành truy vấn tốt hơn trước khi tìm; vẫn cần một lượt nhà cung cấp cũ cho T02 nhưng không còn 2–3 lượt. Model dự phòng vẫn có thể thêm một request khi model chính trả 429/503.
 
 Kiểm tra: unit test và integration chỉ đọc (TEST_POSTGRES=1) đạt; chưa chạy lại `make evaluate-chat` vì hết hạn mức. File: [chat_service.py](../backend/app/services/chat_service.py), [generator.py](../backend/app/rag/generator.py), answer.md (đã xóa), [test_chat.py](../backend/tests/unit/test_chat.py).
 
@@ -296,9 +296,9 @@ Bổ sung giao diện ngày 29/11/2026: tiếp tục áp dụng Taste Skill theo
 
 ## 29/11/2026 — Nhớ 2 câu trước, tên Ashen Wan, chia sẻ qua LAN/Radmin và log truy cập
 
-**Nhớ 2 câu trước.** Web gửi kèm `history` (tối đa 2 lượt đã có trả lời); backend không lưu gì. Tra câu gốc trước; chỉ khi câu không tự tìm ra đối tượng mới ghép câu hỏi trước để tra lại, nên câu tự nêu tên hoặc câu hỏi chung không bị kéo về chủ đề cũ. Vẫn đúng một lượt Gemini mỗi câu, không thêm bước Gemini viết lại câu hỏi. Lần thử đầu, model lite có lúc vẫn hỏi lại dù đã có history; vì vậy backend gửi thêm `follow_up_of` (câu hỏi trước đã dùng để tra) và prompt cấm hỏi lại khi có trường này. Sau đó 3/3 lần thử thật trả lời đúng.
+**Nhớ 2 câu trước.** Web gửi kèm `history` (tối đa 2 lượt đã có trả lời); backend không lưu gì. Tra câu gốc trước; chỉ khi câu không tự tìm ra đối tượng mới ghép câu hỏi trước để tra lại, nên câu tự nêu tên hoặc câu hỏi chung không bị kéo về chủ đề cũ. Vẫn đúng một lượt nhà cung cấp cũ mỗi câu, không thêm bước nhà cung cấp cũ viết lại câu hỏi. Lần thử đầu, model lite có lúc vẫn hỏi lại dù đã có history; vì vậy backend gửi thêm `follow_up_of` (câu hỏi trước đã dùng để tra) và prompt cấm hỏi lại khi có trường này. Sau đó 3/3 lần thử thật trả lời đúng.
 
-**Tên Ashen Wan.** Câu hỏi về chính bot được nhận bằng regex có đại từ ngôi thứ hai (bạn/mày/cậu/em/bot, you) và trả câu cố định, không tra cứu hay gọi Gemini. Chỉ sửa prompt là không đủ vì câu này không có bằng chứng nên Gemini không được gọi.
+**Tên Ashen Wan.** Câu hỏi về chính bot được nhận bằng regex có đại từ ngôi thứ hai (bạn/mày/cậu/em/bot, you) và trả câu cố định, không tra cứu hay gọi nhà cung cấp cũ. Chỉ sửa prompt là không đủ vì câu này không có bằng chứng nên nhà cung cấp cũ không được gọi.
 
 **Chia sẻ web.** Thêm `WEB_BIND` (mặc định `127.0.0.1`) cho cổng web; backend và database vẫn chỉ ở localhost vì trình duyệt gọi qua proxy Vite. Mở qua IP thì trang trắng do `crypto.randomUUID()` chỉ có trong secure context (localhost/HTTPS); đổi sang dự phòng `crypto.getRandomValues()`. `make urls` in địa chỉ mọi cổng và IP LAN/Radmin cho web.
 
@@ -419,9 +419,9 @@ Cả hai là hàm thuần, không gọi database hay LLM; B3 sẽ dùng chúng.
 
 ## 30/11/2026 — Phần B đổi thiết kế: đúng 1 request LLM mỗi câu
 
-**Yêu cầu.** Mỗi câu hỏi tốn đúng 1 request Gemini; câu trả lời đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính, có nguồn.
+**Yêu cầu.** Mỗi câu hỏi tốn đúng 1 request nhà cung cấp cũ; câu trả lời đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính, có nguồn.
 
-**Hệ quả.** Agent kiểu function calling cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết đáp án) nên bỏ vòng lặp agent. Thay bằng: router (rule) → **planner bằng code** chạy tool B1 → **bảng chỉ số do code dựng từ facts** → Gemini viết phần giải thích (1 request) → validator. Số liệu không đi qua LLM nên luôn đủ và đúng; validator chỉ còn kiểm phần chữ, và không được thử lại (B4b: bỏ câu không có nguồn, kèm ghi chú). B1, B2, B4 dùng lại nguyên vẹn. Đánh đổi: planner chỉ hiểu dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại, vẫn 1 request. Chi tiết trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu-đã-thay-bằng-phần-c).
+**Hệ quả.** Agent kiểu function calling cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết đáp án) nên bỏ vòng lặp agent. Thay bằng: router (rule) → **planner bằng code** chạy tool B1 → **bảng chỉ số do code dựng từ facts** → nhà cung cấp cũ viết phần giải thích (1 request) → validator. Số liệu không đi qua LLM nên luôn đủ và đúng; validator chỉ còn kiểm phần chữ, và không được thử lại (B4b: bỏ câu không có nguồn, kèm ghi chú). B1, B2, B4 dùng lại nguyên vẹn. Đánh đổi: planner chỉ hiểu dạng câu đã có rule; dạng lạ rơi về pipeline hiện tại, vẫn 1 request. Chi tiết trong [roadmap.md](roadmap.md#phần-b--agentic-rag-đúng-1-request-llm-mỗi-câu-đã-thay-bằng-phần-c).
 
 ## 30/11/2026 — B3a: bảng chỉ số từ facts
 
@@ -455,23 +455,23 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 - Validator chỉ áp cho câu agentic: câu đơn đã có bộ hồi quy chat riêng; áp cho mọi câu là đổi hành vi chưa đo.
 - Chỉ kiểm **tên nhiều chữ**: 131 tên một chữ trong database (Fire, Heavy, Souls, Strength…) là từ thường, kiểm sẽ bỏ nhầm câu đúng.
 - `citations` tối đa 10 (trước 5) để câu so sánh/xếp hạng trích đủ đối tượng.
-- **Thứ tự bằng chứng quan trọng với model nhỏ**: thử thật cho thấy Flash-Lite bỏ sót số của đối tượng thứ hai khi đoạn biến thể nằm sau 10 đoạn thông tin chung. Planner đưa biến thể lên đầu, thông tin chung còn 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion.
+- **Thứ tự bằng chứng quan trọng với model nhỏ**: thử thật cho thấy lightweight-model bỏ sót số của đối tượng thứ hai khi đoạn biến thể nằm sau 10 đoạn thông tin chung. Planner đưa biến thể lên đầu, thông tin chung còn 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion.
 - `AGENTIC_CHAT=true` mặc định sau khi B7 đạt; `false` để quay về luồng cũ.
 
 **Đo.** `make evaluate AGENTIC=1`: bộ cũ 40/40, bộ mở rộng 42/46 → 45/46 (multi_hop 5/8 → 8/8), 16/16 câu hỏi chỉ số có bảng kèm nguồn, tra cứu p95 ≤ 0,33 s, đúng 1 request mỗi câu. Thử thật qua Docker và web: so sánh, xếp hạng, nhiều bước, câu đơn đều đúng số và có bảng. Toàn bộ 269 unit, 65 integration, 9 test web đạt.
 
-## 01/12/2026 — Phần C: agent Gemini tự chọn công cụ (nhánh feature/agent-orchestrator)
+## 01/12/2026 — Phần C: agent nhà cung cấp cũ tự chọn công cụ (nhánh feature/agent-orchestrator)
 
-**Yêu cầu.** Chatbot theo hướng agentic RAG một agent: agent quyết định làm gì, server không xử lý hộ (không router, planner hay regex đoán ý), không nhúng nguyên câu hỏi người dùng để tìm vector; có công cụ search/hybrid search/RRF; luôn có lượt cuối buộc trả lời; tiết kiệm vì dùng free tier Flash-Lite. Không multi-agent.
+**Yêu cầu.** Chatbot theo hướng agentic RAG một agent: agent quyết định làm gì, server không xử lý hộ (không router, planner hay regex đoán ý), không nhúng nguyên câu hỏi người dùng để tìm vector; có công cụ search/hybrid search/RRF; luôn có lượt cuối buộc trả lời; tiết kiệm vì dùng free tier lightweight-model. Không multi-agent.
 
 **Quyết định.**
-- **Ngân sách 3 request/câu** (`AGENT_MAX_ROUNDS=3`, `AGENT_MAX_TOOL_CALLS=4`): 2 lượt công cụ + 1 lượt trả lời. Ngân sách nằm trong code; lượt cuối dùng `tool_choice.allowed_tools = ["final_answer"]`, mọi lượt dùng `mode: any` nên Gemini luôn gọi công cụ, không phí lượt vì trả chữ tự do.
-- **Interactions API, store=false**: mỗi request gửi lại toàn bộ hội thoại của câu hỏi, kèm nguyên văn các step Gemini trả (thought, function_call) như tài liệu yêu cầu. Khai báo công cụ gửi mỗi request.
-- **Công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`): tham số là model Pydantic, schema gửi Gemini sinh tự động (bỏ `$ref`, `title`, `additionalProperties`; `X | None` thành `nullable`). Danh mục bảng, nhóm section và chỉ số xếp hạng đọc từ database một lần, ghép vào cuối system prompt.
+- **Ngân sách 3 request/câu** (`AGENT_MAX_ROUNDS=3`, `AGENT_MAX_TOOL_CALLS=4`): 2 lượt công cụ + 1 lượt trả lời. Ngân sách nằm trong code; lượt cuối dùng `tool_choice.allowed_tools = ["final_answer"]`, mọi lượt dùng `mode: any` nên nhà cung cấp cũ luôn gọi công cụ, không phí lượt vì trả chữ tự do.
+- **Interactions API, store=false**: mỗi request gửi lại toàn bộ hội thoại của câu hỏi, kèm nguyên văn các step nhà cung cấp cũ trả (thought, function_call) như tài liệu yêu cầu. Khai báo công cụ gửi mỗi request.
+- **Công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`): tham số là model Pydantic, schema gửi nhà cung cấp cũ sinh tự động (bỏ `$ref`, `title`, `additionalProperties`; `X | None` thành `nullable`). Danh mục bảng, nhóm section và chỉ số xếp hạng đọc từ database một lần, ghép vào cuối system prompt.
 - **Hybrid search thật**: full-text PostgreSQL (`to_tsvector('english', text)`, index GIN `ix_chunks_text_fts`, migration `9a4c1e7b2d60`) + vector Qdrant trên chuỗi agent tự viết, gộp RRF. A4b (BM25) từng hoãn vì nhánh regex tên đã đủ; bỏ rule thì cần nhánh từ khóa thật. Các từ nối OR; chunk có cụm liền nhau rồi chunk đủ mọi từ xếp trước.
 - **Kiểm câu trả lời bằng đoạn trích do agent kê** thay cho validator: mỗi trích dẫn có `chunk_id` + `quote`, code kiểm từng phần của đoạn trích có nguyên văn trong chunk hoặc dòng chỉ số (bỏ qua dấu câu). 0 request thêm; agent vẫn là bên chọn nguồn. **Không** chấm bằng LLM trong API (vượt ngân sách, model tự chấm mình kém tin cậy); LLM-as-judge chỉ chạy offline: `make evaluate-chat JUDGE=1`.
 - **Bảng chỉ số do agent chọn** (`stat_ids`), số vẫn đọc từ `facts`.
-- **Xóa** router, planner, validator, `evidence.py`, `citations.py`, `prompts/answer.md`, regex "bạn là ai" và regex câu tiếp nối. `GET /api/search` giữ pipeline quy tắc (không gọi Gemini).
+- **Xóa** router, planner, validator, `evidence.py`, `citations.py`, `prompts/answer.md`, regex "bạn là ai" và regex câu tiếp nối. `GET /api/search` giữ pipeline quy tắc (không gọi nhà cung cấp cũ).
 - **Lỗi 429/503**: model dự phòng cho từng request; không quay về pipeline quy tắc.
 - `make dev` build rồi chạy `alembic upgrade head` trước khi bật API, để người dùng chỉ cần `make dev`.
 
@@ -479,10 +479,10 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 - Công cụ `search` dùng nguyên câu hỏi (`make evaluate SEARCH_TOOL=1`, mức sàn): bộ cũ semantic 20/20, name 4/4; bộ mở rộng 37/46, rare_keyword 9/9, infusion_word 7/7. Variant/empty không thuộc `search`.
 - `evaluate-chat`, 12 câu chọn lọc: 8/12, trung bình 2,67 request.
 - Sau khi sửa: ưu tiên cụm liền trong full-text; `get_variant` thiếu cấp trả thấp nhất/cao nhất; prompt về tên đúng, không thay cấp, insufficient. Chạy lại 6 câu: 5/6, trung bình 2,5 request, tối đa 3.
-- Câu còn lỗi: C26 Coiled Sword, Flash-Lite trả lời không ổn định.
+- Câu còn lỗi: C26 Coiled Sword, lightweight-model trả lời không ổn định.
 - 214 unit, 58 integration (1 skip Qdrant) đạt.
 
-**Đánh đổi.** Chi phí tăng từ 1 lên trung bình khoảng 2,5 request/câu, tức khoảng 200 câu/ngày trên free tier. Đổi lại, câu dạng lạ không còn phụ thuộc quy tắc viết sẵn. Flash-Lite đôi khi thêm nhận xét ngoài dữ liệu vào câu chữ; đoạn trích vẫn kiểm được nguồn, nhưng câu chữ cần bộ chấm.
+**Đánh đổi.** Chi phí tăng từ 1 lên trung bình khoảng 2,5 request/câu, tức khoảng 200 câu/ngày trên free tier. Đổi lại, câu dạng lạ không còn phụ thuộc quy tắc viết sẵn. lightweight-model đôi khi thêm nhận xét ngoài dữ liệu vào câu chữ; đoạn trích vẫn kiểm được nguồn, nhưng câu chữ cần bộ chấm.
 
 ## 01/12/2026 — C8: tách lỗi trích dẫn khỏi "chưa đủ bằng chứng"
 
@@ -505,7 +505,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Thay đổi.** `AGENT_MAX_ROUNDS` nhận 1–3 và `run_agent` cũng chặn ngân sách vượt 3. `find_entity` đọc bằng chứng/chỉ số tối đa 3 ứng viên, ưu tiên các tên khớp chính xác; `get_entity` đọc chỉ số gốc và dùng cùng cơ chế tên gần đúng nếu không có chunk. `search` nhận `read_sections` do agent chọn, đọc một chunk mỗi nhóm cho tối đa 3 đối tượng; bỏ trùng chunk. Vòng lặp nhắc dùng bằng chứng đã có ở lượt 2, vẫn cho phép gọi công cụ khi thiếu. Nhãn chỉ số như `STR req`/`DEX req` được trích đúng như công cụ trả, tránh tìm lại chỉ để đổi tên trường. `evaluate-chat` giữ `results` của cả câu đạt, phân bố `by_rounds` và trace để đo được tiến bộ.
 
-**Đánh đổi.** Trả nhiều bằng chứng hơn trong một công cụ để giảm lượt Gemini; không khẳng định giảm token vì chưa đo. Tìm tên đọc tối đa 3 × 8 chunk; đọc thêm ngữ cảnh tối đa 3 nhóm × 3 đối tượng. Đây là tra cứu dữ liệu được agent yêu cầu, không thêm router hoặc planner ở server. Công cụ vẫn thi hành tuần tự trên cùng connection.
+**Đánh đổi.** Trả nhiều bằng chứng hơn trong một công cụ để giảm lượt nhà cung cấp cũ; không khẳng định giảm token vì chưa đo. Tìm tên đọc tối đa 3 × 8 chunk; đọc thêm ngữ cảnh tối đa 3 nhóm × 3 đối tượng. Đây là tra cứu dữ liệu được agent yêu cầu, không thêm router hoặc planner ở server. Công cụ vẫn thi hành tuần tự trên cùng connection.
 
 **Đo.** Cùng 8 câu, từ 1/8 lên 7/8 câu kết thúc trong 2 lượt, tổng lượt từ 23 xuống 17 (trung bình 2,875 → 2,125), số câu đạt bộ chấm từ 6/8 lên 8/8. A03 lấy đủ nguồn boss ở lượt 3; A06 có thể lấy vị trí cùng lần tìm đầu để kết thúc ở lượt 2. Tìm ngữ cảnh mở pool lên 4 × limit (tối đa 32), chỉ tính đối tượng có nhóm section đầu vào giới hạn 3; `get_entity` trả overview của đúng tên kèm `requested_sections_missing` khi section thiếu. Có biến động giữa các vòng; báo cáo giữ toàn bộ kết quả ở [chat-two-turn-evaluation.json](chat-two-turn-evaluation.json). Chưa thể kết luận cho bộ 42 câu. Chưa chạy judge; còn thấy ký hiệu trích dẫn là chunk ID trong một số lượt, bộ chấm hiện chưa bắt lỗi định dạng này. Tổng đo 114 lượt agent; C02 ở vòng cuối có một lần 503 chuyển sang model dự phòng, nên HTTP request thực tế nhiều hơn số lượt và không dùng số đo này để khẳng định tốc độ nhanh hơn.
 
@@ -517,15 +517,15 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Thay đổi.** Route chat ghi `answer.requests` vào state của đúng HTTP request. Middleware thêm `requests=N` trước nội dung câu hỏi; endpoint khác không nhận nhầm số của câu trước. Câu hỏi lỗi trước khi có kết quả đếm hiện `requests=?`, không ghi 0 thay cho số chưa biết. Đây là số lượt agent, chưa cộng riêng HTTP request do fallback; trần 3 giữ nguyên.
 
-**Kiểm tra.** Thêm test thất bại trước khi sửa, kiểm tra cả 1/2/3 lượt, không rò sang health endpoint và lỗi Gemini. 243 unit test đạt; image backend build thành công. TestClient trong container in đúng `POST /api/chat → 200 (0.0s) requests=2`, dùng đáp án giả lập nên không tốn quota. Backend đang chạy được tạo lại bằng image mới.
+**Kiểm tra.** Thêm test thất bại trước khi sửa, kiểm tra cả 1/2/3 lượt, không rò sang health endpoint và lỗi nhà cung cấp cũ. 243 unit test đạt; image backend build thành công. TestClient trong container in đúng `POST /api/chat → 200 (0.0s) requests=2`, dùng đáp án giả lập nên không tốn quota. Backend đang chạy được tạo lại bằng image mới.
 
 ## 01/12/2026 — Không hiển thị mã chunk dài trong phần chữ
 
-**Lỗi.** Gemini đôi khi chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256 vào câu trả lời. Bộ kiểm trích dẫn chỉ nhận ký hiệu số nên mã dài lọt ra giao diện, như ảnh câu trả lời Abyss Watchers người dùng gửi.
+**Lỗi.** nhà cung cấp cũ đôi khi chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256 vào câu trả lời. Bộ kiểm trích dẫn chỉ nhận ký hiệu số nên mã dài lọt ra giao diện, như ảnh câu trả lời Abyss Watchers người dùng gửi.
 
-**Sửa.** Sau khi kiểm quote và lập danh sách nguồn hợp lệ, `agent/answer.py` nhận cả số lẫn mã SHA-256 trong ngoặc, ánh xạ sang `[1]`, `[2]` và gộp ký hiệu trùng. Mã không có nguồn đã kiểm bị bỏ; mã chỉ xuất hiện trong bằng chứng tra cứu không tự tạo nguồn mới. Không viết lại nội dung, không gọi thêm Gemini; giữ trần 3 lượt. Metadata `sources[].chunk_id` vẫn phục vụ đối chiếu, phần Nguồn tham khảo vẫn hoạt động.
+**Sửa.** Sau khi kiểm quote và lập danh sách nguồn hợp lệ, `agent/answer.py` nhận cả số lẫn mã SHA-256 trong ngoặc, ánh xạ sang `[1]`, `[2]` và gộp ký hiệu trùng. Mã không có nguồn đã kiểm bị bỏ; mã chỉ xuất hiện trong bằng chứng tra cứu không tự tạo nguồn mới. Không viết lại nội dung, không gọi thêm nhà cung cấp cũ; giữ trần 3 lượt. Metadata `sources[].chunk_id` vẫn phục vụ đối chiếu, phần Nguồn tham khảo vẫn hoạt động.
 
-**Kiểm tra.** Test tái hiện thất bại trước sửa; 251 unit test đạt sau sửa. Có ca mã toàn chữ số, nhóm trộn số/mã, xuống dòng, quote sai, mã chưa được trích hợp lệ và bảo toàn văn bản trong ngoặc thông thường. Kiểm tra đột biến dùng toàn bộ Evidence thay cho nguồn đã kiểm làm 3 ca bảo vệ nguồn thất bại, sau đó khôi phục nguyên file. Image backend build thành công; TestClient trong image dùng PostgreSQL thật và vòng lặp giả lập, trả `Abyss Watchers [1][2].` kèm 2 nguồn hợp lệ, không gọi Gemini.
+**Kiểm tra.** Test tái hiện thất bại trước sửa; 251 unit test đạt sau sửa. Có ca mã toàn chữ số, nhóm trộn số/mã, xuống dòng, quote sai, mã chưa được trích hợp lệ và bảo toàn văn bản trong ngoặc thông thường. Kiểm tra đột biến dùng toàn bộ Evidence thay cho nguồn đã kiểm làm 3 ca bảo vệ nguồn thất bại, sau đó khôi phục nguyên file. Image backend build thành công; TestClient trong image dùng PostgreSQL thật và vòng lặp giả lập, trả `Abyss Watchers [1][2].` kèm 2 nguồn hợp lệ, không gọi nhà cung cấp cũ.
 
 **Áp dụng.** Backend đang chạy được tạo lại bằng image mới. Câu cũ trong bộ nhớ trang chưa tự đổi định dạng; gửi lại câu hỏi để nhận câu trả lời đã chuẩn hóa.
 
@@ -533,9 +533,9 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Yêu cầu đã làm rõ.** Câu trả lời chính của AI vẫn ở đầu. Sau đó là Thông số (nếu có), Nguồn tham khảo giữ nguyên cách mở từng nguồn, rồi một khung Nội dung chứa bản sao gộp phần chữ bên trong các nguồn.
 
-**Thay đổi.** `SourceContent.tsx` nhận đúng mảng `sources` hiện có, ghép nguyên văn `text` theo thứ tự bằng một dòng trống và hiển thị trong một khung chung. Không dùng `answer`, không dịch hoặc viết lại tư liệu, không gọi API/Gemini. Câu không có nguồn không tạo khung rỗng. CSS dùng màu, font và đường phân cách sẵn có của giao diện DS3; text giữ xuống dòng và tự ngắt khi màn hẹp.
+**Thay đổi.** `SourceContent.tsx` nhận đúng mảng `sources` hiện có, ghép nguyên văn `text` theo thứ tự bằng một dòng trống và hiển thị trong một khung chung. Không dùng `answer`, không dịch hoặc viết lại tư liệu, không gọi API/nhà cung cấp cũ. Câu không có nguồn không tạo khung rỗng. CSS dùng màu, font và đường phân cách sẵn có của giao diện DS3; text giữ xuống dòng và tự ngắt khi màn hẹp.
 
-**Kiểm tra.** 9 test web đạt, TypeScript và Vite build đạt, Docker web build thành công. Kiểm tra trình duyệt với dữ liệu đọc từ PostgreSQL: Abyss Watchers có 2 nguồn cùng tên được gộp đầy đủ, Claymore có thứ tự Thông số → Nguồn tham khảo → Nội dung, câu không có nguồn không hiện khung. Đối chiếu DOM cho thấy bản sao khớp hoàn toàn các đoạn nguồn; nguồn vẫn mở được riêng. Không tràn ngang ở 390px/768px, không có lỗi console. Không gọi Gemini. Web đang chạy được tạo lại bằng image mới.
+**Kiểm tra.** 9 test web đạt, TypeScript và Vite build đạt, Docker web build thành công. Kiểm tra trình duyệt với dữ liệu đọc từ PostgreSQL: Abyss Watchers có 2 nguồn cùng tên được gộp đầy đủ, Claymore có thứ tự Thông số → Nguồn tham khảo → Nội dung, câu không có nguồn không hiện khung. Đối chiếu DOM cho thấy bản sao khớp hoàn toàn các đoạn nguồn; nguồn vẫn mở được riêng. Không tràn ngang ở 390px/768px, không có lỗi console. Không gọi nhà cung cấp cũ. Web đang chạy được tạo lại bằng image mới.
 
 ## 01/12/2026 — Trích nội dung dịch toàn bộ nguồn sang tiếng Việt
 
@@ -545,9 +545,9 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Ngân sách.** Trần đầu ra agent tăng từ 2.048 lên 65.536 token để có chỗ cho toàn văn dịch, timeout HTTP agent 120 giây; bộ chấm offline giữ 2.048 token/30 giây. Metadata Google trả 200 và xác nhận cả hai model mặc định hỗ trợ đầu ra 65.536 token (chỉ GET metadata, không generation). Web timeout 400 giây và vẫn hủy được. Đây là mức trần, không bắt model dùng hết; dịch toàn văn tăng lượng token/thời gian thực tế. Phạm vi là nguồn đang hiển thị, không phải toàn trang wiki.
 
-**Kiểm chứng.** Test thêm trước sửa thất bại; sau sửa 256 unit backend và 10 test web đạt, TypeScript/Vite và Docker backend/web build đạt. Hai câu thật (Abyss Watchers, Uchigatana) ban đầu cùng kết thúc lượt 2 nhưng model sao chép tiếng Anh và có đoạn bị cắt preview. Sau khi làm rõ bằng tiếng Việt, thêm ví dụ trong prompt và mô tả trường, hai câu thử lại có đủ bản dịch, lần lượt 5,32 giây/2,98 giây, cùng 2 lượt, không cảnh báo trích dẫn. Nguồn lore 638 ký tự được dịch đến phần cuối (699 ký tự bản dịch trước chuẩn hóa nháy), không dừng ở 400. Tổng 8 lượt agent cho 4 lần thử; không khẳng định đây là phép đo số HTTP fallback. Dữ liệu đầy đủ và kết quả trước/sau lưu ở [chat-source-translation-evaluation.json](chat-source-translation-evaluation.json). Sửa dấu nháy sau đó chỉ chạy test, không gọi thêm Gemini.
+**Kiểm chứng.** Test thêm trước sửa thất bại; sau sửa 256 unit backend và 10 test web đạt, TypeScript/Vite và Docker backend/web build đạt. Hai câu thật (Abyss Watchers, Uchigatana) ban đầu cùng kết thúc lượt 2 nhưng model sao chép tiếng Anh và có đoạn bị cắt preview. Sau khi làm rõ bằng tiếng Việt, thêm ví dụ trong prompt và mô tả trường, hai câu thử lại có đủ bản dịch, lần lượt 5,32 giây/2,98 giây, cùng 2 lượt, không cảnh báo trích dẫn. Nguồn lore 638 ký tự được dịch đến phần cuối (699 ký tự bản dịch trước chuẩn hóa nháy), không dừng ở 400. Tổng 8 lượt agent cho 4 lần thử; không khẳng định đây là phép đo số HTTP fallback. Dữ liệu đầy đủ và kết quả trước/sau lưu ở [chat-source-translation-evaluation.json](chat-source-translation-evaluation.json). Sửa dấu nháy sau đó chỉ chạy test, không gọi thêm nhà cung cấp cũ.
 
-**Giao diện.** Kiểm tra component thật với response Gemini vừa thu: AI → Thông số (Uchigatana) → Nguồn tham khảo → Trích nội dung. Một khung gộp đủ 3 nguồn Abyss Watchers, accordion vẫn mở nguyên văn tiếng Anh; có thông báo khi thiếu bản dịch, không tạo khung khi không có nguồn. Desktop/390px không tràn ngang, console không lỗi. Backend và web đang chạy đã nạp image mới.
+**Giao diện.** Kiểm tra component thật với response nhà cung cấp cũ vừa thu: AI → Thông số (Uchigatana) → Nguồn tham khảo → Trích nội dung. Một khung gộp đủ 3 nguồn Abyss Watchers, accordion vẫn mở nguyên văn tiếng Anh; có thông báo khi thiếu bản dịch, không tạo khung khi không có nguồn. Desktop/390px không tràn ngang, console không lỗi. Backend và web đang chạy đã nạp image mới.
 
 **Giới hạn.** Kiểm quote chứng minh nguồn gốc của citation, chưa chứng minh bản dịch đúng/đủ ở mọi trường hợp. Đã xem đủ nội dung 2 ca này; chưa chạy 42 câu, chưa chạy judge hoặc đo độ ổn định/quota token trên nguồn dài gần 8.000 ký tự. Bộ đo C9 là lịch sử trước thay đổi dịch toàn văn.
 
@@ -555,9 +555,9 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Yêu cầu.** Bấm vào Nguồn tham khảo hoặc Trích nội dung để hiện nội dung, bấm lần nữa để đóng.
 
-**Thay đổi.** Hai component dùng `details/summary` có sẵn của trình duyệt, mặc định đóng và hoạt động độc lập. Giữ kiểu chữ/màu/đường phân cách DS3, thêm mũi tên theo trạng thái và vùng bấm cao tối thiểu 44px. Mỗi nguồn con vẫn có accordion riêng. `AnswerBody` mở khối cha trước khi mở nguồn con khi bấm số citation; không để citation trỏ vào vùng đang ẩn. Không thêm thư viện/state/request, không thay đổi backend hoặc trần 3 lượt Gemini.
+**Thay đổi.** Hai component dùng `details/summary` có sẵn của trình duyệt, mặc định đóng và hoạt động độc lập. Giữ kiểu chữ/màu/đường phân cách DS3, thêm mũi tên theo trạng thái và vùng bấm cao tối thiểu 44px. Mỗi nguồn con vẫn có accordion riêng. `AnswerBody` mở khối cha trước khi mở nguồn con khi bấm số citation; không để citation trỏ vào vùng đang ẩn. Không thêm thư viện/state/request, không thay đổi backend hoặc trần 3 lượt nhà cung cấp cũ.
 
-**Kiểm tra.** Trước sửa, hai tiêu đề chưa có thao tác đóng mở. Sau sửa, browser với component thật và response đã lưu: mặc định cả hai đóng; chuột mở rồi đóng được từng khối; mở cả hai độc lập; Enter đóng Trích nội dung, Space mở được ở 390px; bấm [2] khi danh sách đóng tự mở danh sách và đúng nguồn 2. Câu không nguồn không hiện hai khối. Desktop/390px không tràn ngang, console không lỗi. 10 test web và TypeScript/Vite build đạt. Không gọi Gemini; không thêm test chỉ để kiểm hành vi chuẩn của thẻ HTML.
+**Kiểm tra.** Trước sửa, hai tiêu đề chưa có thao tác đóng mở. Sau sửa, browser với component thật và response đã lưu: mặc định cả hai đóng; chuột mở rồi đóng được từng khối; mở cả hai độc lập; Enter đóng Trích nội dung, Space mở được ở 390px; bấm [2] khi danh sách đóng tự mở danh sách và đúng nguồn 2. Câu không nguồn không hiện hai khối. Desktop/390px không tràn ngang, console không lỗi. 10 test web và TypeScript/Vite build đạt. Không gọi nhà cung cấp cũ; không thêm test chỉ để kiểm hành vi chuẩn của thẻ HTML.
 
 ## 01/12/2026 — Tự thử lại lỗi tạm thời trong cùng lượt agent
 
@@ -567,7 +567,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Thời gian.** Timeout ban đầu 120 giây, cửa sổ chung 150 giây cho mọi lần thử trong một lượt; lần sau nhận min(timeout ban đầu, thời gian còn lại), không bắt đầu retry khi không đủ 1 giây chờ. Đây là giới hạn bắt đầu lần thử và timeout I/O; không có bộ hủy cưỡng bức tác vụ khi client ngắt. `request_json` dùng cùng transport: timeout đầu 30 giây, cửa sổ 60 giây, đầu ra vẫn 2.048 token. Web tăng chờ lên 500 giây để đủ 3 cửa sổ cùng tra cứu; hủy ở client vẫn không bảo đảm dừng backend. Script đánh giá có retry toàn ca riêng nên tổng quota qua nhiều lần thử có thể cao hơn; không dùng requests để khẳng định HTTP thực tế.
 
-**Quan sát.** Log `event=gemini_retry`/`gemini_fallback` có call_id chung trong một lần gọi transport, model, status, retry=1/1 và delay_s=1; không ghi key, nội dung prompt hoặc lỗi thô. Thành công lần đầu không phát sinh retry/chờ. Log terminal câu hỏi vẫn dùng requests=N là lượt agent.
+**Quan sát.** Log `event=legacy_llm_retry`/`legacy_llm_fallback` có call_id chung trong một lần gọi transport, model, status, retry=1/1 và delay_s=1; không ghi key, nội dung prompt hoặc lỗi thô. Thành công lần đầu không phát sinh retry/chờ. Log terminal câu hỏi vẫn dùng requests=N là lượt agent.
 
 **Kiểm chứng.** Thêm test trước sửa: 13 ca thất bại do chưa retry; sau sửa toàn bộ 269 unit backend và 10 test web đạt, TypeScript/Vite và Docker backend/web build đạt. MockTransport kiểm lỗi ConnectError/ReadError/ReadTimeout/RemoteProtocolError, HTTP 5xx, JSON hỏng, incomplete, chuyển model, dùng chung allowance, hết thời gian, timeout còn lại 29 giây sau một timeout 120 giây + chờ 1 giây; key/config/429 không retry và log không rò secret. Test tích hợp loop+transport giả lập từng lượt lỗi một lần: 2 lượt tạo 4 HTTP, 3 lượt tạo 6 HTTP, công cụ chỉ chạy rounds−1 lần, lượt cuối chỉ final_answer.
 
@@ -581,7 +581,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 **Dữ liệu.** Kho hiện không có tên thực thể Ashen One khớp chính xác (tra tên trả Ashen Estus Flask/Ring gần đúng). Vì vậy chỉ phần định danh vai được đặt trong ngữ cảnh ứng dụng theo yêu cầu người dùng; không ghép nguồn NPC/vật phẩm thành bằng chứng giả cho định danh này.
 
-**Kiểm chứng.** 269 unit backend, 10 test web, TypeScript/Vite và Docker backend/web build đạt. Kiểm tra API Gemini thật 4 câu: Nhân vật chính… và Ashen One là ai đều trả “Nhân vật chính là Ashen One — chính là bạn, nhân vật mà bạn điều khiển trong Dark Souls III”, mỗi câu 1 lượt, khoảng 1,49/1,35 giây. “Bạn là ai?” vẫn giới thiệu Ashen Wan, 1 lượt/1,52 giây. Uchigatana giữ 11 Strength/16 Dexterity [1], 2 lượt/2,89 giây, một nguồn, không chèn giải thích vai vào câu không liên quan. Tổng 5 lượt điều phối; không đếm riêng HTTP retry/fallback. Kết quả lưu ở [chat-ashen-one-evaluation.json](chat-ashen-one-evaluation.json), không chạy full bộ hoặc judge. Đây là bộ nhỏ, chưa đo ổn định trên mọi cách hỏi hoặc lore phức tạp.
+**Kiểm chứng.** 269 unit backend, 10 test web, TypeScript/Vite và Docker backend/web build đạt. Kiểm tra API nhà cung cấp cũ thật 4 câu: Nhân vật chính… và Ashen One là ai đều trả “Nhân vật chính là Ashen One — chính là bạn, nhân vật mà bạn điều khiển trong Dark Souls III”, mỗi câu 1 lượt, khoảng 1,49/1,35 giây. “Bạn là ai?” vẫn giới thiệu Ashen Wan, 1 lượt/1,52 giây. Uchigatana giữ 11 Strength/16 Dexterity [1], 2 lượt/2,89 giây, một nguồn, không chèn giải thích vai vào câu không liên quan. Tổng 5 lượt điều phối; không đếm riêng HTTP retry/fallback. Kết quả lưu ở [chat-ashen-one-evaluation.json](chat-ashen-one-evaluation.json), không chạy full bộ hoặc judge. Đây là bộ nhỏ, chưa đo ổn định trên mọi cách hỏi hoặc lore phức tạp.
 
 **Giao diện.** Browser render component thật với response vừa thu, thấy nhãn Ashen One và câu giải thích đúng, không tràn ngang ở desktop hoặc lỗi console. Nạp backend/web mới; câu trả lời cũ không tự viết lại, cần hỏi câu mới. Preview tạm trong .vite được Git bỏ qua, đóng tab và dừng server sau kiểm tra.
 
@@ -599,7 +599,7 @@ Quy ước giá trị: rỗng thì bỏ; `-` giữ vì là dữ liệu ("không 
 
 Theo ảnh người dùng cung cấp, đổi nền `.user-message` từ `#2a241ff2` (alpha khoảng 95%) sang `rgb(23 21 19 / var(--panel-alpha))`, cùng nền 60% của khung trả lời. Giữ nguyên chữ, viền và bố cục. Không đặt opacity lên toàn khung để tránh làm mờ chữ.
 
-TypeScript/Vite build và Docker web build đạt; đã nạp lại riêng web. Chrome headless dùng profile riêng trên bản build tại 1440/768/390/320px xác nhận hai nền đều `rgba(23, 21, 19, 0.6)`, opacity khung là 1, không tràn ngang hoặc lỗi JavaScript. Dùng response đã lưu để chặn request chat trong trình duyệt, không gọi Gemini. Không chạy unit/backend vì chỉ đổi một giá trị CSS.
+TypeScript/Vite build và Docker web build đạt; đã nạp lại riêng web. Chrome headless dùng profile riêng trên bản build tại 1440/768/390/320px xác nhận hai nền đều `rgba(23, 21, 19, 0.6)`, opacity khung là 1, không tràn ngang hoặc lỗi JavaScript. Dùng response đã lưu để chặn request chat trong trình duyệt, không gọi nhà cung cấp cũ. Không chạy unit/backend vì chỉ đổi một giá trị CSS.
 
 ## 01/12/2026 — Viền hộp nhập giống khung trả lời
 
@@ -607,19 +607,19 @@ TypeScript/Vite build và Docker web build đạt; đã nạp lại riêng web. 
 
 Riêng `.composer.menu-frame` giữ nền chung và chuyển ảnh trang trí sang `::before`/`::after`, mỗi lớp chiếm nửa chiều cao, ghim đúng hai góc tương ứng và dùng mask mờ về giữa. Giữ nguyên kích thước hoa văn, không kéo méo ảnh; `pointer-events: none` để không cản ô nhập/nút gửi. Khung trả lời giữ nguyên.
 
-TypeScript/Vite production build và Docker web build/nạp lại đạt. Chrome profile riêng trên bản build ở 1440/768/390/320px xác nhận nền hai hộp cùng alpha 60%, hai lớp viền không chồng nhau, không bắt chuột, không tràn ngang/lỗi JavaScript; đã xem screenshot cả bốn. Dùng response đã lưu, không gọi Gemini. Không chạy unit/backend hoặc toàn bộ Taste inspector cho chỉnh sửa CSS này.
+TypeScript/Vite production build và Docker web build/nạp lại đạt. Chrome profile riêng trên bản build ở 1440/768/390/320px xác nhận nền hai hộp cùng alpha 60%, hai lớp viền không chồng nhau, không bắt chuột, không tràn ngang/lỗi JavaScript; đã xem screenshot cả bốn. Dùng response đã lưu, không gọi nhà cung cấp cũ. Không chạy unit/backend hoặc toàn bộ Taste inspector cho chỉnh sửa CSS này.
 
 ## 01/12/2026 — Hoàn tác thử nghiệm viền bao quanh
 
 Sau khi trao đổi và được đồng ý, đã thử ghép hoa văn thành viền kín cho khung trả lời/ô nhập. Người dùng yêu cầu dừng khi đang kiểm tra, rồi yêu cầu trả code cũ. Đã khôi phục toàn bộ CSS của lần thử và xóa asset `continuous.svg`; giữ các chỉnh sửa đã chấp nhận trước đó. Thiết kế viền kín chưa được nạp vào web Docker.
 
-SHA-256 CSS local sau hoàn tác trùng nguyên file trong web Docker đang chạy: `e0d72bd56f934ef027e619493bca89a5734a4fb784c52bed2ed74d99e1ce9969`. TypeScript/Vite build và diff check đạt; không còn tham chiếu asset/biến viền kín. Không chạy lại trình duyệt, unit/backend hoặc gọi Gemini. Các chỉnh giao diện mới cần trao đổi và được người dùng đồng ý trước.
+SHA-256 CSS local sau hoàn tác trùng nguyên file trong web Docker đang chạy: `e0d72bd56f934ef027e619493bca89a5734a4fb784c52bed2ed74d99e1ce9969`. TypeScript/Vite build và diff check đạt; không còn tham chiếu asset/biến viền kín. Không chạy lại trình duyệt, unit/backend hoặc gọi nhà cung cấp cũ. Các chỉnh giao diện mới cần trao đổi và được người dùng đồng ý trước.
 
 ## 01/12/2026 — Đồng bộ ánh vàng cho Trích nội dung
 
 Sau khi giải thích nguyên nhân selector chỉ chọn `.sources summary`, người dùng đồng ý triển khai. Bổ sung lớp chung `.source-section-toggle` vào nhóm tạo pseudo-element và nhóm hover/focus của hiệu ứng `ds-glow`, kể cả quy tắc giảm chuyển động. Hai tiêu đề dùng chung nền sáng vàng; hàng nguồn bên trong giữ hành vi cũ. Chỉ sửa CSS, không đổi khung hoặc logic đóng/mở.
 
-TypeScript/Vite build và Docker web build/nạp lại đạt. Chrome profile riêng trên production preview ở 1440/390px xác nhận nền hiệu ứng hai tiêu đề giống nhau, hover/focus chạy `ds-glow`, Enter mở và Space đóng Trích nội dung, reduced-motion không animation và opacity 0.8; không tràn ngang hoặc lỗi JavaScript. Request chat được chặn bằng response đã lưu, không gọi Gemini. Không chạy unit/backend hoặc toàn bộ inspector vì chỉnh sửa chỉ ở selector CSS.
+TypeScript/Vite build và Docker web build/nạp lại đạt. Chrome profile riêng trên production preview ở 1440/390px xác nhận nền hiệu ứng hai tiêu đề giống nhau, hover/focus chạy `ds-glow`, Enter mở và Space đóng Trích nội dung, reduced-motion không animation và opacity 0.8; không tràn ngang hoặc lỗi JavaScript. Request chat được chặn bằng response đã lưu, không gọi nhà cung cấp cũ. Không chạy unit/backend hoặc toàn bộ inspector vì chỉnh sửa chỉ ở selector CSS.
 
 ## 01/12/2026 — Thử băng nhận vật phẩm cho tin nhắn Ashen One
 
@@ -627,13 +627,13 @@ Sau khi xem hai ảnh tham khảo DS3, người dùng cho phép thử và sẽ y
 
 Trước khi sửa, lưu nguyên CSS vào `.taste-skill/user-banner/before-index.css`, SHA-256 `7e82a6db6be2dfecba32b5c9fd1726b2c45b01fa248f914a5d016b5f91b9a3e8`. Khi được yêu cầu, hoàn tác riêng block user-message và padding mobile hoặc đối chiếu bản lưu nếu có thay đổi mới sau đó; không git restore cả file vì có nhiều thay đổi đã chấp nhận.
 
-TypeScript/Vite build đạt. Chrome trên production preview ở 1440/768/390/320px kiểm câu hỏi thường, dài, xuống dòng và chuỗi không có khoảng trắng đạt, không tràn ngang/lỗi JavaScript. Có ảnh cắt khung trước/sau để người dùng xem; dữ liệu trả lời chỉ là fixture trong trình duyệt, không đưa vào app hoặc gọi Gemini. Inspector bản build 1440/768/390px: 0 FAIL, 0 WARN. Bản thử đã build/nạp lại riêng web Docker; chờ người dùng đánh giá hình thức, chưa coi là đã chốt thiết kế.
+TypeScript/Vite build đạt. Chrome trên production preview ở 1440/768/390/320px kiểm câu hỏi thường, dài, xuống dòng và chuỗi không có khoảng trắng đạt, không tràn ngang/lỗi JavaScript. Có ảnh cắt khung trước/sau để người dùng xem; dữ liệu trả lời chỉ là fixture trong trình duyệt, không đưa vào app hoặc gọi nhà cung cấp cũ. Inspector bản build 1440/768/390px: 0 FAIL, 0 WARN. Bản thử đã build/nạp lại riêng web Docker; chờ người dùng đánh giá hình thức, chưa coi là đã chốt thiết kế.
 
 ## 01/12/2026 — Viền khung loading giống ô nhập
 
 Người dùng đồng ý đồng bộ viền sau khi xem hai ảnh. Loading trước đó dùng bốn ảnh góc trực tiếp và bị chồng trong hộp thấp; ô nhập đã có hai lớp cao 50% mờ về giữa. Mở rộng đúng các selector CSS của hai lớp này bằng `:is(.composer, .assistant-message:has(> .thinking))`. Không cần đổi component hoặc logic: khi loading kết thúc, `.thinking` biến mất và khung trả lời dùng lại viền hiện có. Giữ bonfire, chữ và alpha 60%.
 
-Tái hiện trên Chrome trước sửa: kiểm tra so sánh với viền composer thất bại do loading còn bốn background, không có lớp/mask. Sau sửa, TypeScript/Vite build và Chrome production preview 1440/768/390/320px đạt: ảnh/mask hai lớp giống ô nhập, mỗi lớp bằng nửa chiều cao, không bắt chuột; lửa vẫn flicker và tắt khi reduced-motion; nhận response thì lớp loading biến mất, đáp án/khung cũ hiện đúng. Không tràn ngang/lỗi JavaScript. Request API được giữ rồi fulfill bằng response đã lưu, không gọi Gemini. Docker web đã build/nạp lại. Không chạy unit/backend hoặc toàn bộ inspector vì chỉ đổi selector CSS.
+Tái hiện trên Chrome trước sửa: kiểm tra so sánh với viền composer thất bại do loading còn bốn background, không có lớp/mask. Sau sửa, TypeScript/Vite build và Chrome production preview 1440/768/390/320px đạt: ảnh/mask hai lớp giống ô nhập, mỗi lớp bằng nửa chiều cao, không bắt chuột; lửa vẫn flicker và tắt khi reduced-motion; nhận response thì lớp loading biến mất, đáp án/khung cũ hiện đúng. Không tràn ngang/lỗi JavaScript. Request API được giữ rồi fulfill bằng response đã lưu, không gọi nhà cung cấp cũ. Docker web đã build/nạp lại. Không chạy unit/backend hoặc toàn bộ inspector vì chỉ đổi selector CSS.
 
 ## 01/12/2026 — Thử nền mờ dần bốn mép cho khung trả lời, ô nhập và loading
 
@@ -643,17 +643,17 @@ Khung có stacking context riêng: nền z-index -2, hoa văn z-index -1, nội 
 
 Trước thay đổi đã lưu `index.css`, `MessageList.tsx`, `MessageInput.tsx` dưới `.taste-skill/frame-feather/before-*`. Nếu yêu cầu hoàn tác, đối chiếu/khôi phục đúng phần lần thử này, giữ các thay đổi đã chấp nhận ở các lượt trước; không git restore toàn bộ working tree.
 
-TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiểm loading/response, mask chỉ trên nền, thứ tự lớp, mở Trích nội dung bằng chuột và không tràn ngang/lỗi JavaScript đạt. Có ảnh trước/sau; response kiểm tra lấy từ file đã lưu, chặn API trong trình duyệt, không gọi Gemini. Inspector 1440/768/390px: 0 FAIL, 0 WARN. Đã build/nạp lại web Docker; đang chờ người dùng xem thử, chưa chốt thiết kế này. Không chạy unit/backend vì không thay logic.
+TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiểm loading/response, mask chỉ trên nền, thứ tự lớp, mở Trích nội dung bằng chuột và không tràn ngang/lỗi JavaScript đạt. Có ảnh trước/sau; response kiểm tra lấy từ file đã lưu, chặn API trong trình duyệt, không gọi nhà cung cấp cũ. Inspector 1440/768/390px: 0 FAIL, 0 WARN. Đã build/nạp lại web Docker; đang chờ người dùng xem thử, chưa chốt thiết kế này. Không chạy unit/backend vì không thay logic.
 
 ## 01/12/2026 — Đo hiệu năng chat và cache đáp án Redis
 
-**Yêu cầu.** Triển khai hai ưu tiên: đo thời gian từng bước/số HTTP Gemini và cache đáp án. Giữ một agent, trần 3 lượt, prompt/công cụ/kiểm nguồn hiện có.
+**Yêu cầu.** Triển khai hai ưu tiên: đo thời gian từng bước/số HTTP nhà cung cấp cũ và cache đáp án. Giữ một agent, trần 3 lượt, prompt/công cụ/kiểm nguồn hiện có.
 
 **Thiết kế.** Telemetry theo request bằng ContextVar; JSON có trace_id, thời gian từng lượt model/công cụ/cache và tổng route/service. Đếm lần thử HTTP ở ngay client.post, kể cả retry/fallback/lỗi kết nối, không suy ra từ số lượt hoặc xem là số quota Google đã tính. API thêm http_requests/cache_hit, giữ requests là số lượt agent. Cache hit có hai bộ đếm 0 và steps rỗng.
 
 **Cache.** Chỉ lưu response đã kiểm quote, không cảnh báo/từ chối/hỏi lại, có nguồn và bản dịch đầy đủ về mặt trường dữ liệu. TTL 600 giây, payload tối đa 1 MB; Redis 64 MB và allkeys-lru, không lưu bền. Khóa băm xét query/history/bộ lọc/limit/cấu hình, mã nguồn/prompt và CHAT_CACHE_VERSION. Đổi dữ liệu phải tăng version rồi tạo lại backend; nếu không, chấp nhận khả năng cũ đến hết TTL. Không chia sẻ theo tài khoản vì hiện chưa có tài khoản; phải bổ sung phạm vi quyền trước khi có dữ liệu riêng. Gộp miss cùng khóa trong một tiến trình; chưa gộp nhiều replica. Redis lỗi thì chat bình thường, timeout I/O ngắn và không retry Redis. use_cache=false bỏ qua cả đọc/ghi, evaluate-chat luôn sử dụng để không che lỗi model.
 
-**Kiểm chứng.** 298 unit backend, 15 integration Redis/PostgreSQL, Compose CPU/GPU config và Docker backend build đạt. Smoke trong image thật dùng PostgreSQL/Redis thật và HTTP Google giả: lỗi kết nối rồi phục hồi, 2 lượt/3 HTTP; cùng payload hit có 0 lượt/0 HTTP, giữ nguồn và bản dịch, đổi history gây miss, use_cache=false xử lý mới. Kiểm đột biến điều kiện cache làm test hồi quy thất bại đúng dự kiến, rồi khôi phục nguyên byte. Mỗi vòng so sánh có 10 mẫu/mode sau warm-up: vòng đầu median bypass 12,307 ms/hit 7,898 ms; vòng cuối 10,036 ms/6,877 ms. Model là giả nên không suy ra độ tăng tốc với Gemini thật hoặc dùng ca cold có chờ retry 1 giây làm baseline. [Bằng chứng](chat-cache-performance-evaluation.json) giữ cả hai vòng. Dọn khóa smoke theo namespace riêng, không gọi Google. Backend/Redis đã build/nạp lại, hash code trong image khớp local, health storage/API/web và proxy web đạt. Chưa chạy bộ chat Gemini/judge hoặc đo tải thực tế; không sửa thuật toán tra cứu. Đọc [chat-performance.md](chat-performance.md) về hợp đồng, giới hạn và vận hành.
+**Kiểm chứng.** 298 unit backend, 15 integration Redis/PostgreSQL, Compose CPU/GPU config và Docker backend build đạt. Smoke trong image thật dùng PostgreSQL/Redis thật và HTTP Google giả: lỗi kết nối rồi phục hồi, 2 lượt/3 HTTP; cùng payload hit có 0 lượt/0 HTTP, giữ nguồn và bản dịch, đổi history gây miss, use_cache=false xử lý mới. Kiểm đột biến điều kiện cache làm test hồi quy thất bại đúng dự kiến, rồi khôi phục nguyên byte. Mỗi vòng so sánh có 10 mẫu/mode sau warm-up: vòng đầu median bypass 12,307 ms/hit 7,898 ms; vòng cuối 10,036 ms/6,877 ms. Model là giả nên không suy ra độ tăng tốc với nhà cung cấp cũ thật hoặc dùng ca cold có chờ retry 1 giây làm baseline. [Bằng chứng](chat-cache-performance-evaluation.json) giữ cả hai vòng. Dọn khóa smoke theo namespace riêng, không gọi Google. Backend/Redis đã build/nạp lại, hash code trong image khớp local, health storage/API/web và proxy web đạt. Chưa chạy bộ chat nhà cung cấp cũ/judge hoặc đo tải thực tế; không sửa thuật toán tra cứu. Đọc [chat-performance.md](chat-performance.md) về hợp đồng, giới hạn và vận hành.
 
 ## 01/12/2026 — Cải thiện độ phủ section ở lượt tra đầu
 
@@ -661,13 +661,13 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 
 **Bằng chứng trước sửa.** C37 yêu cầu find_entity với dialogue/facts/notes/steps nhưng limit 5 chỉ lấy dialogue, facts bị bỏ. facts của Yoel chỉ có thông tin vai trò, còn điều kiện tăng cấp nằm ở general_information; vì vậy vừa cần cân bằng nhóm, vừa cần hướng dẫn agent chọn đúng nhóm. Vòng chỉ sửa SQL chưa giảm tổng lượt (14); A06 chọn location/availability rồi phải tra thêm về dạy phép.
 
-**Thay đổi.** find_entity_chunks dùng row_number theo nhóm section rồi xếp theo lượt trong nhóm/thứ tự nhóm yêu cầu trước LIMIT, vẫn một SELECT, không tăng số chunk, không đoán ý câu hỏi. Không lọc/một nhóm giữ thứ tự cũ. Prompt hướng dẫn dịch vụ/giảng dạy/điều kiện NPC lấy general_information từ lượt đầu; không giả định dialogue/facts đủ. Không thêm công cụ, agent con, router hoặc lượt Gemini. Cache tự đổi khóa theo hash code/prompt sau build; không thay dữ liệu và không cần ingest/index.
+**Thay đổi.** find_entity_chunks dùng row_number theo nhóm section rồi xếp theo lượt trong nhóm/thứ tự nhóm yêu cầu trước LIMIT, vẫn một SELECT, không tăng số chunk, không đoán ý câu hỏi. Không lọc/một nhóm giữ thứ tự cũ. Prompt hướng dẫn dịch vụ/giảng dạy/điều kiện NPC lấy general_information từ lượt đầu; không giả định dialogue/facts đủ. Không thêm công cụ, agent con, router hoặc lượt nhà cung cấp cũ. Cache tự đổi khóa theo hash code/prompt sau build; không thay dữ liệu và không cần ingest/index.
 
 **Kiểm chứng.** 4 test mới thất bại trước sửa, sau đó 18 test công cụ PostgreSQL đạt; bộ cuối gồm Redis là 19 integration đạt. 298 unit đạt; kiểm đột biến tắt nhánh cân bằng bị test bắt, khôi phục nguyên byte. Phát lại đúng lời gọi đầu C37: cùng 5 chunk, từ 1 nhóm thành 2 nhóm, văn bản nguồn 2.300→2.155 ký tự. Probe SQL 20 mẫu mỗi bản: median 4,630→5,521 ms, khoảng giá trị chồng nhau; không coi đây là tăng tốc SQL.
 
-**Chat Gemini thật.** Cùng 6 ca, cache tắt, không retry toàn ca hoặc judge: baseline 5/6 đạt check_case, 14 lượt/15 lần thử HTTP, 4/6 câu kết thúc lượt 2; chỉ sửa SQL 6/6, 14/14, vẫn 4/6; bản SQL+prompt cuối 6/6, 13/13, 5/6 kết thúc lượt 2. A03 vẫn cần 3 lượt, được phép vì phải tìm boss sau khi đọc nguồn vũ khí. Tổng 3 vòng là 41 lượt agent, 42 lần thử HTTP Gemini; không suy ra quota đã tính từ hai số này. Toàn bộ nguồn ở các ca có bản dịch không rỗng, nhưng chưa chấm đầy đủ ngữ nghĩa bản dịch.
+**Chat nhà cung cấp cũ thật.** Cùng 6 ca, cache tắt, không retry toàn ca hoặc judge: baseline 5/6 đạt check_case, 14 lượt/15 lần thử HTTP, 4/6 câu kết thúc lượt 2; chỉ sửa SQL 6/6, 14/14, vẫn 4/6; bản SQL+prompt cuối 6/6, 13/13, 5/6 kết thúc lượt 2. A03 vẫn cần 3 lượt, được phép vì phải tìm boss sau khi đọc nguồn vũ khí. Tổng 3 vòng là 41 lượt agent, 42 lần thử HTTP nhà cung cấp cũ; không suy ra quota đã tính từ hai số này. Toàn bộ nguồn ở các ca có bản dịch không rỗng, nhưng chưa chấm đầy đủ ngữ nghĩa bản dịch.
 
-**Giới hạn chất lượng.** Bộ kiểm hiện có không chứng minh toàn bộ ý trả lời trung thực. A01 trước và sau đều có lời bình tốc độ/tầm với/bộ chiêu thức không được nguồn đi kèm hỗ trợ; đây là lỗi nội dung có sẵn, chưa được sửa trong thay đổi truy xuất này. Các tham số/công cụ Gemini chọn cũng khác nhau giữa vòng, nên không quy toàn bộ thay đổi số lượt cho SQL hoặc suy rộng tỷ lệ từ 6 ca. C8/C9 và đánh giá độ trung thực vẫn còn việc.
+**Giới hạn chất lượng.** Bộ kiểm hiện có không chứng minh toàn bộ ý trả lời trung thực. A01 trước và sau đều có lời bình tốc độ/tầm với/bộ chiêu thức không được nguồn đi kèm hỗ trợ; đây là lỗi nội dung có sẵn, chưa được sửa trong thay đổi truy xuất này. Các tham số/công cụ nhà cung cấp cũ chọn cũng khác nhau giữa vòng, nên không quy toàn bộ thay đổi số lượt cho SQL hoặc suy rộng tỷ lệ từ 6 ca. C8/C9 và đánh giá độ trung thực vẫn còn việc.
 
 **Hồi quy và vận hành.** Bộ search-tool 40 câu giữ 24/40, bộ mở rộng 46 câu giữ 37/46; từng kết quả giống hệt trước/sau. Đây là mức sàn search đơn lẻ (không phải tỷ lệ đúng của chat, không thay get_variant cho câu nâng cấp); test PostgreSQL/phát lại kiểm đường đọc thực thể thay đổi. Docker backend build/nạp lại, hash code khớp local, web/proxy/storage health đạt. Không sửa web hoặc chạy lại frontend. [Báo cáo](chat-section-coverage-evaluation.json) giữ cả 3 vòng chat, 2 bộ hồi quy, replay và danh sách file sửa/thêm.
 
@@ -683,7 +683,7 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 ### 03/12/2026 — Bấm trích dẫn để mở hộp nguồn
 
 - Người dùng yêu cầu bấm [1]/các số khác mở một ô cho đúng nguồn và có × để tắt; tiếp tục sau khi phiên được ngắt. Thay hành vi nhảy/cuộn xuống danh sách bằng button mở SourceDialog theo Source.id trong chính lượt, hỗ trợ đoạn văn/danh sách/heading/định dạng inline/bảng. Số thiếu nguồn/inline code vẫn là chữ; SourceList/SourceContent giữ chức năng cũ.
-- Dialog native có tên/số nguồn, icon, text gốc và link đã kiểm HTTP/HTTPS; ×/Escape, vòng Tab/Shift+Tab, autofocus và trả focus. MarkdownAnswer memo tránh dựng lại nút khi state modal đổi; dialog nằm ngoài .answer-body để CSS margin Markdown không làm hộp lệch tâm. Không đổi Source/ChatResponse/backend/cache/ảnh hay thêm lượt Gemini.
+- Dialog native có tên/số nguồn, icon, text gốc và link đã kiểm HTTP/HTTPS; ×/Escape, vòng Tab/Shift+Tab, autofocus và trả focus. MarkdownAnswer memo tránh dựng lại nút khi state modal đổi; dialog nằm ngoài .answer-body để CSS margin Markdown không làm hộp lệch tâm. Không đổi Source/ChatResponse/backend/cache/ảnh hay thêm lượt nhà cung cấp cũ.
 - Browser red trước triển khai không có popup; kiểm tiếp bắt lỗi mất focus, Tab và căn giữa rồi sửa. Bản cuối 13 test web/0 skip, TypeScript/build đạt; browser production preview/Docker ở 320/390/768/1440px kiểm nguồn đúng/cùng số khác lượt, bold/table, số lạ/code, URL lỗi, đóng/mở/focus, không tràn/console. Kiểm riêng source 8.000 ký tự ở 320px cuộn được. 0 Google HTTP; [báo cáo](citation-dialog-evaluation.json).
 - Web image đã build/tạo lại; một lỗi TLS Docker Hub tạm thời đã qua khi retry build nguyên lệnh. Không stage/commit/push. Yêu cầu popup đã hoàn tất; bước 2 xử lý đầu ra 502 vẫn chờ người dùng đồng ý và log thực tế mới.
 
@@ -693,7 +693,7 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 - Chỉ hai file code frontend, không thêm test unit cho thay đổi trình bày nhỏ; chạy lại 13 test API web và TypeScript/build đạt. Browser headless CDP bằng profile tạm (Chrome DevTools MCP không có trong phiên) kiểm production preview và Docker ở 320/390/768/1440px: thẻ có đúng caption/link, dialog không credit, media thật tải được, 4→9→4, bàn phím/focus, không tràn/lỗi console. Response chat fixture giữ credit đầy đủ, không gọi Google. [Báo cáo](image-credit-display-evaluation.json).
 - Web Docker đã build/tạo lại riêng web, backend/data/.env/cache version không đổi; không stage/commit/push. Yêu cầu UI này đã xong, chưa bắt đầu bước 2 sửa đầu ra 502 (vẫn cần người dùng đồng ý và log lỗi mới).
 
-### 02/12/2026 — Bước 1 log chẩn đoán lỗi đầu ra Gemini 502
+### 02/12/2026 — Bước 1 log chẩn đoán lỗi đầu ra nhà cung cấp cũ 502
 
 - Người dùng đồng ý triển khai bước log sau khi xem đề xuất ba bước. Tiếp tục nhánh codex/answer-images, giữ toàn bộ thay đổi ảnh/FrontEnd đang dở và không stage/commit/push.
 - ChatMetrics có last_model request-local; _post cập nhật từng lần thử để phản ánh fallback. Loop thêm event agent_output_error: no_tool_call hoặc invalid_final_answer; cùng trace_id, round, model, status=error. Với validation ghi tổng error_count, tối đa 20 field/type, chỉ tên trường schema và chỉ số list; khóa lạ là <extra>, không log input/msg/ctx hoặc nội dung trả lời/trích dẫn/bản dịch.
@@ -708,8 +708,8 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 - Mở parser ảnh bộ giáp trong table.armorset-image-table/span.master-image; alias file first-party giữ đường dẫn sang HTTPS CDN sau khi đối chiếu redirect nguồn. Không mở host mới/HTTP thường hoặc giảm validator. Khảo sát trang một lần cho nhiều candidate; URL cùng byte giữ một ID và nguồn đầu tiên.
 - Xem 1.333 ảnh mới qua 28 bảng ảnh, duyệt 1.332/loại một Fist trắng, giữ nguyên sáu approved cũ. 1.204/1.211 đích có ảnh; manifest/DB 1.339 ánh xạ (1.338 approved, một rejected), 1.280 file approved/130.916.662 byte. Bảy ngoại lệ: Fist, Armor Page Template, Fire Link Helm, Sellsword Gauntlets, Sunless Gauntlets, Spears of the Church Sigil, Londor Pale Shade. Không tự sửa dữ liệu/đoán ảnh cho các trường hợp này.
 - Import hai lần idempotent; entities/facts/chunks/relations giữ 27.253/27.253/34.676/26.197, 49 CSV nguồn giữ hash. Tăng CHAT_CACHE_VERSION sang answer-images-catalog-v1-20261202, build/nạp lại backend; không flush Redis hoặc đổi phần khác .env.
-- 415 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/agent loop/tools/DB/Redis/file thật với transport model giả lập kiểm 16 ca/10 alias; tám nhóm chín ảnh trong ba lượt, nguồn bị loại/khử lặp/câu khu vực/cache miss-hit-bypass đúng. Hit 0 lượt/0 HTTP; tổng 0 Google HTTP, chưa chấm lựa chọn/trả lời/bản dịch Gemini thật. Không đổi schema chat/kind=entity/nguồn/trần lượt hoặc thêm embedding/model.
-- Browser production preview/Docker ở 320/390/768/1440px kiểm 4→9→4, tải bốn ảnh đầu, caption/credit/source, dialog/Escape/Enter/focus, không tràn/lỗi console. HTTP mẫu 12 ảnh đúng byte/hash/MIME/304; rejected/unknown 404. Đo local 30,3–127,8ms, không đại diện Internet/Gemini. [Báo cáo](image-catalog-evaluation.json), [coverage/quy trình](image-catalog.md).
+- 415 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/agent loop/tools/DB/Redis/file thật với transport model giả lập kiểm 16 ca/10 alias; tám nhóm chín ảnh trong ba lượt, nguồn bị loại/khử lặp/câu khu vực/cache miss-hit-bypass đúng. Hit 0 lượt/0 HTTP; tổng 0 Google HTTP, chưa chấm lựa chọn/trả lời/bản dịch nhà cung cấp cũ thật. Không đổi schema chat/kind=entity/nguồn/trần lượt hoặc thêm embedding/model.
+- Browser production preview/Docker ở 320/390/768/1440px kiểm 4→9→4, tải bốn ảnh đầu, caption/credit/source, dialog/Escape/Enter/focus, không tràn/lỗi console. HTTP mẫu 12 ảnh đúng byte/hash/MIME/304; rejected/unknown 404. Đo local 30,3–127,8ms, không đại diện Internet/nhà cung cấp cũ. [Báo cáo](image-catalog-evaluation.json), [coverage/quy trình](image-catalog.md).
 - Khảo sát chín trang Coal/Shard/khu vực chưa xác minh ảnh chỗ nhặt; bản đồ kouryakubo ngoài host chưa truy cập/kiểm được. Không đưa ảnh phong cảnh vào kind=location/map. **Việc còn lại:** chỉ triển khai ảnh vị trí khi xác minh được nguồn và chốt hợp đồng chunk/section/địa điểm; cần người dùng đồng ý phạm vi tiếp theo. **Không stage/commit/push theo yêu cầu.**
 
 
@@ -721,7 +721,7 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 - Tăng riêng CHAT_CACHE_VERSION và tạo lại backend. Kiểm payload cũ dưới khóa phiên bản trước không được đọc ở phiên bản mới; miss/hit/bypass giữ sáu ảnh, hit 0 lượt/0 HTTP; khóa test riêng đã xóa, không flush Redis chung.
 - 400 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Thêm sáu test asset thật: trước thu có năm ca thiếu ảnh thất bại, sau duyệt tất cả đạt. Runtime 14 ca, sáu alias thật: ảnh đúng ID/source_ids, nhiều chunk cùng ảnh gộp nguồn, citation bị bỏ không góp ảnh, Claymore không nhận ảnh Coal/Shard. Model transport/translation giả lập; sáu đối tượng 3 lượt với final_answer ở lượt 3, không tăng trần/calls mỗi lượt; 0 HTTP Google, không đánh giá chất lượng model thật.
 - Browser production preview và Docker ở 320/390/768/1440px đạt, 4→6→4 và phóng to/Escape/Enter/focus về nút mở; metadata từ API smoke, media không chặn mà tải proxy/file thật. Chỉ có bốn request media trước xem thêm; bốn Coal có bốn ảnh, không cần nút xem thêm. Không tràn hoặc lỗi console.
-- 5 GET/ảnh qua proxy local đúng byte/hash/MIME, conditional 304, ID lạ 404. Median mỗi file khoảng 24,8–43,2ms khi server/filesystem nóng; không suy ra độ trễ Internet/Gemini. [Báo cáo](answer-images-six-evaluation.json), [nguồn/duyệt ảnh](../data/media/README.md).
+- 5 GET/ảnh qua proxy local đúng byte/hash/MIME, conditional 304, ID lạ 404. Median mỗi file khoảng 24,8–43,2ms khi server/filesystem nóng; không suy ra độ trễ Internet/nhà cung cấp cũ. [Báo cáo](answer-images-six-evaluation.json), [nguồn/duyệt ảnh](../data/media/README.md).
 - Bước tiếp theo: **chờ đồng ý bước 7**, mở rộng theo nhóm và khảo sát nguồn ảnh vị trí/bản đồ. Ảnh hiện tại chỉ nhận diện, chưa có bản đồ/vị trí nhặt. Không commit cho đến khi người dùng bảo commit.
 
 ### 02/12/2026 — Bước 5 gallery ảnh trong câu trả lời
@@ -740,7 +740,7 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 - Redis serialize/validate metadata bằng schema; cache hit giữ ảnh và 0 lượt/0 HTTP, không query ảnh lại. Payload cũ thiếu images tương thích; URL/source_ids hỏng làm miss. Dữ liệu ảnh/DB không đổi bước này; source_revision mới tự tách khóa cache, khi thay dữ liệu vẫn phải tăng CHAT_CACHE_VERSION.
 - 394 unit/10 integration đạt. Smoke image Docker thật + DB/Redis/file thật, call_agent giả lập và chặn generator._post: miss 2 lượt/0 HTTP Google, hit 0/0 giữ ảnh, bypass tạo mới; file ảnh 200. Khóa test riêng đã xóa; không đo chất lượng Google/bản dịch từ fixture. Kiểm đột biến source_ids bị test bắt và khôi phục nguyên byte.
 - Backend đã build/nạp lại, local/runtime hash khớp, API/schema/proxy/file và năm dịch vụ healthy. [Báo cáo](chat-images-evaluation.json).
-- Bước tiếp theo: **chờ đồng ý bước 5**, thêm parser/types và gallery trong giao diện. Chưa sửa frontend hoặc gọi Gemini thật trong bước 4.
+- Bước tiếp theo: **chờ đồng ý bước 5**, thêm parser/types và gallery trong giao diện. Chưa sửa frontend hoặc gọi nhà cung cấp cũ thật trong bước 4.
 
 ### 02/12/2026 — Bước 3 lưu và phục vụ ảnh local
 
@@ -748,27 +748,27 @@ TypeScript/Vite build đạt; Chrome production preview 1440/768/390/320px kiể
 - GET /api/media/{image_id} qua API → service → storage chỉ trả ảnh approved có path/hash/byte đúng. Response có MIME, nosniff, inline, ETag và private max-age=600 must-revalidate; 304 vẫn kiểm DB/file, miss 404/no-store, ID sai 422. Không fetch nguồn hoặc cần Pillow trong request.
 - Đã import thật hai lần giữ đúng một dòng Estus Shard; bốn bảng game giữ số dòng cũ. Tăng riêng CHAT_CACHE_VERSION trong cấu hình local và kiểm các giá trị còn lại không đổi; không ghi bí mật vào lịch sử. Build/nạp lại backend với media mount read-only, giữ web/storage.
 - 366 unit/9 integration đạt; thử upgrade/downgrade trong schema test riêng và rollback. Kiểm đột biến bộ lọc approved bị test bắt, khôi phục nguyên byte. API thật qua backend/proxy đúng 200/304/404/422/hash; code local/runtime khớp. [Báo cáo](media-storage-evaluation.json).
-- Bước tiếp theo: **chờ đồng ý bước 4**, bổ sung images vào ChatResponse theo nguồn đã kiểm. Chưa gắn ảnh vào chat hoặc làm gallery, không gọi Gemini trong bước 3.
+- Bước tiếp theo: **chờ đồng ý bước 4**, bổ sung images vào ChatResponse theo nguồn đã kiểm. Chưa gắn ảnh vào chat hoặc làm gallery, không gọi nhà cung cấp cũ trong bước 3.
 
 ### 02/12/2026 — Bước 2 thu và duyệt Estus Shard
 
 - Người dùng đã đồng ý bước 2. Giữ nhánh `codex/answer-images`; collector Python chạy offline đối với chat, extra media/dev có Pillow 13.0.0, không thêm vào runtime Docker.
 - Chỉ lấy main-image trong page-content của trang đã nối entity; người vận hành chọn URL ứng viên, tải pending rồi xem/đối chiếu trước khi approve. URL/DNS/redirect được kiểm, kết nối pin IP và giữ Host/SNI. Manifest atomic, hash/ID ổn định, không ghi qua symlink/junction ra ngoài kho.
 - Đã duyệt một JPEG Estus Shard 512×512, 17.296 byte; [ảnh, manifest và lệnh](../data/media/README.md). Giữ nguồn/ghi công/ghi chú quyền riêng, không suy giấy phép ảnh từ giấy phép nội dung wiki. Chạy lại giữ manifest/hash/approved.
-- 34 test collector và toàn bộ 332 unit đạt; kiểm đột biến HTTPS bị test bắt và đã khôi phục nguyên byte. Validate-only dataset nguồn đạt 27.253 entities/facts, 34.676 chunks, 26.197 relations. Không gọi Gemini/DB hoặc build/restart dịch vụ.
+- 34 test collector và toàn bộ 332 unit đạt; kiểm đột biến HTTPS bị test bắt và đã khôi phục nguyên byte. Validate-only dataset nguồn đạt 27.253 entities/facts, 34.676 chunks, 26.197 relations. Không gọi nhà cung cấp cũ/DB hoặc build/restart dịch vụ.
 - Bước tiếp theo: **chờ người dùng đồng ý bước 3** rồi làm migration/import ảnh và phục vụ file local. Trường images/gallery thuộc các bước sau, chưa chạy trong chat.
 
 ### 02/12/2026 — Bước 1 ảnh trong câu trả lời
 
 - Người dùng yêu cầu tạo nhánh trước khi làm và hỏi sau mỗi bước. Đã tạo `codex/answer-images` từ develop, bảo toàn hash của 8 file có thay đổi sẵn.
-- Chốt [hợp đồng ảnh](answer-images.md): manifest riêng, ảnh raster local đã duyệt, nối bằng thực thể/canonical/parent, bổ sung ảnh sau kiểm nguồn; API images và route media sẽ làm ở bước 3–4. Không để model tạo URL ảnh, không thêm lượt Gemini; giữ trần 3.
+- Chốt [hợp đồng ảnh](answer-images.md): manifest riêng, ảnh raster local đã duyệt, nối bằng thực thể/canonical/parent, bổ sung ảnh sau kiểm nguồn; API images và route media sẽ làm ở bước 3–4. Không để model tạo URL ảnh, không thêm lượt nhà cung cấp cũ; giữ trần 3.
 - Bộ thử sáu đối tượng dùng items làm thực thể chuẩn, view dùng lại ảnh; ảnh vị trí/bản đồ làm sau. Hợp đồng có 14 ca nghiệm thu, chưa chạy runtime. Đây là hoàn thành thiết kế bước 1, chưa triển khai toàn tính năng.
 - Bước tiếp theo: **chờ người dùng đồng ý bước 2**, rồi thu và duyệt ảnh Estus Shard. Không tự chuyển bước dù đã cho phép triển khai cả hướng tính năng.
 
 - Khám phá (02/12/2026) đã thêm 3 câu hỏi vị trí/cách lấy vào mỗi nhóm, giữ toàn bộ câu cũ: 50 câu, trong đó Vật phẩm có bốn Coal, Estus Shard và Undead Bone Shard. Đây là bổ sung nội dung gợi ý; khả năng trả lời đầy đủ từng câu vẫn phụ thuộc bằng chứng và trần 3 lượt hiện có.
 - C20 đã triển khai: theo dõi độ ổn định chọn section và lượt 2 trên bộ rộng hơn; A03 còn cần lượt 3. A01 còn lời bình ngoài nguồn ở cả baseline/bản mới, cần xử lý cùng C8; không xem check_case đạt là mọi ý đã được nguồn hỗ trợ.
 
-**Đổi chữ loading (01/12/2026):** người dùng yêu cầu `Đang nhen lửa....` thay dòng cũ. Đã sửa đúng bốn dấu chấm trong MessageList, đồng bộ tài liệu frontend/asset, build và nạp lại web; không đổi logic hoặc hiệu ứng. Không chạy lại browser/unit/backend và không gọi Gemini cho thay đổi văn bản.
+**Đổi chữ loading (01/12/2026):** người dùng yêu cầu `Đang nhen lửa....` thay dòng cũ. Đã sửa đúng bốn dấu chấm trong MessageList, đồng bộ tài liệu frontend/asset, build và nạp lại web; không đổi logic hoặc hiệu ứng. Không chạy lại browser/unit/backend và không gọi nhà cung cấp cũ cho thay đổi văn bản.
 
 **Chốt giao diện 01/12/2026:** người dùng đã xem bản thử và xác nhận “ổn”; giữ mẫu băng nhận vật phẩm DS3 cho tin nhắn Ashen One. Không thay đổi code thêm sau xác nhận.
 
@@ -783,7 +783,7 @@ Phần C (agent) đã gộp vào `develop` (làm trên nhánh `feature/agent-orc
 - C11 đã chuẩn hóa mã chunk trong câu trả lời mới; tiếp tục đo độ trung thực của nội dung và độ ổn định trên bộ câu hỏi rộng hơn.
 - C13 đã đổi khung thành Trích nội dung và dịch toàn bộ nguồn hiển thị sang tiếng Việt trong cùng final_answer. Tải lại web và hỏi câu mới; response cũ không tự có bản dịch. Theo dõi độ đầy đủ bản dịch và latency khi nguồn dài; không gọi lượt thứ 4 để sửa.
 - C14 bổ sung đóng/mở cả hai khối bằng tiêu đề; tải lại web để nhận giao diện mới. Citation vẫn tự mở nguồn đang ẩn.
-- C15 tự retry lỗi tạm thời trong cùng lượt đã nạp vào backend; xem `event=gemini_retry`/`gemini_fallback` khi có lỗi. Theo dõi HTTP/quota và thời gian thực tế; retry không miễn phí và timeout có thể đã tiêu thụ quota.
+- C15 tự retry lỗi tạm thời trong cùng lượt đã nạp vào backend; xem `event=legacy_llm_retry`/`legacy_llm_fallback` khi có lỗi. Theo dõi HTTP/quota và thời gian thực tế; retry không miễn phí và timeout có thể đã tiêu thụ quota.
 - C16 đã đổi nhãn Ashen One và thêm giải thích vai nhân vật chính; hỏi câu mới để nhận cách diễn đạt mới. Khi đo rộng hơn, kiểm tra câu trộn định danh với lore vẫn có nguồn và không nhầm tên trợ lý.
 - C17 đã đổi quy ước Fire Keeper dùng “người” trong bản dịch mới. Câu cũ không tự dịch lại; theo dõi các lời thoại khác khi hỏi tiếp, không tăng trần 3 lượt để sửa dịch.
 - Q01/Q02 đã đạt trong bộ đo C9; chạy lại cùng các ca nhiều bước khi chỉnh prompt/công cụ. Giữ trần 3 lượt.
@@ -812,7 +812,7 @@ Cây nhánh theo import nằm trong [code-guide.md](code-guide.md#chat); lệnh 
 
 - Hai yêu cầu hiện tại đã hoàn tất phần quy ước dịch và thu/duyệt toàn bộ nhóm còn lại với danh sách thiếu rõ ràng; hỏi câu mới để nhận version mới, response cũ không tự dịch lại.
 - Nếu bổ sung tiếp 125 đích mới/bảy ngoại lệ cũ hoặc vị trí nhặt, cần ảnh nguồn có thể đối chiếu danh tính/địa điểm; không gán ảnh của bản ghi khác hoặc mở host theo suy đoán. Ảnh khu vực hiện là phong cảnh, không phải bản đồ nhặt đồ.
-- Theo dõi cách dịch Fire Keeper trong câu hỏi thật, chỉ đo Gemini khi có hạn mức và báo riêng số lượt/HTTP; giữ trần ba lượt, không có lượt sửa dịch riêng.
+- Theo dõi cách dịch Fire Keeper trong câu hỏi thật, chỉ đo nhà cung cấp cũ khi có hạn mức và báo riêng số lượt/HTTP; giữ trần ba lượt, không có lượt sửa dịch riêng.
 - Bước 2 xử lý đầu ra 502 vẫn chờ người dùng đồng ý và log mới; không tự mở rộng nhiệm vụ hiện tại. Chưa stage/commit/push.
 
 ## 03/12/2026 — Commit và gộp vào develop theo yêu cầu
@@ -838,7 +838,7 @@ Browser red trên Docker cũ: cần 10 thẻ nhưng chỉ có 4. Bản mới 13 
 
 ## 03/12/2026 — Gộp nhánh UI và dọn nhánh local
 
-Người dùng yêu cầu gộp các nhánh còn lại vào develop rồi chỉ giữ main/develop. Lưu UI/tài liệu ở 6cf04a7 và lịch sử ở c9d5c6e; fast-forward develop e5317f5→c9d5c6e, không xung đột. Đối chiếu tree/quan hệ tổ tiên rồi xóa codex/show-all-answer-images bằng -d. main giữ nguyên 651475f. 13 web test/0 skip và typecheck/build chạy mới đạt; hai source hash khớp bản đã kiểm browser trước đó. Không chạy lại browser/Backend/Docker/Gemini.
+Người dùng yêu cầu gộp các nhánh còn lại vào develop rồi chỉ giữ main/develop. Lưu UI/tài liệu ở 6cf04a7 và lịch sử ở c9d5c6e; fast-forward develop e5317f5→c9d5c6e, không xung đột. Đối chiếu tree/quan hệ tổ tiên rồi xóa codex/show-all-answer-images bằng -d. main giữ nguyên 651475f. 13 web test/0 skip và typecheck/build chạy mới đạt; hai source hash khớp bản đã kiểm browser trước đó. Không chạy lại browser/Backend/Docker/nhà cung cấp cũ.
 
 ## Bước tiếp theo — sau dọn nhánh 03/12/2026
 
@@ -856,7 +856,7 @@ Người dùng yêu cầu gộp các nhánh còn lại vào develop rồi chỉ 
 
 ## 03/12/2026 — Đăng nhập thật: bảng tài khoản có vai trò
 
-Người dùng chọn thứ tự: (1) đăng nhập thật, có vai trò ngay từ đầu; (2) giới hạn số câu theo tài khoản để giữ hạn mức Gemini free tier (15 request/phút chỉ đủ khoảng một người hỏi 5 câu/phút); (3) trang admin khi đã có người dùng thật. Người dùng đọc code để học nên làm từng bước nhỏ, báo sau mỗi bước.
+Người dùng chọn thứ tự: (1) đăng nhập thật, có vai trò ngay từ đầu; (2) giới hạn số câu theo tài khoản để giữ hạn mức nhà cung cấp cũ free tier (15 request/phút chỉ đủ khoảng một người hỏi 5 câu/phút); (3) trang admin khi đã có người dùng thật. Người dùng đọc code để học nên làm từng bước nhỏ, báo sau mỗi bước.
 
 Bước 1a: migration `e3a7d5c2f108` thêm `users` và `sessions`. Một hệ đăng nhập chung, phân quyền bằng cột `role` (`user`/`admin`, CHECK ở database), không tách hai trang đăng nhập; quyền admin sẽ kiểm ở server, nâng quyền bằng lệnh trên máy chủ chứ không qua web. Nhận ra người dùng bằng (provider, provider_user_id) vì mã này không đổi khi đổi tên; chưa gộp Google và Discord của cùng một người thành một tài khoản (cần thì thêm bảng liên kết sau). Không lưu email vì app không liên lạc với người dùng. Phiên lưu ở PostgreSQL, không ở Redis vì Redis của dự án không ghi đĩa và tự xóa khóa khi đầy (người dùng sẽ bị đăng xuất); cookie giữ chuỗi ngẫu nhiên, bảng chỉ giữ SHA-256 để lộ database không giả được phiên. OAuth sẽ chạy phía server (authorization code, kèm state chống giả mạo) bằng `httpx` có sẵn, không thêm thư viện. Đã chạy upgrade/downgrade/upgrade trên database local, so `models.py` với bảng thật không lệch; 4 integration test ràng buộc và 455 unit test đạt.
 
@@ -918,10 +918,54 @@ Cập nhật tiếp: người dùng thấy để bàn tay sáng hiện vẫn hay
 
 Theo yêu cầu người dùng, lưu phần đang làm trên `feature/login-bonfire` thành các commit: `472eb02` (schema tài khoản/phiên, integration test, tài liệu dữ liệu), `a5539a5` (màn vào, nền canvas, Dùng thử, tài liệu), `c711167` (các bản ghi tư vấn có sẵn). Gộp fast-forward `develop` từ `1599ccf` đến `c711167`, không xung đột. Giữ nhánh tính năng local, chưa push. Hai video trailer vẫn bị ignore và còn trên máy; Git giữ ảnh nền, phụ đề và README tạo lại video.
 
-455 unit backend, 4 integration mới trên PostgreSQL 18.6 tạm, 13 test web/build đạt. Migration upgrade/downgrade/upgrade đạt. So sánh schema hiện tại và metadata develop trên schema nền xác nhận `alembic check` chỉ lệch index cũ `ix_chunks_text_fts`, không do users/sessions. Thử bỏ CHECK role trên database tạm khiến test từ chối role sai thất bại đúng dự kiến; khôi phục CHECK rồi 4 test đạt lại. Browser production preview kiểm màn vào, Dùng thử, reload giữ chat; không lỗi/cảnh báo console. Không gọi Gemini hoặc thay database ứng dụng.
+455 unit backend, 4 integration mới trên PostgreSQL 18.6 tạm, 13 test web/build đạt. Migration upgrade/downgrade/upgrade đạt. So sánh schema hiện tại và metadata develop trên schema nền xác nhận `alembic check` chỉ lệch index cũ `ix_chunks_text_fts`, không do users/sessions. Thử bỏ CHECK role trên database tạm khiến test từ chối role sai thất bại đúng dự kiến; khôi phục CHECK rồi 4 test đạt lại. Browser production preview kiểm màn vào, Dùng thử, reload giữ chat; không lỗi/cảnh báo console. Không gọi nhà cung cấp cũ hoặc thay database ứng dụng.
 
 ## Bước tiếp theo — sau gộp login-bonfire 04/12/2026
 
 - Tiếp tục trên `develop`; OAuth Google/Discord (1b), nối UI (1c), giới hạn câu hỏi (2) và admin (3) vẫn chưa triển khai. Cần OAuth Client ID/Secret trong `.env` khi làm bước 1b.
 - Chưa push; chỉ đẩy GitHub khi người dùng yêu cầu. Nhánh `feature/login-bonfire` vẫn giữ local.
 - Lệch metadata của index `ix_chunks_text_fts` có sẵn, cần xử lý trong công việc riêng nếu muốn `alembic check` đạt; không xóa index tra cứu trong thao tác gộp.
+
+## 04/12/2026 — Thay nhà cung cấp cũ bằng OpenAI Responses, giữ nguyên prompt
+
+Người dùng yêu cầu chuyển provider và cung cấp key để tự lưu vào .env; không sửa prompt. Thực hiện trên codex/openai-provider từ develop e000c8c, giữ các thay đổi lịch sử có sẵn, không commit/push. OpenAI Responses REST dùng httpx có sẵn, model gpt-6-luna, reasoning low, trần output 16.384 mỗi lượt; không model dự phòng nhà cung cấp cũ. Đây là trần, không phải token mặc định phải tiêu thụ. Bảng chi phí theo ngày trong tư vấn vẫn là giả định token, không được biến thành cam kết giá mỗi câu.
+
+Giữ prompt agent/judge nguyên SHA-256 và cả 27 Field descriptions/bảy Tool descriptions nguyên nội dung. Chỉ đổi schema sang strict JSON Schema và envelope Responses: developer/user input, function_call arguments JSON, call_id/function_call_output và replay reasoning mã hóa. API response, kiểm quote/stat, toàn văn bản dịch, ảnh theo nguồn và cache giữ hợp đồng. Config/vòng lặp giữ cứng ba lượt, lượt cuối chỉ final_answer và không thực thi thêm lookup; final sai dừng ngay.
+
+Một retry HTTP cùng model trong lượt lỗi, tôn trọng Retry-After/retry-after-ms trong deadline; hết credit/auth/config/incomplete không retry. Không còn chạy lại toàn câu trong evaluate-chat. Token usage cộng cả response incomplete; judge offline có measurement context riêng. Log chỉ model/status/counter/field-type đã lọc, không payload/key. Cache key loại secret OpenAI; cấu hình/code mới tách cache provider cũ.
+
+474 unit/29 integration đạt; mutation bỏ guard cuối làm test đỏ, khôi phục đạt. Chín ca Docker có PostgreSQL/Redis/media thật và OpenAI HTTP giả đạt (15 HTTP giả, 0 thật), kiểm cache hit 0/0, media/hash/ETag, retry/ba lượt/final/lỗi nguồn và incomplete. Một câu thật Estus Shard trả 200 trong hai lượt/hai HTTP, một nguồn/bản dịch/ảnh, không warning; 8.589 input/234 output, cache-write 8.287, cached/reasoning 0, host 8,77 giây. Đây là một mẫu, chưa benchmark so sánh hoặc tải 50 người. Chi tiết [hợp đồng](openai-migration.md), [báo cáo](openai-migration-evaluation.json).
+
+Đã validate Compose CPU/GPU, build và tạo lại backend bản cuối; năm service healthy. Secret lưu riêng trong .env bị ignore, không vào image/diff/tài liệu; không ghi lại key trong lịch sử. Key đã xuất hiện trong chat nên đã khuyên người dùng thay key sau đợt này. Chỉ cấu hình local, không thao tác tài khoản hoặc nạp tiền.
+
+## Bước tiếp theo — sau chuyển OpenAI 04/12/2026
+
+- Backend đã dùng OpenAI; người dùng có thể thử trên web. Khi cần đánh giá rộng, dùng bộ 44 câu và ca nhiều nguồn/dịch dài với use_cache=false, báo dự kiến phí trước; chưa chạy judge thật hoặc load test 50 người.
+- Giới hạn input/output động, quota người dùng, hàng chờ, budget ledger và auth/admin chưa triển khai trong thay provider. OAuth vẫn theo kế hoạch trước; không tự mở rộng phạm vi.
+- Thay OPENAI_API_KEY riêng trong .env nếu rotate, rồi tạo lại backend; không gửi secret qua chat. Chưa commit/push hoặc gộp nhánh.
+
+## 04/12/2026 — Dọn dấu vết provider trước đây
+
+Theo yêu cầu mới, dọn tên/endpoint/header cũ khỏi code, test, comment web, cấu hình và hướng dẫn local; đổi tên tài liệu thành agent-turns-and-tools.md và sửa liên kết. Tài liệu/báo cáo/phiên cũ dùng nhãn trung tính, giữ số liệu và phân biệt các phép đo lịch sử với OpenAI. Các script/log thử nghiệm thừa được dọn; cache bằng chứng giữ file nhưng đổi nhãn, không viết lại lịch sử commit. Prompt agent/judge giữ nguyên SHA-256, CSV game giữ nguyên.
+
+474 unit backend (26,69 giây), 13 web test và build đạt. Build/nạp lại backend/web; 86 file source backend và 22 file source web trong container khớp host, không còn định danh provider trước đây. Health qua web trả 200, PostgreSQL/Qdrant/Redis ok; không gọi model trong đợt dọn. Báo cáo [kiểm chứng](provider-cleanup-evaluation.json).
+
+## Bước tiếp theo — sau dọn workspace 04/12/2026
+
+Công việc dọn workspace/runtime hiện tại hoàn tất; lịch sử Git và các image/layer Docker cũ không bị viết lại hoặc prune. Chưa commit/push. Bộ 44 câu trả phí, judge thật, tải 50 người và quota/hàng chờ vẫn chưa triển khai hoặc kiểm trong đợt này.
+
+## 04/12/2026 — Chạy lại từ lượt 1 đúng một lần khi thiếu bằng chứng
+
+Người dùng yêu cầu không in đáp án khi thiếu thông tin/nguồn, rồi làm rõ hai lần rằng muốn bắt đầu lại từ lượt 1 đúng một lần. Yêu cầu mới thay trần ba lượt cho toàn câu trong hướng dẫn trước: mỗi agent run vẫn tối đa ba lượt, mỗi câu tối đa hai run, tổng sáu lượt. Cập nhật AGENTS.md/CLAUDE.md local theo yêu cầu này, không sửa prompt hoặc mô tả công cụ, không tự tăng cấu hình vòng lặp lên sáu.
+
+Service bọc hai lần chạy với ToolContext mới và câu hỏi/history/bộ lọc gốc. Status insufficient, không còn nguồn qua kiểm quote hoặc phần chữ trống sau chuẩn hóa kích hoạt một lần bắt đầu lại. Lần hai vẫn thiếu thì trả thông báo cố định với needs_clarification/insufficient_evidence, không nguồn/stats/ảnh hoặc nội dung model bị chặn. Direct/clarify trả ngay; lỗi API/schema/database không khởi động lại. Model vẫn tự chọn công cụ, không thêm router/regex/planner.
+
+Cộng response requests/steps và measurement agent_rounds/token/HTTP của cả hai lần; thêm agent_attempts/agent_restart để quan sát. Cache chỉ nhận đáp án hợp lệ sau cùng; hit 0 lượt/0 HTTP, source revision tự phân vùng phiên bản code mới. Không flush Redis chung hoặc sửa dữ liệu game.
+
+TDD: bảy ca đỏ/bảy ca xanh trước sửa; cuối cùng 493 unit backend (28,12 giây), 13 web test/build đạt. Runtime Docker 13 ca với PostgreSQL/Redis/media/tools/loop/transport thật và HTTP model giả, 39 HTTP giả/0 thật đạt. Kiểm cả sáu lượt, context mới, thiếu nguồn hai lần, quote sai, nội dung rỗng, cache hit, direct/clarify và bốn dạng lỗi không chạy lại. Hai prompt nguyên hash; 86 file source backend và comment type web khớp container, health 200 với ba kho dữ liệu ok.
+
+Kiểm runtime đầu bị chặn vì ba service dữ liệu đang dừng; bật lại các container hiện có, giữ volume và kiểm health thành công. Harness ban đầu nhầm input transport có một item; xác nhận developer + user, sửa phép kiểm trong harness, không sửa app để qua kiểm. Chỉ xóa cache fixture đã tạo theo key riêng. [Hợp đồng](chat-restart.md), [báo cáo](chat-restart-evaluation.json).
+
+## Bước tiếp theo — sau bắt đầu lại một lần 04/12/2026
+
+Chức năng đã triển khai và nạp backend/web; chưa commit/push. Không gọi model thật/judge, chạy bộ trả phí 44 câu, toàn bộ integration, browser hoặc tải 50 người trong thay đổi này. Câu bắt đầu lại có thể dùng thời gian/token của hai lần; không coi giả lập là số đo chất lượng/chi phí/độ trễ thật.

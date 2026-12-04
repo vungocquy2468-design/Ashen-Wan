@@ -1,5 +1,7 @@
 # Hợp đồng ảnh trong câu trả lời
 
+**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
+
 - Ngày: 02/12/2026. Nhánh: `codex/answer-images`.
 - Trạng thái 03/12/2026: **bước 1–7 và đợt mở rộng toàn bộ nhóm ngoài tám ô đã hoàn tất phần thu/duyệt/báo cáo**. 1.450/1.582 đích có ảnh; riêng đợt mới 246/371 đích, 391 ánh xạ. Manifest/DB có 1.729 approved và một rejected. Có danh sách 125 đích mới thiếu ảnh và bảy ngoại lệ cũ, không khẳng định đã lấy mọi ảnh trên Wikidot. API/cache/gallery đã kiểm lại; ảnh vị trí nhặt chưa triển khai. Chỉ commit khi người dùng yêu cầu rõ ràng. [Danh mục](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json), [dữ liệu/lệnh](../data/media/README.md).
 - Kế hoạch: [plan](../tasks/plan.md), [checklist](../tasks/todo.md).
@@ -89,7 +91,7 @@ Thêm images: list[AnswerImage] mặc định rỗng. Giữ các trường chat/
 
 Ghép sau khi có checked.sources và số nguồn cuối cùng. Câu direct/clarify/insufficient/unverified có images rỗng. Citation bị bỏ không đóng góp ảnh. Một nguồn kể tên nhiều vật phẩm không tự đủ để gắn ảnh các vật phẩm đó: V1 chỉ theo danh tính nguồn, chưa nhận diện thực thể trong văn bản.
 
-Tối đa 10 ảnh/response theo thứ tự ổn định; UI hiện toàn bộ ảnh ngay từ đầu, không có Xem thêm/Thu gọn (cập nhật 03/12). Giữ chặn HTML/ảnh tùy ý trong Markdown. Ảnh là khối riêng dưới câu trả lời, trước Thông số/Nguồn; có chú thích, nguồn, phóng to bằng bàn phím và xử lý ảnh hỏng. Dòng ghi công được ẩn ở thẻ ảnh/dialog theo yêu cầu; metadata credit vẫn bắt buộc và không bị xóa. Không gọi model thêm hoặc gửi file/base64 vào Gemini/Redis.
+Tối đa 10 ảnh/response theo thứ tự ổn định; UI hiện toàn bộ ảnh ngay từ đầu, không có Xem thêm/Thu gọn (cập nhật 03/12). Giữ chặn HTML/ảnh tùy ý trong Markdown. Ảnh là khối riêng dưới câu trả lời, trước Thông số/Nguồn; có chú thích, nguồn, phóng to bằng bàn phím và xử lý ảnh hỏng. Dòng ghi công được ẩn ở thẻ ảnh/dialog theo yêu cầu; metadata credit vẫn bắt buộc và không bị xóa. Không gọi model thêm hoặc gửi file/base64 vào nhà cung cấp cũ/Redis.
 
 Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ liệu/duyệt ảnh, tăng CHAT_CACHE_VERSION và tạo lại backend. Route media kiểm review_status ngay cả khi URL xuất phát từ response cache cũ.
 
@@ -114,9 +116,9 @@ Cache response giữ metadata ảnh; hit vẫn 0 lượt/0 HTTP. Khi thay dữ l
 | I13 | 320/390/768/1440px, chuột/bàn phím | Không tràn, nguồn/chú thích rõ, phóng to/đóng và trả focus; ảnh hỏng không phá bố cục. |
 | I14 | Một nguồn tổng hợp nhắc nhiều vật phẩm | Không tự gắn ảnh thực thể chưa có nguồn định danh riêng. |
 
-Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ gọi model thật khi cần đánh giá toàn luồng, đếm riêng lượt agent/HTTP, báo dự kiến trước khi chạy nhiều. Bước 1 chỉ kiểm tính nhất quán tài liệu/khóa dataset và liên kết, không chạy các ca runtime này.
+Test ghép ảnh dùng nguồn/transport giả để không tiêu nhà cung cấp cũ. Chỉ gọi model thật khi cần đánh giá toàn luồng, đếm riêng lượt agent/HTTP, báo dự kiến trước khi chạy nhiều. Bước 1 chỉ kiểm tính nhất quán tài liệu/khóa dataset và liên kết, không chạy các ca runtime này.
 
-**Bước 2 đã kiểm:** 34 test collector/duyệt ảnh đạt, toàn bộ 332 unit Backend đạt; thu lại ảnh thật giữ manifest/hash/approved. Một phần kiểm downloader/file/redirect của I12 đã có; các ca API/cache/gallery chưa triển khai/chạy. Không gọi Gemini hoặc nhập database ở bước 2.
+**Bước 2 đã kiểm:** 34 test collector/duyệt ảnh đạt, toàn bộ 332 unit Backend đạt; thu lại ảnh thật giữ manifest/hash/approved. Một phần kiểm downloader/file/redirect của I12 đã có; các ca API/cache/gallery chưa triển khai/chạy. Không gọi nhà cung cấp cũ hoặc nhập database ở bước 2.
 
 **Bước 3 đã kiểm:** 366 unit/9 integration PostgreSQL đạt; import idempotent, pending/rejected, FK, canonical/parent/chu kỳ và migration round-trip trong schema test. API ảnh thật qua backend/proxy trả đúng hash, 200/304/404/422; mount read-only và mã nguồn local/runtime khớp. Tăng cache version sau import. Các ca images trong ChatResponse/gallery vẫn chưa triển khai. [Báo cáo](media-storage-evaluation.json).
 
@@ -130,7 +132,7 @@ Test ghép ảnh dùng nguồn/transport giả để không tiêu Gemini. Chỉ 
 
 Người dùng chọn toàn bộ thực thể gốc của tám nhóm, gồm chín bảng vì Giáp có armor/armor_sets. Collector theo lô có checkpoint/resume/report; bộ giáp hỗ trợ ảnh gốc trong table.armorset-image-table/span.master-image. Alias first-party local--files chuyển sang HTTPS CDN giữ đường dẫn, không mở host/cổng/credentials mới. Nhiều URL cùng byte giữ một image_id và nguồn đầu tiên. Helper duyệt nhận ID tường minh, không tự duyệt bằng marker/tên.
 
-Đã thu/duyệt và nhập 1.339 ánh xạ: 1.338 approved, một rejected; 1.204/1.211 đích có ảnh, 1.280 file approved/130.916.662 byte. Giữ nguyên sáu ảnh trước và CSV nguồn; hợp đồng kind=entity, tối đa 10 ảnh/response, source_ids và trần ba lượt không đổi. Runtime giả lập model kiểm tám nhóm có chín ảnh trong ba lượt, cache hit 0 lượt/0 HTTP; browser hai môi trường/bốn bề rộng kiểm 4→9→4. 415 unit/11 integration/13 web và build đạt, 0 Google HTTP. Đây là kiểm ánh xạ/hợp đồng, chưa đo lựa chọn/trả lời của Gemini thật.
+Đã thu/duyệt và nhập 1.339 ánh xạ: 1.338 approved, một rejected; 1.204/1.211 đích có ảnh, 1.280 file approved/130.916.662 byte. Giữ nguyên sáu ảnh trước và CSV nguồn; hợp đồng kind=entity, tối đa 10 ảnh/response, source_ids và trần ba lượt không đổi. Runtime giả lập model kiểm tám nhóm có chín ảnh trong ba lượt, cache hit 0 lượt/0 HTTP; browser hai môi trường/bốn bề rộng kiểm 4→9→4. 415 unit/11 integration/13 web và build đạt, 0 Google HTTP. Đây là kiểm ánh xạ/hợp đồng, chưa đo lựa chọn/trả lời của nhà cung cấp cũ thật.
 
 [Coverage, bảy ngoại lệ và công cụ](image-catalog.md), [báo cáo](image-catalog-evaluation.json). Khảo sát chín trang chưa xác minh được ảnh vị trí nhặt; link bản đồ ngoài host chưa truy cập/kiểm được nên chưa có kind=location/map hoặc thay đổi giao diện cho chúng.
 

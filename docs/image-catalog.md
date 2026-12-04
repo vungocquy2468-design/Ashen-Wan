@@ -1,5 +1,7 @@
 # Danh mục ảnh thực thể
 
+**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
+
 **Hiện tại 03/12/2026:** đã khảo sát toàn bộ 1.582 thực thể gốc thuộc 24 bảng, có ảnh đã duyệt cho 1.450 thực thể. Đợt ngoài tám ô bổ sung 391 ánh xạ cho 246/371 đích; 125 đích mới chưa có ảnh phù hợp. [Kiểm chứng mới](extra-image-catalog-evaluation.json). Phần dưới ghi riêng kết quả tám nhóm ngày 02/12 và đợt mở rộng ngày 03/12; các số đo cũ là lịch sử.
 
 Ngày 02/12/2026, nhánh codex/answer-images. Người dùng chọn **toàn bộ đối tượng trong cả tám nhóm**, không giới hạn ba mẫu/nhóm. Chỉ commit khi người dùng yêu cầu rõ ràng.
@@ -31,7 +33,7 @@ Từ backend, venv có extra media:
 .venv/Scripts/python -m scripts.collect_image_catalog --tables weapons shields --limit 20
 ```
 
---data-dir, --media-dir và --report đổi nơi dữ liệu/manifest/báo cáo; --delay mặc định 0,1 giây giữa thực thể cần tải. Chỉ một collector được chạy tại một thời điểm. Thu tuần tự qua HTTP client và validator hiện có, không gọi Gemini/database. Không chạy approve/import đồng thời collector vì manifest là file dùng chung.
+--data-dir, --media-dir và --report đổi nơi dữ liệu/manifest/báo cáo; --delay mặc định 0,1 giây giữa thực thể cần tải. Chỉ một collector được chạy tại một thời điểm. Thu tuần tự qua HTTP client và validator hiện có, không gọi nhà cung cấp cũ/database. Không chạy approve/import đồng thời collector vì manifest là file dùng chung.
 
 CLI chọn đúng các bảng gốc, checkpoint report sau từng thực thể và ghi manifest atomically sau từng ảnh. Chạy lại kiểm file/hash/metadata của ánh xạ đã có rồi bỏ qua HTTP; ảnh hỏng hoặc nguồn thay đổi được báo lỗi. Chưa có ánh xạ thì khảo sát lại trang, nên có thể chạy lại các lỗi tạm thời sau khi nguồn hồi phục. Không retry toàn bộ câu hỏi chat hay tăng ngân sách model.
 

@@ -1,5 +1,24 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
+## Yêu cầu tiếp theo — Bắt đầu lại khi thiếu thông tin/nguồn (04/12/2026)
+
+Người dùng đã làm rõ: bắt đầu lại từ lượt 1 đúng một lần. Mỗi lần chạy giữ ba lượt, tổng tối đa sáu lượt/câu; cập nhật quy tắc local theo yêu cầu mới, giữ nguyên prompt/mô tả công cụ. Làm theo test-driven-development: kiểm đỏ trước, thêm vòng tối đa hai lần chạy ở service, chặn nội dung chưa xác minh và cộng số đo, kiểm unit/API/cache/runtime rồi cập nhật tài liệu. Chào hỏi/clarify và lỗi API không kích hoạt bắt đầu lại. [Hợp đồng](../docs/chat-restart.md), [kiểm chứng](../docs/chat-restart-evaluation.json).
+
+## Công việc hiện tại — chuyển OpenAI (04/12/2026)
+
+Yêu cầu mới: thay toàn bộ đường gọi nhà cung cấp cũ bằng OpenAI Responses (`gpt-6-luna`), lưu key trong `.env` bị ignore; giữ nguyên byte của prompt và nội dung các mô tả công cụ. Không mở rộng sang OAuth/quota/hàng chờ. Bảng chi phí người dùng dẫn là ước tính, không phải số đo/cam kết.
+
+1. Viết test transport/schema OpenAI và kiểm đỏ; giữ các kiểm nguồn, bản dịch, cache, giới hạn ba lượt và lỗi an toàn.
+2. Chuyển transport/config/Compose/loop sang Responses native, strict schema; tối đa một retry HTTP trong cùng lượt, không model dự phòng nhà cung cấp cũ hoặc lượt sửa sau final_answer. Giữ API response tương thích.
+3. Chạy unit và integration phù hợp; build/tạo lại backend, kiểm runtime với HTTP giả và một số câu thật có giới hạn. Đối chiếu hash prompt, giữ key ngoài diff/log.
+4. Cập nhật tài liệu hiện hành, roadmap/decisions/lịch sử; báo kết quả và giới hạn kiểm chứng. Không commit/push hoặc gộp nhánh trong yêu cầu này.
+
+Nhánh `codex/openai-provider`; giữ các thay đổi lịch sử có sẵn. Các mục ảnh bên dưới là công việc cũ, không bị thay bởi kế hoạch chuyển provider.
+
+Kết quả: hoàn tất bốn bước, 474 unit/29 integration/chín ca Docker mock và một câu thật đạt; key Git ignore, hai prompt cùng mọi mô tả công cụ giữ nguyên. Backend đã nạp lại, chưa commit/push. [Chi tiết](../docs/openai-migration.md).
+
+Yêu cầu tiếp theo 04/12: dọn tên provider trước đây trong code/test/comment, hướng dẫn, tên file và nhãn tài liệu/báo cáo/cache local. Giữ số liệu lịch sử, prompt, CSV game và lịch sử commit; không biến phép đo trước đây thành kết quả OpenAI. 474 unit/13 web test/build đạt, build/nạp lại backend và web; [kiểm chứng dọn workspace](../docs/provider-cleanup-evaluation.json).
+
 Lập ngày 02/12, cập nhật 03/12/2026. Nhánh: `codex/answer-images`. Bước 1–7 và đợt bổ sung ngoài tám ô đã xong phần thu/duyệt/báo cáo: khảo sát 1.582 đích trong 24 bảng gốc, 1.450 có ảnh đã duyệt. Riêng đợt mới 246/371 đích có ảnh, 125 thiếu cùng bảy ngoại lệ cũ được ghi rõ. Có thu/duyệt theo lô, báo cáo và chạy tiếp; ảnh vị trí nhặt chưa có nguồn xác minh. [Hợp đồng](../docs/answer-images.md), [danh mục](../docs/image-catalog.md), [kiểm chứng mới](../docs/extra-image-catalog-evaluation.json). Chỉ commit khi được yêu cầu rõ ràng.
 
 ## Mục tiêu và phạm vi
@@ -8,7 +27,7 @@ Người dùng hỏi về một đối tượng thì có thể xem ảnh đúng 
 
 ## Quyết định đề xuất
 
-- Giữ một agent, tối đa 3 lượt Gemini; lượt cuối chỉ final_answer. Backend bổ sung ảnh dựa trên các nguồn đã qua check_answer, không tự phân loại câu hỏi hoặc thêm lượt model.
+- Giữ một agent, tối đa 3 lượt nhà cung cấp cũ; lượt cuối chỉ final_answer. Backend bổ sung ảnh dựa trên các nguồn đã qua check_answer, không tự phân loại câu hỏi hoặc thêm lượt model.
 - Cào ảnh trước khi phục vụ chat, dùng source_url trong dữ liệu hiện có. Lấy URL ảnh thực tế trên trang; không đoán tên file hoặc lấy tất cả img trong trang.
 - Bản đầu chỉ dùng ảnh nhận diện đã duyệt. Thu ảnh bản đồ/vị trí cần ánh xạ section/chunk và chú thích được kiểm riêng; ảnh vật phẩm không được ghi là ảnh vị trí.
 - Đề xuất manifest `data/media/entity_images.csv` và file ảnh dưới `data/media/images/`, tách khỏi CSV nguồn categories_vs1. Manifest giữ image_id, table_name/entity_id, source_page_url, original_image_url, local_path, kind, caption, credit, rights_note, content_hash và review_status. Không tự gán giấy phép chung cho mọi ảnh.
@@ -36,7 +55,7 @@ Chi tiết tiêu chí, phụ thuộc và kiểm tra nằm trong [todo.md](todo.m
 
 - Sau bước 1–2: đúng ảnh Estus Shard, truy được trang nguồn, dữ liệu nguồn cũ nguyên vẹn.
 - Sau bước 3–5: hỏi → nguồn hợp lệ → đúng ảnh → mở nguồn/phóng to, chạy được trong Docker và màn hình nhỏ.
-- Sau bước 6: cả sáu đối tượng không nhầm ảnh, không lặp, cache ổn định, không thêm lượt Gemini do bước gắn ảnh.
+- Sau bước 6: cả sáu đối tượng không nhầm ảnh, không lặp, cache ổn định, không thêm lượt nhà cung cấp cũ do bước gắn ảnh.
 
 ## Rủi ro và giới hạn
 

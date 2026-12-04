@@ -26,7 +26,7 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 
 - git status --short và git ls-files -- AGENTS.md CLAUDE.md: hai file đều đang tracked.
 - Đã đọc .gitignore; không đọc nội dung .env.
-- Không chạy test/build/Gemini vì chỉ tư vấn Git và ghi lịch sử, không sửa code ứng dụng.
+- Không chạy test/build/nhà cung cấp cũ vì chỉ tư vấn Git và ghi lịch sử, không sửa code ứng dụng.
 
 ## Việc còn dở và bước tiếp theo
 
@@ -39,14 +39,14 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 - Stage riêng .gitignore để quy tắc ignore đi cùng thay đổi ngừng theo dõi. Giữ nguyên các thay đổi staged/unstaged có sẵn trong lịch sử phiên.
 - git check-ignore -v xác nhận cả hai file khớp quy tắc mới; git ls-files không còn liệt kê hai file; Test-Path trả True cho cả hai; git diff --check đạt (chỉ cảnh báo chuyển LF sang CRLF).
 - File cấu hình thay đổi: .gitignore. Hai file hướng dẫn chỉ bị gỡ khỏi index, không bị xóa trên đĩa. Tài liệu thay đổi: bản ghi này và dòng tóm tắt trong README lịch sử.
-- Không chạy test/build/Gemini vì không sửa hành vi ứng dụng. Chưa commit/push; cần commit và push để cập nhật repo remote, lịch sử commit cũ vẫn giữ phiên bản trước.
+- Không chạy test/build/nhà cung cấp cũ vì không sửa hành vi ứng dụng. Chưa commit/push; cần commit và push để cập nhật repo remote, lịch sử commit cũ vẫn giữ phiên bản trước.
 
 ## Bổ sung — Đẩy develop lên GitHub
 
 - Người dùng yêu cầu đẩy lên GitHub, cho phép commit thay đổi đang chờ và push nhánh hiện tại develop.
 - Đã fetch origin thành công; origin/develop không có commit riêng, develop local có 43 commit chưa push trước khi tạo commit lần này. Remote là https://github.com/vungocquy2468-design/Ashen-Wan.git.
 - Rà soát diff cấu hình và tài liệu đang chờ; gồm .gitignore, gỡ hai file hướng dẫn khỏi index, lịch sử phiên hiện tại và phần tư vấn quota đã staged từ trước. .env không được Git theo dõi; không đọc nội dung .env.
-- Kiểm git check-ignore, file local còn tồn tại và git diff --check đã đạt; không chạy lại test/build vì phần sửa mới chỉ là cấu hình Git và lịch sử. Không gọi Gemini, không sửa code, không force-push.
+- Kiểm git check-ignore, file local còn tồn tại và git diff --check đã đạt; không chạy lại test/build vì phần sửa mới chỉ là cấu hình Git và lịch sử. Không gọi nhà cung cấp cũ, không sửa code, không force-push.
 - Tiếp theo: commit các thay đổi đã rà soát, push develop rồi đối chiếu hash remote.
 
 ## Bổ sung — Dừng push, bỏ thư mục con data và lọc lịch sử chưa công bố
@@ -84,10 +84,10 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 
 - Người dùng hỏi khả năng phục vụ khoảng 1.000 người với 100.000–150.000 VND trong vài ngày; đã làm rõ là tổng 1.000 người ghé dùng trong vài ngày. Sau đó nhấn mạnh chỉ hỏi, không yêu cầu triển khai.
 - Áp dụng research để kiểm nguồn chính thức, có một agent nghiên cứu giá độc lập; không gọi API model trả phí, không đổi model/.env/code hoặc billing, không commit/push.
-- Giá Standard mỗi triệu token input/output: Gemini 2.5 Flash-Lite 0,10/0,40 USD; GPT-6 Luna 0,10/0,50 USD; Gemini 3.5 Flash-Lite đang dùng 0,30/2,50 USD. DeepSeek Flash peak 0,30/1,20 USD, không lấy giá off-peak/cached làm mặc định.
-- Nguồn giá: https://aistudio.google.com/docs/pricing ; https://developers.openai.com/api/docs/models/gpt-6-luna ; https://api-docs.deepseek.com/quick_start/pricing/ . Luna 0,05/0,25 USD trên bảng Flex không phải Standard.
-- Dự toán minh họa: 6.000 token input + 1.500 output tính tổng mọi lượt/câu, quy đổi giả định 26.000 VND/USD; không phải token thực đo hoặc tỷ giá giao dịch. Với 3.000 câu: Gemini 2.5 Flash-Lite 93.600 VND, Luna 105.300 VND, Gemini 3.5 Flash-Lite 432.900 VND; chưa tính thuế/phí/server, không dựa vào cache hit hoặc khuyến mãi.
-- Google và OpenAI có minimum prepay 5 USD (~130.000 VND theo quy đổi minh họa), phân biệt tiền nạp với tiền thực dùng. Nguồn: https://aistudio.google.com/docs/billing ; https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing .
+- Giá Standard mỗi triệu token input/output: nhà cung cấp cũ 2.5 lightweight-model 0,10/0,40 USD; GPT-6 Luna 0,10/0,50 USD; nhà cung cấp cũ 3.5 lightweight-model đang dùng 0,30/2,50 USD. DeepSeek Flash peak 0,30/1,20 USD, không lấy giá off-peak/cached làm mặc định.
+- Nguồn giá: legacy-provider-reference-removed ; https://developers.openai.com/api/docs/models/gpt-6-luna ; https://api-docs.deepseek.com/quick_start/pricing/ . Luna 0,05/0,25 USD trên bảng Flex không phải Standard.
+- Dự toán minh họa: 6.000 token input + 1.500 output tính tổng mọi lượt/câu, quy đổi giả định 26.000 VND/USD; không phải token thực đo hoặc tỷ giá giao dịch. Với 3.000 câu: nhà cung cấp cũ 2.5 lightweight-model 93.600 VND, Luna 105.300 VND, nhà cung cấp cũ 3.5 lightweight-model 432.900 VND; chưa tính thuế/phí/server, không dựa vào cache hit hoặc khuyến mãi.
+- Google và OpenAI có minimum prepay 5 USD (~130.000 VND theo quy đổi minh họa), phân biệt tiền nạp với tiền thực dùng. Nguồn: legacy-provider-reference-removed ; https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing .
 - Đối chiếu code: agent tối đa ba lượt, mỗi lượt gửi lại prompt/tools/history; có retry/fallback, max output agent 65.536. Báo cáo chat-two-turn-evaluation ghi chưa đo token, nên không cam kết số câu theo ngân sách. Cache đáp án có sẵn nhưng không giả định tỷ lệ hit; chưa có kiểm tải 1.000 người.
 - Kết luận tư vấn: ngân sách có thể khả thi riêng LLM nếu mỗi người hỏi ít, cần đo token và kiểm chất lượng/giới hạn trước khi chốt; không đồng nhất tổng lượt ghé với đồng thời. Chỉ lưu lịch sử theo quy định dự án, không triển khai thay đổi.
 
@@ -95,7 +95,7 @@ Người dùng hỏi thêm gì vào .env để không đẩy hai file hướng d
 
 - Người dùng hỏi nếu dùng trong một tháng. Giữ giả định 1.000 người tổng cộng, phân biệt với 1.000 người mỗi ngày; không tự coi thời gian dài hơn là số câu tăng.
 - Dùng giá Standard đã kiểm trong cùng cuộc trò chuyện và giả định 6.000 input + 1.500 output tổng qua mọi lượt/câu, 26.000 VND/USD; chưa tính server/thuế/phí, chưa đo token thực tế.
-- Với tổng 1.000 người/tháng, mỗi người hỏi tổng 1/3/10 câu trong tháng: Gemini 2.5 Flash-Lite lần lượt 31.200/93.600/312.000 VND; GPT-6 Luna 35.100/105.300/351.000 VND.
+- Với tổng 1.000 người/tháng, mỗi người hỏi tổng 1/3/10 câu trong tháng: nhà cung cấp cũ 2.5 lightweight-model lần lượt 31.200/93.600/312.000 VND; GPT-6 Luna 35.100/105.300/351.000 VND.
 - Nếu 1.000 người mỗi ngày, ba câu/người/ngày, tháng minh họa 30 ngày: 90.000 câu; hai model tương ứng 2.808.000 và 3.159.000 VND.
 - Chỉ tính toán/tư vấn và cập nhật lịch sử; không sửa model/code/.env/billing hoặc triển khai, không gọi API trả phí, không commit/push. Chi phí hosting một tháng phải tính riêng.
 

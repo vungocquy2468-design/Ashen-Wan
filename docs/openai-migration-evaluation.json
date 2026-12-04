@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Saigon",
+  "branch": "codex/openai-provider",
+  "scope": "Replace legacy_provider with OpenAI Responses; keep prompts, checked sources, translations, stats, images and cache.",
+  "config": {
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "reasoning_effort": "low",
+    "max_output_tokens_per_call": 16384,
+    "max_agent_rounds": 3,
+    "default_max_tool_calls_per_round": 4,
+    "max_http_retries_per_turn": 1,
+    "fallback": false,
+    "secret_in_git": false
+  },
+  "prompts": {
+    "agent_sha256": "3bc58b39e5ca0191970d58c9d23c29d7fefe8220f557c9eac8d5db795753fbbf",
+    "judge_sha256": "fd8013cbcb30c835838a9c0307eef4fa3903706a62e974a0f539fa091dcd2d44",
+    "changed": false,
+    "unchanged_field_descriptions": 27,
+    "unchanged_tool_descriptions": 7
+  },
+  "tests": {
+    "unit": {
+      "passed": 474,
+      "failed": 0,
+      "seconds": 15.17
+    },
+    "integration": {
+      "passed": 29,
+      "failed": 0,
+      "seconds": 5.01,
+      "dependencies": [
+        "PostgreSQL",
+        "Redis",
+        "local media"
+      ]
+    },
+    "mutation": {
+      "target": "last-turn final_answer guard",
+      "disabled_guard_test_failed": true,
+      "original_restored": true,
+      "restored_test_passed": true
+    },
+    "compose_cpu_gpu_validated": true,
+    "backend_built_and_recreated": true,
+    "services_healthy": 5
+  },
+  "runtime_mock": {
+    "passed": 9,
+    "mock_http": 15,
+    "real_openai_http": 0,
+    "cases": [
+      "valid checked source",
+      "cache hit/media/ETag",
+      "three rounds",
+      "retry within turn",
+      "final_answer with other tool",
+      "bad quote",
+      "missing tool",
+      "invalid final",
+      "incomplete"
+    ],
+    "secret_not_logged": true,
+    "test_cache_keys_removed": true
+  },
+  "live_smoke": {
+    "query": "Estus Shard dùng để làm gì?",
+    "status": 200,
+    "agent_rounds": 2,
+    "http_requests": 2,
+    "cache": "bypass",
+    "sources": 1,
+    "translated_sources": 1,
+    "images": 1,
+    "warnings": [],
+    "unverified": false,
+    "host_seconds": 8.77,
+    "server_ms": 6495.986,
+    "input_tokens": 8589,
+    "output_tokens": 234,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 8287,
+    "reasoning_tokens": 0
+  },
+  "review": {
+    "independent_read_only": true,
+    "issues_addressed": [
+      "Retry-After within deadline",
+      "separate judge usage context",
+      "safe handling of malformed provider error code and judge content"
+    ],
+    "material_findings_remaining": 0
+  },
+  "not_run": [
+    "full 44-case paid chat suite",
+    "paid judge",
+    "50-user load benchmark",
+    "frontend tests/build/browser (no frontend changes)"
+  ],
+  "limits": [
+    "One live sourced answer does not establish overall quality, latency or unit cost.",
+    "Output 16384 is a ceiling, not consumed tokens; full translations for future long chunks still require measurement.",
+    "The discussed per-day cost table is hypothetical; not a fixed charge per question.",
+    "Usage available from responses is not a final invoice; failed network attempts may have unknown provider charges."
+  ],
+  "git": {
+    "committed": false,
+    "pushed": false,
+    "existing_history_changes_preserved": true
+  },
+  "final_checks": {
+    "markdown_local_links_checked": 617,
+    "missing_local_links": 0,
+    "git_diff_check_passed": true,
+    "known_secret_scan_passed": true,
+    "runtime_source_files_compared": 11,
+    "runtime_source_hash_mismatches": 0,
+    "secret_file_absent_from_image": true,
+    "web_proxy_health": 200
+  }
+}

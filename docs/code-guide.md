@@ -1,5 +1,9 @@
 # Cây nhánh đọc các file theo import
 
+**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
+
+**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
+
 Chưa biết backend gồm những phần nào thì đọc [sơ đồ tổng quan trong README](../README.md#architecture) trước.
 
 **Chọn một công việc, bắt đầu từ file ở gốc rồi đọc từng nhánh con.** Mỗi nhánh con là file được file cha import; phần trong `[ngoặc vuông]` ghi tên được lấy sang, còn `←` bên phải giải thích vai trò của file. Các nhánh mô tả quan hệ import, không phải thứ tự các hàm chạy.
@@ -11,7 +15,7 @@ Chưa biết backend gồm những phần nào thì đọc [sơ đồ tổng qua
 - [3. Tìm tên và xem chi tiết](#lookup)
 - [4. Embedding, index Qdrant và tra cứu kết hợp](#vectors)
 - [4.3. Đánh giá 40 câu và phân biệt các file kiểm thử](#43-đọc-phần-kiểm-tra)
-- [5. Hỏi đáp một lượt bằng Gemini](#chat)
+- [5. Hỏi đáp một lượt bằng OpenAI](#chat)
 - [6. Giao diện chat React](#frontend)
 - [Tạo bảng bằng migration](#migration)
 
@@ -29,7 +33,7 @@ app/main.py                                              ← Khởi động API 
 │   ├── app/api/routes/health.py [health]                ← API kiểm tra tình trạng và kết nối
 │   ├── app/api/routes/entities.py [entities]            ← API tìm tên và xem chi tiết
 │   ├── app/api/routes/search.py [search]                ← API tra cứu kết hợp SQL/vector
-│   └── app/api/routes/chat.py [chat]                    ← API hỏi đáp một lượt bằng Gemini
+│   └── app/api/routes/chat.py [chat]                    ← API hỏi đáp một lượt bằng OpenAI
 ├── app/api/dependencies.py [engine]                     ← Cấp kết nối PostgreSQL cho API
 │   └── app/storage/postgres/connection.py [get_engine]  ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
 │       └── app/config.py [settings]                     ← Cung cấp cấu hình
@@ -229,7 +233,7 @@ app/api/routes/search.py                                                   ← A
 
 FastAPI lấy query/limit/table_name từ URL, cấp Connection và QdrantClient qua `Depends`, rồi gọi `search()`. Route gọi `retrieve(connection, client, query, limit, table_name)`.
 
-Đọc `retrieve()` theo thứ tự: `find_query_names(connection, query, table_name)` lấy tên đầy đủ đang có trong câu → `parse_query(query, names)` trả SearchQuery. Nếu chưa nhận ra tên hoặc câu hỏi nói về dịch vụ, gọi `find_alias_candidates(connection, alias_tokens(query), table_name)` rồi `resolve_entities(query, candidates)`. Nhiều lựa chọn thì lấy bằng chứng cho tối đa 3 đối tượng (NPC trước) bằng `find_named_chunks()`, xen kẽ bằng `interleave()` và kèm cảnh báo `Ambiguous name`; không hỏi lại. Một lựa chọn thì `expand_query(query, match)` chỉ mở rộng tên cho parser. Sau đó hai bước sửa SearchQuery: `correct_typo_name()` — câu hỏi biến thể (có +N, từ infusion hoặc hỏi chỉ số như "sát thương", "stats") mà chưa nhận ra thực thể thật thì gọi `find_similar_name()` (pg_trgm) để sửa tên gõ sai, ví dụ `Claymor Heavy +10` → Claymore; `drop_infusion_word()` — câu không có cấp mà đối tượng không có biến thể nâng cấp nào thì bỏ infusion, ví dụ "dark" trong `Karla dark sorceries`. Câu hỏi thông số thiếu cấp/infusion dùng `pick_variants()` để lấy biến thể có thật thay vì hỏi lại. Dùng tên/cấp/infusion đã nhận để gọi `find_named_chunks(...)`. Có cấp/infusion cụ thể thì trả SQL trực tiếp; không có đúng biến thể thì trả rỗng/cảnh báo. Nhánh này không nạp model. Câu hỏi gốc được giữ cho Gemini; riêng nhánh tìm người dạy dưới đây có bổ sung từ khóa cho embedding.
+Đọc `retrieve()` theo thứ tự: `find_query_names(connection, query, table_name)` lấy tên đầy đủ đang có trong câu → `parse_query(query, names)` trả SearchQuery. Nếu chưa nhận ra tên hoặc câu hỏi nói về dịch vụ, gọi `find_alias_candidates(connection, alias_tokens(query), table_name)` rồi `resolve_entities(query, candidates)`. Nhiều lựa chọn thì lấy bằng chứng cho tối đa 3 đối tượng (NPC trước) bằng `find_named_chunks()`, xen kẽ bằng `interleave()` và kèm cảnh báo `Ambiguous name`; không hỏi lại. Một lựa chọn thì `expand_query(query, match)` chỉ mở rộng tên cho parser. Sau đó hai bước sửa SearchQuery: `correct_typo_name()` — câu hỏi biến thể (có +N, từ infusion hoặc hỏi chỉ số như "sát thương", "stats") mà chưa nhận ra thực thể thật thì gọi `find_similar_name()` (pg_trgm) để sửa tên gõ sai, ví dụ `Claymor Heavy +10` → Claymore; `drop_infusion_word()` — câu không có cấp mà đối tượng không có biến thể nâng cấp nào thì bỏ infusion, ví dụ "dark" trong `Karla dark sorceries`. Câu hỏi thông số thiếu cấp/infusion dùng `pick_variants()` để lấy biến thể có thật thay vì hỏi lại. Dùng tên/cấp/infusion đã nhận để gọi `find_named_chunks(...)`. Có cấp/infusion cụ thể thì trả SQL trực tiếp; không có đúng biến thể thì trả rỗng/cảnh báo. Nhánh này không nạp model. Câu hỏi gốc được giữ cho OpenAI; riêng nhánh tìm người dạy dưới đây có bổ sung từ khóa cho embedding.
 
 Nhánh tên ngắn đọc như sau:
 
@@ -261,7 +265,7 @@ retriever.py: retrieve(..., query, ...)
     └── merge_results(...)                             ← Gộp bằng chứng của người dạy tìm được
 ```
 
-`learning_topic()` trả LearningTopic có name, stem và pattern; khi câu thiếu hoặc có nhiều nhóm rõ ràng thì trả None và dùng luồng cũ. Nhánh này không đổi model/revision hoặc vector tài liệu. Query gốc vẫn được chat_service gửi Gemini. Bộ lọc table_name khác npcs được giữ. Kiểm thử thuật ngữ trong [test_query_intent.py](../backend/tests/unit/test_query_intent.py), kiểm thử PostgreSQL thật nằm trong test_retrieval.py.
+`learning_topic()` trả LearningTopic có name, stem và pattern; khi câu thiếu hoặc có nhiều nhóm rõ ràng thì trả None và dùng luồng cũ. Nhánh này không đổi model/revision hoặc vector tài liệu. Query gốc vẫn được chat_service gửi OpenAI. Bộ lọc table_name khác npcs được giữ. Kiểm thử thuật ngữ trong [test_query_intent.py](../backend/tests/unit/test_query_intent.py), kiểm thử PostgreSQL thật nằm trong test_retrieval.py.
 
 Thứ tự section do tầng RAG quyết định: `query_intent.py:section_priority(query, level, infusion)` nhận dấu hiệu dịch vụ/lore/thông số và trả một trong `SERVICE_SECTIONS`, `LORE_SECTIONS`, `STATS_SECTIONS`, `GENERAL_SECTIONS`. `repositories.py:find_named_chunks(connection, names, sections, limit, …)` chỉ chạy SQL: tạo `priority` theo thứ tự đó và lấy tối đa limit hàng. Câu hỏi chung ưu tiên general_information/description/facts/lore; câu có dấu hiệu thông số hoặc cấp/infusion ưu tiên stats/upgrade. Nhờ vậy những hàng stats theo NG không mặc định chiếm hết ngữ cảnh khi hỏi vai trò/dịch vụ NPC. Các ca mới trong `tests/integration/test_retrieval.py` kiểm tra câu hỏi dịch vụ Andre tiếng Việt/Anh và việc câu hỏi HP vẫn lấy stats trước.
 
@@ -313,9 +317,9 @@ Ba file này không gọi nối tiếp nhau: `make evaluate` chỉ chạy script
 
 <a id="chat"></a>
 
-## 5. Hỏi đáp bằng agent Gemini
+## 5. Hỏi đáp bằng agent OpenAI
 
-`storage/postgres/repositories.py:find_entity_chunks()` dùng `row_number()` chia theo nhóm section cấp đầu khi agent yêu cầu nhiều nhóm, rồi xếp theo số thứ tự trong nhóm và thứ tự nhóm được yêu cầu trước khi LIMIT. Vẫn một truy vấn SELECT, giữ thứ tự chunk trong nhóm và không trả cột xếp hạng nội bộ. Không có/một nhóm vẫn dùng thứ tự cũ. Prompt hướng dẫn câu hỏi dịch vụ/giảng dạy/điều kiện NPC lấy general_information ngay lượt đầu; không thêm router hoặc phân loại ý định ở server. [Báo cáo trước/sau](chat-section-coverage-evaluation.json) phân biệt độ phủ xác định với biến động chọn công cụ của Gemini. Tham khảo [SQLAlchemy 2.1 window functions](https://docs.sqlalchemy.org/en/21/tutorial/data_select.html#using-window-functions) và [PostgreSQL 18](https://www.postgresql.org/docs/18/tutorial-window.html).
+`storage/postgres/repositories.py:find_entity_chunks()` dùng `row_number()` chia theo nhóm section cấp đầu khi agent yêu cầu nhiều nhóm, rồi xếp theo số thứ tự trong nhóm và thứ tự nhóm được yêu cầu trước khi LIMIT. Vẫn một truy vấn SELECT, giữ thứ tự chunk trong nhóm và không trả cột xếp hạng nội bộ. Không có/một nhóm vẫn dùng thứ tự cũ. Prompt hướng dẫn câu hỏi dịch vụ/giảng dạy/điều kiện NPC lấy general_information ngay lượt đầu; không thêm router hoặc phân loại ý định ở server. [Báo cáo trước/sau](chat-section-coverage-evaluation.json) phân biệt độ phủ xác định với biến động chọn công cụ của OpenAI. Tham khảo [SQLAlchemy 2.1 window functions](https://docs.sqlalchemy.org/en/21/tutorial/data_select.html#using-window-functions) và [PostgreSQL 18](https://www.postgresql.org/docs/18/tutorial-window.html).
 
 Điểm vào là `POST /api/chat`; FastAPI gọi hàm `chat()` trong route. Đọc request/response trong [schemas/chat.py](../backend/app/api/schemas/chat.py) trước để biết dữ liệu đi vào và đi ra.
 
@@ -328,7 +332,7 @@ app/api/routes/chat.py [chat]                          ← Nhận ChatRequest, c
     ├── recent_history()                                ← Tối đa 2 lượt trước, cắt đáp án dài
     ├── app/rag/agent/loop.py [run_agent]               ← Vòng lặp agent, ngân sách AGENT_MAX_ROUNDS
     │   ├── system_prompt()                             ← prompts/agent.md + danh mục đọc từ DB một lần
-    │   ├── app/rag/generator.py [call_agent]           ← 1 request/lượt, tool_choice "any", model dự phòng
+    │   ├── app/rag/generator.py [call_agent]           ← 1 request/lượt, tool_choice required/forced function, một retry HTTP
     │   └── app/rag/agent/tools.py [run_tool]           ← Chạy công cụ agent gọi, trong savepoint
     │       └── app/storage/postgres/repositories.py, app/storage/qdrant/vector_store.py
     ├── app/rag/agent/answer.py [check_answer]          ← Đối chiếu đoạn trích, đánh số lại [n], chọn dòng chỉ số
@@ -339,9 +343,9 @@ Luồng gọi và tham số:
 
 1. `chat(request, http_request, connection, client)` lấy `query`, `limit`, `table_name`, `history`; Pydantic đã kiểm tra và bỏ khoảng trắng đầu/cuối. `note_query()` ghi câu hỏi cho dòng log.
 2. Route mở phép đo riêng cho request và gọi `answer_question(..., history=..., use_cache=...)`. Service rút gọn history và gọi `chat_cache.answer_cached()`: hit thì trả response đã kiểm; miss/bypass thì `_generate_answer()` tạo `ToolContext` và gọi `run_agent()` như bên dưới. Xem [cache và đo hiệu năng](chat-performance.md).
-3. `run_agent()` gửi `user_input` (JSON gồm `question`, `history` nếu có). Mỗi lượt gọi `call_agent(prompt, inputs, DECLARATIONS, allowed)`; lượt cuối `allowed=["final_answer"]`. Step Gemini trả về (thought, function_call) được nối nguyên văn vào `inputs`.
-4. Mỗi `function_call` (tối đa `max_calls` mỗi lượt) đi qua `run_tool(ctx, name, arguments)`: Pydantic kiểm tham số, công cụ chạy trong `connection.begin_nested()`; lỗi trả `{"error": ...}`. Kết quả gửi lại dạng `function_result` kèm `turns_left`. Bằng chứng lưu trong `ctx.evidence`; Gemini thấy preview 400 ký tự và `source_text` tối đa 8.000 ký tự để dịch toàn văn (mỗi chunk chỉ thêm toàn văn một lần vào lịch sử).
-5. Gặp `final_answer` thì dừng, trả `AgentRun(final, evidence, requests, steps)`. Không có lời gọi nào, hoặc `final_answer` sai schema → `GeminiError` (502). Hai nhánh này ghi agent_output_error với reason/trace/lượt/model; lỗi schema chỉ ghi tối đa 20 field/type đã lọc và tổng số lỗi. generator._post giữ last_model trong ChatMetrics để nhận đúng model fallback; event không giữ nguyên đầu ra. [Cách đọc](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
+3. `run_agent()` gửi `user_input` (JSON gồm `question`, `history` nếu có). Mỗi lượt gọi `call_agent(prompt, inputs, DECLARATIONS, allowed)`; lượt cuối `allowed=["final_answer"]`. Step OpenAI trả về (thought, function_call) được nối nguyên văn vào `inputs`.
+4. Mỗi `function_call` (tối đa `max_calls` mỗi lượt) đi qua `run_tool(ctx, name, arguments)`: Pydantic kiểm tham số, công cụ chạy trong `connection.begin_nested()`; lỗi trả `{"error": ...}`. Kết quả gửi lại dạng `function_result` kèm `turns_left`. Bằng chứng lưu trong `ctx.evidence`; OpenAI thấy preview 400 ký tự và `source_text` tối đa 8.000 ký tự để dịch toàn văn (mỗi chunk chỉ thêm toàn văn một lần vào lịch sử).
+5. Gặp `final_answer` thì dừng, trả `AgentRun(final, evidence, requests, steps)`. Không có lời gọi nào, hoặc `final_answer` sai schema → `OpenAIError` (502). Hai nhánh này ghi agent_output_error với reason/trace/lượt/model; lỗi schema chỉ ghi tối đa 20 field/type đã lọc và tổng số lỗi. generator._post giữ last_model trong ChatMetrics để nhận đúng model fallback; event không giữ nguyên đầu ra. [Cách đọc](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
 6. Service xử lý theo `final.status`: `direct` trả nguyên câu; `clarify` trả câu hỏi lại; `insufficient` trả câu của agent với `insufficient_evidence=true`; `answer` gọi `check_answer(final, evidence)` rồi dựng `Source` (id từ 1, text tối đa 8.000 ký tự) và `stats`. Không còn nguồn hợp lệ thì trả `UNVERIFIED` ("Không xác minh được nguồn…") với `unverified=true`, để phân biệt lỗi trích dẫn với dữ liệu thật sự thiếu.
 7. Service trả `ChatResponse` (kèm `stats`, `requests`, `steps`, `http_requests`, `cache_hit`), lưu cache đáp án đủ điều kiện bằng `storage/redis/cache.py`. Cache hit đặt bộ đếm về 0 và `steps=[]`. Không lưu lịch sử hội thoại như một kho memory; không sửa dữ liệu game.
 8. Route chat lưu `answer.requests` vào `http_request.state.agent_requests`. `log_requests()` trong [middleware.py](../backend/app/middleware.py) in `requests=N` ngay trên dòng HTTP/câu hỏi của terminal (`make dev`, `make logs-api`); khi có câu hỏi nhưng lỗi trước kết quả đếm thì hiện `requests=?`. Trạng thái này thuộc từng request, không dùng bộ đếm chung. `loop.py` vẫn ghi `Agent finished requests=… steps=…` ở mức INFO và trích dẫn bị bỏ ở mức WARNING.
@@ -350,11 +354,11 @@ Luồng gọi và tham số:
 
 Khi đọc thêm ngữ cảnh, pool RRF tăng từ 2 × `limit` lên 4 × `limit` (tối đa 32). Công cụ chỉ tính đối tượng có chunk của nhóm section đầu vào giới hạn 3 đối tượng, rồi đọc thêm các nhóm còn lại. Nếu `get_entity` không có nhóm section yêu cầu nhưng tên chính xác có chunk khác, nó trả overview của đúng đối tượng kèm `requested_sections_missing`, trước khi cân nhắc tên gần đúng.
 
-Trong `check_answer()`, sau khi kiểm quote và lập danh sách nguồn hợp lệ, cả ký hiệu số và mã SHA-256 trong ngoặc đều được quy về số nguồn cuối cùng. Một nhóm có thể trộn `[1, chunk_id, ...]`; mã không được trích hợp lệ bị bỏ, ký hiệu trùng được gộp. Đây là chuẩn hóa tham chiếu để hiển thị, không thêm bằng chứng hoặc viết lại nội dung trả lời và không gọi Gemini.
+Trong `check_answer()`, sau khi kiểm quote và lập danh sách nguồn hợp lệ, cả ký hiệu số và mã SHA-256 trong ngoặc đều được quy về số nguồn cuối cùng. Một nhóm có thể trộn `[1, chunk_id, ...]`; mã không được trích hợp lệ bị bỏ, ký hiệu trùng được gộp. Đây là chuẩn hóa tham chiếu để hiển thị, không thêm bằng chứng hoặc viết lại nội dung trả lời và không gọi OpenAI.
 
-Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS`) → môi trường container → `config.py:settings`. Sau khi đổi, chạy `make dev` hoặc `make backend`.
+Cấu hình đi theo `.env` gốc → Compose (`OPENAI_*`, `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS`) → môi trường container → `config.py:settings`. Sau khi đổi, chạy `make dev` hoặc `make backend`.
 
-Đọc tiếp kiểm thử: [test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) (Gemini giả theo lượt: kết thúc sớm, gửi lại step, lượt cuối chỉ final_answer, giới hạn công cụ mỗi lượt) → [test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) → [test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) → [test_chat.py](../backend/tests/unit/test_chat.py) → [test_generator.py](../backend/tests/unit/test_generator.py) (HTTP giả: payload tool_choice, lỗi, model dự phòng). Không test nào gọi Google thật.
+Đọc tiếp kiểm thử: [test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) (OpenAI giả theo lượt: kết thúc sớm, gửi lại step, lượt cuối chỉ final_answer, giới hạn công cụ mỗi lượt) → [test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) → [test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) → [test_chat.py](../backend/tests/unit/test_chat.py) → [test_generator.py](../backend/tests/unit/test_generator.py) (HTTP giả: payload tool_choice, lỗi và retry có giới hạn). Không test nào gọi OpenAI thật.
 
 ## Nên đọc file Markdown nào?
 
@@ -362,7 +366,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | --- | --- |
 | [README.md](../README.md) | Quy trình Docker + Make: chuẩn bị, nhập PostgreSQL, tạo vector, chạy API và dừng |
 | [architecture.md](architecture.md) | Xem nhanh toàn dự án bằng 10 sơ đồ Mermaid trước khi đọc từng file |
-| [CLAUDE.md](../CLAUDE.md) | Claude Code tự nạp mỗi phiên: đọc gì trước, quy ước, cách chạy test, hạn mức Gemini |
+| [CLAUDE.md](../CLAUDE.md) | Claude Code tự nạp mỗi phiên: đọc gì trước, quy ước, cách chạy test, hạn mức OpenAI |
 | [makefile.md](makefile.md) | Tra lệnh Make, thứ tự gọi Docker và lỗi thường gặp |
 | **code-guide.md** — trang này | Xem sơ đồ import và tra vai trò file Python |
 | [operations.md](operations.md) | Docker, cổng, volume và dừng dịch vụ |
@@ -371,7 +375,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | [frontend.md](frontend.md) | Chạy web, sơ đồ import React và luồng gửi câu hỏi |
 | [decisions.md](decisions.md) | Model, revision và cấu hình embedding đã chọn; giới hạn của bước hiện tại |
 | [learning-notes.md — mục 12](learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì) | Hiểu bộ 40 câu JSON, điều kiện đạt/sai và báo cáo đánh giá |
-| [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner Gemini, trước Phần B và C) |
+| [chat-evaluation.md](chat-evaluation.md) | Báo cáo lịch sử khi kiểm tra chat thật (thời điểm còn planner OpenAI, trước Phần B và C) |
 
 <details>
 <summary>Tra cứu vai trò từng file Python — mở khi cần</summary>
@@ -420,7 +424,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | [backend/app/rag/prompts/agent.md](../backend/app/rag/prompts/agent.md) | System prompt của agent: ngân sách, cách chọn công cụ, cách trả lời và trích dẫn; `{max_rounds}`, `{catalog}` được điền khi chạy |
 | [backend/scripts/judge_prompt.md](../backend/scripts/judge_prompt.md) | Prompt của bộ chấm offline (`make evaluate-chat JUDGE=1`) |
 | [backend/migrations/versions/9a4c1e7b2d60_chunks_fulltext_index.py](../backend/migrations/versions/9a4c1e7b2d60_chunks_fulltext_index.py) | upgrade() tạo index GIN `ix_chunks_text_fts` trên `to_tsvector('english', text)` cho công cụ search; downgrade() gỡ index |
-| [backend/tests/unit/test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) | Gemini giả theo lượt: câu chào hỏi 1 request, gửi lại step và function_result kèm turns_left, lượt cuối chỉ final_answer, lời gọi vượt giới hạn trả Skipped, thiếu/sai final_answer là lỗi |
+| [backend/tests/unit/test_agent_loop.py](../backend/tests/unit/test_agent_loop.py) | OpenAI giả theo lượt: câu chào hỏi 1 request, gửi lại step và function_result kèm turns_left, lượt cuối chỉ final_answer, lời gọi vượt giới hạn trả Skipped, thiếu/sai final_answer là lỗi |
 | [backend/tests/unit/test_agent_answer.py](../backend/tests/unit/test_agent_answer.py) | Đoạn trích ghép nhiều phần, bỏ qua dấu câu; trích từ dòng chỉ số; trích dẫn sai/lạ bị bỏ và đánh số lại; trùng chunk giữ một nguồn; chỉ dòng chỉ số có thật, URL bị xóa |
 | [backend/app/rag/stats.py](../backend/app/rag/stats.py) | Bảng chỉ số (B3a): ATTRIBUTES khai báo (khóa facts, nhãn) theo loại; stat_row(table, data) và stat_rows(facts) dựng dòng {entity, table, level, infusion, attributes, source_url}. Thuần, không gọi database/LLM. |
 | [backend/app/text.py](../backend/app/text.py) | normalize(value), intent_text(query) bỏ dấu tiếng Việt, term_pattern/contains_name khớp theo ranh giới từ. Không import module nào của dự án, nên cả RAG lẫn storage dùng chung được. |
@@ -428,16 +432,16 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | [backend/app/storage/qdrant/collections.py](../backend/app/storage/qdrant/collections.py) | VectorStoreError; ensure_collection(client, create=False) kiểm tra cấu hình, chỉ tạo collection nếu create=True và chưa có. |
 | [backend/app/storage/qdrant/vector_store.py](../backend/app/storage/qdrant/vector_store.py) | point_id/content_hash là helper; pending_chunks tìm hàng cần index; upsert_vectors ghi point; search_vectors truy vấn theo embedding_id và danh mục, loại các bảng trong exclude_tables bằng must_not trước khi lấy top limit. |
 | [backend/scripts/evaluate.py](../backend/scripts/evaluate.py) | main() nhận --cases (và --search-tool: chấm công cụ search của agent với nguyên câu hỏi làm chuỗi tìm kiếm), gọi evaluate(cases_path); check_case(case, items) kiểm tra tên, biến thể, facts, nguồn, trả rỗng hoặc đủ mọi đối tượng (`expect_all_entities`); dùng cho bộ 40 câu cũ và bộ mở rộng; chỉ đọc dữ liệu |
-| [backend/scripts/evaluate_chat.py](../backend/scripts/evaluate_chat.py) | main() nhận --cases/--only/--judge, gọi evaluate(); run_case() gọi answer_question() với Gemini thật và thử lại khi 429/503/504; check_case(case, response) chấm answer/clarify/insufficient; báo cáo ghi `requests`, `steps` từng câu và `agent_requests` (tổng, trung bình, tối đa); --judge gọi judge() (request_json + judge_prompt.md) chấm faithful/complete. Tốn hạn mức Gemini |
+| [backend/scripts/evaluate_chat.py](../backend/scripts/evaluate_chat.py) | main() nhận --cases/--only/--judge, gọi evaluate(); run_case() gọi answer_question() với OpenAI thật và thử lại khi 429/503/504; check_case(case, response) chấm answer/clarify/insufficient; báo cáo ghi `requests`, `steps` từng câu và `agent_requests` (tổng, trung bình, tối đa); --judge gọi judge() (request_json + judge_prompt.md) chấm faithful/complete. Tốn hạn mức OpenAI |
 | [backend/scripts/check_gpu.py](../backend/scripts/check_gpu.py) | main() kiểm tra CUDA, encode một câu hỏi từ cache và in thiết bị/số chiều/embedding_id; không đọc hoặc ghi database. |
 | [backend/scripts/index_vectors.py](../backend/scripts/index_vectors.py) | main() nhận --limit, gọi index_vectors(limit), in thống kê rồi đóng Qdrant client. |
 | [backend/app/api/routes/search.py](../backend/app/api/routes/search.py) | search(query, limit, table_name, connection, client) do FastAPI gọi cho GET /api/search; gọi retrieve, trả kết quả hoặc lỗi 422/503 an toàn. |
-| [backend/app/api/routes/chat.py](../backend/app/api/routes/chat.py) | chat(request, http_request, connection, client) ghi câu hỏi cho log, gọi answer_question() kèm history, khai báo response_model và chuyển lỗi Gemini/tra cứu thành HTTP. Xem mục 5. |
+| [backend/app/api/routes/chat.py](../backend/app/api/routes/chat.py) | chat(request, http_request, connection, client) ghi câu hỏi cho log, gọi answer_question() kèm history, khai báo response_model và chuyển lỗi OpenAI/tra cứu thành HTTP. Xem mục 5. |
 | [backend/app/api/errors.py](../backend/app/api/errors.py) | RETRIEVAL_ERRORS: nhóm lỗi hạ tầng tra cứu (embedding, Qdrant, mạng) dùng chung cho /api/search và /api/chat, trả 503 không lộ chi tiết. |
 | [backend/app/api/schemas/chat.py](../backend/app/api/schemas/chat.py) | ChatRequest kiểm tra query/limit/bảng/history (tối đa MAX_HISTORY_TURNS=2 HistoryTurn); ChatResponse mô tả answer/sources/trạng thái, stats (StatRow), requests, steps, needs_clarification/options, unverified |
 | [backend/app/api/schemas/source.py](../backend/app/api/schemas/source.py) | Source giữ ID tham chiếu, khóa dữ liệu, URL và văn bản bằng chứng; URL lấy từ dữ liệu đã tra cứu. |
 | [backend/app/services/chat_service.py](../backend/app/services/chat_service.py) | answer_question() tạo ToolContext, gọi run_agent() với ngân sách từ settings, xử lý status của final_answer (direct/clarify/insufficient/answer), gọi check_answer() và dựng ChatResponse có sources, stats, requests, steps; recent_history() giữ 2 lượt và cắt đáp án dài; không lưu chat |
-| [backend/app/rag/generator.py](../backend/app/rag/generator.py) | call_agent() gửi một lượt function calling; request_json() dùng cho judge. _with_fallback() ưu tiên model dự phòng khi HTTP 429/5xx, chia sẻ một retry cho lỗi tạm thời giữa cả hai model, chờ 1 giây, dùng lại payload; tối đa 3 HTTP/lượt. _post() phân biệt retryable với lỗi key/cấu hình/quota. Deadline 120+30 giây cho agent, 30+30 cho judge; lần sau dùng thời gian còn lại; log call_id/model/status/retry, không chứa key |
+| [backend/app/rag/generator.py](../backend/app/rag/generator.py) | OpenAI Responses qua httpx/Bearer; call_agent replay output native, strict schema qua rag/schemas.py; request_json dùng text.format=json_schema. _with_retry giữ một retry HTTP cùng model trong deadline, tôn trọng Retry-After. Không fallback hoặc chạy lại câu; incomplete không tự sửa. Usage được cộng trước khi kiểm status; không log key/payload. |
 | [backend/tests/unit/test_embeddings.py](../backend/tests/unit/test_embeddings.py) | Kiểm tra instruction query/document, chuỗi trống, giới hạn token, vector lỗi và nhận diện phiên bản; dùng model giả, không tải trọng số. |
 | [backend/tests/unit/test_vector_store.py](../backend/tests/unit/test_vector_store.py) | Qdrant in-memory: UUID ổn định, upsert không trùng, skip theo hash, chống nhầm model, lọc danh mục, loại bảng trước khi lấy top, retriever bỏ bảng nâng cấp trừ khi được yêu cầu và bỏ vector lỗi thời. |
 | [backend/tests/unit/test_search_api.py](../backend/tests/unit/test_search_api.py) | Kiểm tra tham số, truyền query đã trim và phản hồi lỗi 503 không lộ chi tiết; dependency được thay trong test. |
@@ -447,14 +451,14 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 | [backend/tests/unit/test_architecture.py](../backend/tests/unit/test_architecture.py) | Đọc import bằng ast (không chạy code): app/text.py không phụ thuộc dự án; storage không import rag/services/api (trừ nợ K2 của Qdrant, ghi rõ); rag không import services. |
 | [backend/tests/unit/test_retriever.py](../backend/tests/unit/test_retriever.py) | Kiểm tra chọn nhánh SQL, không gọi embedding với biến thể rõ ràng, gộp kết quả và bỏ vector lỗi thời, sửa tên gõ sai chỉ với câu hỏi biến thể, bỏ infusion giả với NPC nhưng giữ với vũ khí; mô phỏng các phụ thuộc (fixture autouse tắt khớp mờ mặc định). |
 | [backend/tests/unit/test_evaluate.py](../backend/tests/unit/test_evaluate.py) | Truyền case/items tự tạo vào check_case(); kiểm tra không chấm nhầm cấp, thông số, danh sách kết quả lẫn biến thể, hoặc câu nhiều đối tượng chỉ có bằng chứng cho một. Xem mục 4.3. |
-| [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP Gemini: payload call_agent (tools, tool_choice allowed_tools, store=false, key ở header), request_json theo schema, lỗi provider, model dự phòng, timeout và phản hồi không hợp lệ; không dùng key thật |
+| [backend/tests/unit/test_generator.py](../backend/tests/unit/test_generator.py) | MockTransport giả HTTP OpenAI: payload call_agent (tools, tool_choice allowed_tools, store=false, key ở header), request_json theo schema, lỗi provider, model dự phòng, timeout và phản hồi không hợp lệ; không dùng key thật |
 | [backend/tests/unit/test_chat.py](../backend/tests/unit/test_chat.py) | Thay run_agent bằng kết quả cố định: nguồn và bảng chỉ số đã kiểm, requests/steps, table_name thành bộ lọc search, trích dẫn sai hết thì báo thiếu bằng chứng, các status direct/clarify/insufficient, lịch sử 2 lượt cắt ngắn |
 | [backend/tests/unit/test_middleware.py](../backend/tests/unit/test_middleware.py) | Kiểm tra dòng log truy cập: địa chỉ khách, mã khách, mã trả về, câu hỏi cắt ngắn, lỗi 500 và header không chèn được dòng log giả. |
-| [backend/tests/unit/test_evaluate_chat.py](../backend/tests/unit/test_evaluate_chat.py) | Kiểm tra check_case() của evaluate_chat (gồm câu so sánh thiếu nguồn một đối tượng, sai mode, thiếu bảng chỉ số), cách thử lại lỗi tạm thời và định dạng chat_cases.json; không gọi Gemini thật. |
-| [backend/tests/unit/test_chat_route.py](../backend/tests/unit/test_chat_route.py) | TestClient kiểm tra POST /api/chat, validation/OpenAPI, truyền history và giới hạn 2 lượt, mã lỗi; không kết nối database/Gemini. |
+| [backend/tests/unit/test_evaluate_chat.py](../backend/tests/unit/test_evaluate_chat.py) | Kiểm tra check_case() của evaluate_chat (gồm câu so sánh thiếu nguồn một đối tượng, sai mode, thiếu bảng chỉ số), cách thử lại lỗi tạm thời và định dạng chat_cases.json; không gọi OpenAI thật. |
+| [backend/tests/unit/test_chat_route.py](../backend/tests/unit/test_chat_route.py) | TestClient kiểm tra POST /api/chat, validation/OpenAPI, truyền history và giới hạn 2 lượt, mã lỗi; không kết nối database/OpenAI. |
 | [backend/tests/integration/test_retrieval.py](../backend/tests/integration/test_retrieval.py) | TEST_POSTGRES=1: tra biến thể/facts, cảnh báo, lọc bảng và khớp tên gõ sai bằng pg_trgm (cần đã `make migrate`) trên PostgreSQL thật trong transaction chỉ đọc; không chạy model/Qdrant. Xem mục 4.3. |
 | [backend/tests/integration/test_vectors.py](../backend/tests/integration/test_vectors.py) | TEST_QDRANT=1: dùng PostgreSQL/Qdrant thật, index hai lần với embedding giả; chỉ xóa collection thử có tên riêng. |
-| [backend/app/rag/agent/tools.py](../backend/app/rag/agent/tools.py) | Công cụ của agent (Phần C): model tham số Pydantic, Tool/TOOLS, Evidence (chunk + dòng chỉ số theo id), ToolContext, run_tool() (kiểm tham số, savepoint, lỗi → error), gemini_schema(), catalog(). Xem mục 7 |
+| [backend/app/rag/agent/tools.py](../backend/app/rag/agent/tools.py) | Công cụ của agent (Phần C): model tham số Pydantic, Tool/TOOLS, Evidence (chunk + dòng chỉ số theo id), ToolContext, run_tool() (kiểm tham số, savepoint, lỗi → error), strict_schema(), catalog(). Xem mục 7 |
 | [backend/tests/unit/test_agent_tools.py](../backend/tests/unit/test_agent_tools.py) | Khai báo công cụ không còn $ref/title/null, Evidence rút gọn và stat_id, công cụ lạ/tham số thừa, lỗi công cụ trả error, get_variant chuẩn hóa cấp và không thay biến thể, thiếu cấp trả thấp nhất/cao nhất, rank chỉ nhận khóa khai báo, search gộp keyword + vector và bỏ dòng nâng cấp, related, catalog; repository được thay bằng hàm giả |
 | [backend/tests/integration/test_agent_tools.py](../backend/tests/integration/test_agent_tools.py) | TEST_POSTGRES=1: find_entity (Claymore, claymor, Cornyx → NPC, Andre), search keyword (Velka → Red Hilted Halberd, Coiled Sword ưu tiên cụm liền), get_variant Heavy +10 = 255 và +99 rỗng, get_entity section location, rank (Great Mace 320), related (Soul of Consumed Oceiros), danh mục từ DB |
 | [backend/tests/unit/test_stats.py](../backend/tests/unit/test_stats.py) | Dòng chỉ số đủ 5 hệ sát thương theo thứ tự, scaling kèm % khi có, bỏ giá trị rỗng, loại không có thuộc tính không ra dòng, bỏ trùng bản ghi; dữ liệu mẫu lấy từ facts thật. |
@@ -466,7 +470,7 @@ Cấu hình đi theo `.env` gốc → Compose (`GEMINI_*`, `AGENT_MAX_ROUNDS`, `
 
 ## 6. Giao diện chat React
 
-`MessageList` giữ câu trả lời AI ở đầu, sau đó render `AnswerImages`, `StatTable` và `SourceContent`. `SourceContent.tsx` ghép `sources[].text_vi` vào khung Trích nội dung; text gốc xem qua [n]/SourceDialog. SourceList không còn được MessageList import/render theo yêu cầu bỏ mục nguồn lặp. Bản dịch toàn văn được Gemini tạo trong cùng `final_answer.source_translations`; `check_answer` chỉ gắn vào nguồn đã kiểm quote, service trả thêm `text_vi`. Không gọi lượt dịch riêng; thiếu bản dịch thì UI báo rõ. Cây import và quy tắc hiển thị nằm trong [frontend.md](frontend.md).
+`MessageList` giữ câu trả lời AI ở đầu, sau đó render `AnswerImages`, `StatTable` và `SourceContent`. `SourceContent.tsx` ghép `sources[].text_vi` vào khung Trích nội dung; text gốc xem qua [n]/SourceDialog. SourceList không còn được MessageList import/render theo yêu cầu bỏ mục nguồn lặp. Bản dịch toàn văn được OpenAI tạo trong cùng `final_answer.source_translations`; `check_answer` chỉ gắn vào nguồn đã kiểm quote, service trả thêm `text_vi`. Không gọi lượt dịch riêng; thiếu bản dịch thì UI báo rõ. Cây import và quy tắc hiển thị nằm trong [frontend.md](frontend.md).
 
 `SourceContent` có details.source-disclosure mặc định đóng; summary.source-section-toggle mở/đóng bản dịch mà không request. AnswerBody.CitedText mở SourceDialog theo Source.id của chính lượt, có text gốc/link nguồn, bấm ngoài/Escape để đóng, vòng Tab và trả focus; không có × và không gọi API/model. MarkdownAnswer memo giữ nguyên nút đang focus khi mở/đóng, dialog nằm ngoài wrapper Markdown. [Component](../web/src/components/SourceDialog.tsx), [kiểm chứng mới](citation-outside-evaluation.json).
 
@@ -480,7 +484,7 @@ Sơ đồ nhánh đầy đủ có dấu `←`, vai trò từng file, luồng tha
 
 ## 7. Agent: công cụ, vòng lặp, kiểm trích dẫn
 
-Trạng thái và số đo: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-gemini-tự-chọn-công-cụ). Sơ đồ: [architecture.md — mục 6](architecture.md#6-vòng-lặp-agent-và-bộ-công-cụ).
+Trạng thái và số đo: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-model-tự-chọn-công-cụ). Sơ đồ: [architecture.md — mục 6](architecture.md#6-vòng-lặp-agent-và-bộ-công-cụ).
 
 ```text
 app/rag/agent/tools.py
@@ -492,7 +496,7 @@ app/rag/agent/tools.py
 │   ├── get_variant → repositories.find_variant_chunks + get_upgrade_variants (cấp có thật)
 │   ├── rank        → repositories.rank_upgrade_facts (chỉ số phải nằm trong stats.ATTRIBUTES)
 │   └── related     → repositories.find_related_entities (bỏ upgrade_of/stats_of/view_of)
-├── gemini_schema(model)        ← JSON Schema của Pydantic → dạng OpenAPI rút gọn cho Gemini
+├── strict_schema(model)        ← JSON Schema của Pydantic → dạng OpenAPI rút gọn cho OpenAI
 ├── Evidence.add(items)         ← lưu chunk + dòng chỉ số theo id, trả bản rút gọn
 ├── run_tool(ctx, name, args)   ← kiểm tham số, savepoint, lỗi → {"error": ...}
 └── catalog(tables, sections)   ← danh mục từ DB ghép vào system prompt
@@ -509,7 +513,7 @@ app/rag/agent/answer.py: check_answer(final, evidence)
 └── Checked(answer, sources, stats, dropped)
 ```
 
-**Thêm một công cụ mới:** viết model tham số kế thừa `Params` (mỗi trường có `description` để agent hiểu), viết hàm `fn(ctx, params) -> dict`, thêm `Tool(...)` vào `TOOLS`. Khai báo gửi Gemini tự sinh; không cần sửa vòng lặp. Mô tả công cụ và prompt là chỗ "dạy" agent, không thêm quy tắc đoán ý ở server.
+**Thêm một công cụ mới:** viết model tham số kế thừa `Params` (mỗi trường có `description` để agent hiểu), viết hàm `fn(ctx, params) -> dict`, thêm `Tool(...)` vào `TOOLS`. Khai báo gửi OpenAI tự sinh; không cần sửa vòng lặp. Mô tả công cụ và prompt là chỗ "dạy" agent, không thêm quy tắc đoán ý ở server.
 
 **Bảng chỉ số** — số liệu dựng bằng code, không qua LLM: `Evidence.add()` gọi `stats.stat_row(table, facts)` cho mỗi chunk có facts và gán `stat_id = "table:entity_id"`; agent chọn `stat_ids` trong `final_answer`, `check_answer()` chỉ giữ id đã có trong `Evidence`.
 
@@ -519,4 +523,4 @@ app/rag/agent/answer.py: check_answer(final, evidence)
 
 scripts/collect_image_catalog.py → ingest/media_catalog.py: mặc định chọn thực thể canonical không parent từ 24 bảng (1.582 đích), thu tuần tự qua ingest/media.py, checkpoint báo cáo và kiểm file/nguồn để chạy tiếp. media.py hỗ trợ main-image/bộ giáp, ảnh khu vực từ link gốc, infobox vật thể/covenant, icon chỉ số và đúng hàng của bảng endings; chi tiết giới hạn ở image-catalog.md. Alias file first-party và redirect trang HTTP đúng host được chuyển thành request HTTPS, giữ DNS pin/kiểm host/cổng/credentials/fragment. scripts/review_image_catalog.py → review_images nhận quyết định cho từng image_id đã xem, kiểm tất cả trước khi ghi manifest một lần; không tự duyệt ảnh mới. import_images tiếp tục nạp metadata/file qua validator cũ, không ingest lại dữ liệu game hoặc reindex vector.
 
-Danh mục hiện phủ 1.450/1.582 đích, riêng ngoài tám ô 246/371; [quy trình/ngoại lệ](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json). Không có router, embedding ảnh, công cụ hoặc lượt Gemini mới. Ảnh vị trí nhặt chưa triển khai vì nguồn chưa xác minh. Quy ước Fire Keeper trong prompts/agent.md và SourceTranslation.text_vi là tự xưng tôi/của tôi, gọi người chơi người/của người; không sửa text/quote gốc hoặc thay từ ở frontend.
+Danh mục hiện phủ 1.450/1.582 đích, riêng ngoài tám ô 246/371; [quy trình/ngoại lệ](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json). Không có router, embedding ảnh, công cụ hoặc lượt OpenAI mới. Ảnh vị trí nhặt chưa triển khai vì nguồn chưa xác minh. Quy ước Fire Keeper trong prompts/agent.md và SourceTranslation.text_vi là tự xưng tôi/của tôi, gọi người chơi người/của người; không sửa text/quote gốc hoặc thay từ ở frontend.

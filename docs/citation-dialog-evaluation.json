@@ -242,7 +242,7 @@
     },
     "not_run": [
       "Backend unit/integration suites: no backend/API/storage change",
-      "Real Gemini evaluation: UI uses sources already returned"
+      "Real legacy_provider evaluation: UI uses sources already returned"
     ]
   },
   "deployment": {

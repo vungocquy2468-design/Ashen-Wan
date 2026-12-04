@@ -34,7 +34,7 @@ Người dùng yêu cầu gộp nhánh `feature/login-bonfire` vào `develop`.
 - Integration mới users/sessions: **4 passed**. Thử bỏ CHECK role trên database tạm: test từ chối role sai thất bại đúng dự kiến; khôi phục CHECK, chạy lại **4 passed**. Không sửa file test hay database ứng dụng để thử biến thể.
 - `alembic check` không đạt: chỉ đề xuất remove index `ix_chunks_text_fts`. So sánh metadata hiện tại và metadata lấy từ develop trước gộp (trên schema nền trong savepoint đã rollback) đều cùng một lệch này. Index được tạo từ migration cũ nhưng không nằm trong metadata; không có lệch mới của users/sessions. Giữ nguyên index.
 - Pytest có cảnh báo cấu hình `asyncio_default_fixture_loop_scope` chưa đặt; không có test thất bại trong các bộ kiểm chính.
-- Browser bản production preview cổng 14173: xem màn vào, Google/Discord bị khóa; bấm Dùng thử vào chat, reload vẫn ở chat. Console error/warn rỗng. Không gửi câu hỏi hoặc gọi Gemini. Không có Chrome DevTools MCP, dùng trình duyệt in-app qua CUA.
+- Browser bản production preview cổng 14173: xem màn vào, Google/Discord bị khóa; bấm Dùng thử vào chat, reload vẫn ở chat. Console error/warn rỗng. Không gửi câu hỏi hoặc gọi nhà cung cấp cũ. Không có Chrome DevTools MCP, dùng trình duyệt in-app qua CUA.
 - `git diff --check`/staged diff check đạt trước commit sau khi bỏ dòng trống cuối tài liệu.
 - `git merge-base --is-ancestor feature/login-bonfire develop` đạt sau gộp. Hai video còn đúng kích thước ban đầu (17.120.269 và 18.731.826 byte), bị ignore. Đã dừng server preview và xóa container PostgreSQL tạm qua `docker stop` (container dùng `--rm`).
 - Chưa chạy toàn bộ integration phụ thuộc dữ liệu game/Qdrant, không chạy evaluate/evaluate-chat, không build lại Docker app hoặc triển khai.

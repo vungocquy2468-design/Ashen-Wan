@@ -1,12 +1,16 @@
 # Hướng dẫn Makefile
 
-Cache đáp án Redis và log đo hiệu năng: [chat-performance.md](chat-performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota Gemini; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP Gemini.
+**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
+
+**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
+
+Cache đáp án Redis và log đo hiệu năng: [chat-performance.md](chat-performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota OpenAI; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP OpenAI.
 
 Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới:** chuẩn bị dữ liệu theo [README](../README.md#fresh-clone), rồi chạy lần lượt các bước ở mục 1. **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
-Báo cáo `make evaluate-chat` có `results` cho mọi câu (cả đạt và lỗi), `steps`, `requests`, cùng `agent_requests.by_rounds` để xem số câu dùng 1/2/3 lượt. Mục tiêu là phần lớn câu tra cứu kết thúc ở lượt 2; trần 3 lượt được giữ cứng. Đây là số lượt agent, chưa phải bộ đếm HTTP request thực tế khi có retry/model dự phòng. Transport tự retry một lần cho lỗi tạm thời; script đánh giá còn có retry toàn ca riêng, cần tính cả các lớp này khi đo quota.
+Báo cáo make evaluate-chat ghi results, steps, requests và agent_requests.by_rounds. Hiện có 44 ca; mỗi ca chỉ chạy một lần, retry HTTP nằm trong lượt lỗi (một lần tối đa), không có model dự phòng. JUDGE=1 thêm một lượt chấm offline có usage riêng; cần tính phí token cả phần chấm. Không suy HTTP thực từ số lượt agent.
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
@@ -106,7 +110,7 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
 | `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với Gemini thật, 42 câu, mỗi câu 1–3 request (báo cáo ghi số request và công cụ agent đã gọi); `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức; `JUDGE=1` thêm 1 request mỗi câu để Gemini chấm độ trung thực so với nguồn; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức Gemini |
+| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với OpenAI thật, 42 câu, mỗi câu 1–3 request (báo cáo ghi số request và công cụ agent đã gọi); `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức; `JUDGE=1` thêm 1 request mỗi câu để OpenAI chấm độ trung thực so với nguồn; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức OpenAI |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |
@@ -328,11 +332,11 @@ make backend
 
 Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `make backend` để cập nhật image/container; prompt được COPY vào image và cache trong process. Chỉ sửa README/docs thì không cần build. `make stop`, `make down` và `make clean` giữ dữ liệu PostgreSQL/Qdrant; `make reset` xóa dữ liệu trong volume.
 
-### Cấu hình hỏi đáp Gemini
+### Cấu hình hỏi đáp OpenAI
 
-Đặt key thật vào `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL=gemini-3.5-flash-lite`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động Gemini riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình Gemini; CPU/GPU chỉ quyết định thiết bị embedding local.
+Đặt key thật vào `OPENAI_API_KEY` trong `.env` tại gốc dự án; `OPENAI_MODEL=gpt-6-luna`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động OpenAI riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình OpenAI; CPU/GPU chỉ quyết định thiết bị embedding local.
 
-Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng Gemini qua HTTPS, cần mạng và hạn mức Google; model sinh câu trả lời chạy trên dịch vụ Google, không chiếm GPU local để chạy Gemini. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi câu hỏi dùng 1–3 lượt điều phối (trần `AGENT_MAX_ROUNDS=3`); timeout ban đầu 120 giây, thêm 30 giây dự phòng chung cho retry/fallback. Lỗi tạm thời retry một lần, chờ 1 giây; HTTP retry/fallback không được tính thành lượt agent mới. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
+Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng OpenAI qua HTTPS, cần mạng và hạn mức OpenAI; model sinh câu trả lời chạy trên dịch vụ OpenAI, không chiếm GPU local để chạy OpenAI. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi lần chạy dùng 1–3 lượt điều phối (trần `AGENT_MAX_ROUNDS=3`); thiếu thông tin/nguồn được bắt đầu lại đúng một lần, tối đa sáu lượt/câu hỏi; timeout ban đầu 120 giây, thêm 30 giây dự phòng chung cho retry. Lỗi tạm thời retry một lần, chờ 1 giây; HTTP retry không được tính thành lượt agent mới. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
 
 ### Xóa container và image để build lại
 
@@ -376,7 +380,7 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | Không tìm thấy CSV | Kiểm tra data/categories_vs1/ và _reports/source_manifest.csv |
 | Chưa có bảng | Chạy make migrate trước make ingest |
 | Thiếu model/collection | Chạy make index sau khi nạp PostgreSQL |
-| `/api/chat` trả 429 | Hết hạn mức Gemini (gói hiện tại của project: 15 request/phút, 500 request/ngày với 3.5 Flash-Lite; xem trang hạn mức của Google AI Studio). Chờ hạn mức reset; chạy `make evaluate-chat` với `ONLY="..."` thay vì cả bộ |
-| `/api/chat` trả 503 | Thiếu `GEMINI_API_KEY` trong `.env`, chưa chạy lại `make backend` sau khi đổi key, hoặc Qdrant/model cache chưa sẵn sàng (thử `GET /api/health/connections`) |
+| `/api/chat` trả 429 | Kiểm tra Limits/credit của đúng OpenAI project. Rate limit tạm thời chỉ retry HTTP một lần theo Retry-After nếu còn deadline; hết credit không retry. Dùng ONLY khi đánh giá để kiểm soát phí, không suy quota từ số lượt agent. |
+| `/api/chat` trả 503 | Thiếu `OPENAI_API_KEY` trong `.env`, chưa chạy lại `make backend` sau khi đổi key, hoặc Qdrant/model cache chưa sẵn sàng (thử `GET /api/health/connections`) |
 
 Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).

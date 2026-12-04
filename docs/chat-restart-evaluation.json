@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-04",
+  "requested_behavior": "Restart from turn 1 once when no information or checked sources; at most two runs of three rounds each; fixed safe fallback after second failure",
+  "limits": {
+    "max_attempts": 2,
+    "max_rounds_per_attempt": 3,
+    "max_agent_rounds_per_question": 6,
+    "http_retries_per_round": 1
+  },
+  "tdd_before_implementation": {
+    "failed": 7,
+    "passed": 7
+  },
+  "backend_unit_tests": {
+    "passed": 493,
+    "seconds": 28.12
+  },
+  "web_tests": {
+    "passed": 13
+  },
+  "web_build": "passed",
+  "runtime": {
+    "cases": [
+      {
+        "case": "valid",
+        "status": 200,
+        "agent_attempts": 1,
+        "agent_rounds": 3,
+        "mock_http_requests": 3
+      },
+      {
+        "case": "missing_then_found",
+        "status": 200,
+        "agent_attempts": 2,
+        "agent_rounds": 6,
+        "mock_http_requests": 6
+      },
+      {
+        "case": "cache_hit_after_restart",
+        "status": 200,
+        "agent_attempts": 0,
+        "agent_rounds": 0,
+        "mock_http_requests": 0
+      },
+      {
+        "case": "missing_twice",
+        "status": 200,
+        "agent_attempts": 2,
+        "agent_rounds": 6,
+        "mock_http_requests": 6
+      },
+      {
+        "case": "bad_quote_then_found",
+        "status": 200,
+        "agent_attempts": 2,
+        "agent_rounds": 6,
+        "mock_http_requests": 6
+      },
+      {
+        "case": "bad_quote_twice",
+        "status": 200,
+        "agent_attempts": 2,
+        "agent_rounds": 6,
+        "mock_http_requests": 6
+      },
+      {
+        "case": "empty_then_found",
+        "status": 200,
+        "agent_attempts": 2,
+        "agent_rounds": 6,
+        "mock_http_requests": 6
+      },
+      {
+        "case": "direct",
+        "status": 200,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      },
+      {
+        "case": "clarify",
+        "status": 200,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      },
+      {
+        "case": "auth_error",
+        "status": 503,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      },
+      {
+        "case": "no_tool",
+        "status": 502,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      },
+      {
+        "case": "invalid_final",
+        "status": 502,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      },
+      {
+        "case": "incomplete",
+        "status": 502,
+        "agent_attempts": 1,
+        "agent_rounds": 1,
+        "mock_http_requests": 1
+      }
+    ],
+    "mock_http_requests": 39,
+    "real_provider_http_requests": 0,
+    "secret_absent_logs": true,
+    "only_fixture_cache_keys_removed": 12
+  },
+  "runtime_initial_obstacles": [
+    "Data services were stopped; started existing PostgreSQL/Redis/Qdrant, retained volumes",
+    "Harness expected one transport input item; corrected to developer plus user; application unchanged"
+  ],
+  "runtime_source_hashes_match_host": {
+    "backend_files": 86,
+    "web_types_comment": true
+  },
+  "prompts_sha256": {
+    "backend/app/rag/prompts/agent.md": "3bc58b39e5ca0191970d58c9d23c29d7fefe8220f557c9eac8d5db795753fbbf",
+    "backend/scripts/judge_prompt.md": "fd8013cbcb30c835838a9c0307eef4fa3903706a62e974a0f539fa091dcd2d44"
+  },
+  "tool_field_descriptions_unchanged": true,
+  "health": {
+    "status": "ok",
+    "services": {
+      "postgresql": "ok",
+      "qdrant": "ok",
+      "redis": "ok"
+    }
+  },
+  "secret_ignored_untracked_and_absent_changed_files": true,
+  "review": "Self-reviewed restart cap, fresh context, source guard, cumulative metrics, error propagation and cache behavior",
+  "not_run": [
+    "real OpenAI calls for this feature",
+    "paid 44-case evaluation/judge",
+    "50-user load test",
+    "browser UI session",
+    "entire integration suite"
+  ],
+  "committed": false,
+  "pushed": false,
+  "final_checks": {
+    "markdown_local_links_checked": 687,
+    "missing_local_links": 0,
+    "retired_provider_workspace_text_matches": 0,
+    "git_diff_check": "passed"
+  },
+  "pre_merge_mutation_check": {
+    "inverted_stop_condition_rejected": true,
+    "failed_expected": 4,
+    "restored_byte_exact": true,
+    "focused_tests_after_restore_passed": 16,
+    "seconds": 1.43
+  }
+}

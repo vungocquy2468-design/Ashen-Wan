@@ -1,14 +1,18 @@
 # Ashen Wan
 
+**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](docs/chat-restart.md).
+
+**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](docs/openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
+
 Ảnh có nguồn (03/12/2026): nhánh `codex/answer-images` đã khảo sát toàn bộ **1.582 thực thể gốc thuộc 24 bảng**, gồm các nhóm ngoài tám ô Khám phá. **1.450 thực thể có ảnh đã duyệt**; đợt bổ sung có 391 ánh xạ cho 246/371 thực thể ngoài tám ô, còn 125 chưa có ảnh phù hợp. PostgreSQL giữ 1.729 ánh xạ approved và một rejected; file ảnh nằm trong data/media. Gallery hiện toàn bộ ảnh ngay từ đầu, không còn Xem thêm/Thu gọn; có chú thích/nguồn/phóng to, dòng ghi công đã ẩn và metadata vẫn được giữ. Ảnh khu vực là phong cảnh, ảnh vị trí nhặt chưa có nguồn xác minh. [Danh mục và ngoại lệ](docs/image-catalog.md), [kiểm chứng mới](docs/extra-image-catalog-evaluation.json), [tiến độ](tasks/todo.md). **Danh mục ảnh và UI hiện toàn bộ ảnh đã commit/gộp vào develop; chỉ còn hai nhánh local main và develop. Chưa push remote.**
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
 Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](#docker-gpu) dành riêng cho máy của author, dùng chung code, cache model và dữ liệu. Người clone dự án dùng hướng dẫn CPU mặc định.
 
-Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp một lượt bằng Gemini có nguồn. Web đã có màn hình chat; bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai.
+Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp agentic bằng OpenAI có nguồn. Web đã có màn hình chat; bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai.
 
-Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. Gõ sai tên như `Claymor Heavy +10` vẫn được sửa thành Claymore. `/api/search` trả bằng chứng, còn `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
+Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. Gõ sai tên như `Claymor Heavy +10` vẫn được sửa thành Claymore. `/api/search` trả bằng chứng, còn `/api/chat` dùng OpenAI tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
 
 <a id="architecture"></a>
 
@@ -31,8 +35,8 @@ CSV Dark Souls III ──► PostgreSQL: bảng entities (tên, bảng, ID) + ch
 routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
 └── chat_service.py     ← Giao câu hỏi cho agent, dựng response
     ├── chat_cache.py              ← Redis: hit trả đáp án đã kiểm; miss/bypass chạy agent bên dưới
-    ├── agent/loop.py               ← VÒNG LẶP AGENT: tối đa 3 lượt, mỗi lượt 1 request Gemini
-    │   ├── generator.py: call_agent()  ← Gemini TỰ CHỌN công cụ (function calling)
+    ├── agent/loop.py               ← VÒNG LẶP AGENT: tối đa 3 lượt, mỗi lượt gọi OpenAI (HTTP có thể retry)
+    │   ├── generator.py: call_agent()  ← OpenAI TỰ CHỌN công cụ (function calling)
     │   └── agent/tools.py              ← Server chỉ chạy công cụ agent gọi (0 request):
     │       ├── search                  ←   full-text PostgreSQL + vector Qdrant, gộp RRF
     │       ├── find_entity             ←   tên ngắn / gõ sai → tên thật + bằng chứng
@@ -43,23 +47,23 @@ routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
     └── agent/answer.py             ← Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số từ facts
 ```
 
-Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Mục tiêu: **lượt 1 lấy bằng chứng, lượt 2 trả lời**, lượt 3 chỉ dự phòng khi thiếu thông tin. **Trần cứng 3 lượt**, cấu hình `AGENT_MAX_ROUNDS` chỉ nhận 1–3. Chào hỏi có thể kết thúc ở lượt 1. Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số lượt agent, chưa cộng riêng HTTP request do model dự phòng) và `steps` (công cụ agent đã gọi).
+Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Mục tiêu: **lượt 1 lấy bằng chứng, lượt 2 trả lời**, lượt 3 chỉ dự phòng khi thiếu thông tin. **Trần cứng ba lượt mỗi lần chạy**, tối đa hai lần chạy nếu thiếu bằng chứng; cấu hình `AGENT_MAX_ROUNDS` chỉ nhận 1–3. Chào hỏi có thể kết thúc ở lượt 1. Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số lượt agent, chưa cộng riêng HTTP request do retry) và `steps` (công cụ agent đã gọi).
 
 Đo chọn lọc 8 câu ngày 01/12/2026: 7/8 câu kết thúc ở lượt 2 (trước sửa 1/8), tổng lượt 23 → 17; 8/8 đạt bộ kiểm tra nguồn/chỉ số hiện có. Đây là mẫu nhỏ, chưa chấm toàn bộ câu chữ hoặc bộ 42 câu. Chi tiết và các vòng trung gian: [kết quả C9](docs/roadmap.md#01122026--c9-ưu-tiên-kết-thúc-ở-lượt-2), [báo cáo JSON](docs/chat-two-turn-evaluation.json).
 
-Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP Gemini kể cả retry/fallback; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md). Lỗi đầu ra 502 có thêm `agent_output_error` để biết thiếu lời gọi công cụ hay sai cấu trúc trả lời, kèm trường lỗi đã lọc; [hướng dẫn chẩn đoán](docs/chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
+Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP OpenAI kể cả retry; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md). Lỗi đầu ra 502 có thêm `agent_output_error` để biết thiếu lời gọi công cụ hay sai cấu trúc trả lời, kèm trường lỗi đã lọc; [hướng dẫn chẩn đoán](docs/chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
 
-Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi Gemini chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
+Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi OpenAI chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
 
-Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. Gemini dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
+Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. OpenAI dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
 
-**Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm Gemini/API. [Kiểm chứng](docs/citation-outside-evaluation.json).
+**Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm OpenAI/API. [Kiểm chứng](docs/citation-outside-evaluation.json).
 
 Tin nhắn người hỏi mang nhãn **Ashen One**; trợ lý vẫn là **Ashen Wan**. Câu hỏi chỉ xác định nhân vật chính/Ashen One được trả lời từ quy ước vai của ứng dụng: đó là nhân vật người chơi điều khiển, “chính là bạn”. Câu hỏi về cốt truyện, nhiệm vụ, chỉ số… vẫn tra và trích nguồn.
 
-Khi dịch lời thoại Fire Keeper, cô tự xưng **“tôi”** (của tôi), gọi người chơi là **“người”** (của người); không dùng “ta”/“ngươi”. Áp dụng cho câu trả lời và Trích nội dung mới. Văn bản nguồn và quote dùng để kiểm chứng giữ nguyên. Quy ước nằm trong prompt/mô tả công cụ; chưa đo lại mọi lời thoại bằng Gemini thật.
+Khi dịch lời thoại Fire Keeper, cô tự xưng **“tôi”** (của tôi), gọi người chơi là **“người”** (của người); không dùng “ta”/“ngươi”. Áp dụng cho câu trả lời và Trích nội dung mới. Văn bản nguồn và quote dùng để kiểm chứng giữ nguyên. Quy ước nằm trong prompt/mô tả công cụ; chưa đo lại mọi lời thoại bằng OpenAI thật.
 
-Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi Gemini; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi OpenAI; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 
@@ -246,7 +250,7 @@ Mở **http://localhost:28000/docs** → chọn endpoint → **Try it out** → 
 | `GET /api/health/connections` | Không cần | Kiểm tra PostgreSQL, Qdrant, Redis; cả ba cần là `ok` |
 | `GET /api/entities` | `name=Fire Keeper` | Các thực thể khớp tên |
 | `GET /api/search` | `query=Fire Keeper giúp Ashen One như thế nào?` | Các đoạn liên quan, điểm tương đồng và URL nguồn |
-| `POST /api/chat` | `{"query": "Wolf Ring có tác dụng gì?"}` | Câu trả lời của Gemini kèm nguồn `[1]`; cần `GEMINI_API_KEY` ([chi tiết](#gemini-chat)) |
+| `POST /api/chat` | `{"query": "Wolf Ring có tác dụng gì?"}` | Câu trả lời của OpenAI kèm nguồn `[1]`; cần `OPENAI_API_KEY` ([chi tiết](#openai-chat)) |
 
 Khi cần tìm vector, API embedding câu hỏi bằng thiết bị đã chọn, tìm trong Qdrant rồi lấy văn bản từ PostgreSQL. Lần đầu cần embedding nạp model từ cache nên chậm hơn. API không tự tải model khi nhận request.
 
@@ -266,23 +270,23 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
-**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat** để biết sửa câu này có làm hỏng câu khác không. Bộ [chat_cases.json](backend/tests/fixtures/chat_cases.json) gồm câu thông thường, biến thể +N, câu phải từ chối, câu phải hỏi lại, câu tự nhiên/mơ hồ và câu phức nhóm `agentic` (so sánh, xếp hạng, nhiều bước — phải có nguồn của từng đối tượng và bảng chỉ số); mỗi câu ghi rõ kết quả mong đợi. Lệnh gọi Gemini thật: mỗi câu 1–3 request (báo cáo ghi số request từng câu), cả bộ 42 câu khoảng 100–120 request trên hạn mức 500 request/ngày của Gemini 3.5 Flash-Lite, nên khi chỉ sửa một phần nhỏ hãy chạy riêng vài câu bằng `ONLY`. Lỗi 429/5xx được thử lại và báo riêng là `error`, không tính là sai. Chạy `make build` trước nếu vừa sửa code.
+**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat.** Bộ chat_cases.json hiện có 44 ca: thông thường, biến thể, từ chối, hỏi lại, mơ hồ, tự nhiên, nhiều bước và citation. make evaluate-chat gọi OpenAI thật, tính phí theo token; ưu tiên ONLY khi kiểm một phần. Mỗi câu tối đa ba lượt, HTTP retry có thể tăng số request; không tự chạy lại toàn câu. Chạy make build trước nếu vừa sửa code.
 
 ```powershell
 make evaluate-chat
 ```
 
-Chạy riêng vài câu: `make evaluate-chat ONLY="C26 C33"`. Thêm `JUDGE=1` để Gemini chấm độ trung thực của từng câu trả lời so với nguồn (thêm 1 request mỗi câu, chỉ chạy offline). Lệnh trả mã lỗi khi có câu `fail`. Thêm câu mới vào JSON mỗi khi phát hiện lỗi, để lỗi đó không quay lại.
+Chạy riêng vài câu: `make evaluate-chat ONLY="C26 C33"`. Thêm `JUDGE=1` để OpenAI chấm độ trung thực của từng câu trả lời so với nguồn (thêm 1 request mỗi câu, chỉ chạy offline). Lệnh trả mã lỗi khi có câu `fail`. Thêm câu mới vào JSON mỗi khi phát hiện lỗi, để lỗi đó không quay lại.
 
-Kết quả `/api/search` là các đoạn văn có nguồn. Muốn nhận câu trả lời do Gemini tổng hợp, dùng `/api/chat` bên dưới. Chi tiết tham số và mã lỗi nằm trong [docs/api.md](docs/api.md).
+Kết quả `/api/search` là các đoạn văn có nguồn. Muốn nhận câu trả lời do OpenAI tổng hợp, dùng `/api/chat` bên dưới. Chi tiết tham số và mã lỗi nằm trong [docs/api.md](docs/api.md).
 
-<a id="gemini-chat"></a>
+<a id="openai-chat"></a>
 
-### Hỏi đáp có nguồn bằng Gemini
+### Hỏi đáp có nguồn bằng OpenAI
 
-Dùng [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), model ID `gemini-3.5-flash-lite`, để sinh câu trả lời. Qwen vẫn làm embedding; không cần tạo lại vector.
+Dùng [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), model ID gpt-6-luna, qua OpenAI Responses. Qwen vẫn làm embedding; không cần tạo lại vector.
 
-Đặt `GEMINI_API_KEY` trong `.env` tại gốc dự án; `GEMINI_MODEL=gemini-3.5-flash-lite`. Xem hai biến trong [.env.example](.env.example), giữ các cấu hình khác ở mặc định. Máy này đã có `.env`; người clone cần tự cung cấp key. File thật được loại khỏi Git và Docker build context; không ghi key vào code hoặc tài liệu.
+Đặt `OPENAI_API_KEY` trong `.env` tại gốc dự án; `OPENAI_MODEL=gpt-6-luna`. Xem các biến trong [.env.example](.env.example), giữ các cấu hình khác ở mặc định. Máy này đã có `.env`; người clone cần tự cung cấp key. File thật được loại khỏi Git và Docker build context; không ghi key vào code hoặc tài liệu.
 
 Chạy `make backend`, mở **http://localhost:28000/docs** → **POST /api/chat** → **Try it out**, nhập:
 
@@ -296,11 +300,11 @@ Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví d�
 
 ### Agent và ngân sách request
 
-`POST /api/chat` chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Mỗi lượt Gemini **bắt buộc gọi ít nhất một công cụ** (có thể gọi song song, tối đa `AGENT_MAX_TOOL_CALLS=4`); ở lượt cuối chỉ được gọi `final_answer`, nên hết ngân sách vẫn luôn có câu trả lời. Câu chào hỏi hoặc "bạn là ai?" được agent trả lời ngay ở lượt 1 (1 request). Khi model chính hết hạn mức (429) hoặc quá tải (503), request đó được gửi lại cho `GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite`.
+POST /api/chat chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Model bắt buộc gọi công cụ, tối đa bốn công cụ được thực thi mỗi lượt mặc định; lượt cuối chỉ final_answer. final_answer kết thúc ngay, kể cả khi response còn tool khác. Không chuyển model dự phòng.
 
-Compose truyền các biến Gemini và `AGENT_MAX_ROUNDS`, `AGENT_MAX_TOOL_CALLS` vào backend; Python đọc qua `settings`. Backend gọi REST Interactions API bằng `httpx`, timeout 120 giây mỗi lượt agent, `store=false` (mỗi request gửi lại hội thoại của câu hỏi này). Công cụ gửi preview 400 ký tự và `source_text` tối đa 8.000 ký tự, cùng giới hạn nguồn hiển thị; mỗi chunk chỉ bổ sung toàn văn một lần vào lịch sử. Agent có trần đầu ra 65.536 token để đủ chỗ dịch các nguồn trong `final_answer`; bộ chấm offline giữ 2.048 token/30 giây. Không gửi toàn bộ database hoặc API key trong prompt. Backend không lưu lịch sử hoặc stream câu trả lời, chỉ dùng tối đa 2 lượt trước do web gửi kèm.
+Compose truyền OPENAI_API_KEY, OPENAI_MODEL, OPENAI_REASONING_EFFORT, OPENAI_MAX_OUTPUT_TOKENS và AGENT_MAX_ROUNDS/AGENT_MAX_TOOL_CALLS vào backend. Transport dùng httpx/Responses REST, store=false, replay output gồm reasoning mã hóa. Trần output mặc định 16.384/lượt; judge offline 2.048. Source preview 400 ký tự và source_text tối đa 8.000 ký tự giữ nguyên, gửi toàn văn mỗi chunk một lần; history tối đa hai lượt. Key không vào prompt.
 
-Lỗi tạm thời (mạng, timeout, HTTP 5xx, vỏ response JSON hỏng/không hoàn tất) được tự thử lại tối đa một lần trong lượt đang lỗi, chờ 1 giây. HTTP 429/5xx ưu tiên model dự phòng trước; cả hai dùng chung một lần retry, tối đa 3 HTTP/lượt. Không retry cùng model khi hết quota, sai key/quyền/cấu hình hoặc gọi thêm lượt để sửa trích dẫn. Lượt agent vẫn tối đa 3; công cụ đã chạy không bị chạy lại. Cửa sổ thời gian chung là 120 + 30 giây/lượt (offline 30 + 30 giây); lần sau dùng timeout còn lại. Web chờ tối đa 500 giây và không tự gửi lại toàn câu hỏi. Chi tiết ở [API](docs/api.md#hỏi-đáp-có-nguồn-agent).
+Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry tối đa một lần trong lượt; không dự phòng hoặc chạy lại câu. Không retry auth/quyền/config, hết credit hoặc incomplete/đầu ra sai schema. Agent timeout đầu 120 giây, cửa sổ tổng 150 giây; judge 30/60 giây. Số lượt vẫn tối đa ba, HTTP tối đa hai/lượt. Xem [hợp đồng chuyển provider](docs/openai-migration.md).
 
 Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ nguồn có đoạn trích không khớp bằng chứng công cụ đã trả (ghi chú trong `warnings`), lấy URL từ PostgreSQL. Điều này chưa chứng minh mọi câu chữ của LLM đều đúng; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
 
@@ -357,12 +361,12 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 
 | Cần đọc | File |
 | --- | --- |
-| Giải thích từ 5 ảnh: 3 lượt Gemini, 7 công cụ, nhiều lời gọi trong một lượt và cách đếm request | [docs/gemini-turns-and-tools.md](docs/gemini-turns-and-tools.md) |
+| Giải thích từ 5 ảnh: 3 lượt OpenAI, 7 công cụ, nhiều lời gọi trong một lượt và cách đếm request | [docs/agent-turns-and-tools.md](docs/agent-turns-and-tools.md) |
 | Lịch sử các phiên làm việc và mẫu ghi chép session | [docs/history-session/README.md](docs/history-session/README.md) |
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, vòng lặp agent, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |
-| Hướng dẫn cho Claude Code: đọc gì trước, quy ước làm việc, cách chạy test, hạn mức Gemini (tự nạp mỗi phiên) | [CLAUDE.md](CLAUDE.md) |
+| Hướng dẫn cho Claude Code: đọc gì trước, quy ước làm việc, cách chạy test, hạn mức OpenAI (tự nạp mỗi phiên) | [CLAUDE.md](CLAUDE.md) |
 | Sơ đồ import, hàm gọi nhau và tham số | [docs/code-guide.md](docs/code-guide.md) |
 | API và ví dụ truy vấn | [docs/api.md](docs/api.md) |
 | Giao diện chat, cách chạy npm/Docker và sơ đồ import frontend | [docs/frontend.md](docs/frontend.md) |

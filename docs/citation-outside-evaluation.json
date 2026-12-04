@@ -191,7 +191,7 @@
     },
     "not_run": [
       "Backend suites: frontend-only change",
-      "Real Gemini evaluation: no provider calls needed"
+      "Real legacy_provider evaluation: no provider calls needed"
     ]
   },
   "deployment": {

@@ -30,7 +30,7 @@ Người dùng muốn nền khung tin nhắn Ashen One trong suốt như khung t
 - `docker compose --profile app up -d --build --no-deps web`: build và nạp web thành công.
 - Chrome headless profile riêng trên production preview, dùng response Fire Keeper đã lưu để chặn `/api/chat` trong trình duyệt: ở 1440/768/390/320px, nền cả hai khung là `rgba(23, 21, 19, 0.6)`, opacity toàn khung giữ 1, câu trả lời hiển thị, không tràn ngang hoặc lỗi JavaScript. Đã xem screenshot cả bốn kích thước.
 - Script kiểm tra ban đầu gặp lỗi import đường dẫn Windows; đổi sang file URL và chạy thành công.
-- Không gọi Gemini; không chạy unit/backend test vì thay đổi chỉ là một giá trị CSS. Không chạy toàn bộ Taste inspector; kiểm tra trực tiếp component thật trên bản build.
+- Không gọi nhà cung cấp cũ; không chạy unit/backend test vì thay đổi chỉ là một giá trị CSS. Không chạy toàn bộ Taste inspector; kiểm tra trực tiếp component thật trên bản build.
 
 ## Việc còn dở và bước tiếp theo
 
@@ -47,14 +47,14 @@ Người dùng gửi ảnh, muốn hộp Hỏi ASHEN WAN phía dưới giống k
 - Đối chiếu component, CSS và ảnh góc gốc: hai hộp đã dùng chung nền/asset nhưng góc trên và dưới chồng nhau vì hộp nhập thấp hơn tổng chiều cao hai góc.
 - Chỉnh riêng viền composer: nền giữ chung, hai pseudo-element trang trí cao 50% ghim góc trên/dưới và mờ về giữa, giữ cỡ hoa văn như khung trả lời. Không kéo méo ảnh hoặc thay chiều cao hộp nhập. Lớp trang trí dùng pointer-events none.
 - File code: `web/src/styles/index.css`. Tài liệu: `docs/frontend.md`, `docs/roadmap.md`, `docs/decisions.md` và bản ghi hiện tại. Script/ảnh kiểm tra trong `.taste-skill/` được Git bỏ qua.
-- Build và nạp lại riêng web Docker; không thay backend hoặc gọi Gemini.
+- Build và nạp lại riêng web Docker; không thay backend hoặc gọi nhà cung cấp cũ.
 
 ### Kiểm tra
 
 - `npm run build`: TypeScript/Vite đạt.
 - Docker web build và nạp lại đạt.
 - Chrome headless profile riêng trên production preview, chặn API chat bằng response Fire Keeper đã lưu: ở 1440/768/390/320px, nền composer và khung trả lời cùng rgba(23,21,19,0.6); lớp viền trên/dưới lần lượt 79+79px trong hộp 158px (desktop/tablet), 73+73px trong hộp 146px (mobile), không chồng. Giữ frame-size 240px/170px, mask hiện đúng và pointer-events none.
-- Câu trả lời hiển thị, không tràn ngang hoặc lỗi JavaScript; đã xem screenshot cả bốn kích thước. Gửi câu hỏi bằng sự kiện chuột/bàn phím thật qua CDP, response được chặn trong trình duyệt để không tốn Gemini.
+- Câu trả lời hiển thị, không tràn ngang hoặc lỗi JavaScript; đã xem screenshot cả bốn kích thước. Gửi câu hỏi bằng sự kiện chuột/bàn phím thật qua CDP, response được chặn trong trình duyệt để không tốn nhà cung cấp cũ.
 - Không chạy unit/backend, toàn bộ Taste inspector hoặc kiểm thử các luồng không liên quan; đây là thay đổi trình bày CSS.
 
 ### Việc còn dở và bước tiếp theo
@@ -80,7 +80,7 @@ Người dùng gửi ảnh, muốn hộp Hỏi ASHEN WAN phía dưới giống k
 - `npm run build`: TypeScript/Vite đạt. Tên bundle CSS khôi phục `index-BJxwgnQ7.css`, trùng bản build trước thử nghiệm.
 - SHA-256 CSS local và CSS trong web Docker đang chạy đều là `e0d72bd56f934ef027e619493bca89a5734a4fb784c52bed2ed74d99e1ce9969`: khớp nguyên file với phiên bản cũ đang phục vụ.
 - Không còn tham chiếu `continuous.svg` hoặc `chat-frame-width` trong code/asset web; `git diff --check` cho CSS đạt.
-- Không chạy lại kiểm tra trình duyệt/unit/backend sau hoàn tác vì đã xác nhận CSS khớp nguyên file với bản cũ đã kiểm tra. Không gọi Gemini hoặc nạp lại container.
+- Không chạy lại kiểm tra trình duyệt/unit/backend sau hoàn tác vì đã xác nhận CSS khớp nguyên file với bản cũ đã kiểm tra. Không gọi nhà cung cấp cũ hoặc nạp lại container.
 
 ### Việc còn dở
 
@@ -90,7 +90,7 @@ Không có. Thiết kế viền bao quanh đã được hủy và code cũ đã 
 
 - Người dùng hỏi vì sao Trích nội dung không có hiệu ứng sáng vàng như Nguồn tham khảo.
 - Đọc `SourceContent.tsx`, `SourceList.tsx` và CSS: hiệu ứng pseudo-element/hover đang chọn `.sources summary`, còn Trích nội dung nằm trong `.source-overview` nên không khớp selector. Hai tiêu đề đã dùng chung `source-section-toggle` nhưng hiệu ứng chưa dùng lớp chung này.
-- Chỉ kiểm tra tĩnh và ghi lịch sử, chưa sửa giao diện hoặc chạy build/test/Gemini. Đề xuất đồng bộ hiệu ứng cho hai tiêu đề; chờ người dùng đồng ý trước khi triển khai.
+- Chỉ kiểm tra tĩnh và ghi lịch sử, chưa sửa giao diện hoặc chạy build/test/nhà cung cấp cũ. Đề xuất đồng bộ hiệu ứng cho hai tiêu đề; chờ người dùng đồng ý trước khi triển khai.
 
 ## Bổ sung cùng phiên — Triển khai ánh vàng cho Trích nội dung
 
@@ -105,7 +105,7 @@ Không có. Thiết kế viền bao quanh đã được hủy và code cũ đã 
 - `npm run build`: TypeScript/Vite đạt. Docker web build và nạp lại đạt.
 - Chrome headless profile riêng trên production preview tại 1440/390px: idle không sáng; hover hai tiêu đề cùng background và animation ds-glow; Shift+Tab focus cả hai có hiệu ứng; Enter mở và Space đóng Trích nội dung. Reduced-motion giữ opacity 0.8, animation none. Không tràn ngang hoặc lỗi JavaScript; đã xem screenshot hover Trích nội dung ở cả hai kích thước.
 - Script CDP ban đầu thiếu text carriage-return trong sự kiện Enter nên không kích hoạt hành vi native của summary; đã sửa script mô phỏng bàn phím và chạy lại đạt. Không sửa component để xử lý lỗi của script.
-- Request chat được chặn trong trình duyệt bằng response Fire Keeper đã lưu, không gọi Gemini. Không chạy unit/backend hoặc toàn bộ Taste inspector cho chỉnh sửa selector CSS này.
+- Request chat được chặn trong trình duyệt bằng response Fire Keeper đã lưu, không gọi nhà cung cấp cũ. Không chạy unit/backend hoặc toàn bộ Taste inspector cho chỉnh sửa selector CSS này.
 
 ### Việc còn dở và bước tiếp theo
 
@@ -116,7 +116,7 @@ Hoàn tất; tải lại web để nhận hiệu ứng mới.
 - Người dùng muốn ý tưởng từ DS3 cho khung câu hỏi, có hình ảnh và hỏi ý kiến trước khi làm.
 - Đọc danh mục asset local: có khung cộng đồng và SVG tự tái tạo, không coi là texture game gốc. Tìm thêm ảnh chụp DS3 để minh họa hai hướng: băng nhận vật phẩm (khuyên dùng cho câu hỏi ngắn) và bảng lựa chọn hội thoại NPC.
 - Nguồn ảnh tham khảo: https://www.cheatcc.com/guides/dark-souls-iii-guide-walkthrough/walkthrough-15/high-wall-of-lothric/ (ảnh Ember pickup); https://www.fandomspot.com/ds3-how-to-get-vow-of-silence/ (ảnh lựa chọn Accept her service/Decline của Irina).
-- Chỉ tìm và trình bày lựa chọn; chưa sửa code giao diện, tải asset mới vào app, build, gọi Gemini hoặc thay container. Chờ người dùng chọn hướng và đồng ý triển khai.
+- Chỉ tìm và trình bày lựa chọn; chưa sửa code giao diện, tải asset mới vào app, build, gọi nhà cung cấp cũ hoặc thay container. Chờ người dùng chọn hướng và đồng ý triển khai.
 
 ## Bổ sung cùng phiên — Thử khung câu hỏi kiểu băng nhận vật phẩm
 
@@ -135,7 +135,7 @@ Người dùng cho phép thử để xem, nếu không ưng sẽ yêu cầu tr�
 
 - `npm run build`: TypeScript/Vite đạt. Docker web build/nạp lại đạt.
 - Chrome headless profile riêng trên production preview tại 1440/768/390/320px: câu hỏi thường, dài, xuống dòng và chuỗi liền 160 ký tự không tràn ngang, vẫn đủ hai tin nhắn, chữ opacity 1, không viền dọc, hai nét 1px không chặn chuột; không lỗi JavaScript.
-- Có ảnh khung trước/sau: trước dùng CSS đã lưu, chặn riêng request CSS của trang kiểm tra. Chỉ fixture trong trình duyệt, không đưa dữ liệu giả vào app và không gọi Gemini. Đã xem ảnh khung trước/sau desktop/mobile, ảnh toàn trang và ca dài 320px.
+- Có ảnh khung trước/sau: trước dùng CSS đã lưu, chặn riêng request CSS của trang kiểm tra. Chỉ fixture trong trình duyệt, không đưa dữ liệu giả vào app và không gọi nhà cung cấp cũ. Đã xem ảnh khung trước/sau desktop/mobile, ảnh toàn trang và ca dài 320px.
 - Taste inspector bản build ở 1440/768/390px báo 0 FAIL, 0 WARN. Không chạy unit/backend vì chỉ đổi trình bày CSS.
 
 ### Việc còn dở và bước tiếp theo
@@ -146,14 +146,14 @@ Người dùng đánh giá hình thức trên ảnh xem thử/trang web; chưa c
 
 - Người dùng phản hồi “ổn” sau khi xem bản thử. Ghi nhận chốt kiểu băng nhận vật phẩm DS3 cho tin nhắn Ashen One và giữ phiên bản đang chạy.
 - Đồng bộ trạng thái đã chấp nhận trong `docs/frontend.md`, `docs/roadmap.md`, `docs/decisions.md` và bản ghi này.
-- Không sửa code, build/nạp lại hoặc chạy lại test/Gemini vì không có thay đổi ứng dụng mới. Không còn chờ duyệt mẫu này.
+- Không sửa code, build/nạp lại hoặc chạy lại test/nhà cung cấp cũ vì không có thay đổi ứng dụng mới. Không còn chờ duyệt mẫu này.
 
 ## Bổ sung cùng phiên — Đối chiếu khung loading và ô nhập
 
 - Người dùng gửi hai ảnh, chỉ ra khung đang tải khác ô nhập. Áp dụng quy trình debugging-and-error-recovery để đối chiếu CSS và component, chưa sửa giao diện.
 - `MessageList` dùng `.assistant-message.menu-frame` cho cả loading và câu trả lời. Khung này vẫn vẽ bốn ảnh góc trực tiếp; khi hộp thấp, ảnh trên/dưới chồng lên nhau. `.composer` đã dùng hai lớp riêng cao 50%, có mask mờ về giữa nên không chồng đậm.
 - Đề xuất áp dụng cùng cách vẽ viền của ô nhập riêng cho trạng thái loading, giữ icon lửa và nội dung. Chờ người dùng đồng ý theo yêu cầu hỏi trước khi sửa.
-- Chỉ kiểm tra tĩnh và cập nhật lịch sử; không build/test trình duyệt hoặc gọi Gemini.
+- Chỉ kiểm tra tĩnh và cập nhật lịch sử; không build/test trình duyệt hoặc gọi nhà cung cấp cũ.
 
 ## Bổ sung cùng phiên — Đồng bộ viền loading sau khi được đồng ý
 
@@ -170,7 +170,7 @@ Người dùng đánh giá hình thức trên ảnh xem thử/trang web; chưa c
 - Sau sửa: `npm run build` (TypeScript/Vite) đạt. Docker web build/nạp lại đạt.
 - Chrome headless profile riêng trên production preview tại 1440/768/390/320px: loading và composer cùng ảnh/mask viền, mỗi lớp bằng 50% chiều cao, pointer-events none; bonfire/dòng trạng thái nguyên vẹn, flicker bình thường và animation none khi reduced-motion.
 - Fulfill request đang giữ bằng response Fire Keeper đã lưu: loading biến mất, có đáp án và khung trả lời về đúng viền cũ, không còn lớp trang trí loading. Không tràn ngang/lỗi JavaScript. Đã xem screenshot loading cả bốn kích thước.
-- Không gọi Gemini; không chạy unit/backend hoặc toàn bộ inspector vì thay đổi chỉ ở selector CSS.
+- Không gọi nhà cung cấp cũ; không chạy unit/backend hoặc toàn bộ inspector vì thay đổi chỉ ở selector CSS.
 
 ### Việc còn dở và bước tiếp theo
 
@@ -179,7 +179,7 @@ Hoàn tất; người dùng tải lại web để nhận khung loading mới.
 ## Bổ sung cùng phiên — Tên gọi hai mép dải tin nhắn
 
 - Người dùng hỏi tên phần mép trái/phải trong ảnh khung Ashen One. Giải thích đó là mép mờ dần (feathered edges/edge fade): nền chuyển dần sang trong suốt để hòa vào ảnh phía sau.
-- Chỉ giải thích theo ảnh và kiểu CSS đã triển khai; không sửa giao diện, build/test hoặc gọi Gemini.
+- Chỉ giải thích theo ảnh và kiểu CSS đã triển khai; không sửa giao diện, build/test hoặc gọi nhà cung cấp cũ.
 
 ## Bổ sung cùng phiên — Thử mép mờ cho ba khung, gồm cả trên/dưới
 
@@ -200,7 +200,7 @@ Hoàn tất; người dùng tải lại web để nhận khung loading mới.
 
 - `npm run build`: TypeScript/Vite đạt. Docker web build/nạp lại đạt.
 - Chrome headless profile riêng trên production preview tại 1440/768/390/320px: cả loading và response có hai mask intersect chỉ ở nền, parent opacity 1/mask none, đúng alpha 60%/fade 24px hoặc 16px, lớp nền ẩn khỏi accessibility tree và bỏ qua chuột; hoa văn giữ ảnh và nằm trên nền. Không tràn ngang/lỗi JavaScript.
-- Loading chuyển sang đáp án, mở Trích nội dung bằng chuột và văn bản nguồn hiển thị đạt. Response lấy từ file Fire Keeper đã lưu, chặn API trong trình duyệt nên không gọi Gemini/không đưa dữ liệu giả vào ứng dụng.
+- Loading chuyển sang đáp án, mở Trích nội dung bằng chuột và văn bản nguồn hiển thị đạt. Response lấy từ file Fire Keeper đã lưu, chặn API trong trình duyệt nên không gọi nhà cung cấp cũ/không đưa dữ liệu giả vào ứng dụng.
 - Ảnh trước dùng CSS lưu trước thay đổi; đã xem ảnh trước/sau khung trả lời, loading desktop và mobile. Script/ảnh/kết quả tạm trong `.taste-skill/frame-feather/` được Git bỏ qua.
 - Inspector bản build tại 1440/768/390px: 0 FAIL, 0 WARN. Không chạy unit/backend vì không thay logic.
 
@@ -212,16 +212,16 @@ Người dùng tải lại trang để đánh giá bản thử. Nếu không ưn
 
 - Yêu cầu: thay `Đang lần giở tư liệu…` bằng đúng `Đang nhen lửa....` (bốn dấu chấm).
 - Code: sửa một chuỗi trong `web/src/components/MessageList.tsx`; giữ icon lửa và mọi hiệu ứng. Tài liệu đồng bộ: `docs/frontend.md`, `web/public/ui/ds3/README.md`, `docs/roadmap.md`, `docs/decisions.md`, bản ghi này.
-- `npm run build` (TypeScript/Vite) đạt; Docker web build/nạp lại đạt. Không chạy lại browser/unit/backend hoặc gọi Gemini vì chỉ đổi văn bản.
+- `npm run build` (TypeScript/Vite) đạt; Docker web build/nạp lại đạt. Không chạy lại browser/unit/backend hoặc gọi nhà cung cấp cũ vì chỉ đổi văn bản.
 - Hoàn tất; người dùng tải lại web để nhận chữ mới. Nếu hoàn tác phần mép mờ trước đó, giữ lại chuỗi loading mới này thay vì chép đè nguyên MessageList từ bản lưu cũ.
 
 ## Bổ sung cùng phiên — Xác nhận lịch sử đã lưu
 
 - Người dùng hỏi lịch sử cuộc trò chuyện đã được lưu trong docs chưa. Đã xác nhận bản ghi hiện tại tồn tại, được liên kết trong `docs/history-session/README.md` và đã có nội dung đến thay đổi chữ loading `Đang nhen lửa....`.
-- Chỉ kiểm tra và bổ sung lịch sử, không sửa code hoặc chạy test/Gemini.
+- Chỉ kiểm tra và bổ sung lịch sử, không sửa code hoặc chạy test/nhà cung cấp cũ.
 
 ## Bổ sung cùng phiên — Ghi rõ phạm vi Frontend và Backend
 
 - Người dùng yêu cầu phân biệt phiên Frontend và Backend. Đối chiếu các mục trong hai bản ghi hiện có: phiên 01 có Backend, Frontend và tài liệu; phiên 02 là Frontend và tài liệu, không sửa Backend.
 - Thêm cột Phạm vi cùng mô tả ngắn vào README danh sách, thêm metadata phạm vi vào hai bản ghi và mẫu session cho các phiên sau. Giữ nguyên tên file và lịch sử các phần đã làm.
-- File thay đổi: `docs/history-session/README.md`, `template.md` và hai bản ghi hiện có. Chỉ sửa tài liệu; không build/test ứng dụng hoặc gọi Gemini.
+- File thay đổi: `docs/history-session/README.md`, `template.md` và hai bản ghi hiện có. Chỉ sửa tài liệu; không build/test ứng dụng hoặc gọi nhà cung cấp cũ.

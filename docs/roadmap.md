@@ -1,6 +1,17 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-**Hiện tại (01/12/2026):** chat chạy theo **Phần C**, agent Gemini tự chọn công cụ. Phần A (tra cứu) vẫn phục vụ `GET /api/search`; Phần B (planner bằng code) đã được thay và chỉ còn là nhật ký.
+**Hiện tại (04/12/2026):** chat vẫn theo **Phần C**, đã chuyển từ nhà cung cấp cũ sang OpenAI Responses (`gpt-6-luna`, reasoning low). Prompt/mô tả công cụ giữ nguyên; tối đa ba lượt/lần chạy, lượt cuối chỉ final_answer. Theo yêu cầu tiếp theo, thiếu thông tin/nguồn được bắt đầu lại một lần, tổng tối đa sáu lượt/câu; [hợp đồng](chat-restart.md). Phần A vẫn phục vụ GET /api/search; Phần B chỉ còn là nhật ký. [Cấu hình và kiểm chứng OpenAI](openai-migration.md).
+
+| Chuyển OpenAI — 04/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Transport/config/key | ☑ | Responses/Bearer, strict schema, model Luna/low, 16.384 output/lượt; key chỉ trong .env bị ignore, Compose không còn LEGACY_LLM_* |
+| Giữ hợp đồng và prompt | ☑ | Hai prompt nguyên SHA-256, 27 Field descriptions/bảy tool descriptions giữ nguyên; kiểm nguồn/dịch/ảnh/cache và API response giữ |
+| Kiểm thử và runtime | ☑ | 474 unit, 29 integration, chín ca Docker giả HTTP (15 HTTP giả/0 thật), build/recreate và năm service healthy; một câu OpenAI thật 200/hai lượt/hai HTTP có nguồn/dịch/ảnh |
+| Dọn dấu vết provider trước đây | ☑ | Code/test/comment, tên file, cấu hình, hướng dẫn và nhãn báo cáo dùng OpenAI hoặc tên trung tính; prompt và số liệu lịch sử giữ nguyên. 474 unit/13 web/build đạt; backend/web đã nạp lại |
+| Bắt đầu lại khi thiếu bằng chứng | ☑ | Một lần chạy lại từ lượt 1 với context mới; tổng tối đa sáu lượt, lần hai vẫn thiếu thì hỏi rõ hơn và chặn đáp án model. 493 unit/13 web/build đạt; prompt giữ nguyên |
+| Đo chất lượng/tải rộng | ☐ | Chưa chạy 44 ca trả phí/judge hoặc benchmark 50 người; không suy chất lượng/chi phí chung từ một câu |
+
+Đọc độc lập đã kiểm code; bổ sung Retry-After trong deadline, bảo vệ lỗi provider sai kiểu và usage riêng cho judge. Mutation bỏ chặn tra cứu ở lượt cuối làm test thất bại đúng dự kiến; khôi phục và test đạt. Chi phí 0,625/1,25/2,50 USD/ngày trong tư vấn là giả định token, không phải biểu phí theo lượt. OAuth/quota/admin và xử lý đầu ra 502 thực tế còn theo dõi riêng, không mở rộng trong migration.
 
 **Frontend (02/12/2026):** đã bổ sung 3 câu gợi ý vị trí/cách lấy cho mỗi nhóm trong 8 ô Khám phá, giữ câu cũ (50 câu tổng cộng). Ô Vật phẩm có vị trí bốn Coal, toàn bộ Estus Shard và Undead Bone Shard; chi tiết ở [frontend.md](frontend.md). Gallery đã ẩn dòng ghi công giữa caption và link nguồn theo yêu cầu; metadata giữ nguyên. 13 test web/build và browser production preview/Docker bốn bề rộng đạt. [Kiểm chứng UI mới](image-credit-display-evaluation.json).
 
@@ -15,7 +26,7 @@
 | 1a — Bảng users/sessions | ☑ | Migration `e3a7d5c2f108` (lên/xuống/lên lại đạt), `role` user/admin, phiên chỉ lưu mã băm; 4 integration + 455 unit đạt |
 | 1b — OAuth Google/Discord + cookie phiên | ☐ | Cần người dùng tạo Client ID/Secret của Google và Discord |
 | 1c — Màn vào dùng đăng nhập thật | ☐ | Mở khóa nút, hiện tên/ảnh ở thanh bên, đăng xuất |
-| 2 — Giới hạn số câu theo tài khoản | ☐ | Bảo vệ hạn mức Gemini free tier (15/phút, 500/ngày) |
+| 2 — Giới hạn số câu theo tài khoản | ☐ | Bảo vệ ngân sách OpenAI và hạn mức request/token của project; chưa triển khai quota hoặc hàng chờ |
 | 3 — Trang admin (log, hạn mức) | ☐ | Làm khi đã có người dùng thật |
 
 Kiểm tra trước gộp 04/12: 455 unit backend, 4 integration users/sessions trên PostgreSQL tạm, 13 test web và build đạt. Migration upgrade/downgrade/upgrade đạt; browser bản build xác nhận Dùng thử vào chat và tải lại giữ màn chat, không lỗi/cảnh báo console. `alembic check` chỉ báo lệch `ix_chunks_text_fts` đã có trên develop (migration tạo index nhưng metadata không khai báo), không có lệch mới từ users/sessions. [Lịch sử gộp](history-session/2026-12-04-02-gop-login-bonfire-vao-develop.md).
@@ -32,7 +43,7 @@ Kiểm tra trước gộp 04/12: 455 unit backend, 4 integration users/sessions 
 | 6 — Bộ sáu vật phẩm | ☑ | Sáu approved/166.336 byte; import lại không trùng, đúng nguồn/alias/khử lặp/cache, browser 4→6→4 đạt |
 | 7 — Mở rộng danh mục/khảo sát vị trí | ☑ | Toàn bộ tám nhóm: 1.204/1.211 đích có ảnh approved, bảy ngoại lệ; batch/resume/review/report, import/cache/runtime/browser đạt. Đã khảo sát vị trí; chưa triển khai ảnh vị trí vì nguồn chưa xác minh |
 | Bổ sung — Toàn bộ nhóm ngoài tám ô | ☑ | Khảo sát 371/371 đích của 15 bảng; 246 có ảnh/391 ánh xạ, 125 thiếu báo rõ; import/cache/runtime/browser đạt, 49 CSV và 1.339 ánh xạ cũ nguyên vẹn |
-| Bổ sung — Fire Keeper tự xưng tôi | ☑ | Prompt/SourceTranslation áp dụng cho answer/text_vi; payload runtime và nguồn Anh nguyên vẹn đã kiểm, chưa đánh giá Gemini thật |
+| Bổ sung — Fire Keeper tự xưng tôi | ☑ | Prompt/SourceTranslation áp dụng cho answer/text_vi; payload runtime và nguồn Anh nguyên vẹn đã kiểm, chưa đánh giá nhà cung cấp cũ thật |
 | Hiện toàn bộ ảnh — 03/12 | ☑ | Bỏ Xem thêm/Thu gọn, render mọi ảnh của response; 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật; đã commit/gộp develop, nhánh tính năng đã xóa. [Bằng chứng](all-answer-images-evaluation.json) |
 | Commit và gộp develop — 03/12 | ☑ | Bảy commit mới theo nội dung; fast-forward 22811ac→1f0d5c7, không xung đột; 455 unit/11 integration/13 web/build đạt, bản ghi kết quả ở [báo cáo Git](commit-merge-evaluation.json); chưa push |
 
@@ -55,22 +66,22 @@ Lập ngày 30/11/2026. Nguyên tắc chung:
 - **Đo trước, sửa sau.** Mỗi bước chỉ một thay đổi, chạy lại toàn bộ bộ đánh giá để biết cải thiện hay hỏng đến từ đâu.
 - **Rẻ trước, phức tạp sau.** Bước có điều kiện chỉ làm khi số liệu cho thấy cần; bỏ qua cũng là kết quả tốt.
 - **Không làm hỏng nhánh `structured`.** Câu biến thể chính xác (cấp/infusion) phải giữ nguyên kết quả.
-- Đo bằng `make evaluate` (không gọi Gemini) là chính; `make evaluate-chat` tốn hạn mức, chỉ chạy khi chốt kết quả.
+- Đo bằng `make evaluate` (không gọi nhà cung cấp cũ) là chính; `make evaluate-chat` tốn hạn mức, chỉ chạy khi chốt kết quả.
 
 Trạng thái: ☐ chưa làm · ◐ đang làm · ☑ xong · ⊘ bỏ qua theo số liệu.
 
 ---
 
-## Phần C — Agent điều phối (Gemini tự chọn công cụ)
+## Phần C — Agent điều phối (model tự chọn công cụ)
 
-**Yêu cầu (01/12/2026, làm trên nhánh `feature/agent-orchestrator`, đã gộp vào `develop`):** chatbot là agentic RAG **một agent** (không multi-agent). Agent quyết định làm gì; **server không xử lý hộ**: không router, không planner, không regex đoán ý câu hỏi, không nhúng nguyên câu hỏi người dùng để tìm vector. Agent tự viết chuỗi tìm kiếm; có công cụ search/hybrid search/RRF. Luôn có một lượt cuối buộc trả lời khi hết ngân sách. Tiết kiệm vì dùng free tier Gemini Flash-Lite (15 request/phút, 500 request/ngày).
+**Yêu cầu (01/12/2026, làm trên nhánh `feature/agent-orchestrator`, đã gộp vào `develop`):** chatbot là agentic RAG **một agent** (không multi-agent). Agent quyết định làm gì; **server không xử lý hộ**: không router, không planner, không regex đoán ý câu hỏi, không nhúng nguyên câu hỏi người dùng để tìm vector. Agent tự viết chuỗi tìm kiếm; có công cụ search/hybrid search/RRF. Luôn có một lượt cuối buộc trả lời khi hết ngân sách. Tiết kiệm vì dùng free tier nhà cung cấp cũ lightweight-model (15 request/phút, 500 request/ngày).
 
 ### Thiết kế
 
 ```
 Câu hỏi + 2 lượt trước
 └── Vòng lặp agent (agent/loop.py), tối đa AGENT_MAX_ROUNDS = 3 request
-    ├── Lượt 1, 2: Gemini bắt buộc gọi ≥ 1 công cụ (tool_choice "any"), tối đa 4 công cụ/lượt, gọi song song được
+    ├── Lượt 1, 2: nhà cung cấp cũ bắt buộc gọi ≥ 1 công cụ (tool_choice "any"), tối đa 4 công cụ/lượt, gọi song song được
     │   ├── final_answer → kết thúc sớm (chào hỏi: 1 request; tra một lượt: 2 request)
     │   └── công cụ khác → server chạy đúng công cụ đó, gửi kết quả gọn + turns_left
     └── Lượt 3: chỉ cho phép final_answer → luôn có câu trả lời
@@ -92,22 +103,22 @@ Kiểm trích dẫn (agent/answer.py, 0 request): đoạn trích phải có th�
 |---|---|---|
 | C1 | ☑ | Storage: index full-text `ix_chunks_text_fts` (migration `9a4c1e7b2d60`), `search_chunks_text`, `search_entity_names` (pg_trgm), `find_entity_chunks`, `find_variant_chunks`, danh mục bảng/section từ DB |
 | C2 | ☑ | Công cụ [tools.py](../backend/app/rag/agent/tools.py): `search` (keyword/semantic/hybrid + RRF), `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`; schema sinh từ Pydantic |
-| C3 | ☑ | Gọi Gemini có công cụ: `call_agent()` trong [generator.py](../backend/app/rag/generator.py) (Interactions API, `tool_choice.allowed_tools`, `store=false`, gửi lại nguyên văn các step) |
+| C3 | ☑ | Gọi nhà cung cấp cũ có công cụ: `call_agent()` trong [generator.py](../backend/app/rag/generator.py) (Interactions API, `tool_choice.allowed_tools`, `store=false`, gửi lại nguyên văn các step) |
 | C4 | ☑ | Vòng lặp [loop.py](../backend/app/rag/agent/loop.py) + prompt [agent.md](../backend/app/rag/prompts/agent.md) |
 | C5 | ☑ | Kiểm trích dẫn [answer.py](../backend/app/rag/agent/answer.py); nối [chat_service.py](../backend/app/services/chat_service.py); response thêm `requests`, `steps` |
 | C6 | ☑ | Xóa router, planner, validator, evidence, citations, prompt answer.md cùng test của chúng |
 | C7 | ◐ | Đánh giá: `make evaluate SEARCH_TOOL=1`, `make evaluate-chat` (đếm request, `JUDGE=1`). Chưa chạy đủ 42 câu chat |
 | C8 | ◐ | Tách lỗi trích dẫn khỏi "chưa đủ bằng chứng": prompt/mô tả `quote` chép đúng tên trường; response `unverified`, web hiện "Không xác minh được nguồn". Q01/Q02 đã đạt trong bộ đo C9; còn cần đo toàn bộ và kiểm tra định dạng trích dẫn |
 | C9 | ◐ | Ưu tiên trả lời ở lượt 2, giữ trần cứng 3: công cụ trả bằng chứng/chỉ số ngay khi tìm tên, đọc thêm section theo yêu cầu, xử lý tên gần đúng, nhắc dùng lại bằng chứng ở lượt 2. Đã đo trước/sau 8 câu; cần mở rộng bộ đo và xử lý A03. Chi tiết bên dưới |
-| C10 | ☑ | Terminal `make dev`/`make logs-api` hiện `requests=N` trên từng dòng câu hỏi, lấy từ kết quả agent; lỗi chưa có số đếm hiện `requests=?`. 243 unit test và kiểm tra dòng log trong image Docker đạt, không gọi Gemini |
+| C10 | ☑ | Terminal `make dev`/`make logs-api` hiện `requests=N` trên từng dòng câu hỏi, lấy từ kết quả agent; lỗi chưa có số đếm hiện `requests=?`. 243 unit test và kiểm tra dòng log trong image Docker đạt, không gọi nhà cung cấp cũ |
 | C11 | ☑ | Chuẩn hóa ký hiệu chứa mã chunk dài thành `[1]`, `[2]` sau khi kiểm trích dẫn; bỏ mã không có nguồn hợp lệ, giữ metadata và phần Nguồn tham khảo. 251 unit test đạt; kiểm tra API với dữ liệu Abyss Watchers thật qua vòng lặp giả lập đạt, không tốn quota |
-| C12 | ☑ | Web thêm khung Nội dung sau Nguồn tham khảo, gộp nguyên văn text các nguồn; câu trả lời AI vẫn ở đầu, Thông số giữ nguyên nếu có. 9 test web, TypeScript/build và kiểm tra trình duyệt desktop/390px/768px đạt; không gọi thêm Gemini |
-| C13 | ☑ | Đổi thành Trích nội dung, gộp bản dịch tiếng Việt toàn bộ nguồn hiển thị; Gemini dịch trong cùng final_answer, giữ trần 3 lượt và bản gốc ở Nguồn tham khảo. 256 unit backend, 10 test web và build đạt; 2 câu thật cuối cùng có đủ bản dịch, cùng kết thúc lượt 2. Chi tiết [bộ đo](chat-source-translation-evaluation.json) |
-| C14 | ☑ | Nguồn tham khảo và Trích nội dung đóng/mở độc lập, mặc định thu gọn; bấm số citation mở cả danh sách và nguồn con. Kiểm tra chuột, Enter/Space, desktop/390px, câu không nguồn đạt; 10 test web và TypeScript/Vite build đạt; không gọi thêm Gemini |
+| C12 | ☑ | Web thêm khung Nội dung sau Nguồn tham khảo, gộp nguyên văn text các nguồn; câu trả lời AI vẫn ở đầu, Thông số giữ nguyên nếu có. 9 test web, TypeScript/build và kiểm tra trình duyệt desktop/390px/768px đạt; không gọi thêm nhà cung cấp cũ |
+| C13 | ☑ | Đổi thành Trích nội dung, gộp bản dịch tiếng Việt toàn bộ nguồn hiển thị; nhà cung cấp cũ dịch trong cùng final_answer, giữ trần 3 lượt và bản gốc ở Nguồn tham khảo. 256 unit backend, 10 test web và build đạt; 2 câu thật cuối cùng có đủ bản dịch, cùng kết thúc lượt 2. Chi tiết [bộ đo](chat-source-translation-evaluation.json) |
+| C14 | ☑ | Nguồn tham khảo và Trích nội dung đóng/mở độc lập, mặc định thu gọn; bấm số citation mở cả danh sách và nguồn con. Kiểm tra chuột, Enter/Space, desktop/390px, câu không nguồn đạt; 10 test web và TypeScript/Vite build đạt; không gọi thêm nhà cung cấp cũ |
 | C15 | ☑ | Retry lỗi tạm thời trong lượt đang lỗi, tối đa một lần dùng chung cho hai model; chờ 1 giây, giữ trần 3 lượt. Có deadline chung và log retry; không tự gửi lại toàn câu. 269 unit backend, 10 test web/build đạt; API Docker giả lập lỗi phục hồi với 2 lượt/3 HTTP và công cụ chạy một lần, không gọi Google |
-| C16 | ☑ | Nhãn người hỏi Ashen One; prompt phân biệt người chơi với trợ lý Ashen Wan và giải thích nhân vật chính “chính là bạn”. 4 ca Gemini thật đạt: hai câu nhân vật chính và tên trợ lý cùng 1 lượt, Uchigatana giữ 2 lượt/nguồn; 269 unit, 10 test web/build đạt. [Bộ đo](chat-ashen-one-evaluation.json) |
-| C17 | ☑ | Dịch lời Fire Keeper gọi người chơi là “người”, không dùng “ngươi”, áp dụng answer/text_vi, giữ bản gốc. 40 test liên quan và Docker build đạt; lời chào gặp lần đầu đã kiểm Gemini thật, đúng cả hai phần trong 2 lượt. [Bằng chứng](chat-fire-keeper-address-evaluation.json) |
-| C18 | ☑ | Đo thời gian từng lượt Gemini/công cụ/cache và HTTP transport gồm retry/fallback theo trace_id; API thêm http_requests. 298 unit, 15 integration Redis/PostgreSQL đạt; smoke Docker dùng 2 lượt/3 HTTP giả khi có retry. [Chi tiết](chat-performance.md) |
+| C16 | ☑ | Nhãn người hỏi Ashen One; prompt phân biệt người chơi với trợ lý Ashen Wan và giải thích nhân vật chính “chính là bạn”. 4 ca nhà cung cấp cũ thật đạt: hai câu nhân vật chính và tên trợ lý cùng 1 lượt, Uchigatana giữ 2 lượt/nguồn; 269 unit, 10 test web/build đạt. [Bộ đo](chat-ashen-one-evaluation.json) |
+| C17 | ☑ | Dịch lời Fire Keeper gọi người chơi là “người”, không dùng “ngươi”, áp dụng answer/text_vi, giữ bản gốc. 40 test liên quan và Docker build đạt; lời chào gặp lần đầu đã kiểm nhà cung cấp cũ thật, đúng cả hai phần trong 2 lượt. [Bằng chứng](chat-fire-keeper-address-evaluation.json) |
+| C18 | ☑ | Đo thời gian từng lượt nhà cung cấp cũ/công cụ/cache và HTTP transport gồm retry/fallback theo trace_id; API thêm http_requests. 298 unit, 15 integration Redis/PostgreSQL đạt; smoke Docker dùng 2 lượt/3 HTTP giả khi có retry. [Chi tiết](chat-performance.md) |
 | C19 | ☑ | Cache đáp án đã kiểm nguồn, TTL 10 phút, xét history/cấu hình/code/CHAT_CACHE_VERSION; hit có requests=0/http_requests=0/cache_hit=true. Bypass khi đánh giá, fallback Redis lỗi, gộp miss trong tiến trình. Kiểm cache hit/đổi history/bypass/TTL đạt; backend/Redis đã nạp lại. [Bằng chứng](chat-cache-performance-evaluation.json) |
 | C20 | ☑ | Cân bằng chunk giữa các section trong cùng limit; prompt ưu tiên general_information cho dịch vụ/giảng dạy/điều kiện NPC. 298 unit, 19 integration đạt; phát lại cùng công cụ phủ 1→2 nhóm với 5 chunk, chat chọn lọc 4/6→5/6 câu kết thúc lượt 2. Hai bộ search 40+46 câu giữ nguyên từng kết quả; không suy rộng độ ổn định hoặc độ trung thực toàn đáp án. [Bằng chứng](chat-section-coverage-evaluation.json) |
 
@@ -117,19 +128,19 @@ Kiểm trích dẫn (agent/answer.py, 0 request): đoạn trích phải có th�
 
 **Đang thử theo yêu cầu:** nền khung trả lời/ô nhập/loading mờ dần cả trái, phải, trên và dưới; chỉ mask lớp nền, chữ và hoa văn giữ rõ. Có bản lưu ba file trước thay đổi để hoàn tác. TypeScript/Vite, Chrome 1440/768/390/320px (loading → đáp án, mở Trích nội dung) đạt, không tràn ngang/lỗi JavaScript. Inspector 1440/768/390px: 0 FAIL, 0 WARN. Chờ người dùng đánh giá hình thức.
 
-**Khung loading:** đã đồng bộ hai lớp viền trên/dưới với ô nhập để tránh chồng hoa văn khi hộp thấp. Giữ icon lửa/dòng trạng thái; khi có câu trả lời trở về khung hiện có. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/768/390/320px kiểm loading → response và reduced-motion đạt, không tràn ngang/lỗi JavaScript. Không gọi Gemini.
+**Khung loading:** đã đồng bộ hai lớp viền trên/dưới với ô nhập để tránh chồng hoa văn khi hộp thấp. Giữ icon lửa/dòng trạng thái; khi có câu trả lời trở về khung hiện có. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/768/390/320px kiểm loading → response và reduced-motion đạt, không tràn ngang/lỗi JavaScript. Không gọi nhà cung cấp cũ.
 
 **Đã chốt:** người dùng chấp nhận khung Ashen One kiểu băng nhận vật phẩm DS3 ngày 01/12/2026 (hai nét ngang mờ, nền trong suốt, bỏ viền dọc). Có bản lưu CSS trước thay đổi. TypeScript/Vite build, Chrome 1440/768/390/320px (câu hỏi thường/dài/xuống dòng/chuỗi liền) đạt; không tràn ngang/lỗi JavaScript. Inspector 1440/768/390px trên bản build: 0 FAIL, 0 WARN. Các dòng dưới ghi các bước trước đó.
 
 | Trạng thái | Đồng bộ hiệu ứng tiêu đề nguồn |
 |---|---|
-| ☑ | Trích nội dung và Nguồn tham khảo cùng ánh vàng DS3 khi hover/focus; chế độ giảm chuyển động dùng ánh tĩnh. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/390px kiểm hover, bàn phím, Enter/Space và giảm chuyển động đạt, không tràn ngang/lỗi JavaScript. Không gọi Gemini. |
+| ☑ | Trích nội dung và Nguồn tham khảo cùng ánh vàng DS3 khi hover/focus; chế độ giảm chuyển động dùng ánh tĩnh. TypeScript/Vite và Docker web build/nạp lại đạt; Chrome 1440/390px kiểm hover, bàn phím, Enter/Space và giảm chuyển động đạt, không tràn ngang/lỗi JavaScript. Không gọi nhà cung cấp cũ. |
 
 Thử nghiệm viền hoa văn nối liền bốn cạnh đã được dừng và hoàn tác theo yêu cầu người dùng. CSS hiện khớp nguyên file với bản web Docker trước thử nghiệm (SHA-256 đã đối chiếu), giữ các thay đổi trong bảng dưới; TypeScript/Vite build sau hoàn tác đạt.
 
 | Trạng thái | Việc |
 |---|---|
-| ☑ | Nền khung Ashen One dùng cùng màu và biến `--panel-alpha` (60%) với khung trả lời. TypeScript/Vite build và Docker web build đạt; Chrome trên bản build ở 1440/768/390/320px xác nhận nền hai khung giống nhau, chữ giữ opacity 1 và không tràn ngang. Không gọi Gemini. |
+| ☑ | Nền khung Ashen One dùng cùng màu và biến `--panel-alpha` (60%) với khung trả lời. TypeScript/Vite build và Docker web build đạt; Chrome trên bản build ở 1440/768/390/320px xác nhận nền hai khung giống nhau, chữ giữ opacity 1 và không tràn ngang. Không gọi nhà cung cấp cũ. |
 | ☑ | Đồng bộ viền hộp nhập với khung trả lời: tách góc trên/dưới thành hai lớp cao 50%, mờ về giữa, tránh chồng ảnh trong hộp thấp và giữ cỡ hoa văn. TypeScript/Vite và Docker build đạt; Chrome 1440/768/390/320px xác nhận nền đồng nhất, lớp trang trí không chồng nhau hoặc bắt chuột; không tràn ngang/lỗi JavaScript. |
 
 ### 01/12/2026 — C9: ưu tiên kết thúc ở lượt 2
@@ -154,7 +165,7 @@ Q01/Q02 đã qua phép đo này, lấy yêu cầu STR/DEX từ chỉ số gốc 
 
 | Đo | Kết quả |
 |---|---|
-| Công cụ `search` dùng nguyên câu hỏi (mức sàn, không gọi Gemini) | Bộ cũ: semantic 20/20, name 4/4 (variant/empty không thuộc `search`). Bộ mở rộng: rare_keyword 9/9, infusion_word 7/7, tổng 37/46 |
+| Công cụ `search` dùng nguyên câu hỏi (mức sàn, không gọi nhà cung cấp cũ) | Bộ cũ: semantic 20/20, name 4/4 (variant/empty không thuộc `search`). Bộ mở rộng: rare_keyword 9/9, infusion_word 7/7, tổng 37/46 |
 | `evaluate-chat`, 12 câu chọn lọc, lượt 1 | 8/12; trung bình 2,67 request/câu |
 | Sau khi sửa công cụ/prompt, chạy lại 4 câu sai + 2 câu đạt | 5/6; trung bình 2,5 request/câu, tối đa 3 |
 | Thử tay | "Bạn là ai?" 1 request; so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 và 190, 2 request; Moonlight Greatsword → Oceiros 3 request; "Rosaria ở đâu?" trả lời đúng (trước đây báo thiếu bằng chứng) |
@@ -162,8 +173,8 @@ Q01/Q02 đã qua phép đo này, lấy yêu cầu STR/DEX từ chỉ số gốc 
 Sửa sau lượt đo đầu (không thêm quy tắc ở server): nhánh từ khóa ưu tiên cụm từ liền nhau rồi đủ mọi từ; `get_variant` không ghi cấp thì trả cấp thấp nhất và cao nhất; prompt dặn gọi thẳng công cụ khi tên đã đúng, không thay cấp/infusion, thiếu đúng điều được hỏi thì `status=insufficient`.
 
 **Còn lại:**
-- C26 (Coiled Sword, không có bản ghi riêng): agent tìm ra đoạn nhắc tên nhưng Flash-Lite trả lời không ổn định.
-- Flash-Lite đôi khi thêm nhận xét ngoài dữ liệu vào phần chữ (ví dụ "Greatsword uy lực hơn"). Đoạn trích vẫn đúng nhưng câu chữ không có nguồn. Đo bằng `JUDGE=1`.
+- C26 (Coiled Sword, không có bản ghi riêng): agent tìm ra đoạn nhắc tên nhưng lightweight-model trả lời không ổn định.
+- lightweight-model đôi khi thêm nhận xét ngoài dữ liệu vào phần chữ (ví dụ "Greatsword uy lực hơn"). Đoạn trích vẫn đúng nhưng câu chữ không có nguồn. Đo bằng `JUDGE=1`.
 - Chưa chạy đủ 42 câu (khoảng 110 request).
 
 ---
@@ -191,7 +202,7 @@ Nguyên tắc: **API → service → RAG → storage**, tầng trên chỉ gọi
 | A3 | ☑ | Khớp tên mờ `pg_trgm` | Migration bật extension (không cần index GIN: chiều so khớp này index không hỗ trợ); chỉ dùng cho câu hỏi biến thể khi khớp chính xác thất bại; hòa điểm thì không đoán. | Nhóm sai chính tả cải thiện, nhóm khác không giảm |
 | A4 | ☑ | Lọc dòng nâng cấp khỏi vector (thay cho BM25) | Chẩn đoán cho thấy lỗi từ khóa hiếm không do thiếu BM25: vector đã xếp đúng đáp án, nhưng ~22.000 dòng nâng cấp chiếm hết top rồi bị bỏ. Loại `weapons_upgrades`/`shields_upgrades` ngay trong truy vấn Qdrant (`must_not`); không index lại. | Nhóm từ khóa hiếm cải thiện, nhóm khác không giảm |
 | A4b | ⊘ | BM25 (Postgres FTS) — *hoãn* | Sau A4, rare_keyword 9/9 nên chưa cần. Làm lại khi bộ đánh giá có lỗi tìm theo từ khóa mà vector không xếp đúng. Cột `tsvector` cho `chunks`, thêm làm danh sách thứ ba của RRF. | Có ca lỗi cần đến nó |
-| A5 | ⊘ | Reranker — *bỏ qua theo số liệu* | Chỉ làm khi còn lỗi xếp hạng. Sau A3b, 4 câu còn lỗi đều là thiếu bằng chứng (tên đảo chữ, câu nhiều đối tượng), không phải xếp sai thứ tự — reranker chỉ sắp lại cái đã tìm được. Làm lại nếu đánh giá chat cho thấy Gemini dùng nhầm bằng chứng do thứ tự. | Có ca lỗi xếp hạng |
+| A5 | ⊘ | Reranker — *bỏ qua theo số liệu* | Chỉ làm khi còn lỗi xếp hạng. Sau A3b, 4 câu còn lỗi đều là thiếu bằng chứng (tên đảo chữ, câu nhiều đối tượng), không phải xếp sai thứ tự — reranker chỉ sắp lại cái đã tìm được. Làm lại nếu đánh giá chat cho thấy nhà cung cấp cũ dùng nhầm bằng chứng do thứ tự. | Có ca lỗi xếp hạng |
 
 ### Kết quả theo bước
 
@@ -219,7 +230,7 @@ Chi tiết: [decisions.md — A1](decisions.md#30112026--a1-bộ-đánh-giá-tra
 
 ## Phần B — Agentic RAG, đúng 1 request LLM mỗi câu (đã thay bằng Phần C)
 
-**Ràng buộc (30/11/2026):** mỗi câu hỏi tốn **đúng 1 request Gemini**, câu trả lời phải đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính và có nguồn. Vì vậy **code lên kế hoạch và chạy tool, Gemini chỉ viết phần giải thích**: function calling cần ít nhất 2 request (chọn tool, rồi viết đáp án) nên không dùng. Số liệu không đi qua LLM: code dựng **bảng chỉ số** thẳng từ bảng `facts`, mỗi dòng có nguồn.
+**Ràng buộc (30/11/2026):** mỗi câu hỏi tốn **đúng 1 request nhà cung cấp cũ**, câu trả lời phải đủ chi tiết, có số khi hỏi chỉ số, có thuộc tính và có nguồn. Vì vậy **code lên kế hoạch và chạy tool, nhà cung cấp cũ chỉ viết phần giải thích**: function calling cần ít nhất 2 request (chọn tool, rồi viết đáp án) nên không dùng. Số liệu không đi qua LLM: code dựng **bảng chỉ số** thẳng từ bảng `facts`, mỗi dòng có nguồn.
 
 ### Kiến trúc
 
@@ -229,7 +240,7 @@ Câu hỏi
 ├── Planner bằng code (0 request)       ← chạy tool B1 cho từng đối tượng/biến thể theo lý do của router
 │   └── simple: pipeline tra cứu hiện tại
 ├── Bảng chỉ số từ facts (0 request)    ← đủ thuộc tính theo loại (vũ khí, khiên, giáp, phép, nhẫn), mỗi dòng có nguồn
-├── Gemini (1 request)                  ← nhận bằng chứng + bảng chỉ số, viết giải thích/so sánh có [n]
+├── nhà cung cấp cũ (1 request)                  ← nhận bằng chứng + bảng chỉ số, viết giải thích/so sánh có [n]
 └── Validator (code, 0 request)         ← câu có số/tên không nằm trong bằng chứng thì bỏ, kèm ghi chú
 ```
 
@@ -291,7 +302,7 @@ Tiếng Việt khớp trên chữ **còn dấu** vì bỏ dấu thì "hơn" trù
 | multi_step | `get_entity_info` đối tượng đầu → `related_entities` (bảng `relations`, bỏ upgrade_of/stats_of/view_of) → `find_mentions` (chunk của thực thể khác nhắc tên, ví dụ item_drops của boss) → `get_entity_info` (aspect `location` khi hỏi "ở đâu"); không có tên mà hỏi người dạy → `find_teachers` → từng người |
 | simple | pipeline tra cứu hiện tại |
 
-**Planner bổ sung, không thay pipeline.** Bằng chứng gửi Gemini = bằng chứng planner + bằng chứng pipeline (`combined_evidence`, bỏ trùng). Lý do: câu "bộ giáp nào có Pharis's Hat **and** leather armor" đi planner (hai tên có từ nối) nhưng đáp án là bộ giáp mà pipeline đã tìm đúng; chỉ dùng planner thì câu này sai.
+**Planner bổ sung, không thay pipeline.** Bằng chứng gửi nhà cung cấp cũ = bằng chứng planner + bằng chứng pipeline (`combined_evidence`, bỏ trùng). Lý do: câu "bộ giáp nào có Pharis's Hat **and** leather armor" đi planner (hai tên có từ nối) nhưng đáp án là bộ giáp mà pipeline đã tìm đúng; chỉ dùng planner thì câu này sai.
 
 Đo bằng `check_case` trên 86 câu (pipeline một mình → pipeline + planner): bộ cũ 40/40 → 40/40; bộ mở rộng **42/46 → 45/46**, multi_hop 5/8 → **8/8**. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Planner chỉ chạy cho 9/86 câu, câu còn lại không thêm truy vấn nào.
 
@@ -308,13 +319,13 @@ Tiếng Việt khớp trên chữ **còn dấu** vì bỏ dấu thì "hơn" trù
 
 `chat_service` gọi router → planner → bảng chỉ số → `generate()` (vẫn 1 request) → validator. Prompt nhận thêm bảng chỉ số, được nhắc không chép lại toàn bộ bảng mà dẫn số quan trọng kèm [n]. Lỗi planner/tool thì dùng pipeline hiện tại; 429 → model dự phòng như hiện nay. Ghi trace (lý do router, tool đã chạy, số bằng chứng, thời gian). Cờ `agentic_chat=False` cho đến khi B7 đạt.
 
-**Đã làm.** evidence.py (đã xóa) (tầng RAG): `gather_evidence()` chạy planner trong savepoint (lỗi SQL/tool → ghi log, dùng pipeline; transaction của request vẫn dùng được), gộp bằng chứng (tối đa 12), dựng bảng chỉ số theo `(table_name, entity_id)` (tối đa 10 dòng; câu chỉ tìm theo nghĩa thì không dựng). `build_sources()` gắn `stats` vào bằng chứng gửi Gemini; prompt dặn dẫn đúng số cần thiết, không chép cả bảng. Sau request duy nhất, câu agentic đi qua `check_answer()` → `drop_unsupported()` (B4b): bỏ câu có số không nằm trong bằng chứng đã trích (gồm `stats` của nó) hoặc tên nhiều chữ không có trong đó, ghi chú vào `warnings`; bỏ hết thì trả insufficient_evidence. Chỉ kiểm tên nhiều chữ vì 131 tên một chữ trong database phần lớn là từ thường (Fire, Heavy, Souls, Strength…). `citations` tối đa 5 → 10 cho câu nhiều đối tượng. Trace planner ghi bằng `logger.info`.
+**Đã làm.** evidence.py (đã xóa) (tầng RAG): `gather_evidence()` chạy planner trong savepoint (lỗi SQL/tool → ghi log, dùng pipeline; transaction của request vẫn dùng được), gộp bằng chứng (tối đa 12), dựng bảng chỉ số theo `(table_name, entity_id)` (tối đa 10 dòng; câu chỉ tìm theo nghĩa thì không dựng). `build_sources()` gắn `stats` vào bằng chứng gửi nhà cung cấp cũ; prompt dặn dẫn đúng số cần thiết, không chép cả bảng. Sau request duy nhất, câu agentic đi qua `check_answer()` → `drop_unsupported()` (B4b): bỏ câu có số không nằm trong bằng chứng đã trích (gồm `stats` của nó) hoặc tên nhiều chữ không có trong đó, ghi chú vào `warnings`; bỏ hết thì trả insufficient_evidence. Chỉ kiểm tên nhiều chữ vì 131 tên một chữ trong database phần lớn là từ thường (Fire, Heavy, Souls, Strength…). `citations` tối đa 5 → 10 cho câu nhiều đối tượng. Trace planner ghi bằng `logger.info`.
 
-**Sửa sau khi thử thật.** Câu "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" có đủ hai biến thể trong bằng chứng nhưng Gemini Flash-Lite báo thiếu số Claymore: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn thông tin chung. Planner đổi thứ tự: biến thể của mọi đối tượng trước, thông tin chung sau và chỉ 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion → trả lời đúng 255 so với 190. Khi planner chạy, cảnh báo "tra từng đối tượng" của pipeline bị bỏ vì không còn đúng.
+**Sửa sau khi thử thật.** Câu "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" có đủ hai biến thể trong bằng chứng nhưng nhà cung cấp cũ lightweight-model báo thiếu số Claymore: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn thông tin chung. Planner đổi thứ tự: biến thể của mọi đối tượng trước, thông tin chung sau và chỉ 2 đoạn mỗi đối tượng khi câu nêu cấp/infusion → trả lời đúng 255 so với 190. Khi planner chạy, cảnh báo "tra từng đối tượng" của pipeline bị bỏ vì không còn đúng.
 
 ### B6. API/Frontend (☑ 30/11/2026)
 
-Response thêm trường `stats`: `[{entity, table, level, infusion, attributes, source_url}]`; các trường cũ giữ nguyên. `mode` thêm `"agentic"` khi đi planner. Frontend hiện `stats` thành bảng dưới câu trả lời. Câu đơn cũng có bảng (hỏi "Claymore Heavy +10" nhận đủ thuộc tính, không chỉ phần Gemini tóm tắt).
+Response thêm trường `stats`: `[{entity, table, level, infusion, attributes, source_url}]`; các trường cũ giữ nguyên. `mode` thêm `"agentic"` khi đi planner. Frontend hiện `stats` thành bảng dưới câu trả lời. Câu đơn cũng có bảng (hỏi "Claymore Heavy +10" nhận đủ thuộc tính, không chỉ phần nhà cung cấp cũ tóm tắt).
 
 ### B7. Đánh giá (☑ 30/11/2026)
 
@@ -322,14 +333,14 @@ Response thêm trường `stats`: `[{entity, table, level, infusion, attributes,
 |---|---|
 | Độ chính xác nhóm câu phức | Tăng rõ |
 | Nhóm câu đơn/biến thể | Không giảm |
-| Request Gemini mỗi câu | **Đúng 1** cho mọi loại câu |
+| Request nhà cung cấp cũ mỗi câu | **Đúng 1** cho mọi loại câu |
 | Độ trễ p50/p95 | Chấp nhận được |
 | Tỉ lệ fallback | Thấp |
 | Câu hỏi chỉ số có bảng chỉ số kèm nguồn | 100% khi dữ liệu có facts |
 
 Đạt hết mới bật `AGENTIC_CHAT=true`.
 
-**Kết quả (30/11/2026).** `make evaluate AGENTIC=1` chấm đúng bằng chứng `/api/chat` gửi Gemini (pipeline + planner, cắt 12):
+**Kết quả (30/11/2026).** `make evaluate AGENTIC=1` chấm đúng bằng chứng `/api/chat` gửi nhà cung cấp cũ (pipeline + planner, cắt 12):
 
 | Đo | Pipeline một mình | Pipeline + planner |
 |---|---|---|
@@ -338,10 +349,10 @@ Response thêm trường `stats`: `[{entity, table, level, infusion, attributes,
 | multi_hop | 5/8 | **8/8** |
 | Nhóm khác của bộ mở rộng | chat_regression 13/13, typo 8/9, rare_keyword 9/9, infusion_word 7/7 | không đổi |
 | Câu hỏi chỉ số có bảng chỉ số kèm nguồn | — | **16/16** câu có expected_facts/expected_fields |
-| Thời gian tra cứu (CPU, chưa gồm Gemini) | median 0,17–0,20 s | median 0,14–0,25 s, p95 ≤ 0,33 s |
-| Request Gemini mỗi câu | 1 | **1** (planner, bảng chỉ số, validator đều là code) |
+| Thời gian tra cứu (CPU, chưa gồm nhà cung cấp cũ) | median 0,17–0,20 s | median 0,14–0,25 s, p95 ≤ 0,33 s |
+| Request nhà cung cấp cũ mỗi câu | 1 | **1** (planner, bảng chỉ số, validator đều là code) |
 
-Thử `/api/chat` thật (Docker, Gemini thật): so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 so với 190, bảng 4 dòng; "Vũ khí Heavy +10 nào mạnh nhất?" → top 5, đầu là Great Mace 320; chuỗi Moonlight Greatsword → Soul of Consumed Oceiros → Consumed King's Garden; câu đơn "Claymore sát thương bao nhiêu?" → +0 và +10 kèm bảng. Giao diện web hiện bảng dưới câu trả lời, không lỗi console. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Chưa chạy `make evaluate-chat` cả bộ (tốn hạn mức): nên chạy khi có hạn mức để đo phần chữ Gemini và tỉ lệ câu bị validator lược. Bộ chat đã có thêm 6 câu nhóm `agentic` (A01–A06: so sánh, xếp hạng, nhiều bước, người dạy → vị trí); kiểm ở bước tra cứu (không gọi Gemini) cả 6 đều có đủ đối tượng, đủ số và bảng chỉ số khi cần.
+Thử `/api/chat` thật (Docker, nhà cung cấp cũ thật): so sánh Claymore/Lothric Knight Sword Heavy +10 → 255 so với 190, bảng 4 dòng; "Vũ khí Heavy +10 nào mạnh nhất?" → top 5, đầu là Great Mace 320; chuỗi Moonlight Greatsword → Soul of Consumed Oceiros → Consumed King's Garden; câu đơn "Claymore sát thương bao nhiêu?" → +0 và +10 kèm bảng. Giao diện web hiện bảng dưới câu trả lời, không lỗi console. Câu còn sai: `Sunset Sheild defense stats` (đảo chữ, đã biết). Chưa chạy `make evaluate-chat` cả bộ (tốn hạn mức): nên chạy khi có hạn mức để đo phần chữ nhà cung cấp cũ và tỉ lệ câu bị validator lược. Bộ chat đã có thêm 6 câu nhóm `agentic` (A01–A06: so sánh, xếp hạng, nhiều bước, người dạy → vị trí); kiểm ở bước tra cứu (không gọi nhà cung cấp cũ) cả 6 đều có đủ đối tượng, đủ số và bảng chỉ số khi cần.
 
 ### File dự kiến
 

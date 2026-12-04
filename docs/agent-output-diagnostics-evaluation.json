@@ -79,7 +79,7 @@
             "status": "error",
             "reason": "no_tool_call",
             "round": 2,
-            "model": "gemini-3.5-flash-lite"
+            "model": "legacy-3.5-lightweight-model"
           }
         ]
       },
@@ -96,7 +96,7 @@
             "status": "error",
             "reason": "invalid_final_answer",
             "round": 2,
-            "model": "gemini-3.5-flash-lite",
+            "model": "legacy-3.5-lightweight-model",
             "error_count": 2,
             "errors": [
               {
@@ -124,7 +124,7 @@
             "status": "error",
             "reason": "invalid_final_answer",
             "round": 2,
-            "model": "gemini-3.1-flash-lite",
+            "model": "legacy-3.1-lightweight-model",
             "error_count": 2,
             "errors": [
               {

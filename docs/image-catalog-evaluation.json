@@ -540,7 +540,7 @@
     "mock_model_calls_total": 33
   },
   "http_media": {
-    "environment": "Warm local Docker web proxy, sequential GET/keepalive; not Internet/Gemini latency",
+    "environment": "Warm local Docker web proxy, sequential GET/keepalive; not Internet/legacy_provider latency",
     "samples": [
       {
         "table": "items",
@@ -815,7 +815,7 @@
     "reason": "No verified pickup-location image in surveyed pages; external map links could not be accessed/verified; requires source and section/location contract"
   },
   "limitations": [
-    "Deterministic transport fixtures do not assess real Gemini retrieval choices, answer wording or translation quality.",
+    "Deterministic transport fixtures do not assess real legacy_provider retrieval choices, answer wording or translation quality.",
     "Only 12 sampled assets were checked through HTTP; the complete manifest/file set was validated on both imports.",
     "HTTP latency is warm local keepalive, not Internet or model latency.",
     "Approved denotes reviewed identity/metadata; does not establish image redistribution licensing."

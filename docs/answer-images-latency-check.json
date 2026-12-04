@@ -14,29 +14,29 @@
       "total_ms": 37052.647,
       "cache_wait_ms": 0.001,
       "cache_read_ms": 3.295,
-      "gemini_turn_ms": 36951.312,
+      "legacy_llm_turn_ms": 36951.312,
       "tool_ms": 38.537,
       "cache_write_ms": 3.828
     },
     "provider_attempts": [
       {
-        "event": "gemini_http",
+        "event": "legacy_llm_http",
         "trace_id": "8b8bd180cbd34f63",
-        "model": "gemini-3.5-flash-lite",
+        "model": "legacy-3.5-lightweight-model",
         "status": 200,
         "elapsed_ms": 1616.617
       },
       {
-        "event": "gemini_http",
+        "event": "legacy_llm_http",
         "trace_id": "8b8bd180cbd34f63",
-        "model": "gemini-3.5-flash-lite",
+        "model": "legacy-3.5-lightweight-model",
         "status": 503,
         "elapsed_ms": 1396.851
       },
       {
-        "event": "gemini_http",
+        "event": "legacy_llm_http",
         "trace_id": "8b8bd180cbd34f63",
-        "model": "gemini-3.1-flash-lite",
+        "model": "legacy-3.1-lightweight-model",
         "status": 200,
         "elapsed_ms": 33888.487
       }
@@ -45,7 +45,7 @@
     "non_model_total_ms": 101.335
   },
   "attachment_benchmark": {
-    "scope": "Docker/PostgreSQL/read-only local files; connection already acquired; no Gemini",
+    "scope": "Docker/PostgreSQL/read-only local files; connection already acquired; no legacy_provider",
     "google_http_requests": 0,
     "samples_per_case": 7,
     "cases": [
@@ -113,7 +113,7 @@
   },
   "actual_media_get": "The same request was followed by Fire Keeper media GET 304, access log about 0.1 seconds (rounded).",
   "cache_note": "Request was a miss. Recent app code changes alter source_revision in cache keys; previous code-version cache entries cannot hit.",
-  "conclusion": "Images add bounded backend and browser work; this 37-second request is dominated by Gemini/fallback latency.",
+  "conclusion": "Images add bounded backend and browser work; this 37-second request is dominated by legacy_provider/fallback latency.",
   "limitations": [
     "One actual user request is not a before/after A/B benchmark.",
     "Attachment benchmark uses existing validated Source fixtures and real PostgreSQL/files with connection already acquired.",

@@ -1,6 +1,8 @@
 # Ghi chép kiến thức đã học qua dự án Ashen-Wan
 
-Tổng hợp các câu hỏi từ lúc tạo bộ khung đến chạy Docker, nhập dữ liệu, tạo vector, tra cứu và hỏi đáp Gemini. Đối chiếu với dự án ngày 29/11/2026. Các đường dẫn và số lượng dưới đây là của máy/dataset hiện tại, có thể thay đổi về sau.
+**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
+
+Tổng hợp các câu hỏi từ lúc tạo bộ khung đến chạy Docker, nhập dữ liệu, tạo vector, tra cứu và hỏi đáp nhà cung cấp cũ. Đối chiếu với dự án ngày 29/11/2026. Các đường dẫn và số lượng dưới đây là của máy/dataset hiện tại, có thể thay đổi về sau.
 
 Đọc lần lượt từ mục 1 đến 13. Muốn chạy ngay, đọc [README](../README.md); muốn tra từng lệnh, đọc [Makefile](makefile.md). Phần đánh giá tra cứu được bổ sung ngày 29/11/2026 ở mục 12.
 
@@ -21,7 +23,7 @@ Ashen-Wan
 
 Web và bot sẽ gọi cùng backend. Không xây hai hệ thống RAG riêng.
 
-Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng Gemini; web đã có màn chat. Bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai. Lịch sử trong web chỉ giữ ở bộ nhớ của phiên trang. Backend không nhớ hội thoại: web gửi kèm 2 lượt trước trong mỗi request để hỏi tiếp được. Xem [frontend.md](frontend.md).
+Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend đã có API, nhập dữ liệu, tìm kiếm và hỏi đáp một lượt bằng nhà cung cấp cũ; web đã có màn chat. Bot, đăng nhập và lịch sử hội thoại trên server chưa triển khai. Lịch sử trong web chỉ giữ ở bộ nhớ của phiên trang. Backend không nhớ hội thoại: web gửi kèm 2 lượt trước trong mỗi request để hỏi tiếp được. Xem [frontend.md](frontend.md).
 
 ## 2. Docker, image, container và Compose
 
@@ -438,26 +440,26 @@ Payload là thông tin đi cùng vector để nhận diện/lọc kết quả; k
 - score là cosine khi có kết quả vector, null với kết quả chỉ từ SQL. retrieval_score là điểm RRF khi hợp nhất thứ hạng; cả hai không phải phần trăm chắc chắn câu trả lời đúng.
 - Trả đủ số item không chứng minh đã có đủ bằng chứng; cần xem nội dung có đúng thực thể, cấp nâng cấp, infusion và yêu cầu câu hỏi không.
 - Dữ liệu số chính xác thường cần tra cứu có cấu trúc; chỉ tìm vector có thể trả nhiều biến thể gần nghĩa nhưng sai thông số cần hỏi.
-- `/api/search` trả bằng chứng có nguồn; `/api/chat` dùng Gemini tổng hợp câu trả lời từ bằng chứng đó.
+- `/api/search` trả bằng chứng có nguồn; `/api/chat` dùng nhà cung cấp cũ tổng hợp câu trả lời từ bằng chứng đó.
 
 LLM có thể chạy local hoặc được gọi qua dịch vụ API; không bắt buộc phải mua một API bên ngoài để có LLM. Model embedding và model sinh câu trả lời là hai vai trò khác nhau.
 
-Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho tải theo giấy phép, nhưng máy chạy vẫn tốn tài nguyên; dịch vụ API có chính sách tính phí/hạn mức riêng. Dự án dùng Gemini 3.5 Flash-Lite qua API; lời gọi tiêu thụ hạn mức của project Google, cần đối chiếu gói dịch vụ khi sử dụng.
+Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho tải theo giấy phép, nhưng máy chạy vẫn tốn tài nguyên; dịch vụ API có chính sách tính phí/hạn mức riêng. Dự án dùng nhà cung cấp cũ 3.5 lightweight-model qua API; lời gọi tiêu thụ hạn mức của project Google, cần đối chiếu gói dịch vụ khi sử dụng.
 
-### Hỏi đáp Gemini đi qua đâu?
+### Hỏi đáp nhà cung cấp cũ đi qua đâu?
 
 ```text
 Swagger: POST /api/chat, nhập query
 └── routes/chat.py                   ← Kiểm tra request
     └── services/chat_service.py     ← Giao câu hỏi cho agent, dựng response
-        ├── rag/agent/loop.py        ← Vòng lặp: mỗi lượt 1 request Gemini, tối đa 3 lượt
-        │   ├── rag/generator.py     ← Gửi câu hỏi + khai báo công cụ; Gemini chọn công cụ
+        ├── rag/agent/loop.py        ← Vòng lặp: mỗi lượt 1 request nhà cung cấp cũ, tối đa 3 lượt
+        │   ├── rag/generator.py     ← Gửi câu hỏi + khai báo công cụ; nhà cung cấp cũ chọn công cụ
         │   ├── prompts/agent.md     ← Dặn agent cách tra, cách trả lời và trích dẫn
         │   └── rag/agent/tools.py   ← Server chạy đúng công cụ agent gọi (SQL, full-text, vector)
         └── rag/agent/answer.py      ← Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số
 ```
 
-Trong `.env`, API key dùng để xác thực, `GEMINI_MODEL` chọn model, `AGENT_MAX_ROUNDS` đặt trần số request mỗi câu. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi agent gọi tìm theo nghĩa; Gemini chạy trên hạ tầng Google.
+Trong `.env`, API key dùng để xác thực, `LEGACY_LLM_MODEL` chọn model, `AGENT_MAX_ROUNDS` đặt trần số request mỗi câu. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi agent gọi tìm theo nghĩa; nhà cung cấp cũ chạy trên hạ tầng Google.
 
 Agent kết thúc bằng công cụ `final_answer`: câu trả lời có `[1]`, `[2]` và danh sách trích dẫn, mỗi trích dẫn gồm `chunk_id` và một đoạn trích nguyên văn. Backend bỏ trích dẫn có đoạn trích không khớp bằng chứng, lấy URL từ PostgreSQL. Như vậy nguồn chắc chắn có thật, nhưng câu chữ của model vẫn cần đánh giá thêm (`make evaluate-chat JUDGE=1`). Chưa lưu lịch sử chat (chỉ dùng 2 lượt trước do web gửi kèm), chưa có streaming. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
 
@@ -469,19 +471,19 @@ Chỉ khi câu không nêu gì ("cái đó dùng ở đâu?") và lịch sử kh
 
 ### Một câu tốn bao nhiêu request?
 
-Hạn mức Gemini tính theo **số request** (RPM/RPD), không theo độ dài câu trả lời (TPM). Mỗi lượt của agent là 1 request: câu chào hỏi 1, câu tra một lượt 2, câu nhiều bước 3 (trần `AGENT_MAX_ROUNDS`). Đo trên 12 câu chọn lọc: trung bình 2,5–2,7 request/câu. Lịch sử: trước đây dự án từng giữ đúng 1 request/câu bằng cách để code (router + planner) chọn bằng chứng (Phần B); Phần C đổi lấy agent thật, chấp nhận nhiều request hơn nhưng có trần cứng trong code.
+Hạn mức nhà cung cấp cũ tính theo **số request** (RPM/RPD), không theo độ dài câu trả lời (TPM). Mỗi lượt của agent là 1 request: câu chào hỏi 1, câu tra một lượt 2, câu nhiều bước 3 (trần `AGENT_MAX_ROUNDS`). Đo trên 12 câu chọn lọc: trung bình 2,5–2,7 request/câu. Lịch sử: trước đây dự án từng giữ đúng 1 request/câu bằng cách để code (router + planner) chọn bằng chứng (Phần B); Phần C đổi lấy agent thật, chấp nhận nhiều request hơn nhưng có trần cứng trong code.
 
 Cách giảm chi phí đang dùng: gọi nhiều công cụ song song trong một lượt; kết quả công cụ rút gọn (400 ký tự mỗi đoạn) vì lượt sau phải gửi lại toàn bộ; prompt dặn gọi thẳng công cụ khi tên đã rõ, không tốn một lượt cho `find_entity`.
 
 ### Không biết tên NPC thì hỏi như thế nào?
 
-Câu “tôi muốn học phép thuật hỏa thì học ở ai” yêu cầu tìm người dạy, không phải tên một phép. Với agent, Gemini tự dịch ý câu hỏi thành chuỗi tìm kiếm tiếng Anh (ví dụ "pyromancy teacher train") cho công cụ `search`, đọc kết quả rồi tra tiếp NPC tìm được. Server không còn quy tắc "hỏa thuật → Pyromancy" cho chat; quy tắc đó ([query_intent.py](../backend/app/rag/query_intent.py)) chỉ còn phục vụ `GET /api/search`. Tên NPC và nội dung trả lời vẫn lấy từ dữ liệu.
+Câu “tôi muốn học phép thuật hỏa thì học ở ai” yêu cầu tìm người dạy, không phải tên một phép. Với agent, nhà cung cấp cũ tự dịch ý câu hỏi thành chuỗi tìm kiếm tiếng Anh (ví dụ "pyromancy teacher train") cho công cụ `search`, đọc kết quả rồi tra tiếp NPC tìm được. Server không còn quy tắc "hỏa thuật → Pyromancy" cho chat; quy tắc đó ([query_intent.py](../backend/app/rag/query_intent.py)) chỉ còn phục vụ `GET /api/search`. Tên NPC và nội dung trả lời vẫn lấy từ dữ liệu.
 
 ## 12. Bộ 40 câu hỏi JSON dùng để làm gì?
 
 Bộ câu hỏi nằm trong [backend/tests/fixtures/retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json). Mỗi phần tử là một **ca đánh giá**: câu hỏi đầu vào đi kèm điều kiện mà kết quả tra cứu phải đáp ứng.
 
-Mục đích là kiểm tra sau khi sửa code, hệ thống còn tìm đúng dữ liệu hay không. Bộ này không dùng để huấn luyện model, không phải dữ liệu đưa vào PostgreSQL/Qdrant và không giới hạn người dùng chỉ được hỏi 40 câu đó. Bộ này đánh giá **bằng chứng tìm được**, chưa chấm chất lượng câu trả lời Gemini ở `/api/chat`.
+Mục đích là kiểm tra sau khi sửa code, hệ thống còn tìm đúng dữ liệu hay không. Bộ này không dùng để huấn luyện model, không phải dữ liệu đưa vào PostgreSQL/Qdrant và không giới hạn người dùng chỉ được hỏi 40 câu đó. Bộ này đánh giá **bằng chứng tìm được**, chưa chấm chất lượng câu trả lời nhà cung cấp cũ ở `/api/chat`.
 
 Bộ 40 câu đã đạt 40/40 nên giữ cố định làm **bộ hồi quy** (mọi thay đổi phải giữ 40/40). Để đo cải tiến, có thêm [bộ mở rộng](../backend/tests/fixtures/retrieval_queries_extended.json) 46 câu chia 5 nhóm: chat_regression (câu từng lỗi khi chat), typo (gõ sai tên), rare_keyword (từ khóa hiếm trong nội dung), infusion_word (từ trùng tên infusion) và multi_hop (so sánh/nhiều đối tượng, chấm bằng `expect_all_entities`: phải có bằng chứng cho **mọi** đối tượng). Chạy `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json`; kết quả từng bước nằm trong [roadmap](roadmap.md).
 
@@ -621,20 +623,20 @@ Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERRO
 ├── API tìm thực thể và xem chi tiết
 ├── Embedding + Qdrant tìm kiếm vector
 ├── Tra cứu SQL đúng cấp/infusion, kết hợp thứ hạng SQL/vector và đánh giá 40 câu
-├── API hỏi đáp một lượt bằng Gemini, có nguồn và xử lý lỗi
+├── API hỏi đáp một lượt bằng nhà cung cấp cũ, có nguồn và xử lý lỗi
 ├── Nhận tên ngắn NPC, ưu tiên dịch vụ và trả lời từng đối tượng khi tên còn mơ hồ
 ├── Tìm người dạy phép theo ý học/dạy và thuật ngữ nhóm phép, dù chưa biết tên NPC
 ├── CPU mặc định, GPU riêng cho máy của author và hướng dẫn vận hành
 ├── Phần A roadmap: bộ đánh giá mở rộng, bỏ infusion giả, khớp tên gõ sai (pg_trgm), lọc dòng nâng cấp khỏi vector
 ├── Phần B: router, planner bằng code, bảng chỉ số từ facts, validator — 1 request (đã thay)
-└── Phần C: agent Gemini tự chọn công cụ (search full-text + vector + RRF, find_entity, get_variant…),
+└── Phần C: agent nhà cung cấp cũ tự chọn công cụ (search full-text + vector + RRF, find_entity, get_variant…),
     tối đa 3 request, kiểm trích dẫn bằng đoạn trích nguyên văn
 
 Cần làm tiếp (chi tiết trong roadmap.md)
 ├── Chạy make evaluate-chat cả bộ 42 câu với agent (khoảng 110 request), thêm JUDGE=1 khi cần
-├── Mở rộng đánh giá câu trả lời Gemini, độ đúng và mức hỗ trợ của nguồn
+├── Mở rộng đánh giá câu trả lời nhà cung cấp cũ, độ đúng và mức hỗ trợ của nguồn
 ├── Lịch sử hội thoại và streaming khi cần cho sản phẩm
-├── Cache câu trả lời bằng Redis để câu lặp lại không tốn request Gemini
+├── Cache câu trả lời bằng Redis để câu lặp lại không tốn request nhà cung cấp cũ
 ├── BM25 và reranker chỉ khi đánh giá cho thấy cần (reranker.py đang trống)
 └── Web và Discord bot cùng gọi backend
 ```
@@ -643,25 +645,25 @@ Những ghi chép này giải thích kiến thức; trạng thái container và 
 
 ## 14. Agent và tool là gì?
 
-Pipeline hiện tại đi **một đường cố định**: rule chọn bằng chứng → Gemini viết đáp án một lần. Câu "Karla và Cornyx dạy phép gì?" cần tra **hai** đối tượng; "Linh hồn boss nào tạo Moonlight Greatsword, boss đó ở đâu?" cần tra **nối tiếp** (tìm ra boss rồi mới tra vị trí). Đường cố định không làm được.
+Pipeline hiện tại đi **một đường cố định**: rule chọn bằng chứng → nhà cung cấp cũ viết đáp án một lần. Câu "Karla và Cornyx dạy phép gì?" cần tra **hai** đối tượng; "Linh hồn boss nào tạo Moonlight Greatsword, boss đó ở đâu?" cần tra **nối tiếp** (tìm ra boss rồi mới tra vị trí). Đường cố định không làm được.
 
-**Agent** là vòng lặp trong đó LLM tự chọn bước tiếp theo: gọi một **tool** (hàm code có tên, mô tả và tham số), đọc kết quả, rồi gọi tool khác hoặc trả lời. Gemini hỗ trợ việc này qua *function calling*: model không tự chạy code, nó chỉ trả về "gọi tool X với tham số Y"; code của mình chạy tool rồi gửi kết quả lại.
+**Agent** là vòng lặp trong đó LLM tự chọn bước tiếp theo: gọi một **tool** (hàm code có tên, mô tả và tham số), đọc kết quả, rồi gọi tool khác hoặc trả lời. nhà cung cấp cũ hỗ trợ việc này qua *function calling*: model không tự chạy code, nó chỉ trả về "gọi tool X với tham số Y"; code của mình chạy tool rồi gửi kết quả lại.
 
 ```text
-Câu hỏi ──► Gemini: "gọi resolve_entity(name='Cornyx')"
+Câu hỏi ──► nhà cung cấp cũ: "gọi resolve_entity(name='Cornyx')"
              └─ code chạy tool ──► {"matches": [Cornyx of the Great Swamp]}
-        ──► Gemini: "gọi get_entity_info(name='Cornyx of the Great Swamp', aspect='service')"
+        ──► nhà cung cấp cũ: "gọi get_entity_info(name='Cornyx of the Great Swamp', aspect='service')"
              └─ code chạy tool ──► bằng chứng có chunk_id
-        ──► Gemini: viết đáp án, trích dẫn chunk_id
+        ──► nhà cung cấp cũ: viết đáp án, trích dẫn chunk_id
 ```
 
-Sơ đồ trên là agent **kiểu phổ biến**: mỗi mũi tên tới Gemini là một request. Từ Phần C, dự án dùng đúng kiểu này, có trần 3 lượt và lượt cuối buộc trả lời (`final_answer`). Phần B trước đó dùng biến thể 1 request (code chọn tool, Gemini chỉ viết) — xem các mục "Phần B" bên dưới, giữ làm nhật ký.
+Sơ đồ trên là agent **kiểu phổ biến**: mỗi mũi tên tới nhà cung cấp cũ là một request. Từ Phần C, dự án dùng đúng kiểu này, có trần 3 lượt và lượt cuối buộc trả lời (`final_answer`). Phần B trước đó dùng biến thể 1 request (code chọn tool, nhà cung cấp cũ chỉ viết) — xem các mục "Phần B" bên dưới, giữ làm nhật ký.
 
 Ba nguyên tắc của lớp tool trong dự án ([tools.py](../backend/app/rag/agent/tools.py)):
 
 | Nguyên tắc | Vì sao |
 | --- | --- |
-| Tham số có cấu trúc (tên, cấp, infusion); chuỗi tự do chỉ ở `search` | Planner Gemini cũ viết lại câu và làm sai tên (Rosaria); tham số rõ ràng dễ kiểm tra. Tham số khai báo bằng Pydantic, tham số thừa/sai trả lỗi cho agent |
+| Tham số có cấu trúc (tên, cấp, infusion); chuỗi tự do chỉ ở `search` | Planner nhà cung cấp cũ cũ viết lại câu và làm sai tên (Rosaria); tham số rõ ràng dễ kiểm tra. Tham số khai báo bằng Pydantic, tham số thừa/sai trả lỗi cho agent |
 | Quy tắc an toàn nằm trong code tool | Prompt có thể bị model bỏ qua; code thì không. Ví dụ +99 không tồn tại → tool trả rỗng, không thay +10 |
 | Bằng chứng lưu theo `chunk_id` ở server | Câu trả lời chỉ được trích chunk có trong kho; số liệu không có trong kho là bịa |
 
@@ -669,7 +671,7 @@ Lỗi tham số (tên tool sai, cấp "ten") được trả về dạng `{"error
 
 ### Ngân sách và kiểm trích dẫn (Phần C)
 
-Agent cần giới hạn vì mỗi lượt tốn hạn mức. Giới hạn nằm trong **code**, không trong prompt: vòng lặp ([loop.py](../backend/app/rag/agent/loop.py)) chạy tối đa `AGENT_MAX_ROUNDS` lượt; ở lượt cuối Gemini chỉ được phép gọi `final_answer` (`tool_choice` của API), nên dù agent "muốn" tra thêm vẫn phải trả lời. Mỗi lượt Gemini bắt buộc gọi ít nhất một công cụ (`mode: any`), không có lượt nào bị phí vì model trả chữ tự do.
+Agent cần giới hạn vì mỗi lượt tốn hạn mức. Giới hạn nằm trong **code**, không trong prompt: vòng lặp ([loop.py](../backend/app/rag/agent/loop.py)) chạy tối đa `AGENT_MAX_ROUNDS` lượt; ở lượt cuối nhà cung cấp cũ chỉ được phép gọi `final_answer` (`tool_choice` của API), nên dù agent "muốn" tra thêm vẫn phải trả lời. Mỗi lượt nhà cung cấp cũ bắt buộc gọi ít nhất một công cụ (`mode: any`), không có lượt nào bị phí vì model trả chữ tự do.
 
 Kiểm câu trả lời không quyết định thay agent: agent tự kê đoạn trích cho từng nguồn, code ([answer.py](../backend/app/rag/agent/answer.py)) chỉ đối chiếu đoạn trích có thật trong chunk được trích. Ví dụ agent viết "Claymore Heavy +10 có 999" và trích `physical_damage: 999` từ chunk Claymore — chunk ghi 255 nên trích dẫn bị bỏ; không còn nguồn nào thì trả "chưa đủ bằng chứng".
 
@@ -692,13 +694,13 @@ Cách sửa: tầng RAG quyết định (`section_priority(query)` trả thứ t
 
 ### Vì sao chỉ 1 request mà vẫn đủ số liệu (Phần B, đã thay)
 
-Yêu cầu của dự án: mỗi câu hỏi tốn **đúng 1 request** Gemini, nhưng câu trả lời phải đủ chỉ số và có nguồn. Agent kiểu function calling không đáp ứng được, vì nó cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết). Cách giải:
+Yêu cầu của dự án: mỗi câu hỏi tốn **đúng 1 request** nhà cung cấp cũ, nhưng câu trả lời phải đủ chỉ số và có nguồn. Agent kiểu function calling không đáp ứng được, vì nó cần ít nhất 2 request (model chọn tool, rồi đọc kết quả và viết). Cách giải:
 
 | Phần việc | Ai làm | Request |
 | --- | --- | --- |
 | Chọn câu nào phức, tra những gì | Router + planner bằng code | 0 |
 | Bảng chỉ số (sát thương, scaling, phòng thủ…) | Code đọc thẳng bảng `facts` ([stats.py](../backend/app/rag/stats.py)) | 0 |
-| Giải thích, so sánh, gợi ý | Gemini | 1 |
+| Giải thích, so sánh, gợi ý | nhà cung cấp cũ | 1 |
 | Kiểm số liệu/tên trong phần chữ | Validator | 0 |
 
 Nguyên tắc rút ra: **thứ gì code làm được chính xác thì đừng nhờ LLM làm.** Chép 20 con số từ bằng chứng sang câu trả lời là việc LLM dễ làm sai (thiếu, làm tròn, nhầm dòng), còn code đọc JSON thì không sai. LLM dành cho phần cần ngôn ngữ.
@@ -720,7 +722,7 @@ Hai bài học từ bước này:
 
 ### Nối vào chat: thứ tự bằng chứng cũng là "prompt" (Phần B)
 
-Khi nối planner vào `/api/chat` (evidence.py (đã xóa)), bộ đánh giá tra cứu vẫn đạt, nhưng thử thật thì một câu so sánh bị Gemini báo "thiếu bằng chứng" — dù cả hai số 255 và 190 đều có trong bằng chứng. Nguyên nhân: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn mô tả chung; model nhỏ đọc lướt và bỏ sót. Sửa bằng cách đặt đoạn quan trọng lên đầu và bớt đoạn phụ.
+Khi nối planner vào `/api/chat` (evidence.py (đã xóa)), bộ đánh giá tra cứu vẫn đạt, nhưng thử thật thì một câu so sánh bị nhà cung cấp cũ báo "thiếu bằng chứng" — dù cả hai số 255 và 190 đều có trong bằng chứng. Nguyên nhân: hai đoạn biến thể nằm ở vị trí 6 và 12, giữa 10 đoạn mô tả chung; model nhỏ đọc lướt và bỏ sót. Sửa bằng cách đặt đoạn quan trọng lên đầu và bớt đoạn phụ.
 
 Ba bài học:
 
@@ -735,5 +737,5 @@ Yêu cầu: agent quyết định, server không xử lý hộ, vẫn tiết ki�
 - **Bỏ rule thì nhánh "từ khóa" phải là tìm kiếm thật.** Trước đây "hybrid" là regex tên + SQL; agent không dùng regex nên cần full-text PostgreSQL (`to_tsvector` + index GIN). Thứ tự xếp: chunk có đúng cụm từ liền nhau → chunk có đủ mọi từ → điểm `ts_rank_cd`. Không có bước này, "halberd Velka" trả về toàn chunk lặp chữ "halberd".
 - **Mô tả công cụ là chỗ dạy agent.** Lượt đo đầu, agent tự đổi +99 thành +9 và lấy +0, +1, +2 khi câu thiếu cấp. Sửa bằng công cụ (thiếu cấp thì trả cấp thấp nhất và cao nhất; biến thể không có thì kèm lời nhắc "không thay") và prompt, không thêm quy tắc ở server.
 - **Đoạn trích phải chịu được cách model ghép chữ.** Model ghép `physical_damage: 255 ; strength_scaling: A` từ hai chỗ; kiểm tra liền mạch thì loại oan. Kiểm từng phần (tách theo `;`, `,`) vẫn bắt được số bịa mà không loại câu đúng.
-- **Model nhỏ không ổn định ở câu khó.** Cùng câu Coiled Sword, Flash-Lite lúc trả lời, lúc báo thiếu bằng chứng, có lúc thêm kiến thức ngoài dữ liệu. Vì vậy đánh giá phải chạy nhiều câu, và đo độ trung thực bằng bộ chấm (`JUDGE=1`) chứ không chỉ nhìn một lần thử.
+- **Model nhỏ không ổn định ở câu khó.** Cùng câu Coiled Sword, lightweight-model lúc trả lời, lúc báo thiếu bằng chứng, có lúc thêm kiến thức ngoài dữ liệu. Vì vậy đánh giá phải chạy nhiều câu, và đo độ trung thực bằng bộ chấm (`JUDGE=1`) chứ không chỉ nhìn một lần thử.
 - **Đếm request là một chỉ số đánh giá.** Báo cáo `evaluate-chat` ghi số request từng câu; agent tốn một lượt `find_entity` thừa cho tên đã đúng là lỗi chi phí, sửa bằng prompt.

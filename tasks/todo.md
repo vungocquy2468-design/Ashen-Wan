@@ -1,5 +1,24 @@
 # Công việc: Ảnh có nguồn trong câu trả lời
 
+## Yêu cầu tiếp theo — Bắt đầu lại đúng một lần (04/12/2026)
+
+- [x] Làm rõ với người dùng: thiếu thông tin/nguồn thì chạy lại từ lượt 1 một lần, thay ngân sách toàn câu thành tối đa sáu lượt; mỗi lần vẫn tối đa ba lượt.
+- [x] Kiểm đỏ trước sửa; thêm context mới, kiểm nguồn/nội dung và thông báo cố định sau thất bại lần hai; direct/clarify/lỗi API không chạy lại.
+- [x] Cộng requests/steps/agent_rounds/agent_attempts và token/HTTP đúng; chỉ cache đáp án cuối hợp lệ.
+- [x] 493 unit backend, 13 web test/build; build/nạp lại backend/web. Giữ nguyên hai prompt và mô tả công cụ, cập nhật hướng dẫn/API/tiến độ.
+
+[Hợp đồng](../docs/chat-restart.md), [kiểm chứng](../docs/chat-restart-evaluation.json). Không commit/push.
+
+## Công việc hiện tại — OpenAI (04/12/2026)
+
+- [x] Test đỏ cho Responses, strict schema, giữ nguyên prompt, replay reasoning/tool output, token usage và lỗi/retry an toàn.
+- [x] Chuyển code/config/Compose và key `.env`; giữ trần ba lượt, API/nguồn/bản dịch/cache/ảnh.
+- [x] Unit/integration/build/runtime và kiểm hash prompt; không lộ secret. 474 unit/29 integration, chín ca Docker mock và một câu thật đạt.
+- [x] Tài liệu, roadmap/decisions và lịch sử phiên; không commit/push.
+- [x] Theo yêu cầu tiếp theo, dọn dấu vết provider trước đây khỏi workspace và runtime hiện tại; tên file/hướng dẫn/báo cáo/cache dùng nhãn trung tính, giữ số liệu và prompt. 474 unit/13 web test/build đạt; backend/web đã nạp lại. Giữ lịch sử Git.
+
+Các mục ảnh dưới đây là lịch sử công việc trước, không yêu cầu phê duyệt lại các bước đã được người dùng cho phép trong migration OpenAI.
+
 Nhánh: `codex/answer-images`. Bước 1–7 hoàn tất phần ảnh nhận diện/khảo sát; ảnh vị trí chưa triển khai do nguồn chưa xác minh. [Plan](plan.md), [hợp đồng](../docs/answer-images.md), [kết quả bước 7](../docs/image-catalog.md). **Hỏi người dùng sau mỗi bước trước khi tiếp tục; không commit khi chưa được yêu cầu.**
 
 ## 1. Chốt hợp đồng ảnh
@@ -20,7 +39,7 @@ Kết quả 02/12/2026: chốt tài liệu hợp đồng, kiểm sáu khóa th�
 Kiểm chứng: xem ảnh thật, mở trang nguồn và kiểm manifest/file/hash; HTTP giả cho lỗi tải/redirect/định dạng nếu triển khai downloader.
 Phụ thuộc: 1. File dự kiến: script thu ảnh, manifest, ảnh và tài liệu nguồn (3–5 file).
 
-Kết quả 02/12/2026: [ảnh và manifest](../data/media/README.md), collector list/download/approve; 34 test collector và toàn bộ 332 unit đạt, không skip ở bản cuối. Validate-only CSV nguồn đạt, không gọi Gemini. Chờ người dùng đồng ý bước 3.
+Kết quả 02/12/2026: [ảnh và manifest](../data/media/README.md), collector list/download/approve; 34 test collector và toàn bộ 332 unit đạt, không skip ở bản cuối. Validate-only CSV nguồn đạt, không gọi nhà cung cấp cũ. Chờ người dùng đồng ý bước 3.
 
 ## Mốc: Dữ liệu thử nghiệm
 
@@ -53,14 +72,14 @@ Kết quả 02/12/2026: 394 unit/10 integration đạt; smoke Docker model giả
 - [x] Phóng to/đóng bằng chuột và bàn phím, focus hợp lý; không tràn ở 320/390/768/1440px.
 - [x] Ảnh thật trong Docker khớp manifest và response; ghi kết quả end-to-end trước khi mở rộng.
 
-Kiểm chứng: npm test, npm run build và browser trên bản production; phần ghép ảnh có thể kiểm bằng response đã lưu để không tốn Gemini. Câu Gemini thật có quota phải thông báo dự kiến trước khi chạy nhiều.
+Kiểm chứng: npm test, npm run build và browser trên bản production; phần ghép ảnh có thể kiểm bằng response đã lưu để không tốn nhà cung cấp cũ. Câu nhà cung cấp cũ thật có quota phải thông báo dự kiến trước khi chạy nhiều.
 Phụ thuộc: 4. File dự kiến: kiểu API, parser, component ảnh mới, MessageList và style (khoảng 5 file).
 
-Kết quả 02/12/2026: 13 test web/build đạt; browser production preview và Docker 4 bề rộng đạt, không lỗi console. Metadata Estus thật từ bước 4, media thật đúng hash/17.296 byte; response chat được giả lập, không gọi Gemini. Kiểm thêm ảnh lỗi/response cũ và xem thêm bằng 6 ID giả. Web Docker đã nạp lại. [Báo cáo](../docs/chat-gallery-evaluation.json). Dừng trước bước 6.
+Kết quả 02/12/2026: 13 test web/build đạt; browser production preview và Docker 4 bề rộng đạt, không lỗi console. Metadata Estus thật từ bước 4, media thật đúng hash/17.296 byte; response chat được giả lập, không gọi nhà cung cấp cũ. Kiểm thêm ảnh lỗi/response cũ và xem thêm bằng 6 ID giả. Web Docker đã nạp lại. [Báo cáo](../docs/chat-gallery-evaluation.json). Dừng trước bước 6.
 
 ## Mốc: Một đối tượng chạy hoàn chỉnh
 
-- [x] Estus Shard có đúng ảnh sau câu trả lời, nguồn và cache đúng; không thêm lượt Gemini do gắn ảnh (backend/cache đã kiểm bước 4, UI fixture + media thật đã kiểm bước 5; chưa đo model thật).
+- [x] Estus Shard có đúng ảnh sau câu trả lời, nguồn và cache đúng; không thêm lượt nhà cung cấp cũ do gắn ảnh (backend/cache đã kiểm bước 4, UI fixture + media thật đã kiểm bước 5; chưa đo model thật).
 
 ## 6. Mở rộng sáu đối tượng và kiểm hồi quy
 
@@ -68,7 +87,7 @@ Kết quả 02/12/2026: 13 test web/build đạt; browser production preview và
 - [x] Câu nhiều đối tượng có đúng các ảnh, khử lặp và xem thêm; câu không liên quan không kèm ảnh thử nghiệm.
 - [x] Đo kích thước/tốc độ tải, kiểm cache phiên bản mới; cập nhật tài liệu và lịch sử với bằng chứng thực tế.
 
-Kiểm chứng: bộ ca backend/web liên quan, browser mobile/desktop, Docker; tách kiểm ánh xạ xác định khỏi kiểm model thật. Nếu gọi Gemini thật, lưu riêng agent_rounds/http_requests, không suy ra quota từ số lượt.
+Kiểm chứng: bộ ca backend/web liên quan, browser mobile/desktop, Docker; tách kiểm ánh xạ xác định khỏi kiểm model thật. Nếu gọi nhà cung cấp cũ thật, lưu riêng agent_rounds/http_requests, không suy ra quota từ số lượt.
 Phụ thuộc: 5. Phạm vi theo lô dữ liệu nhỏ; tài liệu dự kiến data/README, API/frontend/architecture, roadmap/decisions và lịch sử, cập nhật theo từng phần.
 
 Kết quả 02/12/2026: thêm năm file JPEG, sáu approved/166.336 byte; nhập hai lần không trùng, CSV nguồn và số dòng game giữ nguyên. 400 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/DB/Redis/file thật với model giả lập kiểm 14 ca và 6 alias: từng ảnh đúng nguồn, bốn Coal 2 lượt, sáu đối tượng 3 lượt, khử lặp/loại citation/Claymore/cache miss-hit-bypass đạt. Cache version đã tăng, backend tạo lại. Browser production preview/Docker ở bốn bề rộng kiểm 4→6→4, chỉ tải bốn ảnh trước xem thêm, phóng to/focus và không lỗi console. 0 HTTP Google, không đổi logic ứng dụng hoặc commit. [Báo cáo](../docs/answer-images-six-evaluation.json). Dừng trước bước 7.
@@ -95,7 +114,7 @@ Kết quả 02/12/2026: khảo sát đủ 1.211 đích, 1.204 có ảnh approved
 - [x] Đổi cache version, build/tạo lại backend; kiểm API/media/cache và browser với dữ liệu mới.
 - [x] Đổi quy ước Fire Keeper tự xưng tôi/của tôi, gọi người chơi người/của người cho answer/text_vi, giữ text/quote Anh; kiểm payload runtime bằng HTTP giả lập.
 
-Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/không pending, 1.612 file riêng/297.412.112 byte. 455 unit/11 integration, 24 ca runtime model HTTP giả lập/0 Google HTTP, browser Docker 1440/390px 4→10→4 đạt. Không sửa frontend hoặc chạy lại web unit/build. [Coverage/đích thiếu](../docs/image-catalog.md), [báo cáo](../docs/extra-image-catalog-evaluation.json). Chưa đo chất lượng dịch bằng Gemini thật; ảnh vị trí nhặt/bản đồ và bước 2 xử lý đầu ra 502 chưa triển khai. Không stage/commit/push.
+Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/không pending, 1.612 file riêng/297.412.112 byte. 455 unit/11 integration, 24 ca runtime model HTTP giả lập/0 Google HTTP, browser Docker 1440/390px 4→10→4 đạt. Không sửa frontend hoặc chạy lại web unit/build. [Coverage/đích thiếu](../docs/image-catalog.md), [báo cáo](../docs/extra-image-catalog-evaluation.json). Chưa đo chất lượng dịch bằng nhà cung cấp cũ thật; ảnh vị trí nhặt/bản đồ và bước 2 xử lý đầu ra 502 chưa triển khai. Không stage/commit/push.
 
 ## UI: hiện toàn bộ ảnh — 03/12/2026
 
@@ -103,4 +122,4 @@ Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/
 - [x] Kiểm red trước sửa 4≠10, sau sửa 13 web test/build và browser production preview/Docker ở 320/390/768/1024/1440px; nguồn/phóng to/focus/không tràn/console đạt.
 - [x] Nạp lại web Docker, giữ backend/data/cache/model và trần ba lượt.
 
-Đã commit UI 6cf04a7 và lịch sử c9d5c6e, fast-forward vào develop; đã xóa nhánh codex/show-all-answer-images, chỉ giữ main/develop local. Chưa push; không gọi Gemini. [Bằng chứng](../docs/all-answer-images-evaluation.json).
+Đã commit UI 6cf04a7 và lịch sử c9d5c6e, fast-forward vào develop; đã xóa nhánh codex/show-all-answer-images, chỉ giữ main/develop local. Chưa push; không gọi nhà cung cấp cũ. [Bằng chứng](../docs/all-answer-images-evaluation.json).

@@ -1,5 +1,9 @@
 # API backend: tra cứu, tìm kiếm và hỏi đáp
 
+**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
+
+**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
+
 Muốn hiểu tổng quan backend trước, xem [sơ đồ trong README](../README.md#architecture). Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](code-guide.md#lookup); phần [khởi động và kiểm tra kết nối](code-guide.md#api) giải thích điểm bắt đầu của API.
 
 Chạy PostgreSQL và backend tại gốc dự án:
@@ -8,7 +12,7 @@ Chạy PostgreSQL và backend tại gốc dự án:
 make backend
 ```
 
-Mở http://localhost:28000/docs. Nhóm `entities` tra dữ liệu có cấu trúc; nhóm `search` chọn tra cứu SQL chính xác hoặc kết hợp SQL/vector theo câu hỏi. Các endpoint truy vấn không sửa PostgreSQL hoặc Qdrant. Nhóm `chat` gọi Gemini để tổng hợp bằng chứng.
+Mở http://localhost:28000/docs. Nhóm `entities` tra dữ liệu có cấu trúc; nhóm `search` chọn tra cứu SQL chính xác hoặc kết hợp SQL/vector theo câu hỏi. Các endpoint truy vấn không sửa PostgreSQL hoặc Qdrant. Nhóm `chat` gọi OpenAI để tổng hợp bằng chứng.
 
 ## Tìm thực thể
 
@@ -76,13 +80,13 @@ Nhận diện hiện hỗ trợ tên tiếng Anh có trong database, không phâ
 
 Câu hỏi dịch vụ/vai trò hoặc phân bổ chỉ số ưu tiên NPC và phần general_information/facts. Từ chỉ loại như khiên/shield hoặc nhẫn/ring hỗ trợ phân biệt vật phẩm liên quan. Các hàng NPC cùng tên ở npcs/enemies/quests được xem là cùng danh tính và ưu tiên npcs. Khi câu hỏi chỉ nhắc NPC để hỏi một vật phẩm khác, tìm vector vẫn giữ phạm vi danh mục ban đầu; không mặc định khóa toàn bộ kết quả vào npcs.
 
-Nếu tên ngắn còn khớp nhiều đối tượng (ví dụ `Rosaria`), `/api/search` không hỏi lại mà trả bằng chứng của tối đa 3 đối tượng, NPC trước, xen kẽ nhau, kèm cảnh báo `Ambiguous name; evidence covers: …`. Bước này không chạy embedding hoặc gọi Gemini. Tên đầy đủ được ưu tiên trước tên gọi ngắn; bộ lọc table_name do người dùng gửi vẫn được tôn trọng.
+Nếu tên ngắn còn khớp nhiều đối tượng (ví dụ `Rosaria`), `/api/search` không hỏi lại mà trả bằng chứng của tối đa 3 đối tượng, NPC trước, xen kẽ nhau, kèm cảnh báo `Ambiguous name; evidence covers: …`. Bước này không chạy embedding hoặc gọi OpenAI. Tên đầy đủ được ưu tiên trước tên gọi ngắn; bộ lọc table_name do người dùng gửi vẫn được tôn trọng.
 
 ### Câu hỏi tìm người dạy phép
 
 Ví dụ `tôi muốn học phép thuật hỏa thì học ở ai`: không cần nêu trước tên nhân vật. Khi câu có ý học/dạy và một nhóm phép rõ ràng, backend nhận Pyromancy (hỏa thuật, phép lửa, phép thuật hỏa), Sorcery (tên tiếng Anh hoặc phép thuật linh hồn), Miracles (phép màu/thần thuật). Đây là quy tắc thuật ngữ, không phải hiểu đầy đủ mọi cách diễn đạt.
 
-Nếu chưa nhận một tên cụ thể và table_name chưa đặt hoặc bằng npcs, backend tìm các đoạn general_information/facts/description của NPC có nhóm phép và dấu hiệu train/teach/merchant/sells. Tìm vector trong npcs với câu gốc bổ sung từ khóa nhóm phép và teacher/trainer/learn; khi SQL đã tìm được người dạy thì chỉ gộp vector của các NPC đó. `mode=hybrid` nếu có bằng chứng SQL. Gemini vẫn nhận câu hỏi gốc và các bằng chứng, không nhận câu trả lời được viết sẵn. Không đoán nhóm khi không rõ hoặc có nhiều nhóm; lúc đó giữ luồng tra cứu thông thường. Bộ lọc danh mục rõ ràng vẫn được giữ, chẳng hạn table_name=weapons không tự bị đổi sang npcs.
+Nếu chưa nhận một tên cụ thể và table_name chưa đặt hoặc bằng npcs, backend tìm các đoạn general_information/facts/description của NPC có nhóm phép và dấu hiệu train/teach/merchant/sells. Tìm vector trong npcs với câu gốc bổ sung từ khóa nhóm phép và teacher/trainer/learn; khi SQL đã tìm được người dạy thì chỉ gộp vector của các NPC đó. `mode=hybrid` nếu có bằng chứng SQL. OpenAI vẫn nhận câu hỏi gốc và các bằng chứng, không nhận câu trả lời được viết sẵn. Không đoán nhóm khi không rõ hoặc có nhiều nhóm; lúc đó giữ luồng tra cứu thông thường. Bộ lọc danh mục rõ ràng vẫn được giữ, chẳng hạn table_name=weapons không tự bị đổi sang npcs.
 
 Một thực thể có thể có nhiều chunk trong kết quả. Vector bị lỗi thời do text PostgreSQL đổi hoặc chunk bị xóa sẽ bị bỏ qua, nên số items có thể ít hơn limit; cần index lại để cập nhật.
 
@@ -116,20 +120,20 @@ Ghép ảnh sau kiểm quote; direct/clarify/insufficient/unverified trả image
 
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì giữ thứ tự cũ. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò. [Đo trước/sau](chat-section-coverage-evaluation.json).
 
-**Đo hiệu năng/cache (01/12/2026):** request thêm `use_cache` mặc định `true`; đặt `false` để không đọc/ghi cache. Response thêm `http_requests` (lần thử HTTP Gemini kể cả retry/fallback) và `cache_hit`. `requests` vẫn đếm lượt agent. Cache hit giữ nguyên answer/sources/text_vi/stats nhưng `requests=0`, `http_requests=0`, `steps=[]`. Chỉ đáp án đã kiểm nguồn, đủ bản dịch và không cảnh báo được lưu, mặc định 10 phút. Khóa xét history/cấu hình/code và phiên bản dữ liệu, không chỉ câu hỏi. Xem [hợp đồng và giới hạn](chat-performance.md). Luồng agent bên dưới áp dụng khi miss/bypass cache.
+**Đo hiệu năng/cache (01/12/2026):** request thêm `use_cache` mặc định `true`; đặt `false` để không đọc/ghi cache. Response thêm `http_requests` (lần thử HTTP OpenAI kể cả retry) và `cache_hit`. `requests` vẫn đếm lượt agent. Cache hit giữ nguyên answer/sources/text_vi/stats nhưng `requests=0`, `http_requests=0`, `steps=[]`. Chỉ đáp án đã kiểm nguồn, đủ bản dịch và không cảnh báo được lưu, mặc định 10 phút. Khóa xét history/cấu hình/code và phiên bản dữ liệu, không chỉ câu hỏi. Xem [hợp đồng và giới hạn](chat-performance.md). Luồng agent bên dưới áp dụng khi miss/bypass cache.
 
-`POST /api/chat` giao câu hỏi cho **agent Gemini** (agentic RAG một agent). Agent tự quyết gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào trả lời; server chỉ chạy công cụ được gọi, giữ ngân sách và đối chiếu trích dẫn. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`.
+`POST /api/chat` giao câu hỏi cho **agent OpenAI** (agentic RAG một agent). Agent tự quyết gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào trả lời; server chỉ chạy công cụ được gọi, giữ ngân sách và đối chiếu trích dẫn. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`.
 
 Quy ước vai trong system prompt: trợ lý là Ashen Wan, người chơi mang vai Ashen One. Câu chỉ hỏi nhân vật chính/Ashen One là ai được trả `status=direct` với giải thích đây chính là nhân vật người chơi điều khiển (“chính là bạn”), không dựng nguồn giả. Đây là ngữ cảnh ứng dụng đã cấu hình, không phải bằng chứng cho cốt truyện/nhiệm vụ/chỉ số; các câu có nội dung game bổ sung vẫn phải tra và trích nguồn. “Bạn là ai?” vẫn hỏi trợ lý Ashen Wan. Không suy đoán danh tính ngoài đời của người dùng.
 
 ```text
-Lượt 1..N-1  Gemini gọi ≥ 1 công cụ (song song được, tối đa AGENT_MAX_TOOL_CALLS=4) hoặc final_answer
+Lượt 1..N-1  OpenAI gọi ≥ 1 công cụ (song song được, tối đa AGENT_MAX_TOOL_CALLS=4) hoặc final_answer
              server chạy công cụ (0 request), gửi kết quả gọn + turns_left cho lượt sau
 Lượt N       chỉ được gọi final_answer → luôn có câu trả lời       (N = AGENT_MAX_ROUNDS = 3)
 Sau cùng     đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số → answer + sources + stats
 ```
 
-Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; lượt 3 chỉ dự phòng khi còn thiếu thông tin. `AGENT_MAX_ROUNDS` nhận 1–3; vòng lặp cũng từ chối ngân sách lớn hơn 3. Mỗi lượt gọi lớp transport một lần; retry và model dự phòng có thể phát sinh thêm HTTP request, chưa được đếm riêng trong `requests`.
+Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; lượt 3 chỉ dự phòng khi còn thiếu thông tin. `AGENT_MAX_ROUNDS` nhận 1–3; vòng lặp cũng từ chối ngân sách lớn hơn 3. Mỗi lượt gọi lớp transport một lần; retry có thể phát sinh thêm HTTP request, chưa được đếm riêng trong `requests`.
 
 | Công cụ agent gọi | Việc |
 | --- | --- |
@@ -143,15 +147,15 @@ Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; 
 
 `search` nhận thêm `read_sections` (tối đa 3 nhóm section). Nhóm đầu xác định ngữ cảnh bắt buộc, ví dụ `location`; công cụ tìm trong pool rộng hơn (tối đa 4 × `limit`, không quá 32), bỏ qua đối tượng thiếu nhóm đầu, đọc một chunk mỗi nhóm cho tối đa 3 đối tượng có ngữ cảnh và bỏ trùng chunk. Phần này bổ sung tối đa 9 chunk ngoài kết quả tìm kiếm. Chỉ số gốc trong `get_entity`/`find_entity` xuất hiện một lần mỗi đối tượng trong từng kết quả; khi trích từ bảng chỉ số, dùng đúng nhãn nhận được như `STR req: 11`, không tự đổi thành tên trường khác.
 
-Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… Nếu model chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256, backend đổi từng mã sang số của nguồn đã qua kiểm trích dẫn, bỏ mã không hợp lệ và gộp ký hiệu trùng trong cùng nhóm. Mã có trong dữ liệu tra cứu nhưng chưa được trích dẫn hợp lệ cũng không tạo thành nguồn mới. `sources[].chunk_id` vẫn là metadata để đối chiếu; mã dài không được hiển thị trong phần chữ thay cho số nguồn. Web mở hộp khi bấm [n] bằng cách tra sources[].id trong chính response; dùng text/source_url đã trả, không thêm endpoint hoặc lượt Gemini.
+Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… Nếu model chèn `[chunk_id]` hoặc nhóm nhiều mã SHA-256, backend đổi từng mã sang số của nguồn đã qua kiểm trích dẫn, bỏ mã không hợp lệ và gộp ký hiệu trùng trong cùng nhóm. Mã có trong dữ liệu tra cứu nhưng chưa được trích dẫn hợp lệ cũng không tạo thành nguồn mới. `sources[].chunk_id` vẫn là metadata để đối chiếu; mã dài không được hiển thị trong phần chữ thay cho số nguồn. Web mở hộp khi bấm [n] bằng cách tra sources[].id trong chính response; dùng text/source_url đã trả, không thêm endpoint hoặc lượt OpenAI.
 
 Nếu tên chính xác tồn tại nhưng `get_entity` không tìm thấy nhóm section được yêu cầu, công cụ trả overview của đúng tên đó, kèm `requested_sections_missing` và lời nhắc không suy ra các thông tin còn thiếu từ overview. Việc này giúp agent đọc nguồn gốc trước khi tìm đối tượng liên quan, thay vì nhầm section không có với tên không tồn tại.
 
 **Kiểm trích dẫn.** Với `status=answer`, mỗi trích dẫn phải trỏ tới chunk công cụ đã trả trong câu hỏi này, và mỗi phần của đoạn trích (tách theo `;`, `,`, `…`) phải có nguyên văn trong chunk đó hoặc dòng chỉ số của nó (không phân biệt hoa thường, bỏ qua dấu câu). Trích dẫn sai bị bỏ cùng ký hiệu `[n]`, các ký hiệu còn lại được đánh số lại, `warnings` ghi số trích dẫn bị bỏ; không còn nguồn nào thì trả `insufficient_evidence=true`. URL trong chữ của model bị xóa, URL nguồn lấy từ PostgreSQL. Kiểm tra này bảo đảm nguồn có thật, chưa chứng minh mọi câu chữ được nguồn hỗ trợ; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
 
-**Model dự phòng và tự thử lại.** Khi Google trả HTTP 429 hoặc 5xx, ưu tiên chuyển sang `GEMINI_FALLBACK_MODEL` (mặc định `gemini-3.1-flash-lite`; để trống để tắt). Lỗi mạng, timeout, HTTP 5xx khi không còn model để chuyển, hoặc JSON/vỏ response hỏng/không hoàn tất được thử lại **tối đa một lần**, chờ 1 giây, dùng lại đúng payload và model đang lỗi. Một lần retry dùng chung cho cả hai model: tối đa 3 HTTP request/lượt, hoặc 2 khi tắt dự phòng. Thành công lần đầu không retry. Không thử lại cùng model với 429, lỗi key/quyền/cấu hình; cả hai hết quota thì dừng 429. Không chạy lại toàn câu hỏi hoặc công cụ đã hoàn tất; vẫn tối đa 3 lượt điều phối, lượt 3 chỉ final_answer.
+**Thử lại trong lượt.** OpenAI Responses dùng một model, không fallback. Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry một lần trong deadline; tôn trọng Retry-After/retry-after-ms hợp lệ, mặc định một giây. Không retry auth/config, hết credit, incomplete hoặc final sai. Tối đa hai HTTP/lượt, agent tối đa ba lượt/lần chạy. Service bắt đầu lại tối đa một lần chỉ khi thiếu thông tin/nguồn; không vì lỗi API. Tổng tối đa sáu lượt agent và mười hai lần thử HTTP/câu (không gồm judge offline). Xem [hợp đồng hiện tại](openai-migration.md).
 
-Timeout lần thử đầu là 120 giây; mọi retry/fallback dùng phần thời gian còn lại trong cửa sổ 150 giây của lượt đó, không cấp lại 120 giây mỗi lần. Chỉ thử lại khi còn đủ thời gian chờ. Bộ chấm offline dùng chung transport: timeout đầu 30 giây, cửa sổ 60 giây. Giới hạn này chặn bắt đầu lần thử mới quá hạn và giới hạn timeout I/O của lần thử; không phải cơ chế hủy toàn bộ tác vụ backend khi client ngắt kết nối. Response gọi công cụ/final_answer sai schema, trích dẫn sai hoặc thiếu bản dịch vẫn theo cơ chế kiểm hiện có, không được thêm lượt để sửa. Log retry/fallback chứa call_id, model, mã lỗi và số lần thử, không chứa key/payload.
+Timeout lần thử đầu là 120 giây; mọi retry dùng phần thời gian còn lại trong cửa sổ 150 giây của lượt đó, không cấp lại 120 giây mỗi lần. Chỉ thử lại khi còn đủ thời gian chờ. Bộ chấm offline dùng chung transport: timeout đầu 30 giây, cửa sổ 60 giây. Giới hạn này chặn bắt đầu lần thử mới quá hạn và giới hạn timeout I/O của lần thử; không phải cơ chế hủy toàn bộ tác vụ backend khi client ngắt kết nối. Response gọi công cụ/final_answer sai schema, trích dẫn sai hoặc thiếu bản dịch vẫn theo cơ chế kiểm hiện có, không được thêm lượt để sửa. Log retry chứa call_id, model, mã lỗi và số lần thử, không chứa key/payload.
 
 | Trường request | Ý nghĩa |
 | --- | --- |
@@ -176,7 +180,7 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `mode` | Luôn `agentic` với luồng agent (`structured`/`hybrid`/`semantic` giữ cho client cũ) |
 | `warnings` | Ghi chú khi có trích dẫn bị bỏ |
 | `stats` | Dòng chỉ số agent chọn (`stat_ids`), số đọc thẳng từ bảng `facts`: `[{entity, table, level, infusion, attributes, source_url}]` |
-| `requests` | Số lượt agent đã dùng; cũng hiện dưới dạng `requests=N` trên dòng log terminal của câu hỏi, chưa cộng riêng HTTP request do retry/model dự phòng |
+| `requests` | Số lượt agent đã dùng; cũng hiện dưới dạng `requests=N` trên dòng log terminal của câu hỏi, chưa cộng riêng HTTP request do retry |
 | `steps` | Công cụ agent đã gọi theo thứ tự, ví dụ `get_variant(name='Claymore', level='+10', …)` |
 | `needs_clarification` | `true` khi agent hỏi lại (câu không nêu gì và lịch sử không rõ) |
 | `unverified` | `true` khi agent có trả lời nhưng không trích dẫn nào khớp nguyên văn bằng chứng (lỗi trích dẫn, không phải thiếu dữ liệu); `answer` là thông báo "Không xác minh được nguồn…", `insufficient_evidence` cũng `true` |
@@ -184,9 +188,9 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 
 Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` → agent gọi song song `get_variant` cho hai vũ khí rồi `final_answer`: `requests=2`, `stats` có hai dòng (Physical 255 và 190), mỗi dòng có `source_url`.
 
-Gửi câu hỏi, khai báo công cụ và kết quả công cụ tới Google bằng HTTPS, timeout ban đầu 120 giây và thêm 30 giây dự phòng chung cho retry/fallback như trên; `store=false` nên mỗi request gửi lại hội thoại của câu hỏi này (kể cả các step suy luận của Gemini, như API yêu cầu). Mỗi chunk có preview `text` 400 ký tự và toàn văn `source_text` tối đa 8.000 ký tự; toàn văn chỉ được bổ sung một lần/chunk vào lịch sử. Prompt yêu cầu dịch toàn bộ `source_text` của mọi chunk được trích trong cùng `final_answer`, không dùng thêm lượt. Trần đầu ra agent là 65.536 token, bộ chấm offline vẫn 2.048 token và timeout ban đầu 30 giây. Nguồn dài/retry làm tăng quota và thời gian; web chờ tối đa 500 giây, có thể hủy.
+Gửi câu hỏi, khai báo công cụ và kết quả công cụ tới Google bằng HTTPS, timeout ban đầu 120 giây và thêm 30 giây dự phòng chung cho retry như trên; `store=false` nên mỗi request gửi lại hội thoại của câu hỏi này (kể cả các step suy luận của OpenAI, như API yêu cầu). Mỗi chunk có preview `text` 400 ký tự và toàn văn `source_text` tối đa 8.000 ký tự; toàn văn chỉ được bổ sung một lần/chunk vào lịch sử. Prompt yêu cầu dịch toàn bộ `source_text` của mọi chunk được trích trong cùng `final_answer`, không dùng thêm lượt. Trần đầu ra agent là 16.384 token, bộ chấm offline vẫn 2.048 token và timeout ban đầu 30 giây. Nguồn dài/retry làm tăng quota và thời gian; web chờ tối đa 500 giây, có thể hủy.
 
-`source_translations` gắn theo chunk_id sau khi kiểm quote; bản dịch không tự tạo nguồn mới. Server kiểm kiểu và liên kết nguồn, chưa xác minh ngữ nghĩa/độ đầy đủ của bản dịch bằng một model khác. Web giữ nguyên `text` gốc trong Nguồn tham khảo để đối chiếu; khung Trích nội dung chỉ gộp `text_vi`. Phạm vi dịch là toàn bộ văn bản **đang hiển thị** của mỗi chunk, không phải toàn bộ trang wiki. `store=false` không có nghĩa Google không áp dụng chính sách xử lý dữ liệu của gói dịch vụ. Xem [Interactions API](https://aistudio.google.com/docs/interactions-overview) và [function calling](https://aistudio.google.com/docs/function-calling).
+source_translations gắn theo chunk_id sau khi kiểm quote; server chưa tự chứng minh mọi ý/bản dịch đúng bằng một model khác. Giữ text gốc để đối chiếu. store=false là chế độ stateless, không phải khẳng định mọi chính sách lưu/xử lý dữ liệu đều tắt. Xem [Responses](https://developers.openai.com/api/docs/guides/function-calling) và [chính sách dữ liệu](https://developers.openai.com/api/docs/guides/your-data).
 
 ### Khi API hỏi lại
 
@@ -198,10 +202,10 @@ Lỗi riêng của `/api/chat`:
 
 | HTTP | Trường hợp |
 | --- | --- |
-| 429 | Gemini báo hết hạn mức hoặc quá nhiều yêu cầu |
-| 502 | Gemini từ chối request/model, không gọi công cụ nào, hoặc trả `final_answer` sai schema |
-| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được Gemini hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
-| 504 | Một lượt gọi Gemini timeout |
+| 429 | OpenAI báo hết hạn mức hoặc quá nhiều yêu cầu |
+| 502 | OpenAI từ chối request/model, không gọi công cụ nào, hoặc trả `final_answer` sai schema |
+| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được OpenAI hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
+| 504 | Một lượt gọi OpenAI timeout |
 
 Chẩn đoán nội bộ 502 (02/12/2026): terminal có event `agent_output_error` cho `no_tool_call` hoặc `invalid_final_answer`, cùng trace/lượt/model thực tế và trường/loại lỗi validation đã lọc. Status/response API và thông báo UI giữ nguyên trong bước 1. [Cách đọc log](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), [kiểm chứng](agent-output-diagnostics-evaluation.json).
 

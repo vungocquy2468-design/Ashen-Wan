@@ -1,6 +1,8 @@
 # Kiểm tra hỏi đáp thực tế — 29/11/2026
 
-> **Lưu ý:** báo cáo này ghi lại thời điểm còn query planner. Planner đã bị bỏ sau đó để mỗi câu hỏi chỉ gọi Gemini một lần; xem [decisions.md](decisions.md#29112026--bỏ-planner-gemini-mỗi-câu-hỏi-đúng-một-request).
+**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt/lần chạy; service bắt đầu lại một lần khi thiếu thông tin/nguồn, tổng tối đa sáu lượt/câu. Không bắt đầu lại vì lỗi API. [Hợp đồng](chat-restart.md). Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
+
+> **Lưu ý:** báo cáo này ghi lại thời điểm còn query planner. Planner đã bị bỏ sau đó để mỗi câu hỏi chỉ gọi nhà cung cấp cũ một lần; xem [decisions.md](decisions.md#29112026--bỏ-planner-legacy-mỗi-câu-hỏi-đúng-một-request).
 
 **Phạm vi được duyệt:** chạy thử, đối chiếu và đề xuất; chưa sửa code, prompt hoặc dữ liệu.
 
@@ -12,7 +14,7 @@
 - Chấm lượt cuối của mỗi payload trong đợt chính: **70 đạt**, **17 cần sửa**, **3 chưa xác minh do dịch vụ**. Không xóa kết quả lỗi đầu tiên khi lượt chẩn đoán sau thành công.
 - “Đạt” nghĩa là chưa thấy lỗi theo tiêu chí dưới đây trong lượt đã ghi nhận; không phải cam kết câu này luôn thành công hoặc toàn bộ kiến thức game đã được xác minh.
 - Thời gian đợt chính: **12:18:00 29/11/2026 → 12:32:36 29/11/2026**, giờ Việt Nam.
-- Backend thực tế: CPU; Qwen/Qwen3-Embedding-0.6B, revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`, 1.024 chiều, normalization bật. Gemini: `gemini-3.5-flash-lite`.
+- Backend thực tế: CPU; Qwen/Qwen3-Embedding-0.6B, revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`, 1.024 chiều, normalization bật. nhà cung cấp cũ: `legacy-3.5-lightweight-model`.
 
 | Nhóm | Số payload | Đạt | Cần sửa | Chưa xác minh do dịch vụ |
 | --- | ---: | ---: | ---: | ---: |
@@ -32,7 +34,7 @@ Tiêu chí: câu có đủ điều kiện cần có đáp án đúng trọng tâ
 
 ### A. Bộ kiểm tra tên chặn cả thuật ngữ mô tả và kế hoạch bị trả 502
 
-Các mã lỗi cùng thông báo `Gemini inserted an entity absent from the question context`: C01, C31, C33, C37, C39, C58, C60, C66, C68, C73.
+Các mã lỗi cùng thông báo `nhà cung cấp cũ inserted an entity absent from the question context`: C01, C31, C33, C37, C39, C58, C60, C66, C68, C73.
 
 Đây là chốt kiểm tra trong `plan_question()`, xảy ra trước bước viết đáp án. Thông báo này không đủ chứng minh model đã bịa một nhân vật: bộ kiểm tra hiện tìm mọi tên trong database xuất hiện trong query, qua tất cả danh mục, rồi xem tên mới là không hợp lệ. Không được giải quyết bằng cách bỏ hoàn toàn kiểm tra hoặc cho phép model tự bịa ID/tên.
 
@@ -64,7 +66,7 @@ C36 có thông tin sách có nguồn nhưng chuỗi trả về bị biến dạn
 
 **Đề xuất:** yêu cầu rõ tiếng Việt có dấu, giữ tên game bằng tiếng Anh, đưa chất lượng đọc hiểu vào tiêu chí chấm và chạy lại các ca này sau sửa. Không chữa bằng bảng thay từ riêng cho từng NPC. Chưa khẳng định một thay đổi prompt sẽ loại bỏ hoàn toàn lỗi sinh văn bản.
 
-### E. Giới hạn và lỗi Gemini
+### E. Giới hạn và lỗi nhà cung cấp cũ
 
 Đã gặp 429 và 503. Các lỗi này phải được ghi riêng khỏi lỗi tra cứu hoặc dữ liệu. Giảm nhịp gọi giúp các trường hợp 429 đầu được chạy tiếp; điều đó không chứng minh mọi lỗi quota đều chỉ cần chờ là hết.
 
@@ -96,7 +98,7 @@ Không cần đổi model embedding, tạo collection mới hoặc tạo lại t
 
 ## 4. Lượt chẩn đoán và thử lại
 
-Các lượt dưới đây chạy sau đợt chính; không thay thế kết quả của 90 payload ở mục 5. Kế hoạch do Gemini sinh có thể khác giữa các lượt. Không suy rằng kế hoạch ở lượt lặp lại chính là kế hoạch đã gây lỗi HTTP ban đầu.
+Các lượt dưới đây chạy sau đợt chính; không thay thế kết quả của 90 payload ở mục 5. Kế hoạch do nhà cung cấp cũ sinh có thể khác giữa các lượt. Không suy rằng kế hoạch ở lượt lặp lại chính là kế hoạch đã gây lỗi HTTP ban đầu.
 
 Chẩn đoán service có ghi nhận kế hoạch, kết quả `/api/search` và draft generator. Để dùng lại model đang nạp trong API, bước retrieve của lượt chẩn đoán gọi GET search vào backend hiện có; không nạp thêm model hoặc ghi dữ liệu. Đây là lượt chạy lại có quan sát, không phải log nội bộ của lượt POST trước.
 
@@ -121,7 +123,7 @@ Kế hoạch nhận được:
 }
 ```
 
-Lỗi quan sát: `502` — Gemini inserted an entity absent from the question context.
+Lỗi quan sát: `502` — nhà cung cấp cũ inserted an entity absent from the question context.
 
 ### C26 — chẩn đoán lặp lại
 
@@ -238,7 +240,7 @@ Kết quả lượt chẩn đoán: Karla là huấn luyện viên các loại ph
 
 ### C58 — chẩn đoán lặp lại
 
-Lỗi quan sát: `503` — Gemini temporarily unavailable; try again later.
+Lỗi quan sát: `503` — nhà cung cấp cũ temporarily unavailable; try again later.
 
 ### C59 — chẩn đoán lặp lại
 
@@ -298,7 +300,7 @@ Kế hoạch nhận được:
 }
 ```
 
-Lỗi quan sát: `502` — Gemini inserted an entity absent from the question context.
+Lỗi quan sát: `502` — nhà cung cấp cũ inserted an entity absent from the question context.
 
 ### C70 — chẩn đoán lặp lại
 
@@ -370,7 +372,7 @@ Kế hoạch nhận được:
 }
 ```
 
-Lỗi quan sát: `503` — Gemini temporarily unavailable; try again later.
+Lỗi quan sát: `503` — nhà cung cấp cũ temporarily unavailable; try again later.
 
 Bằng chứng tra cứu: Seeker of the Spurned / npcs / lore, Seeker of the Spurned / npcs / item_drops, Seeker of the Spurned / npcs / general_information > Equipment, Alva, Seeker of the Spurned / npcs / location, Alva, Seeker of the Spurned / npcs / general_information.
 
@@ -512,11 +514,11 @@ Nhóm: hội thoại/hướng dẫn, fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `7.57` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -1279,11 +1281,11 @@ Nhóm: hội thoại/hướng dẫn.
 
 HTTP `502`; `3.44` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -1328,11 +1330,11 @@ Nhóm: hội thoại/hướng dẫn.
 
 HTTP `502`; `1.63` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -1430,11 +1432,11 @@ Nhóm: hội thoại/hướng dẫn.
 
 HTTP `502`; `1.84` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -1480,11 +1482,11 @@ Nhóm: hội thoại/hướng dẫn.
 
 HTTP `502`; `1.97` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -1847,11 +1849,11 @@ Nhóm: biến thể ngôn ngữ bổ sung.
 
 HTTP `503`; `6.59` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini temporarily unavailable; try again later
+**Nhận xét:** nhà cung cấp cũ temporarily unavailable; try again later
 
 **Phản hồi nguyên văn:**
 
-Gemini temporarily unavailable; try again later
+nhà cung cấp cũ temporarily unavailable; try again later
 
 
 </details>
@@ -1975,11 +1977,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `1.61` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -2023,11 +2025,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `5.11` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -2182,11 +2184,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `1.58` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -2231,11 +2233,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `7.48` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -2353,11 +2355,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `502`; `11.08` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini inserted an entity absent from the question context
+**Nhận xét:** nhà cung cấp cũ inserted an entity absent from the question context
 
 **Phản hồi nguyên văn:**
 
-Gemini inserted an entity absent from the question context
+nhà cung cấp cũ inserted an entity absent from the question context
 
 
 </details>
@@ -2377,11 +2379,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `503`; `14.74` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini temporarily unavailable; try again later
+**Nhận xét:** nhà cung cấp cũ temporarily unavailable; try again later
 
 **Phản hồi nguyên văn:**
 
-Gemini temporarily unavailable; try again later
+nhà cung cấp cũ temporarily unavailable; try again later
 
 
 </details>
@@ -2401,11 +2403,11 @@ Nhóm: fixture tra cứu dùng lại cho chat.
 
 HTTP `503`; `1.9` giây; mode `—`; needs_clarification `—`; insufficient_evidence `—`.
 
-**Nhận xét:** Gemini temporarily unavailable; try again later
+**Nhận xét:** nhà cung cấp cũ temporarily unavailable; try again later
 
 **Phản hồi nguyên văn:**
 
-Gemini temporarily unavailable; try again later
+nhà cung cấp cũ temporarily unavailable; try again later
 
 
 </details>
@@ -2804,9 +2806,9 @@ backend/app/api/routes/chat.py               ← Nhận POST /api/chat và ánh 
 └── services/chat_service.py: answer_question ← Điều phối và tạo response
     ├── rag/query_planner.py: plan_question   ← Hỏi lại hoặc lập/kiểm tra kế hoạch
     │   ├── storage/postgres/repositories.py ← Tên, ứng viên và biến thể có thật
-    │   └── rag/prompts/query_planner.md      ← Chỉ dẫn lập truy vấn cho Gemini
+    │   └── rag/prompts/query_planner.md      ← Chỉ dẫn lập truy vấn cho nhà cung cấp cũ
     ├── rag/retriever.py: retrieve           ← Tra cứu SQL + vector, gộp bằng chứng
-    ├── rag/generator.py: generate          ← Gửi câu gốc và bằng chứng cho Gemini
+    ├── rag/generator.py: generate          ← Gửi câu gốc và bằng chứng cho nhà cung cấp cũ
     │   └── rag/prompts/answer.md             ← Chỉ trả lời có căn cứ
     └── rag/citations.py                     ← Kiểm tra và hiển thị nguồn
 ```

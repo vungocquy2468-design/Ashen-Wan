@@ -663,8 +663,8 @@
   ],
   "google_http_calls_total": 0,
   "limitations": [
-    "Only model transport and translations are fixtures; no claim about real Gemini answer/translation quality or tool-choice reliability",
-    "HTTP timings are warm local Docker web-proxy measurements, not Internet or Gemini latency",
+    "Only model transport and translations are fixtures; no claim about real legacy_provider answer/translation quality or tool-choice reliability",
+    "HTTP timings are warm local Docker web-proxy measurements, not Internet or legacy_provider latency",
     "Browser intercepts captured /api/chat response; media requests use real proxy/API/files",
     "No game-data ingest/reindex, router, new tool, image embeddings or extra agent rounds; only image metadata imported",
     "Photos identify objects and do not depict pickup locations; step 7 is pending user approval",

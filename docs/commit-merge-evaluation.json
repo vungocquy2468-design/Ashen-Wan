@@ -11,7 +11,7 @@
   "new_commits_before_merge": [
     {
       "commit": "1d1ce3d",
-      "subject": "fix: diagnose invalid Gemini output without logging private data",
+      "subject": "fix: diagnose invalid legacy_provider output without logging private data",
       "files": 6
     },
     {

@@ -1934,7 +1934,7 @@
     }
   },
   "limitations": [
-    "No real Gemini request: mocked output does not measure model translation quality or latency.",
+    "No real legacy_provider request: mocked output does not measure model translation quality or latency.",
     "125 of 371 extra roots have no suitable candidate in the verified source layout; no guessed replacement.",
     "Seven original exceptions remain: global coverage 1450/1582, not every image on Wikidot.",
     "Location photos depict areas, not item pickup maps. Files preserve original bytes; browser lazy-loads first four.",

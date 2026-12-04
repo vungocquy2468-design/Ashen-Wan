@@ -326,7 +326,7 @@
     "media_data_changed": false,
     "agent_round_budget_changed": false
   },
-  "gemini_google_http_calls": 0,
+  "legacy_llm_google_http_calls": 0,
   "limitations": [
     "Chat responses intercepted with UI fixtures and real step-4 image metadata; no real model answer quality measured",
     "Six-ID gallery case reuses one photo; only one Estus Shard photo exists in reviewed data",

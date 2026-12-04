@@ -61,7 +61,7 @@
     "backend Docker build and runtime migration successful",
     "cache version updated; all other local environment values preserved"
   ],
-  "gemini_calls": 0,
+  "legacy_llm_calls": 0,
   "not_implemented": [
     "images in ChatResponse",
     "gallery",

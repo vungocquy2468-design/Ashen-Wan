@@ -257,5 +257,5 @@
   ],
   "total_agent_rounds": 8,
   "http_fallback_requests_counted_separately": false,
-  "review": "Initial responses copied English and one 400-character preview; final responses translate all displayed sources including the end of the 638-character Abyss Watchers lore. Main answer and original sources remain separate. Final answer formatter additionally removes overescaped quotation marks; this last formatting-only change was unit-tested without further Gemini calls."
+  "review": "Initial responses copied English and one 400-character preview; final responses translate all displayed sources including the end of the 638-character Abyss Watchers lore. Main answer and original sources remain separate. Final answer formatter additionally removes overescaped quotation marks; this last formatting-only change was unit-tested without further legacy_provider calls."
 }

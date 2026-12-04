@@ -63,14 +63,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "11e34695d39f4753",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1634.98
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "11e34695d39f4753",
               "elapsed_ms": 1662.161,
               "status": "ok",
@@ -85,14 +85,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "11e34695d39f4753",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1364.713
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "11e34695d39f4753",
               "elapsed_ms": 1377.847,
               "status": "ok",
@@ -107,14 +107,14 @@
               "round": 2
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "11e34695d39f4753",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2907.622
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "11e34695d39f4753",
               "elapsed_ms": 2920.311,
               "status": "ok",
@@ -129,7 +129,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 6574.446,
-              "gemini_turn_ms": 5960.319,
+              "legacy_llm_turn_ms": 5960.319,
               "tool_ms": 556.444
             }
           ],
@@ -190,14 +190,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "5d9d5239aa2e43de",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1487.628
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "5d9d5239aa2e43de",
               "elapsed_ms": 1501.51,
               "status": "ok",
@@ -212,14 +212,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "5d9d5239aa2e43de",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 8831.847
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "5d9d5239aa2e43de",
               "elapsed_ms": 8845.415,
               "status": "ok",
@@ -234,7 +234,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 10392.446,
-              "gemini_turn_ms": 10346.925,
+              "legacy_llm_turn_ms": 10346.925,
               "tool_ms": 43.76
             }
           ],
@@ -331,14 +331,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "15d5396f411a4851",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2327.717
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "15d5396f411a4851",
               "elapsed_ms": 2342.367,
               "status": "ok",
@@ -361,14 +361,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "15d5396f411a4851",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3066.544
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "15d5396f411a4851",
               "elapsed_ms": 3079.704,
               "status": "ok",
@@ -383,7 +383,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 5476.155,
-              "gemini_turn_ms": 5422.071,
+              "legacy_llm_turn_ms": 5422.071,
               "tool_ms": 52.749
             }
           ],
@@ -438,14 +438,14 @@
           ],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "033014223aff4ef8",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1496.522
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "033014223aff4ef8",
               "elapsed_ms": 1517.304,
               "status": "ok",
@@ -468,14 +468,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "033014223aff4ef8",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2835.706
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "033014223aff4ef8",
               "elapsed_ms": 2848.505,
               "status": "ok",
@@ -490,14 +490,14 @@
               "round": 2
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "033014223aff4ef8",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2754.638
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "033014223aff4ef8",
               "elapsed_ms": 2768.852,
               "status": "ok",
@@ -512,7 +512,7 @@
               "tool_calls": 3,
               "cache": "bypass",
               "total_ms": 7212.493,
-              "gemini_turn_ms": 7134.661,
+              "legacy_llm_turn_ms": 7134.661,
               "tool_ms": 76.354
             }
           ],
@@ -563,14 +563,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "a10e6ca255b54054",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1662.495
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "a10e6ca255b54054",
               "elapsed_ms": 1678.395,
               "status": "ok",
@@ -585,14 +585,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "a10e6ca255b54054",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 4451.94
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "a10e6ca255b54054",
               "elapsed_ms": 4463.952,
               "status": "ok",
@@ -607,7 +607,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 7707.448,
-              "gemini_turn_ms": 6142.347,
+              "legacy_llm_turn_ms": 6142.347,
               "tool_ms": 1564.043
             }
           ],
@@ -687,14 +687,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "927d796b357b49ec",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1258.287
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "927d796b357b49ec",
               "elapsed_ms": 1271.004,
               "status": "ok",
@@ -709,21 +709,21 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "927d796b357b49ec",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 503,
               "elapsed_ms": 2056.888
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "927d796b357b49ec",
-              "model": "gemini-3.1-flash-lite",
+              "model": "legacy-3.1-lightweight-model",
               "status": 200,
               "elapsed_ms": 3162.363
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "927d796b357b49ec",
               "elapsed_ms": 5247.647,
               "status": "ok",
@@ -738,7 +738,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 6528.972,
-              "gemini_turn_ms": 6518.651,
+              "legacy_llm_turn_ms": 6518.651,
               "tool_ms": 8.95
             }
           ],
@@ -808,14 +808,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "4e1809ec98bb4892",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1298.271
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "4e1809ec98bb4892",
               "elapsed_ms": 1319.247,
               "status": "ok",
@@ -830,14 +830,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "4e1809ec98bb4892",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 4077.462
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "4e1809ec98bb4892",
               "elapsed_ms": 4090.423,
               "status": "ok",
@@ -852,7 +852,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 5746.11,
-              "gemini_turn_ms": 5409.67,
+              "legacy_llm_turn_ms": 5409.67,
               "tool_ms": 159.05
             }
           ],
@@ -893,14 +893,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "29d40e3725b64291",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2028.528
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "29d40e3725b64291",
               "elapsed_ms": 2042.041,
               "status": "ok",
@@ -915,14 +915,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "29d40e3725b64291",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 4366.536
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "29d40e3725b64291",
               "elapsed_ms": 4379.36,
               "status": "ok",
@@ -937,7 +937,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 6478.494,
-              "gemini_turn_ms": 6421.401,
+              "legacy_llm_turn_ms": 6421.401,
               "tool_ms": 55.686
             }
           ],
@@ -1034,14 +1034,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "9ec2f39bd4b1473d",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2623.085
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "9ec2f39bd4b1473d",
               "elapsed_ms": 2641.16,
               "status": "ok",
@@ -1064,14 +1064,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "9ec2f39bd4b1473d",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3810.272
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "9ec2f39bd4b1473d",
               "elapsed_ms": 3825.47,
               "status": "ok",
@@ -1086,7 +1086,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 6535.215,
-              "gemini_turn_ms": 6466.63,
+              "legacy_llm_turn_ms": 6466.63,
               "tool_ms": 66.801
             }
           ],
@@ -1138,14 +1138,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "84551c35de6c46aa",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1470.618
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "84551c35de6c46aa",
               "elapsed_ms": 1486.221,
               "status": "ok",
@@ -1160,14 +1160,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "84551c35de6c46aa",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1447.858
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "84551c35de6c46aa",
               "elapsed_ms": 1463.763,
               "status": "ok",
@@ -1182,14 +1182,14 @@
               "round": 2
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "84551c35de6c46aa",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2688.182
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "84551c35de6c46aa",
               "elapsed_ms": 2701.865,
               "status": "ok",
@@ -1204,7 +1204,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 5684.453,
-              "gemini_turn_ms": 5651.849,
+              "legacy_llm_turn_ms": 5651.849,
               "tool_ms": 31.25
             }
           ],
@@ -1266,14 +1266,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "9e0379536fa643a3",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3511.067
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "9e0379536fa643a3",
               "elapsed_ms": 3526.752,
               "status": "ok",
@@ -1288,14 +1288,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "9e0379536fa643a3",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1496.304
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "9e0379536fa643a3",
               "elapsed_ms": 1509.455,
               "status": "ok",
@@ -1310,14 +1310,14 @@
               "round": 2
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "9e0379536fa643a3",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 6229.599
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "9e0379536fa643a3",
               "elapsed_ms": 6242.835,
               "status": "ok",
@@ -1332,7 +1332,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 14036.537,
-              "gemini_turn_ms": 11279.042,
+              "legacy_llm_turn_ms": 11279.042,
               "tool_ms": 2755.309
             }
           ],
@@ -1373,14 +1373,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "fd7e93c175414692",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1295.884
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "fd7e93c175414692",
               "elapsed_ms": 1310.789,
               "status": "ok",
@@ -1395,14 +1395,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "fd7e93c175414692",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 5287.532
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "fd7e93c175414692",
               "elapsed_ms": 5299.896,
               "status": "ok",
@@ -1417,7 +1417,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 6622.683,
-              "gemini_turn_ms": 6610.685,
+              "legacy_llm_turn_ms": 6610.685,
               "tool_ms": 10.705
             }
           ],
@@ -1477,14 +1477,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "372a5a0052134fb2",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1527.684
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "372a5a0052134fb2",
               "elapsed_ms": 1541.943,
               "status": "ok",
@@ -1499,14 +1499,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "372a5a0052134fb2",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 4092.028
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "372a5a0052134fb2",
               "elapsed_ms": 4106.338,
               "status": "ok",
@@ -1521,7 +1521,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 5777.552,
-              "gemini_turn_ms": 5648.282,
+              "legacy_llm_turn_ms": 5648.282,
               "tool_ms": 48.714
             }
           ],
@@ -1562,14 +1562,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "ae5ad11583714c9a",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2536.008
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "ae5ad11583714c9a",
               "elapsed_ms": 2549.523,
               "status": "ok",
@@ -1584,14 +1584,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "ae5ad11583714c9a",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3566.532
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "ae5ad11583714c9a",
               "elapsed_ms": 3580.225,
               "status": "ok",
@@ -1606,7 +1606,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 6164.595,
-              "gemini_turn_ms": 6129.748,
+              "legacy_llm_turn_ms": 6129.748,
               "tool_ms": 33.689
             }
           ],
@@ -1703,14 +1703,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "8d5d07b6ef7444ce",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1741.909
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "8d5d07b6ef7444ce",
               "elapsed_ms": 1757.483,
               "status": "ok",
@@ -1733,14 +1733,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "8d5d07b6ef7444ce",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3805.292
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "8d5d07b6ef7444ce",
               "elapsed_ms": 3818.566,
               "status": "ok",
@@ -1755,7 +1755,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 5778.81,
-              "gemini_turn_ms": 5576.05,
+              "legacy_llm_turn_ms": 5576.05,
               "tool_ms": 199.217
             }
           ],
@@ -1827,14 +1827,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "e06d2b3600164e42",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1409.25
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "e06d2b3600164e42",
               "elapsed_ms": 1425.573,
               "status": "ok",
@@ -1849,14 +1849,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "e06d2b3600164e42",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 2168.586
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "e06d2b3600164e42",
               "elapsed_ms": 2182.699,
               "status": "ok",
@@ -1871,14 +1871,14 @@
               "round": 2
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "e06d2b3600164e42",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 3699.604
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "e06d2b3600164e42",
               "elapsed_ms": 3715.733,
               "status": "ok",
@@ -1893,7 +1893,7 @@
               "tool_calls": 2,
               "cache": "bypass",
               "total_ms": 7385.899,
-              "gemini_turn_ms": 7324.004,
+              "legacy_llm_turn_ms": 7324.004,
               "tool_ms": 42.804
             }
           ],
@@ -1964,14 +1964,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "caaff7fe43d04852",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1334.666
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "caaff7fe43d04852",
               "elapsed_ms": 1350.992,
               "status": "ok",
@@ -1986,14 +1986,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "caaff7fe43d04852",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 5933.588
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "caaff7fe43d04852",
               "elapsed_ms": 5947.41,
               "status": "ok",
@@ -2008,7 +2008,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 9389.893,
-              "gemini_turn_ms": 7298.403,
+              "legacy_llm_turn_ms": 7298.403,
               "tool_ms": 2090.149
             }
           ],
@@ -2088,14 +2088,14 @@
           "problems": [],
           "events": [
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "eb1c1a8f5ba04fe8",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 1348.722
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "eb1c1a8f5ba04fe8",
               "elapsed_ms": 1364.799,
               "status": "ok",
@@ -2110,14 +2110,14 @@
               "round": 1
             },
             {
-              "event": "gemini_http",
+              "event": "legacy_llm_http",
               "trace_id": "eb1c1a8f5ba04fe8",
-              "model": "gemini-3.5-flash-lite",
+              "model": "legacy-3.5-lightweight-model",
               "status": 200,
               "elapsed_ms": 4417.609
             },
             {
-              "event": "gemini_turn",
+              "event": "legacy_llm_turn",
               "trace_id": "eb1c1a8f5ba04fe8",
               "elapsed_ms": 4431.511,
               "status": "ok",
@@ -2132,7 +2132,7 @@
               "tool_calls": 1,
               "cache": "bypass",
               "total_ms": 5808.325,
-              "gemini_turn_ms": 5796.31,
+              "legacy_llm_turn_ms": 5796.31,
               "tool_ms": 11.204
             }
           ],
@@ -9061,11 +9061,11 @@
     "backend_build_and_health": "passed",
     "web_proxy_health": "passed"
   },
-  "total_gemini_agent_rounds": 41,
-  "total_gemini_http_attempts": 42,
+  "total_legacy_llm_agent_rounds": 41,
+  "total_legacy_llm_http_attempts": 42,
   "limitations": [
     "Six selected chat cases per phase, one run each; not an estimate of stable performance over all questions.",
-    "Gemini chose different tools/sections between phases; round changes cannot be attributed to SQL ordering alone. Exact tool replay separately verifies coverage.",
+    "legacy_provider chose different tools/sections between phases; round changes cannot be attributed to SQL ordering alone. Exact tool replay separately verifies coverage.",
     "check_case checks expected names, selected values, citations/status/stats; it is not a complete semantic faithfulness judge.",
     "A01 included an unsupported speed/reach/moveset caveat in both baseline and final answers; this preexisting content issue remains and was not fixed by retrieval balancing.",
     "The search-only floor suite does not exercise named-entity section balancing directly; the four Postgres regressions and exact replay cover that path.",
