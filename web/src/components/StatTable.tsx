@@ -16,7 +16,7 @@ function groupByTable(rows: StatRow[]): StatRow[][] {
   return [...groups.values()];
 }
 
-/** Bảng chỉ số do backend đọc thẳng từ database (không qua Gemini), mỗi dòng có nguồn. */
+/** Bảng chỉ số do backend đọc thẳng từ database, mỗi dòng có nguồn. */
 export default function StatTable({ rows }: { rows: StatRow[] }) {
   if (!rows.length) return null;
   return <section className="stats" aria-label="Bảng chỉ số">

@@ -43,7 +43,7 @@ help:
 	@echo "make ingest           - Import CSV into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
 	@echo "make evaluate         - Evaluate names, variants, facts and semantic retrieval using CPU"
-	@echo "make evaluate-chat    - Regression-test /api/chat answers with real Gemini (uses quota)"
+	@echo "make evaluate-chat    - Regression-test /api/chat answers with real OpenAI (uses paid tokens)"
 	@echo "make build-gpu        - Build optional NVIDIA GPU image"
 	@echo "make check-gpu        - Check CUDA and cached model without database writes"
 	@echo "make index-gpu        - Index using GPU (do not run alongside make index)"
@@ -172,9 +172,9 @@ SEARCH_TOOL ?=
 evaluate: up
 	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(SEARCH_TOOL),--search-tool)
 
-# Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi Gemini nên tốn hạn mức.
+# Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi OpenAI nên tốn hạn mức.
 # Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.
-# JUDGE=1: thêm 1 request mỗi câu để Gemini chấm độ trung thực so với nguồn.
+# JUDGE=1: thêm 1 request mỗi câu để OpenAI chấm độ trung thực so với nguồn.
 ONLY ?=
 JUDGE ?=
 evaluate-chat: up

@@ -11,7 +11,7 @@ from app.api.routes import chat
 from app.api.schemas.chat import ChatResponse
 from app.main import app
 from app.rag.embeddings import EmbeddingError
-from app.rag.generator import GeminiError
+from app.rag.generator import ModelError
 from app.storage.qdrant.client import get_client
 
 
@@ -88,8 +88,8 @@ def test_swagger_example_does_not_send_placeholder_table_name(client):
     assert schema["examples"] == [{"query": "Rosaria có thể giúp gì cho người chơi?"}]
 
 
-@pytest.mark.parametrize("error,expected", [(GeminiError("Quota exceeded", 429), 429),
-    (GeminiError("Timed out", 504), 504), (GeminiError("Invalid answer", 502), 502),
+@pytest.mark.parametrize("error,expected", [(ModelError("Quota exceeded", 429), 429),
+    (ModelError("Timed out", 504), 504), (ModelError("Invalid answer", 502), 502),
     (EmbeddingError("private embedding config"), 503), (httpx.ConnectError("private address"), 503)])
 def test_chat_errors_are_safe(client, monkeypatch, error, expected):
     monkeypatch.setattr(chat, "answer_question", Mock(side_effect=error))
@@ -98,7 +98,7 @@ def test_chat_errors_are_safe(client, monkeypatch, error, expected):
     assert "private" not in response.text
 
 
-@pytest.mark.parametrize("requests", [1, 2, 3])
+@pytest.mark.parametrize("requests", [1, 2, 3, 4, 5, 6])
 def test_terminal_log_shows_the_same_agent_requests_as_the_response(client, monkeypatch, access_log, requests):
     monkeypatch.setattr(chat, "answer_question", Mock(return_value=ChatResponse(
         answer="Ok", sources=[], insufficient_evidence=False, mode="agentic", warnings=[], requests=requests)))
@@ -110,8 +110,8 @@ def test_terminal_log_shows_the_same_agent_requests_as_the_response(client, monk
     assert "requests=" not in access_log.messages[-1]
 
 
-def test_terminal_log_does_not_claim_zero_requests_when_gemini_fails(client, monkeypatch, access_log):
-    monkeypatch.setattr(chat, "answer_question", Mock(side_effect=GeminiError("Quota exceeded", 429)))
+def test_terminal_log_does_not_claim_zero_requests_when_model_fails(client, monkeypatch, access_log):
+    monkeypatch.setattr(chat, "answer_question", Mock(side_effect=ModelError("Quota exceeded", 429)))
     assert client.post("/api/chat", json={"query": "Fire Keeper là ai?"}).status_code == 429
     [line] = [record.message for record in access_log.records if record.name == middleware.logger.name]
     assert "requests=?" in line.split() and "requests=0" not in line.split()

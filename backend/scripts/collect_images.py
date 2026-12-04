@@ -1,4 +1,4 @@
-"""Collect one reviewed image at a time; no database or Gemini calls."""
+"""Collect one reviewed image at a time; no database or model calls."""
 import argparse
 import json
 from pathlib import Path

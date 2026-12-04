@@ -47,7 +47,7 @@ def source_revision() -> str:
 
 
 def cache_key(query: str, history: Sequence[Mapping[str, str]], table_name: str | None, limit: int) -> str:
-    config = settings.model_dump(exclude={"gemini_api_key", "postgres_password", "redis_url", "api_public_url"})
+    config = settings.model_dump(exclude={"openai_api_key", "postgres_password", "redis_url", "api_public_url"})
     payload = {"query": query, "history": list(history), "table_name": table_name, "limit": limit,
                "config": config, "source_revision": source_revision()}
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)

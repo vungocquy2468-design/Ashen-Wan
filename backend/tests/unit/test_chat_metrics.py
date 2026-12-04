@@ -12,8 +12,7 @@ from app.rag import generator
 
 
 def test_http_count_includes_failed_attempts_and_metrics_do_not_log_payload(monkeypatch, caplog):
-    monkeypatch.setattr(generator.settings, "gemini_api_key", SecretStr("private-key"))
-    monkeypatch.setattr(generator.settings, "gemini_fallback_model", "")
+    monkeypatch.setattr(generator.settings, "openai_api_key", SecretStr("private-key"))
     monkeypatch.setattr(generator, "sleep", lambda seconds: None)
     original = httpx.Client
     attempts = []
@@ -22,7 +21,7 @@ def test_http_count_includes_failed_attempts_and_metrics_do_not_log_payload(monk
         attempts.append(request)
         if len(attempts) == 1:
             raise httpx.ConnectError("private-provider-error", request=request)
-        return httpx.Response(200, json={"status": "completed", "steps": []})
+        return httpx.Response(200, json={"status": "completed", "output": []})
 
     monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs:
                         original(transport=httpx.MockTransport(respond), **kwargs))
@@ -31,7 +30,7 @@ def test_http_count_includes_failed_attempts_and_metrics_do_not_log_payload(monk
         generator.call_agent("private-prompt", [], [], [])
         assert metrics.http_requests == len(attempts) == 2
     events = [json.loads(record.message) for record in caplog.records if record.name == "ashen_wan.metrics"]
-    assert [event["status"] for event in events if event["event"] == "gemini_http"] == ["error", 200]
+    assert [event["status"] for event in events if event["event"] == "llm_http"] == ["error", 200]
     assert events[-1]["event"] == "chat_metrics" and events[-1]["http_requests"] == 2
     assert all(event["trace_id"] == metrics.trace_id for event in events)
     assert "private-" not in " ".join(record.message for record in caplog.records if record.name == "ashen_wan.metrics")
@@ -42,7 +41,7 @@ def test_http_count_survives_failure(monkeypatch):
     monkeypatch.setattr(generator.httpx, "Client", lambda **kwargs: original(
         transport=httpx.MockTransport(lambda request: httpx.Response(429)), **kwargs))
     with telemetry.chat_measurement() as metrics:
-        with pytest.raises(generator.GeminiError):
+        with pytest.raises(generator.ModelError):
             generator._post("secret", {"model": "test"})
     assert metrics.http_requests == 1
 
@@ -68,8 +67,8 @@ def test_stage_durations_are_measured_separately(monkeypatch):
     times = iter([0, 1, 1.4, 2, 2.3, 3])
     monkeypatch.setattr(telemetry, "perf_counter", lambda: next(times))
     with telemetry.chat_measurement() as metrics:
-        with telemetry.measure("gemini_turn", round=1):
+        with telemetry.measure("llm_turn", round=1):
             pass
         with telemetry.measure("tool", tool="search", round=1):
             pass
-    assert metrics.stage_ms == pytest.approx({"gemini_turn": 400, "tool": 300})
+    assert metrics.stage_ms == pytest.approx({"llm_turn": 400, "tool": 300})

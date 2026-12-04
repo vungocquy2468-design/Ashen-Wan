@@ -56,7 +56,7 @@ def test_cache_key_respects_context_and_filters(cache, change):
     assert generate.call_count == 2
 
 
-@pytest.mark.parametrize("field,value", [("chat_cache_version", "new-data"), ("gemini_model", "new-model"),
+@pytest.mark.parametrize("field,value", [("chat_cache_version", "new-data"), ("openai_model", "new-model"),
                                           ("agent_max_rounds", 2)])
 def test_configuration_or_dataset_revision_invalidates_cache(cache, monkeypatch, field, value):
     _, generate = cache

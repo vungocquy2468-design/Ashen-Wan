@@ -1,4 +1,4 @@
-"""Import reviewed media mappings; no image download or Gemini calls."""
+"""Import reviewed media mappings; no image download or model calls."""
 import argparse
 import json
 from pathlib import Path

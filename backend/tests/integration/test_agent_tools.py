@@ -1,4 +1,4 @@
-"""Công cụ của agent trên PostgreSQL thật (không gọi Gemini, không cần Qdrant: search dùng mode=keyword)."""
+"""Công cụ agent trên PostgreSQL thật, không gọi model; search dùng mode=keyword, không cần Qdrant."""
 import os
 
 import pytest

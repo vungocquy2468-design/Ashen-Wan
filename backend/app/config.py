@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings
@@ -18,11 +19,11 @@ class Settings(BaseSettings):
     chat_cache_ttl_seconds: int = Field(default=600, ge=1, le=86400)
     # Bump after replacing source data or reindexing; TTL bounds residual staleness.
     chat_cache_version: str = Field(default="1", min_length=1, max_length=80)
-    gemini_api_key: SecretStr = SecretStr("")
-    gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
-    # Dự phòng khi model chính trả 429/503; để trống để tắt.
-    gemini_fallback_model: str = "gemini-3.1-flash-lite"
-    # Ngân sách agent mỗi câu hỏi: tối đa 3 lượt (lượt cuối luôn là final_answer).
+    openai_api_key: SecretStr = SecretStr("")
+    openai_model: str = Field(default="gpt-6-luna", min_length=1)
+    openai_reasoning_effort: Literal["none", "low", "medium", "high", "xhigh", "max"] = "low"
+    openai_max_output_tokens: int = Field(default=16384, ge=1, le=128000)
+    # Mỗi lần chạy agent tối đa 3 lượt; service cho bắt đầu lại một lần nếu thiếu bằng chứng.
     # và số công cụ tối đa được chạy trong một lượt.
     agent_max_rounds: int = Field(default=3, ge=1, le=3)
     agent_max_tool_calls: int = Field(default=4, ge=1, le=8)
@@ -36,5 +37,5 @@ class Settings(BaseSettings):
     qdrant_collection: str = "ashen_chunks_qwen3_v1"
 
 
-# Python đọc biến môi trường; Compose truyền cấu hình Gemini từ .env.
+# Python đọc biến môi trường; Compose truyền cấu hình OpenAI từ .env.
 settings = Settings()

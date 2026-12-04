@@ -3,10 +3,11 @@
 Mỗi case khai báo kết quả mong đợi (answer, clarify hoặc insufficient). Trường tùy chọn:
 entities/contains (nguồn và chữ/số phải có), expect_all_entities (nguồn có mọi đối tượng),
 mode (ví dụ "agentic"), expect_stats (phải có bảng chỉ số). Lỗi dịch vụ
-Gemini (429/5xx) được thử lại có giới hạn và báo riêng, không tính là sai.
+OpenAI (429/5xx) được báo riêng; evaluator không tự retry lỗi hoặc chạy lại case.
+Service có thể bắt đầu lại agent một lần khi thiếu thông tin/nguồn; số lượt và usage tính cả hai lần.
 
-Báo cáo ghi số request Gemini agent đã dùng cho từng câu. --judge: thêm một request mỗi câu đã trả lời
-để Gemini chấm độ trung thực/đầy đủ so với nguồn (LLM-as-judge, chỉ chạy offline, không chạy trong API).
+Báo cáo ghi số request OpenAI agent đã dùng cho từng câu. --judge: thêm một request mỗi câu đã trả lời
+để OpenAI chấm độ trung thực/đầy đủ so với nguồn (LLM-as-judge, chỉ chạy offline, không chạy trong API).
 """
 import argparse
 from collections import Counter
@@ -18,12 +19,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from app.rag.embeddings import get_model
-from app.rag.generator import GeminiError, request_json
+from app.rag.generator import ModelError, request_json
 from app.services.chat_service import answer_question
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
+from app.telemetry import chat_measurement
 
-TRANSIENT = (429, 503, 504)
 JUDGE_PROMPT = Path(__file__).with_name("judge_prompt.md")
 
 
@@ -38,7 +39,8 @@ def judge(case, response):
     payload = {"question": case["query"], "answer": response["answer"],
                "sources": [{"id": source["id"], "entity": source["entity_name"], "text": source["text"][:1500]}
                            for source in response["sources"]]}
-    return request_json(JUDGE_PROMPT.read_text(encoding="utf-8"), payload, Verdict).model_dump()
+    with chat_measurement():
+        return request_json(JUDGE_PROMPT.read_text(encoding="utf-8"), payload, Verdict).model_dump()
 
 
 def check_case(case, response):
@@ -74,18 +76,16 @@ def check_case(case, response):
     return problems
 
 
-def run_case(connection, case, retries, wait):
-    for attempt in range(retries + 1):
-        try:
-            response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"), use_cache=False)
-            return response.model_dump(), None
-        except GeminiError as error:
-            if error.status_code not in TRANSIENT or attempt == retries:
-                return None, f"Gemini {error.status_code}: {error}"
-            sleep(wait * (attempt + 1))
+def run_case(connection, case):
+    try:
+        response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"), use_cache=False)
+        return response.model_dump(), None
+    except ModelError as error:
+        # Transport already retries inside its turn; never restart the whole question.
+        return None, f"OpenAI {error.status_code}: {error}"
 
 
-def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0, use_judge=False):
+def evaluate(cases_path, *, only=None, delay=4.0, use_judge=False):
     cases = json.loads(Path(cases_path).read_text(encoding="utf-8"))
     if only:
         cases = [case for case in cases if case["id"] in only]
@@ -101,13 +101,13 @@ def evaluate(cases_path, *, only=None, delay=4.0, retries=2, wait=20.0, use_judg
                 if index:
                     sleep(delay)
                 started = perf_counter()
-                response, error = run_case(connection, case, retries, wait)
+                response, error = run_case(connection, case)
                 problems = check_case(case, response) if response else []
                 verdict = None
                 if use_judge and response and response["sources"]:
                     try:
                         verdict = judge(case, response)
-                    except GeminiError as judge_error:
+                    except ModelError as judge_error:
                         verdict = {"error": str(judge_error)}
                     if verdict.get("faithful") is False:
                         problems.append(f"judge: unfaithful ({verdict.get('note', '')})")
@@ -134,8 +134,8 @@ def main():
     parser = argparse.ArgumentParser(description="Regression-test /api/chat answers against expected outcomes")
     parser.add_argument("--cases", type=Path, required=True)
     parser.add_argument("--only", nargs="*", help="Run only these case IDs")
-    parser.add_argument("--delay", type=float, default=4.0, help="Seconds between cases to respect Gemini quota")
-    parser.add_argument("--judge", action="store_true", help="Also grade answers with Gemini (+1 request per case)")
+    parser.add_argument("--delay", type=float, default=4.0, help="Seconds between cases to respect OpenAI quota")
+    parser.add_argument("--judge", action="store_true", help="Also grade answers with OpenAI (+1 request per case)")
     args = parser.parse_args()
     try:
         report = evaluate(args.cases, only=args.only, delay=args.delay, use_judge=args.judge)

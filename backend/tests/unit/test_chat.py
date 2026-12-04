@@ -86,7 +86,8 @@ def test_direct_and_clarify_and_insufficient_statuses(agent):
     assert ask().needs_clarification
     install({"status": "insufficient", "answer": "Dữ liệu không nói Fire Keeper thích ăn gì."})
     refused = ask()
-    assert refused.insufficient_evidence and refused.answer.startswith("Dữ liệu không nói")
+    assert refused.insufficient_evidence and refused.answer == chat_service.INSUFFICIENT
+    assert refused.needs_clarification
     assert not refused.unverified
 
 

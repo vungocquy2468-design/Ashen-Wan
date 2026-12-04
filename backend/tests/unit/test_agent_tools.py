@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from app.rag.agent import tools
-from app.rag.agent.tools import TOOLS, Evidence, ToolContext, gemini_schema, run_tool
+from app.rag.agent.tools import TOOLS, Evidence, ToolContext, run_tool
 
 FACTS = {"name": "Claymore", "level": "+10", "infusion": "Heavy", "physical_damage": "255",
          "strength_scaling": "A", "source_url": "https://example.com/claymore"}
@@ -24,13 +24,14 @@ def ctx():
     return ToolContext(connection=connection)
 
 
-def test_declarations_are_plain_openapi_without_refs_titles_or_nulls():
-    text = json.dumps([tool.declaration() for tool in TOOLS])
-    assert "$ref" not in text and "$defs" not in text and '"title"' not in text
-    assert "additionalProperties" not in text and '"null"' not in text
+def test_declarations_keep_refs_and_nullable_fields_in_strict_json_schema():
+    declarations = [tool.declaration() for tool in TOOLS]
+    assert all(item["strict"] for item in declarations)
     final = next(tool for tool in TOOLS if tool.name == "final_answer").declaration()["parameters"]
-    assert final["properties"]["citations"]["items"]["required"] == ["chunk_id", "quote"]
-    assert gemini_schema(tools.GetVariantParams)["properties"]["level"]["nullable"] is True
+    assert final["$defs"]["Citation"]["required"] == ["chunk_id", "quote"]
+    level = next(tool for tool in TOOLS if tool.name == "get_variant").declaration()["parameters"]["properties"]["level"]
+    assert {"type": "null"} in level["anyOf"]
+    assert '"default":' not in json.dumps(declarations)
 
 
 def test_evidence_keeps_chunk_once_shortens_text_and_exposes_stat_id():

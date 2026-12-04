@@ -1,4 +1,4 @@
-"""Redis TTL and wire format, isolated keys; no database or Gemini required."""
+"""Redis TTL and wire format, isolated keys; no database or model calls required."""
 import os
 from time import sleep
 from uuid import uuid4

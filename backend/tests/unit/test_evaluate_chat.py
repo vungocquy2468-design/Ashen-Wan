@@ -48,19 +48,19 @@ def test_clarify_and_insufficient_expectations():
     assert check_case({"expect": "insufficient"}, response())
 
 
-def test_transient_gemini_errors_are_retried_then_reported_separately(monkeypatch):
+def test_provider_failure_is_reported_without_restarting_the_whole_question(monkeypatch):
     calls = []
 
     def fail(*args, **kwargs):
         assert kwargs == {"use_cache": False}
         calls.append(args)
-        raise evaluate_chat.GeminiError("quota", 429)
+        raise evaluate_chat.ModelError("quota", 429)
 
     monkeypatch.setattr(evaluate_chat, "answer_question", fail)
     monkeypatch.setattr(evaluate_chat, "get_client", lambda: None)
     monkeypatch.setattr(evaluate_chat, "sleep", lambda seconds: None)
-    result, error = evaluate_chat.run_case(None, {"query": "q"}, retries=2, wait=0)
-    assert result is None and "429" in error and len(calls) == 3
+    result, error = evaluate_chat.run_case(None, {"query": "q"})
+    assert result is None and "429" in error and len(calls) == 1
 
 
 def test_fixture_cases_are_well_formed():
@@ -82,7 +82,7 @@ def test_report_keeps_successful_cases_and_round_distribution(tmp_path, monkeypa
     engine.connect.return_value = nullcontext(Mock())
     monkeypatch.setattr(evaluate_chat, "get_model", lambda: None)
     monkeypatch.setattr(evaluate_chat, "get_engine", lambda: engine)
-    monkeypatch.setattr(evaluate_chat, "run_case", lambda connection, case, retries, wait:
+    monkeypatch.setattr(evaluate_chat, "run_case", lambda connection, case:
                         ({**response(), "requests": int(case["id"]), "steps": ["final_answer"]}, None))
 
     report = evaluate_chat.evaluate(path, delay=0)
@@ -91,3 +91,20 @@ def test_report_keeps_successful_cases_and_round_distribution(tmp_path, monkeypa
     assert report["agent_requests"]["by_rounds"] == {1: 1, 2: 1, 3: 1}
     assert [(item["id"], item["requests"], item["steps"]) for item in report["results"]] == [
         (str(turns), turns, ["final_answer"]) for turns in (1, 2, 3)]
+
+
+def test_offline_judge_has_its_own_usage_context(monkeypatch):
+    from app.telemetry import current_metrics
+    seen = []
+
+    def judge_request(prompt, payload, model):
+        metrics = current_metrics()
+        assert metrics is not None
+        metrics.input_tokens += 100
+        seen.append(metrics)
+        return model(faithful=True, complete=True, note="")
+
+    monkeypatch.setattr(evaluate_chat, "request_json", judge_request)
+    result = evaluate_chat.judge({"query": "Q"}, {"answer": "A", "sources": []})
+    assert result["faithful"] and seen[0].input_tokens == 100
+    assert current_metrics() is None

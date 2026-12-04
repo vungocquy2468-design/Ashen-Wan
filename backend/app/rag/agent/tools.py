@@ -1,9 +1,9 @@
 """Bộ công cụ của agent chat (agentic RAG, xem docs/roadmap.md Phần C).
 
-Gemini tự chọn công cụ và tự viết tham số (kể cả chuỗi tìm kiếm); server chỉ chạy đúng công cụ được
+OpenAI tự chọn công cụ và tự viết tham số (kể cả chuỗi tìm kiếm); server chỉ chạy đúng công cụ được
 gọi rồi trả kết quả gọn. Không có router, planner hay regex đoán ý câu hỏi ở đây.
 
-Mỗi công cụ = một model tham số Pydantic + một hàm chạy. Khai báo gửi Gemini sinh từ model,
+Mỗi công cụ = một model tham số Pydantic + một hàm chạy. Khai báo gửi OpenAI sinh từ model,
 nên thêm công cụ không phải viết JSON tay. Bằng chứng công cụ trả về được lưu trong Evidence:
 câu trả lời cuối chỉ được trích các chunk có ở đây.
 """
@@ -17,6 +17,7 @@ from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
 from app.rag.embeddings import encode
+from app.rag.schemas import strict_schema
 from app.rag.retriever import format_item, merge_results
 from app.rag.stats import ATTRIBUTES, StatRow, stat_row
 from app.storage.postgres.repositories import (UPGRADE_TABLES, find_entity_chunks, find_related_entities,
@@ -36,7 +37,6 @@ CONTEXT_CHUNKS_PER_SECTION = 1
 # Quan hệ chỉ nối các bản của cùng một thực thể (hàng nghìn dòng), không có ích khi tra cứu.
 COPY_RELATIONS = ("upgrade_of", "stats_of", "view_of")
 LEVEL = r"^\+?\d{1,2}$"
-DROPPED_SCHEMA_KEYS = ("title", "default", "additionalProperties")
 
 type Item = dict[str, Any]
 type Result = dict[str, Any]
@@ -334,7 +334,7 @@ class Tool:
 
     def declaration(self) -> dict[str, Any]:
         return {"type": "function", "name": self.name, "description": self.description,
-                "parameters": gemini_schema(self.params)}
+                "parameters": strict_schema(self.params), "strict": True}
 
 
 FINAL_ANSWER = "final_answer"
@@ -375,32 +375,6 @@ def run_tool(ctx: ToolContext, name: str, arguments: Mapping[str, Any]) -> Resul
     except Exception:
         logger.exception("Agent tool %s failed", name)
         return {"error": f"{name} failed; try another tool or answer with the evidence you have"}
-
-
-def gemini_schema(model: type[BaseModel]) -> dict[str, Any]:
-    """JSON Schema của Pydantic -> dạng OpenAPI rút gọn mà Gemini nhận cho tham số công cụ.
-
-    Thay $ref bằng định nghĩa, đổi `X | None` thành `X` + nullable, bỏ các khóa Gemini không cần
-    (title, default, additionalProperties). Tham số thừa vẫn bị Pydantic chặn khi chạy công cụ.
-    """
-    schema = model.model_json_schema()
-    definitions = schema.pop("$defs", {})
-
-    def convert(node: Any) -> Any:
-        if isinstance(node, list):
-            return [convert(value) for value in node]
-        if not isinstance(node, dict):
-            return node
-        if "$ref" in node:
-            return convert(definitions[node["$ref"].rsplit("/", 1)[-1]])
-        if options := node.get("anyOf"):
-            kinds = [option for option in options if option.get("type") != "null"]
-            if len(kinds) == 1 and len(kinds) < len(options):
-                extra = {key: value for key, value in node.items() if key not in ("anyOf", "default", "title")}
-                return convert({**kinds[0], **extra, "nullable": True})
-        return {key: convert(value) for key, value in node.items() if key not in DROPPED_SCHEMA_KEYS}
-
-    return convert(schema)
 
 
 def catalog(tables: Sequence[str], sections: Sequence[str]) -> str:

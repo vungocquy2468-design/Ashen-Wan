@@ -1,11 +1,11 @@
-"""Vòng lặp agent: Gemini tự quyết gọi công cụ nào, server chỉ chạy công cụ và giữ ngân sách.
+"""Vòng lặp agent: OpenAI tự quyết gọi công cụ nào, server chỉ chạy công cụ và giữ ngân sách.
 
-    lượt 1..N-1: Gemini chọn công cụ bất kỳ (kể cả final_answer để trả lời ngay)
+    lượt 1..N-1: OpenAI chọn công cụ bất kỳ (kể cả final_answer để trả lời ngay)
     lượt N     : chỉ cho phép final_answer, nên hết ngân sách vẫn luôn có câu trả lời
 
-Mỗi lượt là một lần gọi transport; retry/fallback có thể phát sinh thêm HTTP trong cùng lượt.
+Mỗi lượt là một lần gọi transport; retry có thể phát sinh thêm HTTP trong cùng lượt.
 Ngân sách (số lượt, số công cụ mỗi lượt) nằm trong code, không
-nằm trong prompt. Gemini 3 cần thấy lại nguyên văn các step trước (thought, function_call) nên
+nằm trong prompt. OpenAI cần thấy lại nguyên văn output trước (reasoning, function_call) nên
 vòng lặp gửi lại đúng những gì nhận được.
 """
 from collections.abc import Mapping, Sequence
@@ -22,7 +22,7 @@ from sqlalchemy.engine import Connection
 
 from app.rag.agent.tools import (FINAL_ANSWER, TOOLS, Citation, Evidence, FinalAnswer,
                                  SourceTranslation, ToolContext, catalog, run_tool)
-from app.rag.generator import GeminiError, Step, call_agent
+from app.rag.generator import ModelError, Step, call_agent
 from app.storage.postgres.repositories import list_entity_tables, list_section_groups
 from app.telemetry import current_metrics, event, measure
 
@@ -37,7 +37,7 @@ TOOL_NAMES = [tool.name for tool in TOOLS]
 class AgentRun:
     final: FinalAnswer
     evidence: Evidence
-    requests: int  # Số lượt điều phối; chưa cộng HTTP phát sinh do retry/fallback.
+    requests: int  # Số lượt điều phối; chưa cộng HTTP phát sinh do retry.
     steps: list[str] = field(default_factory=list)  # Trace: công cụ đã gọi, để đọc log/đánh giá.
 
 
@@ -59,16 +59,24 @@ def system_prompt(connection: Connection, max_rounds: int) -> str:
 
 def user_input(question: str, history: Sequence[Mapping[str, str]]) -> Step:
     payload = {"history": list(history), "question": question} if history else {"question": question}
-    return {"type": "user_input", "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}]}
+    return {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}
 
 
 def function_result(call: Step, result: Mapping[str, Any]) -> Step:
-    return {"type": "function_result", "name": call["name"], "call_id": call["id"],
-            "result": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]}
+    return {"type": "function_call_output", "call_id": call["call_id"],
+            "output": json.dumps(result, ensure_ascii=False)}
+
+
+def _arguments(call: Step) -> dict[str, Any]:
+    try:
+        value = json.loads(call.get("arguments", "{}"))
+        return value if isinstance(value, dict) else {}
+    except (ValueError, TypeError):
+        return {}
 
 
 def _trace(call: Step) -> str:
-    arguments = ", ".join(f"{key}={value!r}" for key, value in (call.get("arguments") or {}).items())
+    arguments = ", ".join(f"{key}={value!r}" for key, value in _arguments(call).items())
     return f"{call['name']}({arguments})"[:200]
 
 
@@ -76,6 +84,8 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
               max_rounds: int, max_calls: int) -> AgentRun:
     if not 1 <= max_rounds <= 3:
         raise ValueError("max_rounds must be between 1 and 3")
+    if metrics := current_metrics():
+        metrics.agent_attempts += 1
     started, steps = perf_counter(), []
     prompt = system_prompt(ctx.connection, max_rounds)
     inputs: list[Step] = [user_input(question, history)]
@@ -87,19 +97,22 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
                             "now if they cover the question. Use another tool only for a specific missing fact, "
                             "not to confirm information already present. The third turn remains a reserve.")
         if metrics := current_metrics():
-            metrics.agent_rounds = round_no
-        with measure("gemini_turn", round=round_no):
+            metrics.agent_rounds += 1
+        with measure("llm_turn", round=round_no):
             reply = call_agent(turn_prompt, inputs, DECLARATIONS, [FINAL_ANSWER] if last else TOOL_NAMES)
-        inputs += [step for step in reply if step.get("type") != "user_input"]
+        inputs.extend(reply)
         calls = [step for step in reply if step.get("type") == "function_call"]
         if final := next((call for call in calls if call.get("name") == FINAL_ANSWER), None):
-            steps.append(f"{FINAL_ANSWER}(status={(final.get('arguments') or {}).get('status')!r})")
+            steps.append(f"{FINAL_ANSWER}(status={_arguments(final).get('status')!r})")
             logger.info("Agent finished requests=%d ms=%d steps=%s", round_no,
                         (perf_counter() - started) * 1000, steps)
             return AgentRun(_final(final, round_no), ctx.evidence, round_no, steps)
         if not calls:
             _output_error("no_tool_call", round_no)
-            raise GeminiError("Gemini returned no tool call")
+            raise ModelError("OpenAI returned no tool call")
+        if last:
+            _output_error("missing_final_answer", round_no)
+            raise ModelError("Last turn must call final_answer")
         rounds_left = max_rounds - round_no
         for index, call in enumerate(calls):
             steps.append(_trace(call))
@@ -109,7 +122,7 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
                 # Log only known tool names, never model-supplied arguments.
                 tool_name = call["name"] if call["name"] in TOOL_NAMES else "unknown"
                 with measure("tool", tool=tool_name, round=round_no):
-                    result = run_tool(ctx, call["name"], call.get("arguments") or {})
+                    result = run_tool(ctx, call["name"], _arguments(call))
             else:
                 result = {"error": f"Skipped: at most {max_calls} tool calls per turn"}
             inputs.append(function_result(call, {**result, "turns_left": rounds_left}))
@@ -143,10 +156,10 @@ def _error_field(location: tuple[str | int, ...]) -> str:
 
 def _final(call: Step, round_no: int) -> FinalAnswer:
     try:
-        return FinalAnswer.model_validate(call.get("arguments") or {})
+        return FinalAnswer.model_validate_json(call.get("arguments") or "{}")
     except ValidationError as error:
         failures = error.errors(include_url=False, include_context=False, include_input=False)
         _output_error("invalid_final_answer", round_no, error_count=error.error_count(),
                       errors=[{"field": _error_field(item["loc"]), "type": item["type"]}
                               for item in failures[:20]])
-        raise GeminiError("Gemini returned an invalid final answer") from None
+        raise ModelError("OpenAI returned an invalid final answer") from None

@@ -8,7 +8,7 @@ from app.api.dependencies import get_connection
 from app.api.errors import RETRIEVAL_ERRORS
 from app.api.schemas.chat import ChatRequest, ChatResponse
 from app.middleware import note_query
-from app.rag.generator import GeminiError
+from app.rag.generator import ModelError
 from app.services.chat_service import answer_question
 from app.storage.qdrant.client import get_client
 from app.telemetry import chat_measurement
@@ -35,7 +35,7 @@ def _chat(request: ChatRequest, http_request: Request, connection: Connection,
         http_request.state.agent_requests = answer.requests
         answer.http_requests = http_request.state.chat_metrics.http_requests
         return answer
-    except GeminiError as error:
+    except ModelError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from None
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

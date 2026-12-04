@@ -10,7 +10,7 @@ export interface Source {
   text_vi?: string;
 }
 
-/** Một dòng bảng chỉ số, backend đọc thẳng từ database (không qua Gemini). */
+/** Một dòng bảng chỉ số, backend đọc thẳng từ database. */
 export interface StatRow {
   entity: string;
   table: string;
@@ -42,7 +42,7 @@ export interface ChatResponse {
   /** Agent đã trả lời nhưng không trích dẫn nào khớp bằng chứng; backend cũ không có trường này. */
   unverified?: boolean;
   clarification_options: { name: string; table_name: string }[];
-  /** agentic: Gemini tự chọn công cụ, tối đa 3 lượt điều phối. */
+  /** agentic: tối đa 3 lượt/lần chạy; thiếu bằng chứng được bắt đầu lại một lần, tổng tối đa 6 lượt. */
   mode: 'structured' | 'hybrid' | 'semantic' | 'agentic';
   warnings: string[];
   stats: StatRow[];

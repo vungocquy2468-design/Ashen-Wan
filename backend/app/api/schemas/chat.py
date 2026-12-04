@@ -35,7 +35,7 @@ class ClarificationOption(BaseModel):
 
 
 class StatRow(BaseModel):
-    """Một dòng bảng chỉ số agent chọn hiển thị; số đọc thẳng từ bảng facts (không qua Gemini)."""
+    """Một dòng bảng chỉ số agent chọn hiển thị; số đọc thẳng từ bảng facts (không qua OpenAI)."""
     entity: str
     table: str
     level: str
@@ -48,7 +48,7 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[Source]
     insufficient_evidence: bool
-    # agentic: agent (Gemini) tự chọn công cụ tra cứu. structured/hybrid/semantic: các giá trị cũ, giữ cho client.
+    # agentic: agent (OpenAI) tự chọn công cụ tra cứu. structured/hybrid/semantic: các giá trị cũ, giữ cho client.
     mode: Literal["structured", "hybrid", "semantic", "agentic"]
     warnings: list[str]
     needs_clarification: bool = False
@@ -56,9 +56,9 @@ class ChatResponse(BaseModel):
     unverified: bool = False
     clarification_options: list[ClarificationOption] = Field(default_factory=list)
     stats: list[StatRow] = Field(default_factory=list)
-    requests: int = 0  # Lượt điều phối agent trong lần gọi này; cache hit là 0, miss tối đa 3.
+    requests: int = 0  # Tổng lượt agent: cache hit 0, tối đa 3/lần chạy, hai lần chạy nên tối đa 6/câu hỏi.
     steps: list[str] = Field(default_factory=list)  # Công cụ agent đã gọi, theo thứ tự.
-    http_requests: int = 0  # Lần thử HTTP transport Gemini, kể cả retry/fallback/lỗi kết nối.
+    http_requests: int = 0  # Lần thử HTTP transport OpenAI, kể cả retry/lỗi kết nối.
     cache_hit: bool = False
     images: list[AnswerImage] = Field(default_factory=list, max_length=10)
 

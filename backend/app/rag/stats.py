@@ -1,7 +1,7 @@
 """Bảng chỉ số dựng bằng code từ bảng facts (Phần B3a trong docs/roadmap.md).
 
 Số liệu không đi qua LLM: code đọc đúng giá trị trong database, đủ thuộc tính theo loại đối tượng,
-mỗi dòng kèm nguồn. Gemini chỉ viết phần giải thích. Module thuần, không gọi database hay model.
+mỗi dòng kèm nguồn. OpenAI chỉ viết phần giải thích. Module thuần, không gọi database hay model.
 """
 from collections.abc import Iterable, Mapping
 from typing import Any, TypedDict

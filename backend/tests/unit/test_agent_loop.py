@@ -7,7 +7,7 @@ import pytest
 
 from app.rag.agent import loop
 from app.rag.agent.tools import ToolContext
-from app.rag.generator import GeminiError
+from app.rag.generator import ModelError
 from app.telemetry import chat_measurement
 
 FINAL = {"status": "answer", "answer": "Damage is 255 [1].",
@@ -15,12 +15,13 @@ FINAL = {"status": "answer", "answer": "Damage is 255 [1].",
 
 
 def call(name, arguments, call_id="c1"):
-    return {"type": "function_call", "id": call_id, "name": name, "arguments": arguments}
+    return {"type": "function_call", "id": "fc_" + call_id, "call_id": call_id,
+            "name": name, "arguments": json.dumps(arguments)}
 
 
 @pytest.fixture
 def agent(monkeypatch):
-    """Gemini giả: mỗi lượt trả danh sách step kế tiếp; ghi lại allowed và input của từng request."""
+    """Model giả: mỗi lượt trả danh sách step kế tiếp; ghi lại allowed và input của từng request."""
     monkeypatch.setattr(loop, "system_prompt", lambda connection, rounds: "System")
     requests = []
 
@@ -49,16 +50,16 @@ def test_small_talk_finishes_in_one_request(agent):
 def test_tool_results_and_model_steps_are_sent_back_then_answer(agent, monkeypatch):
     install, requests, ctx = agent
     monkeypatch.setattr(loop, "run_tool", Mock(return_value={"found": True}))
-    thought = {"type": "thought", "signature": "sig"}
+    thought = {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "opaque"}
     install([thought, call("find_entity", {"name": "Claymore"})], [call("final_answer", FINAL, "c2")])
     run = loop.run_agent(ctx, "Claymore?", [{"question": "Hi", "answer": "Hello"}], max_rounds=3, max_calls=4)
     assert run.requests == 2 and run.steps[0] == "find_entity(name='Claymore')"
     second = requests[1]["inputs"]
-    assert second[0]["type"] == "user_input" and '"history"' in second[0]["content"][0]["text"]
-    assert second[1] == thought  # Gửi lại nguyên văn (thought signature) cho Gemini 3.
+    assert second[0]["role"] == "user" and '"history"' in second[0]["content"]
+    assert second[1] == thought  # Replay encrypted reasoning unchanged.
     result = second[3]
-    assert result["type"] == "function_result" and result["call_id"] == "c1"
-    assert '"turns_left": 2' in result["result"][0]["text"]
+    assert result["type"] == "function_call_output" and result["call_id"] == "c1"
+    assert '"turns_left": 2' in result["output"]
 
 
 def test_metrics_separate_agent_turns_from_tools_and_http(agent, monkeypatch):
@@ -70,7 +71,7 @@ def test_metrics_separate_agent_turns_from_tools_and_http(agent, monkeypatch):
         loop.run_agent(ctx, "Claymore?", [], max_rounds=3, max_calls=4)
     assert metrics.agent_rounds == 2 and metrics.tool_calls == 2
     assert metrics.http_requests == 0  # Model mocked here; no HTTP sent.
-    assert metrics.stage_ms["gemini_turn"] >= 0 and metrics.stage_ms["tool"] >= 0
+    assert metrics.stage_ms["llm_turn"] >= 0 and metrics.stage_ms["tool"] >= 0
 
 
 def test_last_turn_only_allows_final_answer(agent, monkeypatch):
@@ -89,8 +90,8 @@ def test_calls_beyond_the_per_turn_limit_are_answered_but_not_run(agent, monkeyp
     install([call("search", {"query": f"q{i}"}, f"c{i}") for i in range(3)], [call("final_answer", FINAL)])
     loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=2)
     assert runner.call_count == 2
-    results = [step for step in requests[1]["inputs"] if step["type"] == "function_result"]
-    assert len(results) == 3 and "Skipped" in results[2]["result"][0]["text"]
+    results = [step for step in requests[1]["inputs"] if step.get("type") == "function_call_output"]
+    assert len(results) == 3 and "Skipped" in results[2]["output"]
 
 
 @pytest.mark.parametrize("turn", [[{"type": "model_output", "content": []}],
@@ -98,7 +99,7 @@ def test_calls_beyond_the_per_turn_limit_are_answered_but_not_run(agent, monkeyp
 def test_missing_or_invalid_final_answer_is_an_error(agent, turn):
     install, _, ctx = agent
     install(turn)
-    with pytest.raises(GeminiError):
+    with pytest.raises(ModelError):
         loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
 
 
@@ -124,7 +125,7 @@ def test_missing_tool_call_logs_reason_and_context_without_model_output(agent, m
             [{"type": "model_output", "content": [{"type": "text", "text": "private-output"}]}])
     with chat_measurement() as metrics:
         metrics.last_model = "fallback-test"
-        with pytest.raises(GeminiError, match="no tool call") as error:
+        with pytest.raises(ModelError, match="no tool call") as error:
             loop.run_agent(ctx, "private-question", [], max_rounds=3, max_calls=4)
     [event] = output_events(caplog)
     assert event["reason"] == "no_tool_call" and event["status"] == "error"
@@ -147,7 +148,7 @@ def test_invalid_final_logs_safe_field_paths_then_stops(agent, monkeypatch, capl
             [call("final_answer", broken), call("search", {"query": "must-not-run"})])
     with chat_measurement() as metrics:
         metrics.last_model = "primary-test"
-        with pytest.raises(GeminiError, match="invalid final answer") as error:
+        with pytest.raises(ModelError, match="invalid final answer") as error:
             loop.run_agent(ctx, "private-question", [], max_rounds=3, max_calls=4)
     [event] = output_events(caplog)
     assert event["reason"] == "invalid_final_answer" and event["round"] == rounds
@@ -167,7 +168,7 @@ def test_missing_final_field_is_identified_without_full_validation_message(agent
     install, _, ctx = agent
     caplog.set_level(logging.INFO, logger="ashen_wan.metrics")
     install([call("final_answer", {"status": "answer"})])
-    with chat_measurement(), pytest.raises(GeminiError):
+    with chat_measurement(), pytest.raises(ModelError):
         loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
     [event] = output_events(caplog)
     assert event["errors"] == [{"field": "answer", "type": "missing"}]
@@ -180,7 +181,7 @@ def test_validation_diagnostics_are_bounded_and_unknown_field_names_are_redacted
     broken = {"status": "direct", "answer": "private-answer",
               **{f"private-field-{i}": "private-value" for i in range(35)}}
     install([call("final_answer", broken)])
-    with chat_measurement(), pytest.raises(GeminiError):
+    with chat_measurement(), pytest.raises(ModelError):
         loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=4)
     [event] = output_events(caplog)
     assert event["error_count"] == 35 and len(event["errors"]) == 20
