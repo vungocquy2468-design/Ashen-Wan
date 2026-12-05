@@ -8,7 +8,9 @@ from app import middleware
 
 
 @pytest.fixture
-def access_log(caplog):
+def access_log(caplog, monkeypatch):
+    # Keep isolated runs equivalent to setup_access_log(), without a duplicate root handler.
+    monkeypatch.setattr(middleware.logger, 'propagate', False)
     middleware.logger.addHandler(caplog.handler)
     caplog.set_level(logging.INFO, logger=middleware.logger.name)
     yield caplog
@@ -48,3 +50,18 @@ def test_header_values_cannot_forge_log_lines(access_log):
 def test_logs_failed_calls_as_500(access_log):
     make_client().get("/api/fail")
     assert "GET /api/fail → 500" in access_log.messages[0]
+
+
+def test_oauth_logs_omit_query_cookie_and_secret(access_log):
+    app = FastAPI()
+    app.middleware('http')(middleware.log_requests)
+
+    @app.get('/api/auth/google/callback')
+    def callback():
+        return {}
+
+    TestClient(app).get('/api/auth/google/callback?code=private-code&state=private-state',
+        headers={'Cookie': 'ashen_session=private-token', 'Authorization': 'Bearer private-secret'})
+    [line] = access_log.messages
+    assert 'GET /api/auth/google/callback → 200' in line
+    assert 'private' not in line and 'state=' not in line and 'code=' not in line

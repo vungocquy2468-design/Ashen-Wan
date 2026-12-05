@@ -5,6 +5,7 @@ import MessageInput from '../components/MessageInput';
 import MessageList from '../components/MessageList';
 import { useChat } from '../hooks/useChat';
 import { icon } from '../ui/icons';
+import type { Account } from '../api/auth';
 
 const suggestions = [
   { question: 'Fire Keeper giúp Ashen One như thế nào?', icon: 'fire-keeper-soul', tag: 'NPC' },
@@ -15,7 +16,14 @@ const suggestions = [
 /** Màn hẹp: thanh bên thành menu trượt (khớp @media (max-width: 900px) trong index.css). */
 const SMALL_SCREEN = '(max-width: 900px)';
 
-export default function ChatPage() {
+interface Props {
+  account: Account | null;
+  onAccountAction: () => void;
+  accountBusy: boolean;
+  accountError: string;
+}
+
+export default function ChatPage({ account, onAccountAction, accountBusy, accountError }: Props) {
   const chat = useChat();
   const [draft, setDraft] = useState('');
   const [smallScreen, setSmallScreen] = useState(() => matchMedia(SMALL_SCREEN).matches);
@@ -46,7 +54,7 @@ export default function ChatPage() {
     if (event.target instanceof Element && event.target.closest('dialog')) return;
     if (event.key === 'Escape' && sidebarOpen) closeSidebar();
     if (event.key === 'Tab' && smallScreen && sidebarOpen) {
-      const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('.sidebar-toggle, .sidebar button:not(:disabled), .sidebar a[href]')]
+      const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('.sidebar-toggle, .sidebar button:not(:disabled), .sidebar a[href], .sidebar summary:not([aria-disabled="true"])')]
         .filter((element) => element.getClientRects().length);
       if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls.at(-1)?.focus(); }
       else if (!event.shiftKey && document.activeElement === controls.at(-1)) { event.preventDefault(); controls[0]?.focus(); }
@@ -73,6 +81,7 @@ export default function ChatPage() {
     {sidebarOpen && smallScreen && <button className="sidebar-scrim" type="button" aria-label="Đóng menu điều hướng"
       tabIndex={-1} onClick={closeSidebar} />}
     <Sidebar open={sidebarOpen} busy={chat.busy} conversations={chat.conversations} activeId={chat.conversation.id}
+      account={account} onAccountAction={onAccountAction} accountBusy={accountBusy} accountError={accountError}
       onNew={newChat} onSelect={(id) => { chat.select(id); setDraft(''); closeSidebar(); }}
       onAbout={() => { closeSidebar(); about.current?.showModal(); }}
       onAsk={(question) => { send(question); closeSidebar(); }}

@@ -1,16 +1,79 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getAuthConfig, getSession, logout } from './api/auth';
+import type { AuthSession } from './api/auth';
 import ChatPage from './pages/ChatPage';
 import LoginPage from './pages/LoginPage';
 
 const ENTERED_KEY = 'ashen-wan:entered';
+const callbackErrors: Record<string, string> = {
+  cancelled: 'Bạn đã hủy đăng nhập. Có thể thử lại hoặc dùng thử.',
+  invalid: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+  unavailable: 'Dịch vụ đăng nhập tạm thời không sẵn sàng. Vui lòng thử lại.',
+};
+
+function readCallbackError(): string {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get('auth_error');
+  if (code === null) return '';
+  url.searchParams.delete('auth_error');
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  return callbackErrors[code] ?? callbackErrors.invalid;
+}
 
 export default function App() {
-  // Đã qua màn vào trong phiên này thì tải lại trang đi thẳng vào chat, không bắt chọn lại.
   const [entered, setEntered] = useState(() => sessionStorage.getItem(ENTERED_KEY) === '1');
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [ready, setReady] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [discordEnabled, setDiscordEnabled] = useState(false);
+  const [error, setError] = useState('');
+  const [callbackError, setCallbackError] = useState(readCallbackError);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const authVersion = useRef(0);
+  const signingOut = useRef(false);
 
-  if (!entered) return <LoginPage onGuest={() => {
-    sessionStorage.setItem(ENTERED_KEY, '1');
-    setEntered(true);
-  }} />;
-  return <ChatPage />;
+  useEffect(() => {
+    let active = true;
+    async function refresh() {
+      if (signingOut.current) return;
+      const version = ++authVersion.current;
+      try {
+        const [current, enabled] = await Promise.all([getSession(), getAuthConfig()]);
+        if (active && version === authVersion.current) {
+          setSession(current); setGoogleEnabled(enabled.google_enabled); setDiscordEnabled(enabled.discord_enabled);
+          setError(''); setReady(true);
+        }
+      } catch {
+        if (active && version === authVersion.current) {
+          setError('Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.'); setReady(false);
+        }
+      }
+    }
+    void refresh();
+    const onVisible = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { active = false; document.removeEventListener('visibilitychange', onVisible); };
+  }, [attempt]);
+
+  function leaveGuest() {
+    sessionStorage.removeItem(ENTERED_KEY);
+    setEntered(false);
+  }
+  async function signOut() {
+    if (!session || busy) return;
+    signingOut.current = true; ++authVersion.current;
+    setBusy(true); setError('');
+    try { await logout(session.csrf_token); setSession(null); leaveGuest(); }
+    catch { setError('Chưa đăng xuất được. Vui lòng thử lại.'); }
+    finally { signingOut.current = false; setBusy(false); }
+  }
+
+  if (!ready || (!session && (!entered || callbackError))) return <LoginPage
+    googleEnabled={ready && googleEnabled} discordEnabled={ready && discordEnabled} loading={!ready && !error}
+    error={error || callbackError} onRetry={error ? () => setAttempt(value => value + 1) : undefined}
+    onGuest={() => { ++authVersion.current; sessionStorage.setItem(ENTERED_KEY, '1'); setEntered(true); setSession(null);
+      setReady(true); setError(''); setCallbackError(''); }} />;
+  return <ChatPage key={session?.user.user_id ?? 'guest'} account={session?.user ?? null}
+    onAccountAction={session ? () => void signOut() : leaveGuest} accountBusy={busy} accountError={error} />;
 }

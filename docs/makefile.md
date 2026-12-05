@@ -386,3 +386,9 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | `/api/chat` trả 503 | Thiếu `OPENAI_API_KEY` trong `.env`, chưa chạy lại `make backend` sau khi đổi key, hoặc Qdrant/model cache chưa sẵn sàng (thử `GET /api/health/connections`) |
 
 Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).
+
+## Đăng nhập Google/Discord localhost — 05/12/2026
+
+`make dev` tiếp tục build → migration head → chạy backend/web. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](discord-login.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
+
+Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](google-login.md).

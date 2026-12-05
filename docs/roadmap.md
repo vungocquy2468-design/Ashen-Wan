@@ -1,6 +1,31 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
+| Bảng tài khoản — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nút cài đặt và bảng nhỏ | ☑ | Bánh răng ở chân sidebar; bảng tên/trạng thái/role + đăng nhập/đăng xuất, click ngoài/Escape/Tab/mobile |
+| Kiểm chứng và runtime | ☑ | 19 web test/typecheck/build; CUA Docker + fixture user/admin/tên dài/busy/error, 390/320px; web Docker cập nhật, không gọi OpenAI |
+
+[Thiết kế và file thay đổi](frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026). Quota/admin vẫn chưa triển khai; chưa commit/push.
 
 **Hiện tại (05/12/2026):** chat vẫn theo **Phần C**, đã chuyển từ nhà cung cấp cũ sang OpenAI Responses (`gpt-6-luna`, reasoning low); từ 05/12 dùng SDK Python chính thức OpenAI. Prompt/mô tả công cụ giữ nguyên; tối đa ba lượt/lần chạy, lượt cuối chỉ final_answer. Theo yêu cầu tiếp theo, thiếu thông tin/nguồn được bắt đầu lại một lần, tổng tối đa sáu lượt/câu; [hợp đồng](chat-restart.md). Phần A vẫn phục vụ GET /api/search; Phần B chỉ còn là nhật ký. [Cấu hình và kiểm chứng OpenAI](openai-migration.md).
+
+| Discord login — bổ sung 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| OAuth/config/API | ☑ | identify, Authorization Code/PKCE S256, issuer callback bắt buộc; state browser/provider-bound một lần; không email |
+| Phiên và UI | ☑ | Dùng chung SHA-256/HttpOnly/me/logout; không gộp Google/Discord; hai nút mở riêng theo config, nhãn Tài khoản chung |
+| Kiểm chứng | ☑ | 575 unit + 13 integration = 588; 19 web/build; browser giả/DB thật desktop và 390px; user xác nhận Discord thật/reload/logout |
+| Sau đăng nhập | ☐ | Quota/admin/usage/hàng chờ/production chưa làm; vẫn codex/google-login chưa commit/push |
+
+[Báo cáo Discord: bước thực hiện, bảo mật, chi phí và 34 file](discord-login.md). Bảng Google dưới đây ghi kết quả đợt đầu; Discord đã mở theo bổ sung này. Không gọi OpenAI thật trong đợt auth.
+
+| Google login — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Settings/Compose/OIDC | ☑ | Google server Authorization Code, PKCE S256, state browser-bound một lần/300 giây, nonce/chữ ký/claims; không email |
+| Tài khoản/phiên/API | ☑ | Dùng schema cũ, upsert giữ role, token cookie HttpOnly/DB SHA-256, TTL 7 ngày; me/logout + Origin/CSRF, transaction ghi riêng |
+| UI và Google thật | ☑ | Google mở, Discord khóa; user xác nhận Edge login/reload/logout; browser giả lập/DB thật đạt cả 390px; không lưu token trong localStorage |
+| Kiểm thử/runtime | ☑ | 546 unit + 9 integration = 555 đạt; 18 web/build; pip check host/container, npm audit production 0 vulnerability, 5 service healthy; DB thật 1 user/0 phiên hoạt động sau logout, không cột email |
+| Sau đăng nhập | ☐ | Quota/admin/usage/khóa chat/hàng chờ chưa làm, guest chat vẫn mở; chưa production HTTPS/tải thật. codex/google-login chưa commit/push |
+
+[Báo cáo từng bước, chi phí và file thay đổi](google-login.md). Người dùng tự thay secret trong .env, không in/đưa vào Git. Không gọi OpenAI thật trong đợt auth.
 
 | SDK OpenAI — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
@@ -9,7 +34,7 @@
 | Runtime Docker | ☑ | 12 ca SDK thật/HTTP giả đạt, 24 HTTP giả và 0 OpenAI thật; nguồn/dịch/ảnh, lỗi/retry, sáu lượt và cache hit 0 HTTP. Pin OpenTelemetry API 1.45.2 tương thích FastAPI 0.162.2 sau khi build mới phát hiện lỗi chữ ký get_logger ở 1.46.0 |
 | Gộp SDK vào develop | ☑ | Commit SDK 8eb10bd, tài liệu a5166af; fast-forward từ 5ac4439, xóa codex/openai-sdk bằng -d, local chỉ develop/main; giữ .env/prompt/tool/main, chưa push |
 
-[Báo cáo SDK](openai-sdk-evaluation.json), [thiết kế/cấu hình](openai-migration.md#sdk-python-chính-thức--05122026). OAuth/quota/admin vẫn theo kế hoạch riêng; chỉ chuẩn bị credentials local, chưa triển khai đăng nhập. Không đánh giá chất lượng/chi phí model thật trong đợt SDK.
+[Báo cáo SDK](openai-sdk-evaluation.json), [thiết kế/cấu hình](openai-migration.md#sdk-python-chính-thức--05122026). Tại thời điểm kết thúc SDK, OAuth/quota/admin vẫn theo kế hoạch riêng; cập nhật Google login đã triển khai ở bảng đầu trang. Không đánh giá chất lượng/chi phí model thật trong đợt SDK.
 
 | Chuyển OpenAI — 04/12 | Trạng thái | Kết quả |
 | --- | --- | --- |

@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Conversation } from '../api/types';
+import type { Account } from '../api/auth';
 import { categories, icon } from '../ui/icons';
+import AccountMenu from './AccountMenu';
 
 interface Props {
+  account: Account | null;
+  onAccountAction: () => void;
+  accountBusy: boolean;
+  accountError: string;
   open: boolean;
   busy: boolean;
   conversations: Conversation[];
@@ -14,7 +20,8 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-export default function Sidebar({ open, busy, conversations, activeId, onNew, onSelect, onAbout, onAsk, onDelete }: Props) {
+export default function Sidebar({ open, busy, conversations, activeId, onNew, onSelect, onAbout, onAsk, onDelete,
+  account, onAccountAction, accountBusy, accountError }: Props) {
   const history = conversations.filter((item) => item.turns.length);
   const [openLabel, setOpenLabel] = useState<string | null>(null);
   // Đang chờ câu trả lời thì thu gọn danh sách câu hỏi mẫu (mọi câu đều bị khóa lúc đó, để mở chỉ chiếm chỗ).
@@ -70,9 +77,6 @@ export default function Sidebar({ open, busy, conversations, activeId, onNew, on
       </>}
     </section>
     </div>
-    <footer className="sidebar-foot">
-      <img src={icon('homeward-bone')} alt="" width="40" height="40" />
-      <div><span>Người lữ hành</span><small>Chế độ khách</small></div>
-    </footer>
+    <AccountMenu account={account} available={open && !busy} busy={accountBusy} error={accountError} onAction={onAccountAction} />
   </aside>;
 }

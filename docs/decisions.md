@@ -1001,3 +1001,38 @@ Theo yêu cầu người dùng, commit 8eb10bd lưu SDK/dependency/test/tài li�
 ## Bước tiếp theo — sau gộp SDK 05/12/2026
 
 Công việc đã nằm trên develop; nhánh SDK đã xóa. Commit tài liệu cuối ghi kết quả gộp, không thay code sau bộ kiểm 497 unit/12 runtime mock đã đạt. Chưa push; chưa gọi OpenAI thật trong đợt SDK hoặc Git này. Google OAuth, hạn mức/admin và kiểm tải/chi phí thật vẫn là bước riêng theo kế hoạch.
+
+## 05/12/2026 — Triển khai Google OAuth theo yêu cầu
+
+Thực hiện năm bước đã được người dùng yêu cầu, làm trên codex/google-login từ develop d2e8ad0. Giữ schema users/sessions và migration cũ, không đổi connection READ ONLY cho tra cứu. Dùng Authlib 1.9.11/HTTPX2 và joserfc 1.8.0 để xác thực Authorization Code/OIDC với PKCE S256, RS256/JWKS cố định, issuer/audience/expiry/iat/nonce/sub/azp. Scope không email; chỉ allowlist sub/tên/ảnh, không persist provider tokens. Không giữ DB connection khi chờ Google. Redis lưu state 5 phút, gắn cookie browser và consume nguyên tử; lỗi Redis/DB thì fail closed.
+
+Cookie giữ 32 byte ngẫu nhiên, PostgreSQL chỉ SHA-256, TTL mặc định 7 ngày; tạo cookie sau commit, rotate khi login lại, logout xóa DB/cookie. Origin/callback từ config; localhost HTTP chỉ development, production HTTPS + Secure và __Host- cookie. me đọc role DB, ID trả chuỗi; logout POST Origin/CSRF; không auto-admin. UI đọc phiên server, Discord khóa, reset/hủy chat khi đổi tài khoản/logout; phản hồi kiểm phiên cũ không khôi phục tài khoản sau logout. Quota/admin theo yêu cầu làm sau, guest/API chat giữ nguyên.
+
+555 backend test đạt (546 unit + 9 integration PostgreSQL/Redis thật), 18 web/build, pip check host/container, npm audit production 0 vulnerability. Trình duyệt CUA thay Chrome DevTools MCP không có sẵn, Google giả HTTP/DB thật; login/reload/logout, khách và 390px đạt. Một selector kiểm lại giả định menu luôn đóng đã sửa thao tác theo AX thực tế trên viewport desktop, không sửa app. Test log chạy riêng phát hiện fixture gắn cả handler trực tiếp và root; sửa propagate của fixture cho giống cấu hình app, giữ assertion; toàn bộ sau đó đạt.
+
+Docker lúc đầu tắt, bật lại từ Docker Desktop đã cài, build/recreate backend/web và migration head; 5 service healthy. User xác nhận đã thay secret local chưa gửi chat và Google thật trên Edge login/reload/logout được. Log runtime xác nhận callback303, me200 hai lần, logout204; DB 1 user và 0 phiên hoạt động sau logout, schema không email. Secret scan trên file thay đổi/bundle/log đạt, không in giá trị. Không gọi OpenAI/model/judge hoặc bật Google billing/mua tài nguyên. [Báo cáo và toàn bộ file](google-login.md).
+
+## Bước tiếp theo — sau Google login 05/12/2026
+
+Luồng đăng nhập localhost đã hoàn tất và người dùng xác nhận thật. Chưa commit/push, còn trên codex/google-login. Tiếp theo triển khai hạn mức/usage/admin theo bảng đã chốt khi có yêu cầu; đăng nhập hiện chưa chặn chi phí chat khách. Trước mở Internet cần HTTPS/deploy thực tế và ngân sách/quota/hàng chờ; chưa kiểm tải hoặc production. Không tự gọi API model trả phí.
+
+
+## 05/12/2026 — Bổ sung Discord OAuth theo yêu cầu
+
+Giữ đăng nhập Google đã hoạt động, mở Discord bằng Authorization Code/PKCE S256 scope identify. Theo tài liệu Discord hiện tại, bắt buộc iss=https://discord.com trước trao đổi code. Redis tách namespace provider, browser-bound/consume nguyên tử; Authlib dùng client_secret_basic rồi users/@me, bỏ email/provider token/role ngoài allowlist. Dùng chung cookie ngẫu nhiên/DB SHA-256/me/logout, upsert theo provider+ID và giữ role; chưa liên kết hai tài khoản. Không đổi models/migration/dependency/RAG/prompt.
+
+User xác nhận secret Discord mới lưu local chưa gửi chat; đợt code không sửa .env. Backend/Compose đọc thêm ba biến, UI bật từng provider độc lập, nhãn Tài khoản chung. User xác nhận Discord thật/login/reload/logout đạt. 575 unit + 13 integration = 588, 19 web/build, browser CUA giả provider/DB thật desktop và 390px; mutation issuer bị test bắt và source khôi phục. Runtime nạp lại backend/web, không gọi OpenAI hoặc mua tài nguyên. [Chi tiết và 34 file](discord-login.md).
+
+## Bước tiếp theo — sau Discord login 05/12/2026
+
+Google và Discord localhost đều đã được người dùng xác nhận thật. Chưa commit/gộp/push, vẫn codex/google-login; lưu Git khi được yêu cầu. Hạn mức/usage/admin/hàng chờ và điều kiện mở Internet là việc tiếp theo theo yêu cầu riêng. Guest chat vẫn mở nên auth chưa chặn chi phí model. Không tự chạy kiểm thử model trả phí.
+
+## 05/12/2026 — Bảng tài khoản từ biểu tượng cài đặt
+
+Theo ảnh và yêu cầu bổ sung của người dùng, đặt bánh răng bên phải tên ở chân sidebar, mở bảng tài khoản phía trên. Giữ palette/type DS3 hiện tại; chỉ hiển thị danh tính/role và đăng nhập hoặc đăng xuất đã hoạt động, không dựng mục admin/quota chưa có chức năng. Tách AccountMenu dùng native details/summary, đóng khi click ngoài/blur/Escape, trả focus khi Escape và giữ vòng Tab mobile trong ChatPage. Không thêm dependency/backend/API hoặc đọc secret.
+
+19 web test và TypeScript/Vite build đạt; CUA kiểm Docker khách + fixture user/admin/tên dài/busy/error, click/keyboard/focus và 390/320px; không tràn. Fixture module ảo ban đầu tạo root React lặp, đã sửa harness sang file tạm Vite thường và kiểm console sạch trước dọn. Web Docker đã nạp lại, 5 service healthy. Không gọi OpenAI; chưa commit/push. [Chi tiết/file](frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026).
+
+## Bước tiếp theo — sau bảng tài khoản 05/12/2026
+
+Giao diện bảng nhỏ từ bánh răng đã hoàn tất. Google/Discord giữ luồng hiện có; quota/usage/trang admin và bảo vệ chi phí chat khách vẫn là công việc riêng chưa triển khai. Chưa commit/gộp/push; không tự chạy API model trả phí.

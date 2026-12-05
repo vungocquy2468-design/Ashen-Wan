@@ -1,5 +1,7 @@
 # Cây nhánh đọc các file theo import
 
+**Đọc luồng đăng nhập Google/Discord (05/12):** `App.tsx` → `api/auth.ts` → `api/routes/auth.py` → `services/auth_service.py` → `services/google_oauth.py` hoặc `services/discord_oauth.py` / `storage/postgres/accounts.py` / `storage/redis/oauth_state.py`. `models.py` và migration users/sessions đã có, không sửa lại. [Cấu hình, API và kiểm chứng](google-login.md).
+
 **Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
 
 **Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
@@ -477,7 +479,7 @@ Cấu hình đi theo `.env` gốc → Compose (`OPENAI_*`, `AGENT_MAX_ROUNDS`, `
 
 `MessageList` hiển thị nhãn người hỏi Ashen One. `prompts/agent.md` định nghĩa riêng vai người chơi Ashen One và trợ lý Ashen Wan; câu chỉ nhận diện vai nhân vật chính có thể kết thúc bằng direct ngay lượt 1, giải thích “chính là bạn”. Mô tả `FinalAnswer.status` trong `tools.py` đồng bộ ngoại lệ hẹp này. Không có router/regex xử lý ý định; các câu cốt truyện hoặc chỉ số vẫn theo công cụ và citation như trước.
 
-Đọc `web/index.html` → `web/src/main.tsx` → `App.tsx` → `pages/ChatPage.tsx`. Lần đầu trong phiên, `App.tsx` hiện `pages/LoginPage.tsx` (màn vào, đăng nhập còn khóa); bấm Dùng thử thì vào `ChatPage`. Trang dùng `useChat()` quản lý request và truyền callback cho các component. Luồng gửi: `MessageInput.submit()` → `ChatPage.send()` → `useChat.send()` → `api/chat.ts: askQuestion()` → `api/client.ts: apiRequest()` → backend `/api/chat`.
+Đọc `web/index.html` → `web/src/main.tsx` → `App.tsx` → `pages/ChatPage.tsx`. `App.tsx` kiểm `/api/auth/me` và config trước, có phiên thì vào `ChatPage`; nếu chưa thì hiện `pages/LoginPage.tsx` với Google/Discord mở riêng khi backend có cấu hình tương ứng, cùng Dùng thử. Lựa chọn khách vẫn nhớ bằng sessionStorage; phiên đăng nhập chỉ qua cookie HttpOnly. Trang dùng `useChat()` quản lý request và truyền callback cho các component. Luồng gửi: `MessageInput.submit()` → `ChatPage.send()` → `useChat.send()` → `api/chat.ts: askQuestion()` → `api/client.ts: apiRequest()` → backend `/api/chat`.
 
 Sơ đồ nhánh đầy đủ có dấu `←`, vai trò từng file, luồng tham số và lệnh chạy nằm trong [frontend.md](frontend.md#đọc-file-theo-import-và-hàm-gọi). Phần này dùng đường dẫn từ `web/`, khác với các cây backend ở trên.
 
@@ -525,3 +527,7 @@ app/rag/agent/answer.py: check_answer(final, evidence)
 scripts/collect_image_catalog.py → ingest/media_catalog.py: mặc định chọn thực thể canonical không parent từ 24 bảng (1.582 đích), thu tuần tự qua ingest/media.py, checkpoint báo cáo và kiểm file/nguồn để chạy tiếp. media.py hỗ trợ main-image/bộ giáp, ảnh khu vực từ link gốc, infobox vật thể/covenant, icon chỉ số và đúng hàng của bảng endings; chi tiết giới hạn ở image-catalog.md. Alias file first-party và redirect trang HTTP đúng host được chuyển thành request HTTPS, giữ DNS pin/kiểm host/cổng/credentials/fragment. scripts/review_image_catalog.py → review_images nhận quyết định cho từng image_id đã xem, kiểm tất cả trước khi ghi manifest một lần; không tự duyệt ảnh mới. import_images tiếp tục nạp metadata/file qua validator cũ, không ingest lại dữ liệu game hoặc reindex vector.
 
 Danh mục hiện phủ 1.450/1.582 đích, riêng ngoài tám ô 246/371; [quy trình/ngoại lệ](image-catalog.md), [báo cáo mới](extra-image-catalog-evaluation.json). Không có router, embedding ảnh, công cụ hoặc lượt OpenAI mới. Ảnh vị trí nhặt chưa triển khai vì nguồn chưa xác minh. Quy ước Fire Keeper trong prompts/agent.md và SourceTranslation.text_vi là tự xưng tôi/của tôi, gọi người chơi người/của người; không sửa text/quote gốc hoặc thay từ ở frontend.
+
+## Chân thanh bên và bảng tài khoản — 05/12/2026
+
+Sidebar render AccountMenu với account, trạng thái khả dụng, trạng thái đăng xuất/lỗi và callback hành động từ App qua ChatPage. AccountMenu giữ details/summary mở bảng bằng nút bánh răng, tự đóng khi click ngoài/rời focus/Escape hoặc sidebar không khả dụng; chỉ hiển thị vai trò server đã trả, không cấp quyền. ChatPage đưa summary vào vòng Tab trên điện thoại. CSS account-* trong styles/index.css điều khiển bố cục và trạng thái tương tác. Hành vi/kiểm chứng/file thay đổi: [frontend.md](frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026).

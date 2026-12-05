@@ -3,7 +3,6 @@ import BrandWearFilter from '../components/BrandWearFilter';
 import LoginBackdrop from '../components/LoginBackdrop';
 import '../styles/login.css';
 
-// Đăng nhập chưa có backend: hai nút hiện để người dùng biết sắp có, nhưng khóa lại.
 // Logo vẽ lại bằng SVG một màu (currentColor = trắng ngà) cho đồng bộ với chữ và nền tối, không dùng màu hãng.
 const providers = [
   { id: 'google', label: 'Google', logo: <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -22,7 +21,16 @@ const guestLogo = <svg viewBox="0 0 24 24" aria-hidden="true">
 
 const POSTER = '/images/firelink-shrine.jpg';
 
-export default function LoginPage({ onGuest }: { onGuest: () => void }) {
+interface Props {
+  onGuest: () => void;
+  googleEnabled: boolean;
+  discordEnabled: boolean;
+  loading: boolean;
+  error: string;
+  onRetry?: () => void;
+}
+
+export default function LoginPage({ onGuest, googleEnabled, discordEnabled, loading, error, onRetry }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -95,11 +103,13 @@ export default function LoginPage({ onGuest }: { onGuest: () => void }) {
         {/* Tiêu đề chỉ cho trình đọc màn hình: người dùng muốn bỏ chữ hiển thị, trang vẫn cần một h1. */}
         <h1 id="login-heading" className="sr-only">Vào Ashen Wan</h1>
         <div className="login-menu" role="group" aria-label="Cách vào Ashen Wan">
-          {providers.map((provider) => <button key={provider.id} type="button" className="login-row menu-row" disabled
+          {providers.map((provider) => <button key={provider.id} type="button" className="login-row menu-row"
+            disabled={!(provider.id === 'google' ? googleEnabled : discordEnabled)}
+            onClick={() => { window.location.assign(`/api/auth/${provider.id}/login`); }}
             aria-describedby="login-note">
             <span className="login-logo">{provider.logo}</span>
             <span>Đăng nhập bằng {provider.label}</span>
-            <small>sắp có</small>
+            <small>{(provider.id === 'google' ? googleEnabled : discordEnabled) ? '↗' : loading ? 'đang kiểm tra' : 'chưa mở'}</small>
           </button>)}
           <button type="button" className="login-row menu-row login-guest" onClick={onGuest}>
             <span className="login-logo">{guestLogo}</span>
@@ -107,7 +117,9 @@ export default function LoginPage({ onGuest }: { onGuest: () => void }) {
             <small aria-hidden="true">↗</small>
           </button>
         </div>
-        <p id="login-note" className="login-note">Đăng nhập chưa mở. Dùng thử vẫn hỏi đáp đầy đủ; lịch sử chỉ giữ trong phiên.</p>
+        <p id="login-note" className="login-note">Đăng nhập Google hoặc Discord không lưu email. Lịch sử trò chuyện hiện chỉ giữ trong bộ nhớ trang.</p>
+        {error && <p className="login-note auth-error" role="alert">{error}</p>}
+        {onRetry && <button type="button" className="menu-row" onClick={onRetry}>Kiểm tra lại kết nối</button>}
       </section>
       <figure className="login-visual">
         {videoFailed ? <img src={POSTER} alt="" /> : <>

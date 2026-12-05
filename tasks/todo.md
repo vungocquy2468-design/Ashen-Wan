@@ -12,18 +12,18 @@
 
 ## Kế hoạch đề xuất — Google OAuth V1 (04/12/2026)
 
-Theo [thiết kế](../docs/oauth-login-plan.md); Google trước, localhost trước, Discord hoãn. Chưa bắt đầu triển khai. Mỗi bước gồm test phù hợp, không gọi LLM để kiểm auth.
+Theo [thiết kế](../docs/oauth-login-plan.md); Google trước, localhost trước, Discord hoãn. Đã triển khai 05/12 theo phạm vi người dùng chốt; [báo cáo](../docs/google-login.md). Các dòng dự kiến giữ làm lịch sử; trạng thái kiểm ở cập nhật dưới đây. Mỗi bước gồm test phù hợp, không gọi LLM để kiểm auth.
 
-- [ ] G1: Cấu hình Google và callback cố định. Nghiệm thu: secret chỉ server; scope không email; sai cấu hình bị chặn. Kiểm: unit config và xem bundle không có secret. Phụ thuộc: không. Dự kiến: config, requirements, .env.example, test config (4 file).
-G1 đã chuẩn bị 05/12: credentials local và placeholder mẫu đã có; còn tích hợp Settings/Compose, kiểm config và thay secret đã chia sẻ trước login thật.
+- [x] G1: Cấu hình Google và callback cố định. Nghiệm thu: secret chỉ server; scope không email; sai cấu hình bị chặn. Kiểm: unit config và xem bundle không có secret. Phụ thuộc: không. Dự kiến: config, requirements, .env.example, test config (4 file).
+G1 hoàn tất 05/12: Settings/Compose + placeholder, config test đạt; người dùng xác nhận đã thay secret local chưa gửi chat. Không sửa .env trong đợt code auth.
 
-- [ ] G2: Kho users/sessions dùng transaction ghi ngắn. Nghiệm thu: schema hiện có được tái sử dụng; chỉ băm token; hết hạn/thu hồi hoạt động; role cũ được giữ. Kiểm: unit token và integration PostgreSQL bằng rollback. Phụ thuộc G1. Dự kiến: repository auth, transaction dependency, unit, integration (4 file).
-- [ ] G3: Google Authorization Code/OIDC. Nghiệm thu: state gắn browser dùng một lần; token được xác thực đầy đủ; không lưu email/payload/provider tokens. Kiểm: HTTP mock Google, callback sai/lặp/từ chối và upsert đồng thời. Phụ thuộc G2. Dự kiến: service auth, routes auth, router, unit auth, integration auth (5 file).
-- [ ] Mốc sau G1–G3: test backend đạt, thử API với Google giả, cookie/DB/log không lộ thông tin xác thực; chưa gọi OpenAI.
-- [ ] G4: me/logout và phân quyền. Nghiệm thu: 401/403 đúng; CSRF/Origin được kiểm; logout xóa phiên; role được đọc server; nâng admin qua thao tác local có chủ đích. Kiểm: test user/admin/logout/CSRF/hạ quyền. Phụ thuộc G3. Dự kiến: auth dependency, auth service, auth routes, lệnh admin, test auth (5 file).
-- [ ] G5: Nối nút Google trên web. Nghiệm thu: login/reload/logout hoạt động; Discord còn khóa; không có token trong localStorage. Kiểm: web test/build, browser localhost và một login Google thật khi có credentials. Phụ thuộc G4. Dự kiến: màn login, API client auth, sidebar, auth state, test web (5 file; tách nhỏ nếu cấu trúc thực tế cần thêm).
-- [ ] G6: Đồng bộ tài liệu và kiểm trước công khai. Nghiệm thu: tài liệu/cấu hình đúng với code, secret ngoài Git, test phù hợp đạt; ghi rõ quota/anonymous chat còn thiếu nếu chưa làm. Kiểm: backend unit/integration, web build/test, browser luồng đăng nhập; không gọi chat thật chỉ để test auth. Phụ thuộc G5. Dự kiến: architecture, code-guide, frontend, roadmap, decisions (5 file; bản ghi phiên cập nhật riêng).
-- [ ] Mốc Google V1: người dùng tự đặt credentials local, login/logout thật đạt; vẫn chưa triển khai Internet. Quota/hàng chờ và chặn ngân sách là công việc tiếp theo trước mở chat công khai, không được coi đăng nhập là đã bảo vệ chi phí.
+- [x] G2: Kho users/sessions dùng transaction ghi ngắn. Nghiệm thu: schema hiện có được tái sử dụng; chỉ băm token; hết hạn/thu hồi hoạt động; role cũ được giữ. Kiểm: unit token và integration PostgreSQL bằng rollback. Phụ thuộc G1. Dự kiến: repository auth, transaction dependency, unit, integration (4 file).
+- [x] G3: Google Authorization Code/OIDC. Nghiệm thu: state gắn browser dùng một lần; token được xác thực đầy đủ; không lưu email/payload/provider tokens. Kiểm: HTTP mock Google, callback sai/lặp/từ chối và upsert đồng thời. Phụ thuộc G2. Dự kiến: service auth, routes auth, router, unit auth, integration auth (5 file).
+- [x] Mốc sau G1–G3: test backend đạt, thử API với Google giả, cookie/DB/log không lộ thông tin xác thực; chưa gọi OpenAI.
+- [x] G4 (phạm vi đăng nhập): me/logout, 401/403, Origin/CSRF, revoke DB + cookie và đọc role DB đã có/đã kiểm. Helper cho API admin và lệnh nâng admin chuyển sang đợt quản trị sau theo yêu cầu; không coi chúng đã được triển khai.
+- [x] G5: Nối nút Google trên web. Nghiệm thu: login/reload/logout hoạt động; Discord còn khóa; không có token trong localStorage. Kiểm: web test/build, browser localhost và một login Google thật khi có credentials. Phụ thuộc G4. Dự kiến: màn login, API client auth, sidebar, auth state, test web (5 file; tách nhỏ nếu cấu trúc thực tế cần thêm).
+- [x] G6: Đồng bộ tài liệu và kiểm trước công khai. Nghiệm thu: tài liệu/cấu hình đúng với code, secret ngoài Git, test phù hợp đạt; ghi rõ quota/anonymous chat còn thiếu nếu chưa làm. Kiểm: backend unit/integration, web build/test, browser luồng đăng nhập; không gọi chat thật chỉ để test auth. Phụ thuộc G5. Dự kiến: architecture, code-guide, frontend, roadmap, decisions (5 file; bản ghi phiên cập nhật riêng).
+- [x] Mốc Google V1: người dùng tự đặt credentials local, login/logout thật đạt; vẫn chưa triển khai Internet. Quota/hàng chờ và chặn ngân sách là công việc tiếp theo trước mở chat công khai, không được coi đăng nhập là đã bảo vệ chi phí.
 
 ## Phạm vi quản trị đã chốt — sau đăng nhập Google
 
@@ -164,3 +164,26 @@ Kết quả: tổng 1.450/1.582 đích có ảnh; 1.729 approved/một rejected/
 - [x] Nạp lại web Docker, giữ backend/data/cache/model và trần ba lượt.
 
 Đã commit UI 6cf04a7 và lịch sử c9d5c6e, fast-forward vào develop; đã xóa nhánh codex/show-all-answer-images, chỉ giữ main/develop local. Chưa push; không gọi nhà cung cấp cũ. [Bằng chứng](../docs/all-answer-images-evaluation.json).
+
+## Kết quả Google V1 — 05/12/2026
+
+Đã build/recreate backend/web Docker, dùng nguyên users/sessions, migration head, me khách 401 và login 303 đúng Google/callback/PKCE/scope không email. Browser giả lập với DB/Redis thật kiểm login/reload/logout và 390px; user xác nhận luồng Google thật trên Edge đạt. Web 18 test/build, dependency check đạt; [số kiểm backend, giới hạn và toàn bộ file](../docs/google-login.md). Không gọi OpenAI thật, không bật billing, không commit/push. Admin/quota/usage/khóa chat vẫn chưa làm; guest chat còn mở và có thể tốn OpenAI khi gửi câu hỏi thật.
+
+
+## Bổ sung Discord — 05/12/2026
+
+- [x] Settings/Compose/placeholder Discord, callback localhost cố định.
+- [x] Authorization Code/PKCE S256 identify, issuer/state/browser/provider kiểm server.
+- [x] Upsert provider+ID, cùng session SHA-256/HttpOnly/me/logout; không email hoặc tự liên kết Google.
+- [x] Mở nút Discord theo config; nhãn tài khoản chung, giữ Google/guest/DS3 UI.
+- [x] 575 unit + 13 integration, 19 web/build, browser desktop/390px và user xác nhận Discord thật/reload/logout.
+- [ ] Quota/admin/usage/hàng chờ, production, commit/gộp/push theo yêu cầu tiếp theo.
+
+[Báo cáo, giới hạn và toàn bộ file thay đổi](../docs/discord-login.md). Không gọi OpenAI thật hoặc mua tài nguyên trong triển khai auth.
+
+## Bảng tài khoản từ bánh răng — 05/12/2026
+
+- [x] Chân thanh bên có nút Cài đặt tài khoản mở bảng phía trên; khách/user/admin, tên dài, busy/error đúng trạng thái.
+- [x] Click ngoài/blur/Escape đóng, Enter/Space mở, focus và vòng Tab điện thoại đúng; đăng nhập/đăng xuất dùng callback hiện có.
+- [x] 19 web test + typecheck/build, browser Docker/fixture desktop/390/320px đạt; web Docker đã nạp lại, không gọi model trả phí.
+- [x] Ghi file thay đổi/kiểm chứng vào [tài liệu frontend](../docs/frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026) và lịch sử cùng cuộc trò chuyện; chưa commit/push.

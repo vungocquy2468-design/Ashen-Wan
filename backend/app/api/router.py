@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
-from app.api.routes import chat, entities, health, media, search
+from app.api.routes import auth, chat, entities, health, media, search
 
 router = APIRouter(prefix="/api")
 router.include_router(health.router)
+router.include_router(auth.router)
 router.include_router(entities.router)
 router.include_router(search.router)
 router.include_router(chat.router)

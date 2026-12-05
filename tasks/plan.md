@@ -102,3 +102,23 @@ Người dùng chọn toàn bộ nhóm còn lại. Khảo sát 371 canonical g�
 ## UI bổ sung: toàn bộ ảnh — 03/12/2026
 
 Đã bỏ Xem thêm/Thu gọn và giới hạn bốn thẻ trong gallery; mọi ảnh có trong response hiện ngay, API tối đa 10 giữ nguyên. Native lazy loading/nguồn/phóng to/focus vẫn hoạt động. 13 web test/build và browser hai môi trường/năm bề rộng đạt; web Docker đã cập nhật. Đã commit UI 6cf04a7 và lịch sử c9d5c6e, gộp fast-forward vào develop và xóa nhánh codex/show-all-answer-images theo yêu cầu; chỉ còn main/develop local, chưa push. [Kiểm chứng](../docs/all-answer-images-evaluation.json).
+
+## Triển khai Google localhost — 05/12/2026
+
+Người dùng đã yêu cầu thực hiện năm bước và báo file theo bước, admin/quota làm sau. Nhánh codex/google-login từ develop d2e8ad0; không commit/push. Đã nối config/Compose, Google server OAuth/OIDC, phiên SHA-256, me/logout/CSRF và UI; dùng schema cũ. User xác nhận thay secret local rồi login Google thật → reload → logout đạt. Kiểm giả không gọi OpenAI; không mua tài nguyên. [Báo cáo từng bước và file thay đổi](../docs/google-login.md). Kế hoạch 04/12 phía trên là lịch sử; trạng thái mới ở mục này và checklist todo.
+
+
+## Bổ sung Discord — 05/12/2026
+
+- [x] Settings/Compose/placeholder Discord, callback localhost cố định.
+- [x] Authorization Code/PKCE S256 identify, issuer/state/browser/provider kiểm server.
+- [x] Upsert provider+ID, cùng session SHA-256/HttpOnly/me/logout; không email hoặc tự liên kết Google.
+- [x] Mở nút Discord theo config; nhãn tài khoản chung, giữ Google/guest/DS3 UI.
+- [x] 575 unit + 13 integration, 19 web/build, browser desktop/390px và user xác nhận Discord thật/reload/logout.
+- [ ] Quota/admin/usage/hàng chờ, production, commit/gộp/push theo yêu cầu tiếp theo.
+
+[Báo cáo, giới hạn và toàn bộ file thay đổi](../docs/discord-login.md). Không gọi OpenAI thật hoặc mua tài nguyên trong triển khai auth.
+
+## Hoàn tất bảng tài khoản — 05/12/2026
+
+Đã bổ sung bánh răng ở chân sidebar theo yêu cầu. AccountMenu hiển thị bảng danh tính/role và hành động đăng nhập/đăng xuất, hỗ trợ chuột/bàn phím/mobile; không thêm quyền admin/quota. Web test/build và kiểm browser đạt; web Docker cập nhật. [Chi tiết và danh sách file](../docs/frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026). Chưa commit/push; không gọi OpenAI.

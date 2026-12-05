@@ -1,15 +1,15 @@
 # Kế hoạch đăng nhập Google phía server — V1
 
-Ngày: 04/12/2026. Trạng thái: đề xuất để người dùng xem; chưa triển khai.
-Phạm vi đã cập nhật: Google trước; Discord hoãn. Chạy localhost, chưa cần VPS/tên miền.
+Ngày lập: 04/12/2026. Trạng thái 05/12: đã triển khai đăng nhập Google localhost, người dùng xác nhận login thật/reload/logout đạt. [Code, cấu hình, kiểm chứng và file thay đổi](google-login.md). Quản trị/hạn mức vẫn làm sau.
+Phạm vi ban đầu: Google trước; Discord hoãn. Ngày 05/12 người dùng yêu cầu tiếp tục Discord; đã triển khai và xác nhận thật, xem [báo cáo Discord](discord-login.md). Chạy localhost, chưa cần VPS/tên miền.
 
-Cập nhật 05/12: theo yêu cầu người dùng, đã điền Google Client ID từ ảnh cấu hình và Client Secret do người dùng cung cấp vào .env local, thêm placeholder rỗng vào .env.example; giữ cấu hình cũ và Git ignore. Secret đã được chia sẻ trong chat nên cần thay trước khi dùng thật. Chưa tích hợp Settings/Compose/auth, chưa xác minh credentials bằng Google.
+Cập nhật 05/12: người dùng xác nhận tự thay secret mới trong .env chưa từng gửi chat. Settings/Compose/auth và giao diện đã tích hợp; không đọc/in lại secret hoặc sửa .env trong đợt triển khai. Các đề xuất bên dưới giữ thiết kế gốc; trạng thái hoàn tất/hoãn xem báo cáo triển khai.
 
 ## Hiện trạng đã đối chiếu
 
 - `backend/app/storage/postgres/models.py` đã có users và sessions; migration `e3a7d5c2f108_users_and_sessions.py` đã tồn tại. Không tạo lại hai bảng hoặc sửa migration đã áp dụng.
 - users có user_id, provider, provider_user_id, display_name, avatar_url, role, created_at, last_login_at; unique(provider, provider_user_id); role chỉ user/admin, mặc định user. Không có email.
-- sessions có token_hash, user_id, created_at, expires_at; token_hash là 64 ký tự hex; FK CASCADE. Schema hiện cho phép google/discord nhưng V1 chỉ mở route Google.
+- sessions có token_hash, user_id, created_at, expires_at; token_hash là 64 ký tự hex; FK CASCADE. Schema cho phép google/discord; đợt Google đầu mở Google, bổ sung 05/12 mở cả Discord, không cần migration mới.
 - Dependency API hiện dùng transaction READ ONLY. Luồng auth cần transaction ghi riêng, ngắn; không giữ connection khi đợi HTTP Google, không mở quyền ghi cho toàn bộ luồng tra cứu.
 - Web đã proxy /api. Ưu tiên callback cùng origin web để giảm cấu hình cookie/CORS. Log ứng dụng hiện ghi path; cần kiểm thêm access log Uvicorn/proxy để loại code/state khỏi log.
 - Các test/schema có sẵn là bằng chứng mã nguồn; phiên lập kế hoạch này chưa chạy migration hoặc xác minh database runtime.

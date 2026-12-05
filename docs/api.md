@@ -222,3 +222,17 @@ Lỗi của từng công cụ (SQL, Qdrant, tham số sai) không làm hỏng re
 Kết nối được lấy từ pool và trả lại sau request. Các truy vấn chạy trong transaction chỉ đọc, với statement_timeout 5 giây; timeout kết nối 5 giây. Backend vẫn khởi động được nếu PostgreSQL chưa chạy, các API tra cứu sẽ trả 503.
 
 `/api/health` và `/api/health/connections` vẫn giữ chức năng cũ. Docker healthcheck TCP không tạo log HTTP; thao tác thử API của bạn vẫn hiện log truy cập.
+
+## Xác thực Google và Discord — 05/12/2026
+
+| Method / route | Hợp đồng |
+| --- | --- |
+| GET /api/auth/config | Cờ google_enabled và discord_enabled, không credentials |
+| GET /api/auth/google/login | 303 Google + cookie flow, 503 nếu chưa cấu hình/dịch vụ lỗi |
+| GET /api/auth/google/callback | Kiểm state/browser/nonce/PKCE/OIDC; 303 origin cố định, phát cookie sau commit |
+| GET /api/auth/discord/login | 303 Discord, chỉ scope identify, PKCE S256; 503 nếu chưa cấu hình |
+| GET /api/auth/discord/callback | State/browser/provider một lần, kiểm iss=https://discord.com trước đổi code; lấy /users/@me, phát cookie sau commit |
+| GET /api/auth/me | 200 user_id dạng chuỗi/display_name/avatar_url/role và csrf_token; 401 khách hoặc hết hạn; 503 DB lỗi |
+| POST /api/auth/logout | Origin chính xác + X-CSRF-Token từ me; 204 idempotent; 403 nếu Origin/CSRF sai |
+
+Không yêu cầu email, không trả provider ID hoặc token phiên. Auth không cache. Cookie HttpOnly giữ token ngẫu nhiên; DB giữ SHA-256. Roles chỉ user/admin, mặc định user, đọc từ DB; chưa có API quản trị/quota. `/api/chat` và chế độ khách vẫn như trước. [Google](google-login.md), [cấu hình Discord, payload và lỗi callback](discord-login.md).
