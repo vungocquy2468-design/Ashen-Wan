@@ -20,7 +20,7 @@ Server không cần biết trước ai là ai: mỗi kết nối TCP mang địa
 
 ```
 Local:  trình duyệt → Docker (cổng 25173) → Vite (web) → backend
-VPS:    trình duyệt → [Cloudflare] → Caddy/Nginx → web → backend
+VPS:    trình duyệt → [Cloudflare] → Caddy (web tĩnh + /api) → backend
 ```
 
 Mỗi lớp proxy **nối thêm** địa chỉ nó thấy vào cuối `X-Forwarded-For` (Vite làm vậy nhờ `xfwd: true`). Khách tự gửi được header này, nên phần đầu danh sách là giả mạo được; chỉ các phần tử **cuối** do proxy của mình thêm mới đáng tin.
@@ -30,7 +30,8 @@ Mỗi lớp proxy **nối thêm** địa chỉ nó thấy vào cuối `X-Forward
 | Triển khai | Lớp trước backend | `TRUSTED_PROXY_HOPS` | `CLIENT_IP_HEADER` |
 | --- | --- | --- | --- |
 | Local `make dev` | Vite | 1 | (trống) |
-| VPS: Caddy/Nginx → web (Vite hoặc Nginx tĩnh) → backend | 2 lớp | 2 | (trống) |
+| VPS `make prod-up`: Caddy → backend ([deploy.md](deploy.md)) | Caddy | 1 | (trống) |
+| Nếu thêm một proxy nữa giữa Caddy và backend | 2 lớp | 2 | (trống) |
 | VPS sau Cloudflare | Cloudflare + các lớp trên | — | `CF-Connecting-IP` |
 
 `CLIENT_IP_HEADER` (khi đặt) thắng `TRUSTED_PROXY_HOPS`, và **chỉ** được đặt khi VPS chặn mọi kết nối không đến từ Cloudflare; nếu không, khách gửi thẳng header giả và có lượt vô hạn. Backend luôn chỉ publish trên `127.0.0.1`/mạng Docker nội bộ, để mọi request phải đi qua các proxy đã khai.
@@ -99,13 +100,15 @@ GUEST_PER_MINUTE=3
 GUEST_DAILY_LIMIT=10
 GUEST_DAILY_TOTAL=100
 GUEST_CLIENT_KEY=ip            # ip | visitor (local Windows: visitor)
-TRUSTED_PROXY_HOPS=1           # local: Vite; VPS Caddy→web: 2
+TRUSTED_PROXY_HOPS=1           # local: Vite; VPS: Caddy
 CLIENT_IP_HEADER=              # VPS sau Cloudflare (đã chặn truy cập trực tiếp): CF-Connecting-IP
 ```
 
 Ước tính chi phí tối đa mỗi ngày của khách ≈ `GUEST_DAILY_TOTAL` × chi phí một câu (tối đa 6 lượt model). Đo chi phí một câu từ `make evaluate-chat` trước khi chọn số cho VPS.
 
 ## Lên VPS
+
+Cấu hình và lệnh triển khai: [deploy.md](deploy.md). Caddy ghi lại `X-Forwarded-For` bằng IP khách nên `TRUSTED_PROXY_HOPS=1`; đã kiểm header giả bị bỏ.
 
 - Có tên miền HTTPS thì Google/Discord đăng nhập được từ mọi máy (redirect `https://<tên miền>/api/auth/.../callback`, `AUTH_MODE=production`, `AUTH_COOKIE_SECURE=true`, `AUTH_PUBLIC_ORIGIN=https://<tên miền>`). Khách khi đó chỉ để hỏi thử: hạ `GUEST_DAILY_LIMIT` (ví dụ 3) và `GUEST_DAILY_TOTAL`, hoặc tắt `GUEST_CHAT_ENABLED`.
 - Đặt `TRUSTED_PROXY_HOPS` đúng số lớp proxy; sai số lớp thì hoặc mọi khách chung một IP (thiếu lớp), hoặc khách giả được IP (thừa lớp). Kiểm bằng log sau khi triển khai.

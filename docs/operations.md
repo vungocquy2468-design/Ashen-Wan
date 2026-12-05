@@ -92,6 +92,8 @@ Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_
 
 ## Nơi lưu dữ liệu
 
+Sao lưu/khôi phục PostgreSQL và Qdrant: `make backup`, `make restore` ([deploy.md](deploy.md#5-vận-hành)); Redis là cache tạm, không sao lưu.
+
 ```text
 PostgreSQL container
 └── /var/lib/postgresql

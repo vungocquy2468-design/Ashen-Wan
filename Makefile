@@ -25,6 +25,7 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 .PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate evaluate-chat
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
 .PHONY: dev urls logs-api stop-web logs-web
+.PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
@@ -56,11 +57,17 @@ help:
 	@echo "make down             - Remove project containers/networks, keep volumes"
 	@echo "make clean            - Remove project containers/networks/service images, keep volumes"
 	@echo "make reset            - DELETE project containers/images AND database volumes"
+	@echo "make prod-up          - VPS: build, migrate and start production (Caddy HTTPS)"
+	@echo "make prod-model       - VPS: download embedding model into ./models once"
+	@echo "make prod-ps/prod-logs/prod-down - VPS: status, logs, stop production"
+	@echo "make backup           - Back up PostgreSQL and Qdrant into backups/ (keeps 7)"
+	@echo "make restore BACKUP=backups/<ts> - OVERWRITE database from a backup"
 
 # Kiểm tra cấu hình, gồm profile web/bot; chưa chạy dịch vụ.
 config:
 	$(COMPOSE) --profile app --profile discord config --quiet
 	$(COMPOSE_GPU) --profile app --profile discord config --quiet
+	$(COMPOSE_PROD) --profile app --profile discord config --quiet
 
 # Chỉ bật PostgreSQL, Qdrant và Redis; --wait chờ healthcheck đạt.
 # Chưa bật API, tạo bảng, nhập CSV hoặc tạo vector.
@@ -195,3 +202,41 @@ index-gpu: up
 # Chỉ tính toán thử với cache đã có, không kết nối hoặc ghi database.
 check-gpu:
 	$(COMPOSE_GPU) run --rm -T --no-deps backend python -m scripts.check_gpu
+
+# --- Production (VPS), xem docs/deploy.md ---
+# Ghép compose production: web thành Caddy (HTTPS, file tĩnh), mọi service tự bật lại, có giới hạn RAM.
+COMPOSE_PROD := $(COMPOSE) -f docker-compose.prod.yml
+BACKUP ?=
+
+prod-config:
+	$(COMPOSE_PROD) --profile app config --quiet
+
+# Tải model embedding vào ./models một lần (backend chỉ đọc cache, không tự tải khi chạy).
+prod-model: up
+	$(COMPOSE_PROD) build backend
+	$(COMPOSE_PROD) run --rm -T backend python -c "from app.rag.embeddings import get_model; get_model(allow_download=True); print('Model ready')"
+
+# Build, migrate rồi bật hoặc cập nhật toàn bộ; chạy lại sau mỗi lần git pull.
+prod-up: up
+	$(COMPOSE_PROD) --profile app build backend web
+	$(COMPOSE_PROD) run --rm -T backend python -m alembic upgrade head
+	$(COMPOSE_PROD) --profile app up -d --wait
+
+prod-ps:
+	$(COMPOSE_PROD) --profile app ps
+
+# Log API (IP đã che) và log Caddy.
+prod-logs:
+	$(COMPOSE_PROD) --profile app logs --tail=100 -f backend web
+
+prod-down:
+	$(COMPOSE_PROD) --profile app down
+
+# Sao lưu PostgreSQL + Qdrant vào backups/<thời điểm>, giữ 7 bản mới nhất.
+backup:
+	bash scripts/backup.sh
+
+# GHI ĐÈ dữ liệu: make restore BACKUP=backups/<thời điểm>.
+restore:
+	@test -n "$(BACKUP)" || (echo "Usage: make restore BACKUP=backups/<timestamp>" && exit 1)
+	bash scripts/restore.sh "$(BACKUP)"

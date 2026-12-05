@@ -1,0 +1,50 @@
+# Ghép sau docker-compose.yml trên VPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml ...
+# (make prod-* làm sẵn). Web thành Caddy: file tĩnh + HTTPS + chuyển /api sang backend.
+# Cổng PostgreSQL/Qdrant/Redis/backend vẫn chỉ gắn 127.0.0.1; chỉ 80/443 mở ra Internet.
+# Giới hạn RAM cộng lại ~6,1 GB: cần VPS 8 GB; 4 GB chỉ chạy được khi có swap và sẽ chậm (docs/deploy.md).
+services:
+  postgres:
+    restart: unless-stopped
+    mem_limit: 768m
+
+  qdrant:
+    restart: unless-stopped
+    mem_limit: 1g
+
+  redis:
+    restart: unless-stopped
+    mem_limit: 128m
+
+  backend:
+    restart: unless-stopped
+    # Qwen3-Embedding-0.6B float32 trên CPU giữ ~2,4 GB thường trực, đỉnh đo ~3,5 GB; xem docs/deploy.md.
+    mem_limit: 4g
+
+  web:
+    build:
+      dockerfile: web/Dockerfile.prod
+    # Tên riêng để không đè image web dev khi thử production trên máy.
+    image: ${COMPOSE_PROJECT_NAME:-ashen-wan}-web-prod:latest
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # Giữ chứng chỉ qua các lần tạo lại container, tránh bị Let's Encrypt giới hạn số lần cấp.
+      - caddy_data:/data
+      - caddy_config:/config
+    # Caddy chạy root trong container nhưng không còn quyền nào ngoài mở cổng 80/443.
+    cap_add: [NET_BIND_SERVICE]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+
+  bot:
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

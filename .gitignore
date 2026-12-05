@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # File hướng dẫn agent chỉ giữ trên máy local.
 /AGENTS.md
@@ -38,3 +39,6 @@ Thumbs.db
 # Video nền màn vào (~36 MB) giữ trên máy; README trong thư mục ghi nguồn và lệnh tạo lại.
 web/public/videos/*.webm
 web/public/videos/*.mp4
+
+# Bản sao lưu PostgreSQL/Qdrant (scripts/backup.sh).
+/backups/

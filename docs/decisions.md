@@ -1120,3 +1120,11 @@ Người dùng duyệt thiết kế và nhờ làm. Bước 0 không cần máy 
 ## Bước tiếp theo — sau hạn mức khách 05/12/2026
 
 Nhánh codex/guest-quota chờ commit/gộp develop; backend/web Docker đang chạy code nhánh này (`GUEST_CHAT_ENABLED=true`, `GUEST_CLIENT_KEY=visitor` trong `.env`). Khi lên VPS: `GUEST_CLIENT_KEY=ip`, `TRUSTED_PROXY_HOPS` theo số lớp proxy (kiểm cột ip trong log), cân nhắc hạ hạn mức hoặc tắt khách khi đã có tên miền HTTPS, đặt budget ở OpenAI Platform. develop đi trước origin 20 commit, chưa push. Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.
+
+## 05/12/2026 — Cấu hình triển khai VPS
+
+Người dùng sẽ đưa lên VPS và nhờ chuẩn bị trước phần cài đặt. Chọn Caddy vì tự lấy/gia hạn chứng chỉ Let's Encrypt, cấu hình ngắn; Caddy vừa phục vụ file tĩnh vừa chuyển `/api` thẳng tới backend, nên chỉ một proxy và `TRUSTED_PROXY_HOPS=1` (Caddy ghi lại X-Forwarded-For, đã kiểm header giả bị bỏ) — thiết kế hạn mức khách trước đó giả định Caddy → web → backend = 2, đã sửa tài liệu. Ghép file `docker-compose.prod.yml` thay vì file compose mới để không lặp cấu hình; image web production đặt tên riêng để thử trên máy không đè image dev. Chuyển dữ liệu bằng pg_dump + snapshot Qdrant thay vì ingest/index lại trên CPU VPS. Đo RAM: Qwen3-Embedding-0.6B float32 trên CPU giữ ~2,4 GB, đỉnh ~3,5 GB, giới hạn 2,5 GB ban đầu chạm trần → 4 GB, nên khuyên VPS 8 GB (4 GB chỉ khi có swap). Không đổi sang bfloat16 để tiết kiệm RAM vì có thể đổi vector truy vấn; muốn thì đo lại bằng `make evaluate` trước. [Chi tiết và kiểm chứng](deploy.md#kiểm-chứng--05122026).
+
+## Bước tiếp theo — sau cấu hình triển khai 05/12/2026
+
+06/12: codex/deploy đã gộp vào develop và main, push cả hai. VPS vpssieutoc (KVM, 7,8 GB, Ubuntu 24.04.1) đã có SSH key, Docker 29.10.1 / Compose v5.8.1, ufw 22/80/443, swap 4 GB ([deploy.md](deploy.md) mục 2 phần cài gói). Tiếp: người dùng mua tên miền + bản ghi A; clone repo (deploy key nếu private), điền `.env`, mục 3 chuyển dữ liệu, mục 4 kiểm tra (cột ip trong log, đăng nhập thật). Máy local vẫn chạy `make dev` (image `ashen-wan-web-prod` còn trên máy). Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.

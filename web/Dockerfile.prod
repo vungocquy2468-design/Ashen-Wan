@@ -1,0 +1,17 @@
+# Production: build file tĩnh bằng Node, Caddy phục vụ web, HTTPS và chuyển /api sang backend.
+# Build context là gốc dự án.
+FROM node:24.22.2-bookworm-slim AS build
+
+WORKDIR /app
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY web/tsconfig.json web/vite.config.ts web/index.html ./
+COPY web/src ./src
+COPY web/public ./public
+RUN npm run build
+
+FROM caddy:2.10.2-alpine AS runtime
+
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist /srv

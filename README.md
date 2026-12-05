@@ -312,6 +312,8 @@ Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ ngu�
 
 ## 5. Theo dõi và dừng
 
+Triển khai lên VPS (HTTPS, sao lưu/khôi phục): [docs/deploy.md](docs/deploy.md).
+
 | Muốn làm gì? | Lệnh |
 | --- | --- |
 | Xem trạng thái container | `make ps` |

@@ -237,6 +237,8 @@ Makefile                                 ← Tên lệnh ngắn
 
 GPU ghép thêm `docker-compose.gpu.yml`, chọn wheel CUDA bằng build arg `TORCH_VARIANT` trong cùng Dockerfile. Hai image riêng giúp build GPU không ghi đè image CPU.
 
+Production (VPS) ghép thêm `docker-compose.prod.yml`: web build bằng `web/Dockerfile.prod` thành image Caddy `ashen-wan-web-prod` (không đè image web dev), dùng `deploy/Caddyfile`. Xem [Production](#production-vps--05122026).
+
 Ví dụ khi nhập CSV:
 
 ```text
@@ -394,3 +396,18 @@ Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, 
 `make dev` tiếp tục build → migration head → chạy backend/web. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](discord-login.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
 
 Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](google-login.md).
+
+## Production (VPS) — 05/12/2026
+
+Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hướng dẫn đầy đủ từ VPS trống: [deploy.md](deploy.md).
+
+| Lệnh | Việc |
+| --- | --- |
+| `make prod-config` | Kiểm compose production (`make config` cũng kiểm) |
+| `make prod-model` | Tải Qwen3-Embedding vào `./models` một lần; backend thường chỉ đọc cache |
+| `make prod-up` | Bật hạ tầng → build backend + web Caddy → `alembic upgrade head` → bật tất cả; chạy lại sau `git pull` |
+| `make prod-ps` / `make prod-logs` / `make prod-down` | Trạng thái, log backend + Caddy, dừng (giữ dữ liệu) |
+| `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản (`KEEP=`) |
+| `make restore BACKUP=backups/<thời điểm>` | `scripts/restore.sh`: **ghi đè** PostgreSQL và collection Qdrant từ bản đó |
+
+`make backup`/`restore` dùng được cả ở máy local (Git Bash có `curl`); đó là cách chuyển dữ liệu lên VPS mà không ingest/index lại. Thử production trên máy: đặt `HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=localhost` cùng biến auth HTTPS trong môi trường; sau đó `make dev` để về chế độ dev.

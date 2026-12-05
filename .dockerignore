@@ -25,3 +25,6 @@ data
 models
 docs
 suu-tap
+
+# Bản sao lưu không vào image.
+backups

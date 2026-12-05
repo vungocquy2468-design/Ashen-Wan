@@ -1,0 +1,2 @@
+# Script bash chạy cả trên Windows (Git Bash) lẫn VPS: luôn giữ LF.
+*.sh text eol=lf
