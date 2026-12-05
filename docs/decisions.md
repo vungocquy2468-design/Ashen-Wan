@@ -1070,3 +1070,17 @@ Runtime lúc đầu còn chạy bản trial nên dừng backend/web trước rol
 ## Bước tiếp theo — sau xóa nhánh thử nghiệm 05/12/2026
 
 Làm việc từ develop; dùng thử trở về bản không giới hạn ba lượt, quyền admin Discord có sẵn vẫn hoạt động. Nhánh trial/thống kê và phần dở đã hủy, không tiếp tục hoặc khôi phục tự động. Chờ yêu cầu mới về chức năng admin; chưa push. Không gọi API model trả phí nếu chưa có yêu cầu phù hợp.
+
+## 05/12/2026 — Bỏ dùng thử, admin chỉ quản lý tài khoản và quyền chat
+
+Yêu cầu mới thay trial/bảy quyền quản trị cũ: tạo codex/admin-account-access từ develop 1b5fdc3, giữ nguyên ref develop; bỏ nút Dùng thử/bypass sessionStorage và chặn POST /api/chat khi chưa login. Admin chỉ có danh sách tài khoản và khóa/mở chat. Quyền admin vẫn từ provider/Discord ID đã xác thực + ADMIN_DISCORD_IDS; cột role cũ không cấp quyền. [Hợp đồng và toàn bộ kiểm chứng](admin-account-access.md).
+
+Thêm migration b6d9a2f83104 (down e3a7d5c2f108) cho users.chat_blocked mặc định false; login upsert không cập nhật cột này. Mỗi request đọc trạng thái mới từ DB, kiểm trước retrieval/model. Khóa chỉ cấm chat, không cấm login/logout/quản lý; admin tự khóa vẫn mở lại được. Request được cấp phép trước khóa có thể hoàn tất. API admin danh sách 20 hàng/trang, chỉ trường công khai; PUT boolean đích idempotent có Origin/CSRF, ID bigint và body strict, lỗi DB an toàn. Không thống kê, quota, thu hồi phiên hoặc đổi role.
+
+Web giữ nhận diện DS3, menu quản lý chỉ admin; list phân trang, loading/rỗng/lỗi/đang lưu, khóa composer/gợi ý/retry khi blocked. ChatPage giữ mounted khi xem admin để không mất hội thoại, reset khi đổi user/logout. Server là nơi quyết định quyền; gặp chat 401/403 hoặc admin 401/403 thì đọc lại phiên.
+
+615 unit backend, 19 integration PostgreSQL/Redis và 25 web/typecheck/build đạt; mutation điều kiện khóa bị test bắt, source khôi phục. CUA model giả/DB thật kiểm admin/user/khóa/mở/reload/phân trang/rỗng/lỗi/giữ chat/logout, 1280/390/320px. Migration lên/xuống/lên schema riêng giữ users/sessions, sau đó nạp runtime head, build/recreate backend/web, 5 service healthy. HTTP runtime list admin 200, khách 401, user 403, chat khóa 403/mở 200; account/session kiểm tạm đã dọn. Không gọi OpenAI/OAuth thật. .env/main/prompt/RAG và giới hạn lượt giữ nguyên.
+
+## Bước tiếp theo — sau quản lý tài khoản 05/12/2026
+
+Dùng bản local trên codex/admin-account-access: tài khoản Discord admin → bánh răng → Quản lý tài khoản. Hai chức năng đã hoàn tất; develop giữ 1b5fdc3, chưa merge/push. Chờ yêu cầu người dùng trước khi gộp develop hoặc thêm chức năng khác. Bản này không hạn mức tự động; hai provider chưa liên kết, tài khoản là từng provider riêng; chưa kiểm production HTTPS/tải thật. Không tự gọi model trả phí.

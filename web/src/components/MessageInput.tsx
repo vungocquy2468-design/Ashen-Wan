@@ -3,12 +3,13 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 interface Props {
   value: string;
   busy: boolean;
+  disabled?: boolean;
   onChange: (value: string) => void;
   onSend: (value: string) => void;
   onStop: () => void;
 }
 
-export default function MessageInput({ value, busy, onChange, onSend, onStop }: Props) {
+export default function MessageInput({ value, busy, disabled, onChange, onSend, onStop }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
   function fitHeight() {
     const element = textarea.current;
@@ -44,7 +45,7 @@ export default function MessageInput({ value, busy, onChange, onSend, onStop }: 
 
   function submit() {
     const question = value.trim();
-    if (!busy && question && question.length <= 4000) onSend(question);
+    if (!busy && !disabled && question && question.length <= 4000) onSend(question);
   }
 
   return <div className="input-area">
@@ -55,7 +56,7 @@ export default function MessageInput({ value, busy, onChange, onSend, onStop }: 
       }}>
       <span className="frame-backdrop" aria-hidden="true" />
       <label className="sr-only" htmlFor="question">Câu hỏi về Dark Souls III</label>
-      <textarea id="question" ref={textarea} value={value} rows={1} maxLength={4000} disabled={busy}
+      <textarea id="question" ref={textarea} value={value} rows={1} maxLength={4000} disabled={busy || disabled}
         placeholder="Hỏi ASHEN WAN…" onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -68,7 +69,7 @@ export default function MessageInput({ value, busy, onChange, onSend, onStop }: 
           {/* Ảnh phím thật: Enter để gửi, Esc để dừng chờ (phím Esc cũng dừng được, xem useEffect ở trên). */}
           {busy ? <button type="button" className="key-button" onClick={onStop} aria-label="Dừng chờ câu trả lời" title="Dừng chờ (Esc)">
             <img src="/ui/ds3/keys/key-esc.png" alt="" width="60" height="40" />
-          </button> : <button type="submit" className="key-button" disabled={!value.trim()} aria-label="Gửi câu hỏi" title="Gửi (Enter)">
+          </button> : <button type="submit" className="key-button" disabled={disabled || !value.trim()} aria-label="Gửi câu hỏi" title="Gửi (Enter)">
             <img src="/ui/ds3/keys/key-enter.png" alt="" width="60" height="40" />
           </button>}
         </div>

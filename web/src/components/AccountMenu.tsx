@@ -8,9 +8,10 @@ interface Props {
   busy: boolean;
   error: string;
   onAction: () => void;
+  onAdmin?: () => void;
 }
 
-export default function AccountMenu({ account, available, busy, error, onAction }: Props) {
+export default function AccountMenu({ account, available, busy, error, onAction, onAdmin }: Props) {
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const name = account?.display_name ?? 'Người lữ hành';
@@ -55,6 +56,8 @@ export default function AccountMenu({ account, available, busy, error, onAction 
           {account ? <p>Vai trò <span>{role}</span></p> : <p>Đăng nhập bằng Google hoặc Discord để sử dụng tài khoản của bạn.</p>}
         </div>
         <div className="account-popover-actions">
+          {account?.role === 'admin' && onAdmin && <button type="button" className="account-action" disabled={busy}
+            onClick={() => { if (menu.current) menu.current.open = false; onAdmin(); }}>Quản lý tài khoản</button>}
           <button type="button" className="account-action" onClick={onAction} disabled={busy}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-5-4h12" /></svg>
             <span>{busy ? 'Đang đăng xuất…' : account ? 'Đăng xuất' : 'Đăng nhập'}</span>

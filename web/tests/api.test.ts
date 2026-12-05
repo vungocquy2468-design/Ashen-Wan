@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { askQuestion, chatHistory } from '../src/api/chat.ts';
-import { safeSourceUrl } from '../src/api/client.ts';
+import { ChatAccessError, safeSourceUrl } from '../src/api/client.ts';
 
 const originalFetch = globalThis.fetch;
+
+test('chat 401/403 báo thay đổi quyền, gửi cookie và không tự retry', async () => {
+  for (const status of [401, 403]) {
+    let calls = 0;
+    globalThis.fetch = async (_url, init) => {
+      calls++;
+      assert.equal(init?.credentials, 'same-origin');
+      assert.equal(init?.cache, 'no-store');
+      return new Response('private server detail', { status });
+    };
+    await assert.rejects(askQuestion('Fire Keeper'), error => error instanceof ChatAccessError && !error.message.includes('private'));
+    assert.equal(calls, 1);
+  }
+});
 afterEach(() => { globalThis.fetch = originalFetch; });
 
 const answer = {

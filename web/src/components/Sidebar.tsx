@@ -9,6 +9,8 @@ interface Props {
   onAccountAction: () => void;
   accountBusy: boolean;
   accountError: string;
+  onAdmin?: () => void;
+  chatBlocked?: boolean;
   open: boolean;
   busy: boolean;
   conversations: Conversation[];
@@ -21,7 +23,7 @@ interface Props {
 }
 
 export default function Sidebar({ open, busy, conversations, activeId, onNew, onSelect, onAbout, onAsk, onDelete,
-  account, onAccountAction, accountBusy, accountError }: Props) {
+  account, onAccountAction, accountBusy, accountError, onAdmin, chatBlocked }: Props) {
   const history = conversations.filter((item) => item.turns.length);
   const [openLabel, setOpenLabel] = useState<string | null>(null);
   // Đang chờ câu trả lời thì thu gọn danh sách câu hỏi mẫu (mọi câu đều bị khóa lúc đó, để mở chỉ chiếm chỗ).
@@ -53,7 +55,7 @@ export default function Sidebar({ open, busy, conversations, activeId, onNew, on
       </button>)}</div>
       {openCategory && <ul className="category-questions" id="category-questions" aria-label={`Câu hỏi mẫu: ${openCategory.label}`}>
         {openCategory.questions.map((question) => <li key={question}>
-          <button type="button" disabled={busy} onClick={() => onAsk(question)}>
+          <button type="button" disabled={busy || chatBlocked} onClick={() => onAsk(question)}>
             <span aria-hidden="true">›</span>{question}
           </button>
         </li>)}
@@ -77,6 +79,6 @@ export default function Sidebar({ open, busy, conversations, activeId, onNew, on
       </>}
     </section>
     </div>
-    <AccountMenu account={account} available={open && !busy} busy={accountBusy} error={accountError} onAction={onAccountAction} />
+    <AccountMenu account={account} available={open && !busy} busy={accountBusy} error={accountError} onAction={onAccountAction} onAdmin={onAdmin} />
   </aside>;
 }

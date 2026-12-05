@@ -1,5 +1,7 @@
 # Kế hoạch đăng nhập Google phía server — V1
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 Ngày lập: 04/12/2026. Trạng thái 05/12: đã triển khai đăng nhập Google localhost, người dùng xác nhận login thật/reload/logout đạt. [Code, cấu hình, kiểm chứng và file thay đổi](google-login.md). Quản trị/hạn mức vẫn làm sau.
 Quyết định bổ sung 05/12: đã triển khai nền phân quyền bằng `ADMIN_DISCORD_IDS` theo yêu cầu mới, thay lựa chọn nâng role DB thủ công ban đầu. [Thiết kế/kiểm chứng admin](discord-admin.md); các chức năng quản trị trong bảng dưới vẫn làm sau.
 Phạm vi ban đầu: Google trước; Discord hoãn. Ngày 05/12 người dùng yêu cầu tiếp tục Discord; đã triển khai và xác nhận thật, xem [báo cáo Discord](discord-login.md). Chạy localhost, chưa cần VPS/tên miền.

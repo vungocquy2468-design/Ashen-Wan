@@ -1,5 +1,7 @@
 # Đăng nhập Google — triển khai localhost 05/12/2026
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 **Cập nhật quyền admin cùng ngày:** đăng nhập đã commit/gộp develop; role hiệu lực hiện tính từ provider/ID đã xác thực và `ADMIN_DISCORD_IDS`, mọi tài khoản Google là user kể cả role DB cũ là admin. [Thiết kế và kiểm chứng](discord-admin.md). Các bước/số đo bên dưới là lịch sử đợt Google ban đầu.
 
 Đã triển khai trên nhánh `codex/google-login`, build và nạp lại backend/web Docker. Chưa commit hoặc push. Ngày 05/12 người dùng tự kiểm trên Edge và xác nhận Google thật → tải lại → đăng xuất đều hoạt động. **Cập nhật tiếp theo:** [Discord đã được bổ sung](discord-login.md); các số đo và chi tiết dưới đây ghi lại đợt Google đầu tiên. API config hiện thêm discord_enabled, Sidebar dùng nhãn Tài khoản chung. Kiểm thử tự động dùng Google giả được ghi riêng với xác nhận thủ công này. Người dùng xác nhận đã thay Client Secret bằng bản mới chưa gửi chat; không đọc/in lại giá trị secret.

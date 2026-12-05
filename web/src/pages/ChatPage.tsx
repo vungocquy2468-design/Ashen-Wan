@@ -21,10 +21,13 @@ interface Props {
   onAccountAction: () => void;
   accountBusy: boolean;
   accountError: string;
+  onAdmin?: () => void;
+  onAccessChanged?: () => void;
 }
 
-export default function ChatPage({ account, onAccountAction, accountBusy, accountError }: Props) {
-  const chat = useChat();
+export default function ChatPage({ account, onAccountAction, accountBusy, accountError, onAdmin, onAccessChanged }: Props) {
+  const chat = useChat(onAccessChanged);
+  const blocked = account?.chat_blocked ?? true;
   const [draft, setDraft] = useState('');
   const [smallScreen, setSmallScreen] = useState(() => matchMedia(SMALL_SCREEN).matches);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia(SMALL_SCREEN).matches);
@@ -45,10 +48,10 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
     requestAnimationFrame(() => toggle.current?.focus());
   }
 
-  function send(value: string) { void chat.send(value); setDraft(''); }
+  function send(value: string) { if (blocked) return; void chat.send(value); setDraft(''); }
   function newChat() { chat.newConversation(); setDraft(''); closeSidebar(); }
 
-  const composer = <MessageInput value={draft} onChange={setDraft} busy={chat.busy} onSend={send} onStop={chat.stop} />;
+  const composer = <MessageInput value={draft} onChange={setDraft} busy={chat.busy} disabled={blocked} onSend={send} onStop={chat.stop} />;
 
   return <div className={`workspace${sidebarOpen ? '' : ' sidebar-collapsed'}`} onKeyDown={(event) => {
     if (event.target instanceof Element && event.target.closest('dialog')) return;
@@ -82,6 +85,7 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
       tabIndex={-1} onClick={closeSidebar} />}
     <Sidebar open={sidebarOpen} busy={chat.busy} conversations={chat.conversations} activeId={chat.conversation.id}
       account={account} onAccountAction={onAccountAction} accountBusy={accountBusy} accountError={accountError}
+      onAdmin={onAdmin} chatBlocked={blocked}
       onNew={newChat} onSelect={(id) => { chat.select(id); setDraft(''); closeSidebar(); }}
       onAbout={() => { closeSidebar(); about.current?.showModal(); }}
       onAsk={(question) => { send(question); closeSidebar(); }}
@@ -93,18 +97,19 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
       }} />
     <main id="main" className={`chat-panel${empty ? ' chat-empty' : ''}`} inert={smallScreen && sidebarOpen}>
       <div className="chat-content">
+        {blocked && <p className="chat-access-note" role="status">Quyền chat của tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.</p>}
         {empty ? <section className="welcome">
           <h1 className="sr-only">Hỏi đáp Dark Souls III</h1>
           {composer}
           <div className="suggestions" role="group" aria-label="Câu hỏi gợi ý">
-            {suggestions.map((item) => <button type="button" key={item.question} onClick={() => send(item.question)} disabled={chat.busy}>
+            {suggestions.map((item) => <button type="button" key={item.question} onClick={() => send(item.question)} disabled={chat.busy || blocked}>
               <img src={icon(item.icon)} alt="" width="44" height="44" />
               <span className="suggestion-text"><small>{item.tag}</small>{item.question}</span>
             </button>)}
           </div>
         </section> : <>
           <h1 className="sr-only">Hỏi đáp Dark Souls III</h1>
-          <MessageList turns={chat.conversation.turns} busy={chat.busy} onRetry={(turn) => { void chat.send(turn.question, turn.id); }}
+          <MessageList turns={chat.conversation.turns} busy={chat.busy || blocked} onRetry={(turn) => { if (!blocked) void chat.send(turn.question, turn.id); }}
             onClarify={(query) => { setDraft(query); document.getElementById('question')?.focus(); }} />
         </>}
       </div>
@@ -113,7 +118,7 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
     <dialog className="about-dialog menu-frame" ref={about} aria-labelledby="about-title" onClose={() => toggle.current?.focus()}>
       <h2 id="about-title">Về Ashen Wan</h2>
       <p>Kho hỏi đáp về Dark Souls III: nhân vật, vật phẩm, trang bị và thế giới Lothric. Câu trả lời được tổng hợp từ tư liệu đã nhập và kèm nguồn để bạn đối chiếu.</p>
-      <p>Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang. Các lượt hỏi hiện độc lập, chưa có đăng nhập hay đồng bộ tài khoản.</p>
+      <p>Chat yêu cầu đăng nhập Google hoặc Discord. Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang; chưa đồng bộ giữa các thiết bị.</p>
       <p>Dự án cộng đồng, không phải sản phẩm chính thức của FromSoftware hoặc Bandai Namco.</p>
       <form method="dialog"><button type="submit">Trở lại ngọn lửa</button></form>
     </dialog>

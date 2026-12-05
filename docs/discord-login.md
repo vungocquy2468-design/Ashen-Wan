@@ -1,5 +1,7 @@
 # Đăng nhập Discord — 05/12/2026
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 Đã bổ sung Discord vào đăng nhập Google hiện có, nạp lại backend/web Docker. Người dùng xác nhận Discord thật → tải lại → đăng xuất đều hoạt động. Đã commit trong 3db602d và gộp develop ngày 05/12, chưa push. Không cần sửa schema hoặc cài dependency mới.
 
 **Cập nhật admin cùng ngày:** backend đã cấp role theo `ADMIN_DISCORD_IDS` trên mỗi request, có helper bảo vệ API; [cấu hình, thu hồi quyền và kiểm chứng](discord-admin.md). Role DB cũ không còn là nguồn cấp quyền. Phần dưới ghi lại đợt OAuth; trang quản trị/quota vẫn chưa làm.

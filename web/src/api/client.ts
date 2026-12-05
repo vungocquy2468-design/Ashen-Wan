@@ -1,5 +1,7 @@
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
 
+export class ChatAccessError extends Error {}
+
 export function safeSourceUrl(value: string): string | undefined {
   try {
     const url = new URL(value);
@@ -27,12 +29,16 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
   headers.set('X-Visitor-Id', VISITOR_ID);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, headers, signal });
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers, signal, credentials: 'same-origin', cache: 'no-store' });
   } catch (error) {
     if (signal.aborted) throw signal.reason;
     throw new Error('Không kết nối được máy chủ. Kiểm tra backend rồi thử lại.', { cause: error });
   }
   if (!response.ok) {
+    if (path === '/chat' && (response.status === 401 || response.status === 403)) {
+      throw new ChatAccessError(response.status === 401 ? 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
+        : 'Quyền chat đã bị khóa. Vui lòng liên hệ quản trị viên.');
+    }
     const messages: Record<number, string> = {
       422: 'Câu hỏi chưa hợp lệ hoặc quá dài. Hãy viết ngắn gọn hơn.',
       429: 'Đã chạm hạn mức hỏi đáp. Vui lòng chờ rồi thử lại.',

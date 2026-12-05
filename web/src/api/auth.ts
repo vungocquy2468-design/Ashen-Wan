@@ -3,6 +3,7 @@ export interface Account {
   display_name: string;
   avatar_url: string | null;
   role: 'user' | 'admin';
+  chat_blocked: boolean;
 }
 export interface AuthSession { user: Account; csrf_token: string }
 export interface AuthConfig { google_enabled: boolean; discord_enabled: boolean }
@@ -33,10 +34,10 @@ export async function getSession(): Promise<AuthSession | null> {
   if (!user || typeof user.user_id !== 'string' || !/^\d+$/.test(user.user_id)
     || typeof user.display_name !== 'string' || !user.display_name.trim()
     || (user.avatar_url !== null && typeof user.avatar_url !== 'string')
-    || !['user', 'admin'].includes(user.role) || typeof data.csrf_token !== 'string'
+    || !['user', 'admin'].includes(user.role) || typeof user.chat_blocked !== 'boolean' || typeof data.csrf_token !== 'string'
     || !/^[a-f0-9]{64}$/.test(data.csrf_token)) throw new Error('Thông tin phiên đăng nhập không hợp lệ.');
   return { user: { user_id: user.user_id, display_name: user.display_name,
-    avatar_url: user.avatar_url, role: user.role }, csrf_token: data.csrf_token };
+    avatar_url: user.avatar_url, role: user.role, chat_blocked: user.chat_blocked }, csrf_token: data.csrf_token };
 }
 
 export async function logout(csrf: string): Promise<void> {

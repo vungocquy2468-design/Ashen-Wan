@@ -3,10 +3,10 @@ import { getAuthConfig, getSession, logout } from './api/auth';
 import type { AuthSession } from './api/auth';
 import ChatPage from './pages/ChatPage';
 import LoginPage from './pages/LoginPage';
+import AdminAccountsPage from './pages/AdminAccountsPage';
 
-const ENTERED_KEY = 'ashen-wan:entered';
 const callbackErrors: Record<string, string> = {
-  cancelled: 'Bạn đã hủy đăng nhập. Có thể thử lại hoặc dùng thử.',
+  cancelled: 'Bạn đã hủy đăng nhập. Vui lòng thử lại khi sẵn sàng.',
   invalid: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
   unavailable: 'Dịch vụ đăng nhập tạm thời không sẵn sàng. Vui lòng thử lại.',
 };
@@ -21,13 +21,13 @@ function readCallbackError(): string {
 }
 
 export default function App() {
-  const [entered, setEntered] = useState(() => sessionStorage.getItem(ENTERED_KEY) === '1');
+  const [adminOpen, setAdminOpen] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [ready, setReady] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [discordEnabled, setDiscordEnabled] = useState(false);
   const [error, setError] = useState('');
-  const [callbackError, setCallbackError] = useState(readCallbackError);
+  const [callbackError] = useState(readCallbackError);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const authVersion = useRef(0);
@@ -56,24 +56,27 @@ export default function App() {
     return () => { active = false; document.removeEventListener('visibilitychange', onVisible); };
   }, [attempt]);
 
-  function leaveGuest() {
-    sessionStorage.removeItem(ENTERED_KEY);
-    setEntered(false);
-  }
   async function signOut() {
     if (!session || busy) return;
     signingOut.current = true; ++authVersion.current;
     setBusy(true); setError('');
-    try { await logout(session.csrf_token); setSession(null); leaveGuest(); }
+    try { await logout(session.csrf_token); setSession(null); setAdminOpen(false); }
     catch { setError('Chưa đăng xuất được. Vui lòng thử lại.'); }
     finally { signingOut.current = false; setBusy(false); }
   }
 
-  if (!ready || (!session && (!entered || callbackError))) return <LoginPage
+  if (!ready || !session) return <LoginPage
     googleEnabled={ready && googleEnabled} discordEnabled={ready && discordEnabled} loading={!ready && !error}
-    error={error || callbackError} onRetry={error ? () => setAttempt(value => value + 1) : undefined}
-    onGuest={() => { ++authVersion.current; sessionStorage.setItem(ENTERED_KEY, '1'); setEntered(true); setSession(null);
-      setReady(true); setError(''); setCallbackError(''); }} />;
-  return <ChatPage key={session?.user.user_id ?? 'guest'} account={session?.user ?? null}
-    onAccountAction={session ? () => void signOut() : leaveGuest} accountBusy={busy} accountError={error} />;
+    error={error || callbackError} onRetry={error ? () => setAttempt(value => value + 1) : undefined} />;
+  const showingAdmin = adminOpen && session.user.role === 'admin';
+  const refresh = () => setAttempt(value => value + 1);
+  return <div key={session.user.user_id}>
+    <div hidden={showingAdmin}><ChatPage account={session.user}
+      onAccountAction={() => void signOut()} accountBusy={busy} accountError={error}
+      onAdmin={() => setAdminOpen(true)} onAccessChanged={refresh} /></div>
+    {showingAdmin && <AdminAccountsPage session={session} onBack={() => {
+      setAdminOpen(false);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.account-settings')?.focus());
+    }} onAccessChanged={refresh} />}
+  </div>;
 }

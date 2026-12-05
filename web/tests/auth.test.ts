@@ -4,7 +4,7 @@ import { getAuthConfig, getSession, logout } from '../src/api/auth.ts';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
-const session = { user: { user_id: '9007199254740993', display_name: 'Ashen One', avatar_url: null, role: 'user' }, csrf_token: 'a'.repeat(64) };
+const session = { user: { user_id: '9007199254740993', display_name: 'Ashen One', avatar_url: null, role: 'user', chat_blocked: false }, csrf_token: 'a'.repeat(64) };
 
 test('đọc phiên bằng cookie cùng origin, không cache và giữ ID dạng chuỗi', async () => {
   globalThis.fetch = async (url, init) => {
@@ -25,6 +25,7 @@ test('401 là khách; lỗi máy chủ không bị hiểu thành đăng xuất',
 
 test('từ chối role/ID/CSRF sai hợp đồng', async () => {
   for (const value of [null, { ...session, csrf_token: 'bad' }, { ...session, user: { ...session.user, role: 'owner' } },
+    { ...session, user: { ...session.user, chat_blocked: 'true' } },
     { ...session, user: { ...session.user, user_id: 1 } }]) {
     globalThis.fetch = async () => Response.json(value);
     await assert.rejects(getSession(), /không hợp lệ/);

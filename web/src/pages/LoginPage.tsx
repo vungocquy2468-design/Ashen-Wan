@@ -13,16 +13,9 @@ const providers = [
   </svg> },
 ];
 
-// Dùng thử: ngọn lửa tự vẽ, cùng nét một màu với hai logo trên (không có icon DS3 nào chỉ màu trắng).
-const guestLogo = <svg viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M12.6 1.5c.5 3.2-1 5-2.6 6.9C8.4 10.3 6.5 12.4 6.5 15.4a5.5 5.5 0 0 0 11 0c0-2.3-1-4.1-2.3-5.5.1 1.9-.6 3.2-1.9 3.8.7-4-.4-8.3-.7-12.2z" />
-  <path d="M5 22.5h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-</svg>;
-
 const POSTER = '/images/firelink-shrine.jpg';
 
 interface Props {
-  onGuest: () => void;
   googleEnabled: boolean;
   discordEnabled: boolean;
   loading: boolean;
@@ -30,7 +23,7 @@ interface Props {
   onRetry?: () => void;
 }
 
-export default function LoginPage({ onGuest, googleEnabled, discordEnabled, loading, error, onRetry }: Props) {
+export default function LoginPage({ googleEnabled, discordEnabled, loading, error, onRetry }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -111,11 +104,6 @@ export default function LoginPage({ onGuest, googleEnabled, discordEnabled, load
             <span>Đăng nhập bằng {provider.label}</span>
             <small>{(provider.id === 'google' ? googleEnabled : discordEnabled) ? '↗' : loading ? 'đang kiểm tra' : 'chưa mở'}</small>
           </button>)}
-          <button type="button" className="login-row menu-row login-guest" onClick={onGuest}>
-            <span className="login-logo">{guestLogo}</span>
-            <span>Dùng thử</span>
-            <small aria-hidden="true">↗</small>
-          </button>
         </div>
         <p id="login-note" className="login-note">Đăng nhập Google hoặc Discord không lưu email. Lịch sử trò chuyện hiện chỉ giữ trong bộ nhớ trang.</p>
         {error && <p className="login-note auth-error" role="alert">{error}</p>}

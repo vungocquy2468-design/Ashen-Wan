@@ -36,7 +36,6 @@
 /* Logo theo màu chữ của hàng: trắng ngà, mờ khi khóa. */
 .login-logo { color: #ece6da; }
 .login-row:disabled .login-logo { opacity: .45; }
-.login-guest { margin-top: 10px; }
 .login-note { margin: 18px 0 0; font-size: 13px; color: var(--faint); }
 /* Trailer đặt giữa thân Ashen One, mép trái cách bàn tay sáng (đã thử to thêm 40% che bàn tay, người dùng muốn giữ ánh sáng).
    Toạ độ theo ảnh nền 1920×1080 cover: thân ở x≈1440 (75%), y≈552 (51%); bàn tay ở x 980 (51%).

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { askQuestion, chatHistory } from '../api/chat';
 import type { Conversation, Turn } from '../api/types';
+import { ChatAccessError } from '../api/client';
 
 /** randomUUID chỉ có trên localhost/HTTPS; mở qua IP LAN/Radmin thì dùng getRandomValues (có ở mọi nơi). */
 function newId(): string {
@@ -12,7 +13,7 @@ function fresh(): Conversation {
   return { id: newId(), title: 'Trò chuyện mới', turns: [] };
 }
 
-export function useChat() {
+export function useChat(onAccessChanged?: () => void) {
   const [conversations, setConversations] = useState<Conversation[]>(() => [fresh()]);
   const [activeId, setActiveId] = useState(conversations[0].id);
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,7 @@ export function useChat() {
       const response = await askQuestion(question, { signal: controller.signal, history });
       if (request.current === controller) update(id, turnId, { response, pending: false });
     } catch (error) {
+      if (error instanceof ChatAccessError && request.current === controller) onAccessChanged?.();
       const message = controller.signal.aborted ? 'Đã dừng chờ câu trả lời.'
         : error instanceof DOMException && error.name === 'TimeoutError' ? 'Chờ quá lâu. Bạn có thể thử lại sau.'
         : error instanceof Error ? error.message : 'Không gửi được câu hỏi. Vui lòng thử lại.';

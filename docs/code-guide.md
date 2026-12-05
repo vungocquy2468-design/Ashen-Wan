@@ -1,5 +1,7 @@
 # Cây nhánh đọc các file theo import
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 **Phân quyền admin Discord (05/12):** `api/dependencies.py` có `get_current_user`/`require_admin`, dùng `auth_service.current_user` và provider/ID do `accounts.session_user` đọc từ DB. `config.py` kiểm `ADMIN_DISCORD_IDS`; service tính role theo allowlist rồi loại provider/ID khỏi đầu ra. `models.py` chỉ đổi comment, không đổi schema/migration. [Hợp đồng và kiểm thử](discord-admin.md).
 
 **Đọc luồng đăng nhập Google/Discord (05/12):** `App.tsx` → `api/auth.ts` → `api/routes/auth.py` → `services/auth_service.py` → `services/google_oauth.py` hoặc `services/discord_oauth.py` / `storage/postgres/accounts.py` / `storage/redis/oauth_state.py`. `models.py` và migration users/sessions đã có, không sửa lại. [Cấu hình, API và kiểm chứng](google-login.md).

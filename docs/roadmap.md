@@ -1,5 +1,15 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
+| Hiện tại: quản lý tài khoản — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nhánh riêng | ☑ | codex/admin-account-access từ develop 1b5fdc3; develop/main/.env giữ nguyên, chưa merge/push |
+| Bỏ dùng thử | ☑ | Bỏ nút/bypass sessionStorage; chat cần phiên hợp lệ, 401 khách và 403 tài khoản khóa trước retrieval/model |
+| Hai chức năng admin | ☑ | Danh sách 20 hàng/trang và khóa/mở chat; role từ allowlist Discord, Origin/CSRF, giữ khóa sau login lại; không trial/quota/thống kê/log quản trị/thu hồi phiên |
+| Kiểm chứng và local | ☑ | 615 unit + 19 integration, 25 web/build, CUA desktop/320/390px; migration lên/xuống/lên schema tạm, runtime nạp head và 5 service healthy; không gọi OpenAI |
+
+[Hợp đồng, hướng dẫn sử dụng và giới hạn](admin-account-access.md). Những bảng dưới ghi lịch sử trước yêu cầu mới, không mở lại kế hoạch admin cũ.
+
+
 | Hủy nhánh thử nghiệm — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Xóa nhánh theo yêu cầu | ☑ | Đã xóa codex/admin-console-guest-trial (4492312), bỏ dùng thử 3 lượt và sáu file thống kê đang làm dở; trở về develop cfe78c2, giữ quyền admin Discord |

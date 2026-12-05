@@ -1,0 +1,33 @@
+.admin-page { height: 100dvh; overflow: auto; background: var(--ground); }
+.admin-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px clamp(16px, 5vw, 72px); border-bottom: 1px solid var(--line); }
+.admin-brand { font-family: 'Cinzel', serif; font-size: 20px; color: var(--text); text-decoration: none; }
+.admin-brand strong { color: var(--accent); }
+.admin-page button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.admin-page button:hover:not(:disabled) { border-color: var(--accent); background: var(--raised); }
+.admin-page button:disabled { opacity: .5; cursor: default; }
+.admin-content { max-width: 1184px; margin: auto; padding: 28px clamp(16px, 4vw, 48px) 48px; }
+.admin-content h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
+.admin-content > p { color: var(--muted); margin: 0 0 20px; }
+.admin-status { min-height: 24px; }
+.admin-error { color: var(--error); margin-bottom: 24px; }
+.admin-error p { margin: 0 0 12px; }
+.admin-accounts { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+.admin-account { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(180px, 1fr) 160px; align-items: center; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.admin-account-name { min-width: 0; overflow-wrap: anywhere; }
+.admin-account h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.admin-account p { margin: 0; color: var(--muted); font-size: 13px; }
+.admin-account dl { margin: 0; font-size: 12px; }
+.admin-account dl > div + div { margin-top: 8px; }
+.admin-account dt { color: var(--muted); }
+.admin-account dd { margin: 2px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.admin-chat-access { display: flex; flex-direction: column; gap: 8px; align-items: stretch; font-size: 13px; text-align: center; }
+.admin-chat-access .admin-blocked { color: var(--error); }
+.admin-pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 16px; margin-top: 24px; font-variant-numeric: tabular-nums; }
+.chat-access-note { margin: 16px 0; padding: 12px 16px; color: var(--error); border: 1px solid var(--line); background: var(--surface); }
+@media (max-width: 700px) {
+  .admin-header { padding: 16px; gap: 12px; flex-wrap: wrap; }
+  .admin-account { grid-template-columns: minmax(0, 1fr) 126px; gap: 16px; }
+  .admin-account-name { grid-column: 1 / -1; }
+  .admin-pagination { justify-content: space-between; gap: 8px; font-size: 13px; }
+  .admin-page button { padding: 8px 10px; }
+}

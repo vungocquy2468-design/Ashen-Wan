@@ -1,5 +1,7 @@
 # Sơ đồ kiến trúc Ashen Wan
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 **Admin Discord — 05/12/2026:** API dependencies → auth_service → kho phiên lấy provider/ID đã xác thực từ PostgreSQL → đối chiếu `ADMIN_DISCORD_IDS` ở backend trên mỗi request. Role hiệu lực thay cho role DB cũ; provider/ID không ra API. Không đổi schema/frontend; [cấp và thu hồi quyền](discord-admin.md).
 
 **Google/Discord OAuth — 05/12/2026:** web → auth route → auth_service → Google OIDC hoặc Discord OAuth identify / kho PostgreSQL + Redis. Auth dùng transaction ghi riêng; giữ nguyên connection READ ONLY của tra cứu. HTTP nhà cung cấp hoàn tất trước khi mở transaction. Cookie ngẫu nhiên/DB SHA-256, state một lần gắn browser và provider, PKCE S256; Google kiểm nonce/chữ ký RS256, Discord kiểm issuer callback và gọi users/@me; không email hoặc provider tokens lưu lâu dài. [Google](google-login.md), [Discord và ranh giới bảo mật](discord-login.md). Guest chat/quota/admin không đổi trong đợt này.

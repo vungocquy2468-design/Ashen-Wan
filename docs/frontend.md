@@ -1,5 +1,7 @@
 # Frontend — màn hình chat Ashen Wan
 
+**Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
+
 **Quyền admin — 05/12/2026:** `/me` hiện trả role do backend đối chiếu Discord ID với allowlist, bảng tài khoản hiện có tự hiển thị Quản trị viên. Đợt này không sửa frontend; tải lại trang để đọc quyền mới. [Cấu hình và thu hồi](discord-admin.md).
 
 **Google/Discord login — 05/12/2026:** đã mở cả hai provider phía server, từng nút theo cờ /api/auth/config. App kiểm `/me`, hiển thị tên/role và đăng xuất trong Sidebar; reload giữ phiên, logout reset trang chat và hủy request. Không lưu auth token/user trong localStorage/sessionStorage. Giao diện, asset và chat khách giữ nguyên. Người dùng đã xác nhận Google và Discord thật/reload/logout; [bổ sung Discord](discord-login.md); [file và kiểm thử](google-login.md). Mục màn vào bên dưới mô tả bản thiết kế lịch sử trước tích hợp auth.
