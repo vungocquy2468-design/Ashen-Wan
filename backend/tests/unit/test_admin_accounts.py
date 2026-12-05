@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 from fastapi.testclient import TestClient
 import pytest
@@ -102,3 +102,34 @@ def test_blocked_admin_still_manages_accounts_and_pagination_is_bounded(browser)
     listing.assert_called_with(None, 2)
     for page in ('0', '-1', 'x', '2147483648'):
         assert client.get('/api/admin/accounts', params={'page': page}).status_code == 422
+
+
+def test_admin_target_is_conflict_not_access_loss(browser):
+    client, _, _, saving = browser
+    saving.side_effect = service.AdminProtected()
+    response = client.put('/api/admin/accounts/1/chat-access', json={'chat_blocked': True})
+    assert response.status_code == 409 and response.headers['cache-control'] == 'no-store'
+
+
+@pytest.mark.parametrize('provider,subject,blocked,allowed', [
+    ('discord', '42', True, False), ('discord', '42', False, True),
+    ('discord', '7', True, True), ('google', '42', True, True)])
+def test_service_refuses_only_blocking_effective_admins(monkeypatch, provider, subject, blocked, allowed):
+    monkeypatch.setattr(settings, 'admin_discord_ids', '42')
+    current = dict(ROW, user_id=1, provider=provider, provider_user_id=subject)
+    monkeypatch.setattr(service.store, 'get_account', Mock(return_value=current))
+    write = Mock(return_value=current | {'chat_blocked': blocked})
+    monkeypatch.setattr(service.store, 'set_chat_access', write)
+    engine = MagicMock()
+    if allowed:
+        assert service.set_chat_access(engine, 1, blocked)['chat_blocked'] is blocked
+    else:
+        with pytest.raises(service.AdminProtected):
+            service.set_chat_access(engine, 1, blocked)
+        write.assert_not_called()
+
+
+def test_service_missing_account_is_not_found(monkeypatch):
+    monkeypatch.setattr(service.store, 'get_account', Mock(return_value=None))
+    with pytest.raises(service.AccountNotFound):
+        service.set_chat_access(MagicMock(), 1, True)

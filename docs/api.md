@@ -5,8 +5,8 @@
 - `POST /api/chat`: cần cookie phiên còn hiệu lực; 401 khách/hết hạn, 403 `Chat access blocked` nếu khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
 - `/api/auth/me`: thêm `user.chat_blocked: boolean`; user_id vẫn chuỗi, role theo allowlist Discord phía backend.
 - `GET /api/admin/accounts?page=1`: chỉ admin, 20 hàng/trang; `{items,total,page,page_size}`, mới nhất theo created_at rồi user_id. Mỗi hàng: user_id chuỗi, display_name, provider, role hiệu lực, chat_blocked, created_at, last_login_at. Không provider ID/email/token/phiên/hội thoại.
-- `PUT /api/admin/accounts/{user_id}/chat-access`: chỉ admin, Origin đúng `AUTH_PUBLIC_ORIGIN`, `X-CSRF-Token` lấy từ phiên hiện tại; JSON strict `{"chat_blocked":true}` khóa, false mở. Gửi lại cùng boolean giữ cùng trạng thái; không toggle trên server. Admin bị khóa vẫn quản lý để tự mở.
-- API admin: 401 khách, 403 user/CSRF/Origin sai, 404 tài khoản không có, 422 ID/body/page sai, 503 DB lỗi (thông báo an toàn); phản hồi dữ liệu không cache. [Chi tiết](admin-account-access.md).
+- `PUT /api/admin/accounts/{user_id}/chat-access`: chỉ admin, Origin đúng `AUTH_PUBLIC_ORIGIN`, `X-CSRF-Token` lấy từ phiên hiện tại; JSON strict `{"chat_blocked":true}` khóa, false mở. Gửi lại cùng boolean giữ cùng trạng thái; không toggle trên server. Không khóa được tài khoản có role hiệu lực admin (409), kể cả chính mình; vẫn mở được admin đã bị khóa từ trước.
+- API admin: 401 khách, 403 user/CSRF/Origin sai, 404 tài khoản không có, 409 khóa tài khoản admin, 422 ID/body/page sai, 503 DB lỗi (thông báo an toàn); phản hồi dữ liệu không cache. [Chi tiết](admin-account-access.md).
 
 
 **Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).

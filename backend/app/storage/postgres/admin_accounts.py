@@ -16,6 +16,12 @@ def list_accounts(connection: Connection, page: int) -> dict:
     return {'items': [dict(row) for row in rows], 'total': total, 'page': page, 'page_size': PAGE_SIZE}
 
 
+def get_account(connection: Connection, user_id: int) -> dict | None:
+    # FOR UPDATE: giữ hàng cho tới khi transaction cập nhật xong.
+    row = connection.execute(select(*COLUMNS).where(users.c.user_id == user_id).with_for_update()).mappings().one_or_none()
+    return dict(row) if row else None
+
+
 def set_chat_access(connection: Connection, user_id: int, blocked: bool) -> dict | None:
     row = connection.execute(update(users).where(users.c.user_id == user_id)
         .values(chat_blocked=blocked).returning(*COLUMNS)).mappings().one_or_none()

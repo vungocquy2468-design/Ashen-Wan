@@ -50,3 +50,9 @@ test('malformed JSON does not expose raw response content', async () => {
   await assert.rejects(getAccounts(1), error => error instanceof Error && /không hợp lệ/.test(error.message)
     && !error.message.includes('private'));
 });
+
+test('409 explains that admins cannot be blocked without treating it as lost access', async () => {
+  globalThis.fetch = async () => new Response(null, { status: 409 });
+  await assert.rejects(setChatAccess('1', true, 'a'.repeat(64)),
+    error => error instanceof Error && !(error instanceof AdminAccessError) && /quản trị viên/.test(error.message));
+});

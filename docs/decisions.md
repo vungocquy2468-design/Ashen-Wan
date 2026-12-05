@@ -1084,3 +1084,11 @@ Web giữ nhận diện DS3, menu quản lý chỉ admin; list phân trang, load
 ## Bước tiếp theo — sau quản lý tài khoản 05/12/2026
 
 Dùng bản local trên codex/admin-account-access: tài khoản Discord admin → bánh răng → Quản lý tài khoản. Hai chức năng đã hoàn tất; develop giữ 1b5fdc3, chưa merge/push. Chờ yêu cầu người dùng trước khi gộp develop hoặc thêm chức năng khác. Bản này không hạn mức tự động; hai provider chưa liên kết, tài khoản là từng provider riêng; chưa kiểm production HTTPS/tải thật. Không tự gọi model trả phí.
+
+## 05/12/2026 — Không khóa chat admin, xác nhận trước khi khóa
+
+Sau khi gộp codex/admin-account-access vào develop (fast-forward 2a463c9, xóa nhánh), người dùng chọn hai đề xuất: admin không tự khóa hoặc khóa admin khác, và cần bước xác nhận khi khóa. Làm trên codex/admin-block-guard. Service đọc hàng đích FOR UPDATE, tính role hiệu lực từ ADMIN_DISCORD_IDS; khóa admin → AdminProtected → 409. Không chặn mở, vì admin có thể đã bị khóa trước bản này. Chọn 409 thay 403 vì client coi 401/403 là mất quyền quản trị. Web ẩn nút ở hàng admin chưa khóa, xác nhận khóa ngay trong hàng (không dùng window.confirm để giữ giao diện DS3). [Chi tiết và kiểm chứng](admin-account-access.md).
+
+## Bước tiếp theo — sau chặn khóa admin 05/12/2026
+
+Bản local đã build lại với codex/admin-block-guard; develop giữ 2a463c9 (chưa push, đi trước origin/develop 17 commit). Chờ người dùng quyết định gộp develop. Các đề xuất còn lại chưa làm: log thao tác quản trị, số câu hỏi theo tài khoản, tìm kiếm/lọc, thu hồi phiên, dọn cột role. Không tự gọi model trả phí.

@@ -13,6 +13,8 @@ export default function AdminAccountsPage({ session, onBack, onAccessChanged }: 
   const [data, setData] = useState<AccountsPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  // Khóa cần bấm lần hai để xác nhận; mở chat thì làm ngay.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const mounted = useRef(false);
@@ -24,7 +26,7 @@ export default function AdminAccountsPage({ session, onBack, onAccessChanged }: 
   useEffect(() => { mounted.current = true; heading.current?.focus(); return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let active = true;
-    setLoading(true); setData(null); setError(''); setNotice('');
+    setLoading(true); setData(null); setError(''); setNotice(''); setConfirming(null);
     getAccounts(page).then(result => { if (active) setData(result); }).catch(problem => {
       if (!active) return;
       setError(problem instanceof Error ? problem.message : 'Chưa tải được danh sách tài khoản.');
@@ -35,7 +37,7 @@ export default function AdminAccountsPage({ session, onBack, onAccessChanged }: 
 
   async function change(row: ManagedAccount) {
     if (mutation.current) return;
-    mutation.current = true; setSaving(row.user_id); setError(''); setNotice('');
+    mutation.current = true; setConfirming(null); setSaving(row.user_id); setError(''); setNotice('');
     try {
       const updated = await setChatAccess(row.user_id, !row.chat_blocked, session.csrf_token);
       if (!mounted.current) return;
@@ -68,8 +70,17 @@ export default function AdminAccountsPage({ session, onBack, onAccessChanged }: 
             <dl><div><dt>Tham gia</dt><dd><time dateTime={row.created_at}>{date(row.created_at)}</time></dd></div>
               <div><dt>Đăng nhập gần nhất</dt><dd><time dateTime={row.last_login_at}>{date(row.last_login_at)}</time></dd></div></dl>
             <div className="admin-chat-access"><span className={row.chat_blocked ? 'admin-blocked' : ''}>{row.chat_blocked ? 'Đã khóa chat' : 'Được phép chat'}</span>
-              <button type="button" disabled={saving !== null} aria-label={`${row.chat_blocked ? 'Mở' : 'Khóa'} chat cho ${row.display_name}`}
-                onClick={() => void change(row)}>{saving === row.user_id ? 'Đang lưu…' : row.chat_blocked ? 'Mở chat' : 'Khóa chat'}</button></div>
+              {row.chat_blocked
+                ? <button type="button" disabled={saving !== null} aria-label={`Mở chat cho ${row.display_name}`}
+                    onClick={() => void change(row)}>{saving === row.user_id ? 'Đang lưu…' : 'Mở chat'}</button>
+                : row.role === 'admin' ? <span className="admin-protected">Quản trị viên luôn được chat</span>
+                : confirming === row.user_id
+                  ? <div className="admin-confirm" role="group" aria-label={`Xác nhận khóa chat cho ${row.display_name}`}>
+                      <button type="button" className="admin-danger" disabled={saving !== null} autoFocus
+                        onClick={() => void change(row)}>{saving === row.user_id ? 'Đang lưu…' : 'Xác nhận'}</button>
+                      <button type="button" disabled={saving !== null} onClick={() => setConfirming(null)}>Hủy</button></div>
+                  : <button type="button" disabled={saving !== null} aria-label={`Khóa chat cho ${row.display_name}`}
+                      onClick={() => { setNotice(''); setConfirming(row.user_id); }}>Khóa chat</button>}</div>
           </li>)}
         </ul> : <p className="admin-empty">Trang này chưa có tài khoản.</p>}
         {(data.total > data.page_size || page > 1) && <nav className="admin-pagination" aria-label="Phân trang tài khoản">

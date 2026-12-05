@@ -29,8 +29,9 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   if (response.status === 401 || response.status === 403) {
     throw new AdminAccessError('Phiên hoặc quyền quản trị đã thay đổi. Vui lòng kiểm tra lại tài khoản.');
   }
-  if (!response.ok) throw new Error(response.status === 404 ? 'Tài khoản này không còn tồn tại.'
-    : 'Chưa kết nối được dịch vụ quản trị. Vui lòng thử lại.');
+  if (response.status === 404) throw new Error('Tài khoản này không còn tồn tại.');
+  if (response.status === 409) throw new Error('Không thể khóa chat của quản trị viên.');
+  if (!response.ok) throw new Error('Chưa kết nối được dịch vụ quản trị. Vui lòng thử lại.');
   try { return await response.json(); }
   catch { throw new Error('Dữ liệu tài khoản không hợp lệ.'); }
 }

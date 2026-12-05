@@ -67,5 +67,8 @@ def chat_access(user_id: Annotated[int, Path(ge=1, le=2**63 - 1)], body: ChatAcc
         return service.set_chat_access(db, user_id, body.chat_blocked)
     except service.AccountNotFound:
         raise HTTPException(404, 'Account not found', headers=AUTH_HEADERS) from None
+    except service.AdminProtected:
+        # 409 chứ không 403: web coi 403 là mất quyền quản trị và tải lại phiên.
+        raise HTTPException(409, 'Admin chat access cannot be blocked', headers=AUTH_HEADERS) from None
     except SQLAlchemyError:
         raise HTTPException(503, 'Account management temporarily unavailable', headers=AUTH_HEADERS) from None

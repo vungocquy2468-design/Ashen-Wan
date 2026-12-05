@@ -9,7 +9,7 @@ import sys
 
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import insert
+from sqlalchemy import insert, update
 
 from app.api.dependencies import get_auth_engine, get_connection
 from app.api.routes import chat
@@ -40,7 +40,7 @@ def database():
         engine.dispose()
 
 
-def test_live_sessions_block_unblock_login_preserves_flag_and_admin_can_unblock_self(database, monkeypatch):
+def test_live_sessions_block_unblock_login_preserves_flag_and_admins_cannot_be_blocked(database, monkeypatch):
     monkeypatch.setattr(auth_service.settings, 'admin_discord_ids', '9007199254740993')
     raw_admin, raw_user = token_urlsafe(32), token_urlsafe(32)
     profile = dict(provider_user_id='ordinary', display_name='Lữ khách', avatar_url=None)
@@ -85,10 +85,14 @@ def test_live_sessions_block_unblock_login_preserves_flag_and_admin_can_unblock_
             assert calls == [1]
             client.cookies.set('ashen_session', raw_admin)
             own = f"/api/admin/accounts/{admin['user_id']}/chat-access"
-            assert client.put(own, json={'chat_blocked': True}).status_code == 200
+            assert client.put(own, json={'chat_blocked': True}).status_code == 409
+            assert client.post('/api/chat', json={'query': 'x'}).status_code == 200
+            # Admin đã bị khóa trước khi có chặn này vẫn tự mở được.
+            with database.begin() as conn:
+                conn.execute(update(users).where(users.c.user_id == admin['user_id']).values(chat_blocked=True))
             assert client.post('/api/chat', json={'query': 'x'}).status_code == 403
             assert client.get('/api/admin/accounts').status_code == 200
-            assert client.put(own, json={'chat_blocked': False}).status_code == 200
+            assert client.put(own, json={'chat_blocked': False}).json()['chat_blocked'] is False
             monkeypatch.setattr(auth_service.settings, 'admin_discord_ids', '')
             assert client.get('/api/admin/accounts').status_code == 403
     finally:

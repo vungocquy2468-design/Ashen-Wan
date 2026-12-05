@@ -1,6 +1,13 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-| Hiện tại: quản lý tài khoản — 05/12 | Trạng thái | Kết quả |
+| Hiện tại: chặn khóa admin — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nhánh riêng | ☑ | codex/admin-block-guard từ develop 2a463c9; chưa merge/push |
+| Không khóa admin | ☑ | PUT khóa tài khoản admin hiệu lực trả 409, kể cả chính mình; mở chat admin bị khóa cũ vẫn được; web ẩn nút ở hàng admin |
+| Xác nhận khóa | ☑ | Khóa chat → Xác nhận/Hủy; mở chat làm ngay |
+| Kiểm chứng | ☑ | 621 unit + 3 integration admin, 26 web/build, browser Docker 1280/390px với phiên/tài khoản thử tạm đã dọn; không gọi OpenAI |
+
+| Quản lý tài khoản — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Nhánh riêng | ☑ | codex/admin-account-access từ develop 1b5fdc3; develop/main/.env giữ nguyên, chưa merge/push |
 | Bỏ dùng thử | ☑ | Bỏ nút/bypass sessionStorage; chat cần phiên hợp lệ, 401 khách và 403 tài khoản khóa trước retrieval/model |
