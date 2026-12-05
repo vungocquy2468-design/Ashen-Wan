@@ -1060,3 +1060,13 @@ TDD cấu hình và allowlist rỗng đỏ trước sửa; kết quả cuối 59
 ## Bước tiếp theo — sau quyền admin Discord 05/12/2026
 
 Tiếp tục từ develop với nền cấp/thu hồi admin theo .env đã hoạt động. Người dùng tải lại trang để thấy role mới; đổi danh sách về sau cần tạo lại backend. Chưa push. Trang/API danh sách tài khoản, quota/usage, khóa chat/thu hồi phiên người khác và log quản trị vẫn là yêu cầu tiếp theo riêng, theo bảng quyền trong oauth-login-plan.md. Không tự gọi API model trả phí.
+
+## 05/12/2026 — Hủy nhánh quản trị và dùng thử theo yêu cầu
+
+Người dùng yêu cầu xóa nhánh hiện tại sau khi tạm hoãn thống kê và muốn bàn lại chức năng admin đơn giản. Đã bỏ hai thay đổi tracked generator/telemetry và bốn file untracked của phần thống kê dở; chuyển về develop cfe78c2 rồi xóa codex/admin-console-guest-trial (đầu nhánh 4492312). Bốn commit riêng của nhánh (kế hoạch, backend trial, web trial, tài liệu) không được gộp develop hoặc push. Giữ nhánh codex/google-login đã có và main.
+
+Runtime lúc đầu còn chạy bản trial nên dừng backend/web trước rollback. Kiểm hai bảng guest_trials/guest_trial_requests đều có 0 dòng ngay trước downgrade f4b8e6d3a209 → e3a7d5c2f108; không cần tạo archive, không xóa dữ liệu người dùng. Users/sessions giữ nguyên. Build/recreate backend/web từ develop; 5 service healthy. HTTP /api/trial và /api/admin/usage 404, auth/me khách 401, auth/config đúng hợp đồng và màn vào không còn nhãn 3 lượt. Hash ba file runtime trọng yếu khớp host develop; .env/main nguyên hash. Không gọi OpenAI hoặc chạy lại bộ test trên source cfe78c2 đã kiểm ở đợt admin; đây là thao tác Git/rollback về code có sẵn.
+
+## Bước tiếp theo — sau xóa nhánh thử nghiệm 05/12/2026
+
+Làm việc từ develop; dùng thử trở về bản không giới hạn ba lượt, quyền admin Discord có sẵn vẫn hoạt động. Nhánh trial/thống kê và phần dở đã hủy, không tiếp tục hoặc khôi phục tự động. Chờ yêu cầu mới về chức năng admin; chưa push. Không gọi API model trả phí nếu chưa có yêu cầu phù hợp.

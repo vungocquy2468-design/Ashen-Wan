@@ -1,5 +1,11 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
+| Hủy nhánh thử nghiệm — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Xóa nhánh theo yêu cầu | ☑ | Đã xóa codex/admin-console-guest-trial (4492312), bỏ dùng thử 3 lượt và sáu file thống kê đang làm dở; trở về develop cfe78c2, giữ quyền admin Discord |
+| Database và runtime | ☑ | Hai bảng guest đều rỗng trước gỡ; downgrade f4b8e6d3a209 → e3a7d5c2f108, giữ users/sessions; build/recreate backend/web, 5 service healthy |
+| Kiểm tra | ☑ | Source runtime khớp develop; /api/trial và /api/admin/usage trả 404, auth/config hoạt động, màn vào Dùng thử nguyên bản; .env/main giữ nguyên, chưa push |
+
 | Admin Discord — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Cấp/thu hồi theo cấu hình | ☑ | ADMIN_DISCORD_IDS trong .env → Compose/Settings; chỉ provider Discord + ID khớp toàn bộ được admin; role DB cũ không cấp quyền, nạp cấu hình mới áp dụng cả phiên đang mở |
