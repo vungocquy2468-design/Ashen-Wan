@@ -106,8 +106,7 @@ export default function LoginPage({ googleEnabled, discordEnabled, loading, erro
         <div className="login-menu" role="group" aria-label="Cách vào Ashen Wan">
           {providers.map((provider) => <button key={provider.id} type="button" className="login-row menu-row"
             disabled={!(provider.id === 'google' ? googleEnabled : discordEnabled)}
-            onClick={() => { window.location.assign(`/api/auth/${provider.id}/login`); }}
-            aria-describedby="login-note">
+            onClick={() => { window.location.assign(`/api/auth/${provider.id}/login`); }}>
             <span className="login-logo">{provider.logo}</span>
             <span>Đăng nhập bằng {provider.label}</span>
             <small>{(provider.id === 'google' ? googleEnabled : discordEnabled) ? '↗' : loading ? 'đang kiểm tra' : 'chưa mở'}</small>
@@ -118,7 +117,6 @@ export default function LoginPage({ googleEnabled, discordEnabled, loading, erro
             <small aria-hidden="true">↗</small>
           </button>}
         </div>
-        <p id="login-note" className="login-note">Đăng nhập Google hoặc Discord không lưu email. Lịch sử trò chuyện hiện chỉ giữ trong bộ nhớ trang.</p>
         {error && <p className="login-note auth-error" role="alert">{error}</p>}
         {onRetry && <button type="button" className="menu-row" onClick={onRetry}>Kiểm tra lại kết nối</button>}
       </section>

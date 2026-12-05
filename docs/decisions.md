@@ -1129,6 +1129,10 @@ Người dùng sẽ đưa lên VPS và nhờ chuẩn bị trước phần cài �
 
 Người dùng muốn cấu hình Caddy nằm trong `.yml`. Đã nói lý do giữ file riêng (phải viết `$$`, dễ đọc hơn, đã kiểm chứng) nhưng người dùng chọn gom. Dùng `configs.content` của Compose (≥ 2.23; VPS có v5.8.1, máy v5.6.0) thay vì caddy-docker-proxy (image bên thứ ba, cấu hình bằng label). Đo: sửa nội dung configs rồi `up -d` thì web **không** được tạo lại (header cũ vẫn trả về); `--force-recreate web` thì có. Nên `make prod-up` thêm bước tạo lại web mỗi lần (Caddy tắt vài giây, chứng chỉ trong volume `caddy_data` nên không xin lại Let's Encrypt). Kiểm lại stack production trên máy 8443 sau khi đổi: header bảo mật, SPA, asset immutable, 308, `/api/health`, `/docs` không lộ, Discord redirect https + cookie `__Host-` đều như 05/12.
 
+## 06/12/2026 — Bỏ ghi chú ở màn đăng nhập
+
+Người dùng muốn bỏ dòng "Đăng nhập Google hoặc Discord không lưu email. Lịch sử trò chuyện hiện chỉ giữ trong bộ nhớ trang." Chỉ xóa đoạn văn và `aria-describedby`; hành vi không lưu email ở backend giữ nguyên (README vẫn ghi). Kiểm: 32 test web, build, browser.
+
 ## Bước tiếp theo — sau cấu hình triển khai 05/12/2026
 
 06/12: codex/deploy đã gộp vào develop và main, push cả hai. codex/caddy-in-compose (Caddyfile vào yml) cũng đã gộp develop/main và push; VPS clone sau hoặc `git pull` nếu đã clone. VPS vpssieutoc (KVM, 7,8 GB, Ubuntu 24.04.1) đã có SSH key, Docker 29.10.1 / Compose v5.8.1, ufw 22/80/443, swap 4 GB ([deploy.md](deploy.md) mục 2 phần cài gói). Tiếp: người dùng mua tên miền + bản ghi A; clone repo (deploy key nếu private), điền `.env`, mục 3 chuyển dữ liệu, mục 4 kiểm tra (cột ip trong log, đăng nhập thật). Máy local vẫn chạy `make dev` (image `ashen-wan-web-prod` còn trên máy). Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.
