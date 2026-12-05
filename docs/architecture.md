@@ -1,5 +1,7 @@
 # Sơ đồ kiến trúc Ashen Wan
 
+**Log thao tác, số câu hỏi, lọc tài khoản, bỏ cột role — 05/12/2026, nhánh `codex/admin-audit-usage`:** admin xem lịch sử khóa/mở chat (ai, lúc nào, lý do), số câu hỏi hôm nay/7 ngày của từng tài khoản (chỉ đếm, không lưu nội dung), lọc theo tên/nhà cung cấp/quyền chat; bỏ cột users.role không dùng, quyền admin chỉ từ ADMIN_DISCORD_IDS. [Chi tiết](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
+
 **Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
 
 **Admin Discord — 05/12/2026:** API dependencies → auth_service → kho phiên lấy provider/ID đã xác thực từ PostgreSQL → đối chiếu `ADMIN_DISCORD_IDS` ở backend trên mỗi request. Role hiệu lực thay cho role DB cũ; provider/ID không ra API. Không đổi schema/frontend; [cấp và thu hồi quyền](discord-admin.md).
@@ -118,7 +120,7 @@ flowchart LR
 
     subgraph data["Lưu trữ — Docker"]
         direction TB
-        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions")]
+        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage")]
         qd[("Qdrant 1.20 · :26333<br/>34.676 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end

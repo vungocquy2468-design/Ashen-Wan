@@ -1,5 +1,7 @@
 # Đo hiệu năng và cache đáp án chat
 
+**Đếm câu hỏi — 05/12/2026:** sau kiểm quyền và body hợp lệ, `POST /api/chat` ghi thêm một upsert `chat_usage` (transaction riêng, timeout 2s) trước tra cứu. Đếm cả cache hit và lỗi model; lỗi đếm chỉ ghi warning, không chặn chat. Chưa đo độ trễ thêm; một upsert theo khóa chính, nhỏ so với lượt model. [Chi tiết](admin-account-access.md).
+
 **Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt/lần chạy; service bắt đầu lại một lần khi thiếu thông tin/nguồn, tổng tối đa sáu lượt/câu. Không bắt đầu lại vì lỗi API. [Hợp đồng](chat-restart.md). Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
 
 Triển khai ngày 01/12/2026. Chat giữ một agent và trần 3 lượt nhà cung cấp cũ; cache miss/bypass vẫn chạy vòng lặp và kiểm nguồn như trước. Không thêm lượt để dịch hoặc kiểm trích dẫn.

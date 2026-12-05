@@ -2,13 +2,14 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from qdrant_client import QdrantClient
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, Engine
 
-from app.api.dependencies import get_connection, require_chat_user
+from app.api.dependencies import get_auth_engine, get_connection, require_chat_user
 from app.api.errors import RETRIEVAL_ERRORS
 from app.api.schemas.chat import ChatRequest, ChatResponse
 from app.middleware import note_query
 from app.rag.generator import ModelError
+from app.services.admin_accounts import count_question
 from app.services.chat_service import answer_question
 from app.storage.qdrant.client import get_client
 from app.telemetry import chat_measurement
@@ -17,10 +18,13 @@ router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_chat_user)])
-def chat(request: ChatRequest, http_request: Request, connection: Connection = Depends(get_connection),
+@router.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest, http_request: Request, user: dict = Depends(require_chat_user),
+         auth_db: Engine = Depends(get_auth_engine), connection: Connection = Depends(get_connection),
          client: QdrantClient = Depends(get_client)) -> ChatResponse:
     note_query(http_request, request.query)
+    # Đếm mọi câu đã qua kiểm quyền và body hợp lệ, kể cả cache hit hoặc lỗi model: đó là lượt người dùng hỏi.
+    count_question(auth_db, int(user['user_id']))
     with chat_measurement() as metrics:
         http_request.state.chat_metrics = metrics
         return _chat(request, http_request, connection, client)

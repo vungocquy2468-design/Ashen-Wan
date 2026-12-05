@@ -16,8 +16,15 @@ from app.storage.qdrant.client import get_client
 
 
 @pytest.fixture
-def client():
-    app.dependency_overrides[get_current_user] = lambda: {'role': 'user', 'chat_blocked': False}
+def counted(monkeypatch):
+    record = Mock()
+    monkeypatch.setattr(chat, 'count_question', record)
+    return record
+
+
+@pytest.fixture
+def client(counted):
+    app.dependency_overrides[get_current_user] = lambda: {'user_id': '7', 'role': 'user', 'chat_blocked': False}
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
     try:
@@ -116,3 +123,11 @@ def test_terminal_log_does_not_claim_zero_requests_when_model_fails(client, monk
     assert client.post("/api/chat", json={"query": "Fire Keeper là ai?"}).status_code == 429
     [line] = [record.message for record in access_log.records if record.name == middleware.logger.name]
     assert "requests=?" in line.split() and "requests=0" not in line.split()
+
+
+def test_only_valid_authorized_questions_are_counted(client, counted, monkeypatch):
+    monkeypatch.setattr(chat, 'answer_question', Mock(side_effect=ModelError('down', status_code=502)))
+    assert client.post('/api/chat', json={'query': ' '}).status_code == 422
+    counted.assert_not_called()
+    assert client.post('/api/chat', json={'query': 'Fire Keeper'}).status_code == 502
+    assert counted.call_args.args[1] == 7

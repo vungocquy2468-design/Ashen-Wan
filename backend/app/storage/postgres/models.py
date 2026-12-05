@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Index, Integer,
+    BigInteger, Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Index, Integer,
     MetaData, Table, Text, UniqueConstraint, func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -95,7 +95,7 @@ entity_images = Table(
 Index("ix_images_entity", entity_images.c.table_name, entity_images.c.entity_id)
 
 # Tài khoản đăng nhập qua Google/Discord. Không lưu email: app chỉ cần biết "ai", không cần liên lạc.
-# Giữ role để tương thích dữ liệu cũ; quyền hiệu lực do auth_service đối chiếu allowlist Discord.
+# Không có cột role: quyền admin do auth_service đối chiếu provider/ID với allowlist Discord mỗi request.
 users = Table(
     "users", metadata,
     Column("user_id", BigInteger, Identity(), primary_key=True),
@@ -104,13 +104,11 @@ users = Table(
     Column("provider_user_id", Text, nullable=False),
     Column("display_name", Text, nullable=False),
     Column("avatar_url", Text),
-    Column("role", Text, nullable=False, server_default="user"),
     Column("chat_blocked", Boolean, nullable=False, server_default="false"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("last_login_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     UniqueConstraint("provider", "provider_user_id", name="uq_users_provider_account"),
     CheckConstraint("provider IN ('google', 'discord')", name="ck_users_provider"),
-    CheckConstraint("role IN ('user', 'admin')", name="ck_users_role"),
     CheckConstraint("length(btrim(display_name)) BETWEEN 1 AND 100", name="ck_users_display_name"),
 )
 
@@ -126,3 +124,26 @@ sessions = Table(
     CheckConstraint("expires_at > created_at", name="ck_sessions_expiry"),
 )
 Index("ix_sessions_user", sessions.c.user_id)
+
+# Lịch sử khóa/mở chat. Tài khoản bị xóa thì giữ dòng log, chỉ mất liên kết (SET NULL).
+admin_actions = Table(
+    "admin_actions", metadata,
+    Column("action_id", BigInteger, Identity(), primary_key=True),
+    Column("admin_user_id", BigInteger, ForeignKey("users.user_id", ondelete="SET NULL", name="fk_admin_actions_admin")),
+    Column("target_user_id", BigInteger, ForeignKey("users.user_id", ondelete="SET NULL", name="fk_admin_actions_target")),
+    Column("action", Text, nullable=False),
+    Column("reason", Text),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("action IN ('block_chat', 'unblock_chat')", name="ck_admin_actions_action"),
+    CheckConstraint("reason IS NULL OR length(btrim(reason)) BETWEEN 1 AND 200", name="ck_admin_actions_reason"),
+)
+Index("ix_admin_actions_created", admin_actions.c.created_at, admin_actions.c.action_id)
+
+# Số câu hỏi chat mỗi tài khoản mỗi ngày (giờ Việt Nam). Chỉ đếm, không lưu nội dung câu hỏi.
+chat_usage = Table(
+    "chat_usage", metadata,
+    Column("user_id", BigInteger, ForeignKey("users.user_id", ondelete="CASCADE", name="fk_chat_usage_user"), primary_key=True),
+    Column("day", Date, primary_key=True),
+    Column("questions", Integer, nullable=False),
+    CheckConstraint("questions > 0", name="ck_chat_usage_questions"),
+)

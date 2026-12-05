@@ -17,6 +17,8 @@ def test_chat_rejects_before_retrieval_or_model(monkeypatch, blocked, status):
     def get_retrieval():
         return retrieval()
     monkeypatch.setattr(chat, 'answer_question', answer)
+    counted = Mock()
+    monkeypatch.setattr(chat, 'count_question', counted)
     monkeypatch.setattr(auth_service, 'current_user', lambda *args: None)
     app.dependency_overrides[get_connection] = get_retrieval
     app.dependency_overrides[get_client] = get_retrieval
@@ -29,5 +31,6 @@ def test_chat_rejects_before_retrieval_or_model(monkeypatch, blocked, status):
         assert response.headers['cache-control'] == 'no-store'
         retrieval.assert_not_called()
         answer.assert_not_called()
+        counted.assert_not_called()
     finally:
         app.dependency_overrides.clear()

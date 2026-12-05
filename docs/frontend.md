@@ -1,5 +1,7 @@
 # Frontend — màn hình chat Ashen Wan
 
+**Log thao tác, số câu hỏi, lọc tài khoản, bỏ cột role — 05/12/2026, nhánh `codex/admin-audit-usage`:** admin xem lịch sử khóa/mở chat (ai, lúc nào, lý do), số câu hỏi hôm nay/7 ngày của từng tài khoản (chỉ đếm, không lưu nội dung), lọc theo tên/nhà cung cấp/quyền chat; bỏ cột users.role không dùng, quyền admin chỉ từ ADMIN_DISCORD_IDS. [Chi tiết](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
+
 **Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Từ codex/admin-block-guard: hàng admin không có nút khóa, khóa người dùng cần bấm Xác nhận (Hủy để thôi), mở chat làm ngay. Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
 
 **Quyền admin — 05/12/2026:** `/me` hiện trả role do backend đối chiếu Discord ID với allowlist, bảng tài khoản hiện có tự hiển thị Quản trị viên. Đợt này không sửa frontend; tải lại trang để đọc quyền mới. [Cấu hình và thu hồi](discord-admin.md).

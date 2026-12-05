@@ -1092,3 +1092,11 @@ Sau khi gộp codex/admin-account-access vào develop (fast-forward 2a463c9, xó
 ## Bước tiếp theo — sau chặn khóa admin 05/12/2026
 
 Bản local đã build lại với codex/admin-block-guard; develop giữ 2a463c9 (chưa push, đi trước origin/develop 17 commit). Chờ người dùng quyết định gộp develop. Các đề xuất còn lại chưa làm: log thao tác quản trị, số câu hỏi theo tài khoản, tìm kiếm/lọc, thu hồi phiên, dọn cột role. Không tự gọi model trả phí.
+
+## 05/12/2026 — Log thao tác admin, đếm câu hỏi, lọc tài khoản, bỏ cột role
+
+Người dùng chọn đề xuất 3, 4, 5, 7 và yêu cầu làm trên nhánh khác develop: codex/admin-audit-usage từ 31a8c21. Log chỉ ghi thay đổi thật để PUT vẫn idempotent; FK SET NULL giữ log khi xóa tài khoản. Đếm câu hỏi theo ngày giờ Việt Nam vì người dùng ở Việt Nam; đếm trong route sau khi body hợp lệ (dependency chạy cả khi body sai), tính cả cache hit/lỗi vì đó là lượt người dùng hỏi; lỗi đếm không chặn chat. Không lưu nội dung câu hỏi, không tính token/chi phí (chưa có yêu cầu). Bỏ users.role vì chưa từng cấp quyền và dễ nhầm; DB local trước migration chỉ có role=user. [Chi tiết và kiểm chứng](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
+
+## Bước tiếp theo — sau log/số câu hỏi/lọc 05/12/2026
+
+DB local đã ở d4f8a1c6e295, backend/web đã build từ codex/admin-audit-usage; develop giữ 31a8c21 nhưng DB đã migrate, nên chạy code develop cũ với DB này sẽ thiếu bảng/cột như mong đợi của nó (cột role) — gộp nhánh trước khi chạy lại develop, hoặc downgrade về b6d9a2f83104. Chờ người dùng quyết định commit/gộp. Còn lại từ đề xuất: thu hồi phiên (mục 6). Không tự gọi model trả phí.

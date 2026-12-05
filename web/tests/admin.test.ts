@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { AdminAccessError, getAccounts, setChatAccess } from '../src/api/admin.ts';
+import { AdminAccessError, getAccounts, getActions, setChatAccess } from '../src/api/admin.ts';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 const account = { user_id: '9007199254740993', display_name: 'Ashen', provider: 'discord', role: 'admin',
-  chat_blocked: false, created_at: '2026-12-05T09:00:00Z', last_login_at: '2026-12-05T09:00:00Z' };
+  chat_blocked: false, created_at: '2026-12-05T09:00:00Z', last_login_at: '2026-12-05T09:00:00Z',
+  questions_today: 2, questions_7d: 9 };
 
 test('admin 401/403 yêu cầu kiểm tra lại quyền', async () => {
   for (const status of [401, 403]) {
@@ -37,7 +38,8 @@ test('writes send an explicit boolean and CSRF', async () => {
 });
 
 test('reject malformed payloads and do not display raw server details', async () => {
-  for (const patch of [{ user_id: 1 }, { role: 'owner' }, { chat_blocked: 'true' }, { created_at: 'bad' }]) {
+  for (const patch of [{ user_id: 1 }, { role: 'owner' }, { chat_blocked: 'true' }, { created_at: 'bad' },
+    { questions_today: -1 }, { questions_7d: 1.5 }, { questions_today: undefined }]) {
     globalThis.fetch = async () => Response.json({ items: [{ ...account, ...patch }], total: 1, page: 1, page_size: 20 });
     await assert.rejects(getAccounts(1), /không hợp lệ/);
   }
@@ -55,4 +57,42 @@ test('409 explains that admins cannot be blocked without treating it as lost acc
   globalThis.fetch = async () => new Response(null, { status: 409 });
   await assert.rejects(setChatAccess('1', true, 'a'.repeat(64)),
     error => error instanceof Error && !(error instanceof AdminAccessError) && /quản trị viên/.test(error.message));
+});
+
+test('filters become query params; blank search is dropped', async () => {
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    return Response.json({ items: [], total: 0, page: 1, page_size: 20 });
+  };
+  await getAccounts(1, { q: '  Ash & co ', provider: 'google', status: 'blocked' });
+  await getAccounts(1, { q: '   ' });
+  assert.deepEqual(urls, ['/api/admin/accounts?page=1&q=Ash+%26+co&provider=google&status=blocked', '/api/admin/accounts?page=1']);
+});
+
+test('block reason is trimmed, capped, and omitted when blank', async () => {
+  const bodies: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Response.json({ ...account, chat_blocked: true });
+  };
+  await setChatAccess('1', true, 'a'.repeat(64), '  Spam  ');
+  await setChatAccess('1', true, 'a'.repeat(64), '   ');
+  await setChatAccess('1', true, 'a'.repeat(64), 'x'.repeat(250));
+  assert.deepEqual(bodies.slice(0, 2), [{ chat_blocked: true, reason: 'Spam' }, { chat_blocked: true }]);
+  assert.equal((bodies[2] as { reason: string }).reason.length, 200);
+});
+
+test('action log keeps deleted accounts as null and rejects malformed rows', async () => {
+  const entry = { action_id: '3', action: 'block_chat', reason: null, created_at: '2026-12-05T09:00:00Z',
+    admin_name: 'Riley', target_name: null };
+  globalThis.fetch = async (url) => {
+    assert.equal(url, '/api/admin/actions?page=2');
+    return Response.json({ items: [entry], total: 21, page: 2, page_size: 20 });
+  };
+  assert.deepEqual(await getActions(2), { items: [entry], total: 21, page: 2, page_size: 20 });
+  for (const patch of [{ action: 'delete_user' }, { action_id: 3 }, { reason: '' }, { admin_name: 5 }]) {
+    globalThis.fetch = async () => Response.json({ items: [{ ...entry, ...patch }], total: 1, page: 1, page_size: 20 });
+    await assert.rejects(getActions(1), /không hợp lệ/);
+  }
 });

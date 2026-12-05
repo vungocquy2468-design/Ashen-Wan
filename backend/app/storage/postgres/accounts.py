@@ -8,7 +8,7 @@ from sqlalchemy.engine import Connection
 
 from app.storage.postgres.models import sessions, users
 
-PUBLIC_COLUMNS = (users.c.user_id, users.c.display_name, users.c.avatar_url, users.c.role, users.c.chat_blocked)
+PUBLIC_COLUMNS = (users.c.user_id, users.c.display_name, users.c.avatar_url, users.c.chat_blocked)
 
 
 def upsert_user(connection: Connection, provider: Literal['google', 'discord'], profile: dict[str, str | None]) -> dict:

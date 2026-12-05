@@ -48,7 +48,6 @@ def test_admin_allowlist_uses_database_identity_and_revokes_open_sessions(databa
     profile = {'provider_user_id': subject, 'display_name': 'Admin fixture', 'avatar_url': None}
     with database.begin() as conn:
         user = accounts.upsert_user(conn, provider, profile)
-        conn.execute(update(users).where(users.c.user_id == user['user_id']).values(role='admin'))
         accounts.add_session(conn, service.token_hash(raw), user['user_id'], datetime.now(UTC) + timedelta(hours=1))
         stored = accounts.session_user(conn, service.token_hash(raw))
         assert stored['provider'] == provider and stored['provider_user_id'] == subject
@@ -57,22 +56,19 @@ def test_admin_allowlist_uses_database_identity_and_revokes_open_sessions(databa
     assert 'provider' not in current and 'provider_user_id' not in current
     monkeypatch.setattr(service.settings, 'admin_discord_ids', '')
     assert service.current_user(database, raw)['role'] == 'user'
-    with database.connect() as conn:
-        assert conn.scalar(select(users.c.role).where(users.c.user_id == user['user_id'])) == 'admin'
 
 
-def test_account_upsert_preserves_role_and_session_expiry_revocation(database):
+def test_account_upsert_updates_profile_and_session_expiry_revocation(database):
     profile = {'provider_user_id': uuid4().hex, 'display_name': 'First name', 'avatar_url': None}
     raw = token_urlsafe(32)
     with database.begin() as conn:
         first = accounts.upsert_user(conn, "google", profile)
-        assert first['role'] == 'user'
-        conn.execute(update(users).where(users.c.user_id == first['user_id']).values(role='admin'))
+        assert 'role' not in first
         second = accounts.upsert_user(conn, "google", profile | {'display_name': 'New name'})
-        assert second == first | {'display_name': 'New name', 'role': 'admin'}
+        assert second == first | {'display_name': 'New name'}
         accounts.add_session(conn, service.token_hash(raw), first['user_id'], datetime.now(UTC) + timedelta(days=1))
         assert accounts.session_user(conn, raw) is None
-        assert accounts.session_user(conn, service.token_hash(raw))['role'] == 'admin'
+        assert accounts.session_user(conn, service.token_hash(raw))['display_name'] == 'New name'
         # An expired row has an earlier creation date to satisfy the schema's expiry constraint.
         expired = service.token_hash(token_urlsafe(32))
         conn.execute(insert(sessions).values(token_hash=expired, user_id=first['user_id'],
@@ -160,7 +156,7 @@ def test_real_storage_login_reload_logout(database, monkeypatch):
         with database.connect() as conn:
             assert conn.execute(select(sessions.c.token_hash)).scalar_one() == service.token_hash(raw)
             row = conn.execute(select(users)).mappings().one()
-            assert row['role'] == 'user' and 'email' not in row
+            assert 'role' not in row and 'email' not in row
         for _ in range(2):
             me = client.get('/api/auth/me')
             assert me.status_code == 200 and me.json()['user']['display_name'] == 'Integration Ashen'
@@ -205,16 +201,15 @@ def test_callback_write_failure_rolls_back_user_and_session(database, monkeypatc
         assert conn.execute(select(sessions)).first() is None
 
 
-def test_provider_ids_do_not_link_accounts_and_upsert_preserves_discord_role(database):
+def test_provider_ids_do_not_link_accounts(database):
     profile = {'provider_user_id': '9007199254740993', 'display_name': 'Same name', 'avatar_url': None}
     with database.begin() as conn:
         google = accounts.upsert_user(conn, 'google', profile)
         discord = accounts.upsert_user(conn, 'discord', profile)
-        assert google['user_id'] != discord['user_id'] and discord['role'] == 'user'
-        conn.execute(update(users).where(users.c.user_id == discord['user_id']).values(role='admin'))
+        assert google['user_id'] != discord['user_id']
         changed = accounts.upsert_user(conn, 'discord', profile | {'display_name': 'New name'})
-        assert changed['user_id'] == discord['user_id'] and changed['role'] == 'admin'
-        assert conn.execute(select(users.c.role).where(users.c.user_id == google['user_id'])).scalar_one() == 'user'
+        assert changed['user_id'] == discord['user_id']
+        assert conn.execute(select(users.c.display_name).where(users.c.user_id == google['user_id'])).scalar_one() == 'Same name'
 
 
 def test_discord_real_storage_http_exchange_rotation_replay_reload_logout(database, monkeypatch):
@@ -259,7 +254,7 @@ def test_discord_real_storage_http_exchange_rotation_replay_reload_logout(databa
             with database.connect() as conn:
                 assert conn.execute(select(sessions.c.token_hash)).scalar_one() == service.token_hash(raw)
                 row = conn.execute(select(users)).mappings().one()
-                assert row['provider'] == 'discord' and row['role'] == 'user' and 'email' not in row
+                assert row['provider'] == 'discord' and 'role' not in row and 'email' not in row
             if previous:
                 assert raw != previous
                 assert service.current_user(database, previous) is None

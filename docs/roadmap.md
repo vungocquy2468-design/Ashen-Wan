@@ -1,6 +1,15 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-| Hiện tại: chặn khóa admin — 05/12 | Trạng thái | Kết quả |
+| Hiện tại: log, số câu hỏi, lọc — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nhánh riêng | ☑ | codex/admin-audit-usage từ develop 31a8c21; develop giữ nguyên, chưa merge/push |
+| Log thao tác | ☑ | admin_actions ghi khóa/mở thật sự đổi, kèm lý do tùy chọn; tab Lịch sử thao tác |
+| Số câu hỏi | ☑ | chat_usage đếm theo ngày giờ Việt Nam; danh sách hiện hôm nay/7 ngày; không lưu nội dung |
+| Tìm/lọc | ☑ | Tên, Google/Discord, được phép/đã khóa |
+| Bỏ cột role | ☑ | Migration d4f8a1c6e295 bỏ users.role; quyền chỉ từ ADMIN_DISCORD_IDS |
+| Kiểm chứng | ☑ | 626 unit + 97 integration, 29 web/build, migration lên/xuống, browser Docker 1280/390px; dữ liệu thử đã dọn; không gọi OpenAI |
+
+| Chặn khóa admin — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Nhánh riêng | ☑ | codex/admin-block-guard từ develop 2a463c9; chưa merge/push |
 | Không khóa admin | ☑ | PUT khóa tài khoản admin hiệu lực trả 409, kể cả chính mình; mở chat admin bị khóa cũ vẫn được; web ẩn nút ở hàng admin |

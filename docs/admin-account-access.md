@@ -28,9 +28,21 @@ Web: hàng admin chưa bị khóa không có nút, chỉ ghi "Quản trị viên
 
 Kiểm chứng: 621 unit backend (thêm 409 route, service chặn chỉ khi khóa admin hiệu lực, không ghi DB khi bị chặn, 404) và 3 integration PostgreSQL admin đạt; integration cũ "admin tự khóa" đổi thành 409 + chat vẫn 200, cộng ca admin bị khóa sẵn trong DB vẫn tự mở được. 26 web test (thêm 409 không coi là mất quyền) và build đạt. Browser bản Docker đã build lại với phiên tạm của admin và một tài khoản thử tạm: hàng admin không nút, Hủy trả về nút cũ, Xác nhận khóa rồi Mở chat ngay; PUT trực tiếp khóa admin trả 409 và /me vẫn chat_blocked=false; 1280px và 390px không tràn. Phiên/tài khoản thử đã xóa, 2 tài khoản thật không bị khóa. Không gọi OpenAI.
 
+## Log thao tác, số câu hỏi, lọc và bỏ cột role — 05/12/2026
+
+Nhánh codex/admin-audit-usage từ develop 31a8c21. Migration d4f8a1c6e295 (down b6d9a2f83104):
+
+- `admin_actions`: action_id, admin_user_id, target_user_id (FK users, ON DELETE SET NULL để log còn khi xóa tài khoản), action block_chat|unblock_chat, reason (NULL hoặc 1–200 ký tự), created_at; index created_at/action_id. Chỉ ghi khi trạng thái thật sự đổi, cùng transaction với update (hàng đích khóa FOR UPDATE).
+- `chat_usage`: (user_id, day) khóa chính, questions > 0, FK users ON DELETE CASCADE. Ngày theo giờ Asia/Ho_Chi_Minh. `POST /api/chat` cộng 1 sau kiểm quyền và body hợp lệ, trước tra cứu: tính cả cache hit và lỗi model/tra cứu, không tính 401/403/422. Chỉ đếm, không lưu câu hỏi. Lỗi ghi đếm chỉ log warning, không chặn chat. Danh sách tài khoản trả questions_today và questions_7d (hôm nay + 6 ngày trước).
+- Bỏ `users.role` và ck_users_role: cột chưa từng cấp quyền; quyền admin chỉ từ ADMIN_DISCORD_IDS. Trước khi chạy, DB local có 2 tài khoản đều role=user, nên không mất thông tin. Downgrade thêm lại cột với mặc định user.
+
+API: lọc `q`/`provider`/`status` cho danh sách, `reason` cho PUT khóa, `GET /api/admin/actions` phân trang 20 ([api.md](api.md)). Web: tab Tài khoản / Lịch sử thao tác; form lọc (tên, Đăng nhập bằng, Quyền chat; Lọc/Bỏ lọc); mỗi hàng có "Câu hỏi: Hôm nay x · 7 ngày y"; khóa mở form ngang hàng với ô lý do tùy chọn (tự focus), Xác nhận khóa/Hủy. Lịch sử ghi "Admin khóa/mở chat Người dùng", lý do, thời gian; tài khoản đã xóa hiện "Tài khoản đã xóa".
+
+Kiểm chứng: 626 unit backend (lọc/strip/422, reason strip/giới hạn, không log khi không đổi, actions 403/422/503, đếm câu chỉ khi body hợp lệ và đã qua quyền, lỗi đếm không chặn); 97 integration PostgreSQL/Redis đạt, 1 skip cần Qdrant: log đúng thứ tự/lý do, cửa sổ 7 ngày (ngày thứ 8 không tính), lọc `%`/`_` như ký tự thường, xóa tài khoản giữ log (tên null) và xóa số đếm, migration lên/xuống b6d9a2f83104/lên giữ users/sessions và trả lại cột role. 29 web test và tsc/Vite build đạt. Docker: build image, `alembic upgrade head` trên DB local, recreate backend/web; 5 service healthy. Browser với phiên admin tạm và tài khoản thử tạm có số đếm giả: số câu 3/7 đúng, lọc tên và tên+Đã khóa, khóa có lý do, tab lịch sử, mở lại, Bỏ lọc, 390px không tràn. Đã xóa phiên, tài khoản thử, số đếm và 2 dòng log thử; còn 2 tài khoản thật, không ai bị khóa, admin_actions/chat_usage rỗng. Không gọi OpenAI.
+
 ## Sử dụng và giới hạn
 
-Đăng nhập bằng Discord có ID trong ADMIN_DISCORD_IDS → bánh răng ở chân thanh bên → Quản lý tài khoản → Khóa chat → Xác nhận, hoặc Mở chat. Tài khoản admin không khóa được. Người dùng thường không thấy mục này và cũng bị API từ chối nếu tự gọi. Tài khoản bị khóa vẫn login/logout được; nếu vừa được mở chat ở tab khác, tải lại hoặc quay lại tab để cập nhật ô nhập. Server kiểm lại quyền mỗi lần gửi.
+Đăng nhập bằng Discord có ID trong ADMIN_DISCORD_IDS → bánh răng ở chân thanh bên → Quản lý tài khoản → Khóa chat → (lý do tùy chọn) → Xác nhận khóa, hoặc Mở chat. Tài khoản admin không khóa được. Tab Lịch sử thao tác xem ai đã khóa/mở; bộ lọc phía trên danh sách. Người dùng thường không thấy mục này và cũng bị API từ chối nếu tự gọi. Tài khoản bị khóa vẫn login/logout được; nếu vừa được mở chat ở tab khác, tải lại hoặc quay lại tab để cập nhật ô nhập. Server kiểm lại quyền mỗi lần gửi.
 
 Không tự giới hạn số câu hỏi sau đăng nhập. Khóa áp dụng theo từng tài khoản provider; Google và Discord chưa liên kết nên là hai tài khoản riêng. Request đã được cấp phép trước thao tác khóa có thể hoàn tất. Chưa kiểm tải/production HTTPS hay đăng nhập OAuth thật lại trong đợt này; bản local đã dùng cấu hình provider hiện có, không sửa .env.
 

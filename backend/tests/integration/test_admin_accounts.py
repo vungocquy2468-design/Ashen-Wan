@@ -9,7 +9,7 @@ import sys
 
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import insert, update
+from sqlalchemy import Date, delete, func, insert, select, update
 
 from app.api.dependencies import get_auth_engine, get_connection
 from app.api.routes import chat
@@ -18,7 +18,7 @@ from app.main import app
 from app.services import auth_service, admin_accounts
 from app.storage.postgres import accounts
 from app.storage.postgres.connection import get_engine
-from app.storage.postgres.models import metadata, sessions, users
+from app.storage.postgres.models import admin_actions, chat_usage, metadata, sessions, users
 from app.storage.qdrant.client import get_client
 
 
@@ -32,7 +32,7 @@ def database():
         connection.exec_driver_sql(f'CREATE SCHEMA {schema}')
     isolated = engine.execution_options(schema_translate_map={None: schema})
     try:
-        metadata.create_all(isolated, tables=[users, sessions])
+        metadata.create_all(isolated, tables=[users, sessions, admin_actions, chat_usage])
         yield isolated
     finally:
         with engine.begin() as connection:
@@ -71,7 +71,7 @@ def test_live_sessions_block_unblock_login_preserves_flag_and_admins_cannot_be_b
             assert 'provider_user_id' not in str(listing) and 'token_hash' not in str(listing)
             path = f"/api/admin/accounts/{user['user_id']}/chat-access"
             for _ in range(2):
-                assert client.put(path, json={'chat_blocked': True}).json()['chat_blocked'] is True
+                assert client.put(path, json={'chat_blocked': True, 'reason': 'Spam'}).json()['chat_blocked'] is True
             with database.begin() as conn:
                 assert accounts.upsert_user(conn, 'google', profile)['chat_blocked'] is True
             client.cookies.set('ashen_session', raw_user)
@@ -93,6 +93,15 @@ def test_live_sessions_block_unblock_login_preserves_flag_and_admins_cannot_be_b
             assert client.post('/api/chat', json={'query': 'x'}).status_code == 403
             assert client.get('/api/admin/accounts').status_code == 200
             assert client.put(own, json={'chat_blocked': False}).json()['chat_blocked'] is False
+            # Chỉ thay đổi thật mới vào log: khóa (lặp hai lần = một dòng), mở user, mở admin.
+            log = client.get('/api/admin/actions').json()
+            assert [(row['action'], row['target_name'], row['reason']) for row in log['items']] == [
+                ('unblock_chat', 'Lữ khách', None), ('unblock_chat', 'Lữ khách', None), ('block_chat', 'Lữ khách', 'Spam')]
+            assert log['total'] == 3 and {row['admin_name'] for row in log['items']} == {'Lữ khách'}
+            # 3 câu chat thành công + 1 câu admin bị chặn trước khi đếm.
+            listing = {row['user_id']: row for row in client.get('/api/admin/accounts').json()['items']}
+            assert listing[str(user['user_id'])]['questions_today'] == 1
+            assert listing[str(admin['user_id'])]['questions_7d'] == 1
             monkeypatch.setattr(auth_service.settings, 'admin_discord_ids', '')
             assert client.get('/api/admin/accounts').status_code == 403
     finally:
@@ -104,7 +113,7 @@ def test_pagination_uses_stable_order_and_effective_roles(database, monkeypatch)
     with database.begin() as conn:
         for number in range(21):
             conn.execute(insert(users).values(provider='google', provider_user_id=str(number),
-                display_name=f'Ashen {number}', role='admin'))
+                display_name=f'Ashen {number}'))
     first = admin_accounts.list_accounts(database, 1)
     second = admin_accounts.list_accounts(database, 2)
     assert first['total'] == second['total'] == 21
@@ -114,7 +123,37 @@ def test_pagination_uses_stable_order_and_effective_roles(database, monkeypatch)
     assert all(row['role'] == 'user' and not row['chat_blocked'] for row in first['items'])
     assert admin_accounts.list_accounts(database, 3)['items'] == []
     with pytest.raises(admin_accounts.AccountNotFound):
-        admin_accounts.set_chat_access(database, 999999, True)
+        admin_accounts.set_chat_access(database, 1, 999999, True)
+
+
+def test_usage_window_filters_and_deleted_accounts_keep_log(database):
+    with database.begin() as conn:
+        first = accounts.upsert_user(conn, 'google', dict(provider_user_id='a', display_name='Ashen 100%', avatar_url=None))
+        second = accounts.upsert_user(conn, 'discord', dict(provider_user_id='b', display_name='Hollow', avatar_url=None))
+        today = conn.execute(select(func.timezone('Asia/Ho_Chi_Minh', func.now()).cast(Date))).scalar_one()
+        conn.execute(insert(chat_usage), [
+            dict(user_id=first['user_id'], day=today, questions=2),
+            dict(user_id=first['user_id'], day=today - timedelta(days=6), questions=5),
+            dict(user_id=first['user_id'], day=today - timedelta(days=7), questions=50)])
+    for _ in range(3):
+        admin_accounts.count_question(database, int(first['user_id']))
+    rows = {row['display_name']: row for row in admin_accounts.list_accounts(database, 1)['items']}
+    assert (rows['Ashen 100%']['questions_today'], rows['Ashen 100%']['questions_7d']) == (5, 10)
+    assert (rows['Hollow']['questions_today'], rows['Hollow']['questions_7d']) == (0, 0)
+    admin_accounts.set_chat_access(database, int(second['user_id']), int(first['user_id']), True, 'Thử')
+    names = lambda **kw: [row['display_name'] for row in admin_accounts.list_accounts(database, 1, **kw)['items']]
+    assert names(query='100%') == ['Ashen 100%'] and names(query='_') == [] and names(query='hOLL') == ['Hollow']
+    assert names(provider='discord') == ['Hollow'] and names(blocked=True) == ['Ashen 100%']
+    assert admin_accounts.list_accounts(database, 1, blocked=False)['total'] == 1
+    with database.begin() as conn:
+        conn.execute(delete(users).where(users.c.user_id == second['user_id']))
+        assert conn.scalar(select(func.count()).select_from(chat_usage)) == 3
+    entry, = admin_accounts.list_actions(database, 1)['items']
+    assert (entry['admin_name'], entry['target_name'], entry['reason']) == (None, 'Ashen 100%', 'Thử')
+    with database.begin() as conn:
+        conn.execute(delete(users).where(users.c.user_id == first['user_id']))
+        assert conn.scalar(select(func.count()).select_from(chat_usage)) == 0
+    assert admin_accounts.list_actions(database, 1)['items'][0]['target_name'] is None
 
 
 def test_migration_round_trip_preserves_accounts_and_sessions():
@@ -135,13 +174,22 @@ def test_migration_round_trip_preserves_accounts_and_sessions():
             conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
             conn.exec_driver_sql("INSERT INTO users (provider, provider_user_id, display_name) VALUES ('google', 'fixture', 'Ashen')")
             conn.exec_driver_sql("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (repeat('a',64), 1, now() + interval '1 day')")
+        def columns(table):
+            with engine.connect() as conn:
+                return {row[0] for row in conn.exec_driver_sql(
+                    "SELECT column_name FROM information_schema.columns WHERE table_schema = %s AND table_name = %s",
+                    (schema, table))}
         for action, revision in [('upgrade', 'head'), ('downgrade', 'e3a7d5c2f108'), ('upgrade', 'head')]:
             migrate(action, revision)
+        assert 'role' not in columns('users') and columns('chat_usage') == {'user_id', 'day', 'questions'}
+        migrate('downgrade', 'b6d9a2f83104')
+        assert 'role' in columns('users') and not columns('admin_actions') and not columns('chat_usage')
+        migrate('upgrade', 'head')
         with engine.connect() as conn:
             conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
             assert conn.exec_driver_sql('SELECT chat_blocked FROM users').scalar_one() is False
             assert conn.exec_driver_sql('SELECT count(*) FROM sessions').scalar_one() == 1
-            assert conn.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == 'b6d9a2f83104'
+            assert conn.exec_driver_sql('SELECT version_num FROM alembic_version').scalar_one() == 'd4f8a1c6e295'
     finally:
         with engine.begin() as conn:
             conn.exec_driver_sql(f'DROP SCHEMA {schema} CASCADE')

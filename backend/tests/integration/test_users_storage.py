@@ -36,14 +36,14 @@ def expect_rejected(connection, statement):
         connection.execute(statement)
 
 
-def test_new_account_is_a_normal_user(connection):
+def test_new_account_can_chat_and_has_no_role_column(connection):
     user_id = add_user(connection)
-    assert connection.scalar(select(users.c.role).where(users.c.user_id == user_id)) == 'user'
+    assert connection.scalar(select(users.c.chat_blocked).where(users.c.user_id == user_id)) is False
+    assert 'role' not in users.c
 
 
-def test_database_rejects_unknown_role_provider_and_blank_name(connection):
+def test_database_rejects_unknown_provider_and_blank_name(connection):
     base = {'provider': 'google', 'provider_user_id': uuid4().hex, 'display_name': 'Ashen One'}
-    expect_rejected(connection, insert(users).values(**base, role='owner'))
     expect_rejected(connection, insert(users).values(**{**base, 'provider': 'facebook'}))
     expect_rejected(connection, insert(users).values(**{**base, 'display_name': '   '}))
 
