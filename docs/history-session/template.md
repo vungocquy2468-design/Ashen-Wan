@@ -1,26 +1,19 @@
 # Session: <chủ đề>
 
-- Ngày: YYYY-MM-DD
-- Số thứ tự trong ngày: NN
-- Phạm vi: <Frontend / Backend / Frontend + Backend / Tài liệu; ghi đủ các phạm vi thực tế.>
-- Nội dung chính theo phạm vi: <Tóm tắt ngắn phần Frontend, Backend hoặc tài liệu đã xử lý.>
+- Ngày: YYYY-MM-DD · Phạm vi: <Frontend / Backend / Tài liệu, ghi đủ>
 
-## Yêu cầu
+## Đã làm
 
-<Mục tiêu và yêu cầu của người dùng.>
+<Gạch đầu dòng ngắn: thay đổi, commit/nhánh. Không ghi hỏi đáp hay hướng dẫn thao tác.>
 
-## Công việc đã thực hiện
+## File
 
-<Thay đổi đã hoàn thành và lý do cho các lựa chọn cần lưu lại.>
-
-## File thay đổi
-
-<Liệt kê đường dẫn file đã tạo hoặc sửa.>
+<Nhóm theo code / test / tài liệu.>
 
 ## Kiểm tra
 
-<Các kiểm tra đã chạy và kết quả; ghi rõ nếu chưa kiểm tra.>
+<Lệnh đã chạy và kết quả; ghi rõ cái chưa chạy.>
 
-## Việc còn dở và bước tiếp theo
+## Còn dở
 
-<Vấn đề chưa giải quyết và thông tin cần thiết để tiếp tục; ghi Không có nếu đã hoàn tất.>
+<Việc tiếp theo, hoặc "Không".>

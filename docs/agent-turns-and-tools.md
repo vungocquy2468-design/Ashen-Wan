@@ -160,4 +160,4 @@ Lệnh đã chạy từ thư mục `backend/`:
 .venv/Scripts/python -m pytest tests/unit/test_agent_loop.py tests/unit/test_agent_budget.py tests/unit/test_agent_tools.py tests/unit/test_generator.py -q
 ```
 
-Chi tiết diễn biến nằm trong [lịch sử session](history-session/2026-12-01-03-doc-lai-session-backend.md).
+Diễn biến chi tiết của phiên 01/12/2026 xem trong lịch sử Git (`git log -- docs/history-session/2026-12-01-03-doc-lai-session-backend.md`).

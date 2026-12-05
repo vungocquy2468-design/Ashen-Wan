@@ -1,31 +1,26 @@
 # Lịch sử session
 
-Thư mục lưu bản tóm tắt các phiên làm việc với dự án để có thể đọc lại yêu cầu, thay đổi, kết quả kiểm tra và việc còn dở.
+Tóm tắt ngắn các phiên có thay đổi file (code, tài liệu, Git). Quyết định kỹ thuật và việc còn dở chính thức nằm ở `docs/decisions.md` (**Bước tiếp theo**) và `docs/roadmap.md`; thư mục này chỉ là mục lục phiên.
 
-[AGENTS.md ở gốc dự án](../../AGENTS.md) hướng dẫn Codex đọc bản ghi mới nhất khi bắt đầu phiên và cập nhật lịch sử trước khi trả lời kết thúc lượt làm việc. Mỗi cuộc trò chuyện dùng một bản ghi; các lượt tiếp theo bổ sung vào bản ghi đó.
+## Cách ghi
 
-## Cách lưu
-
-- Mỗi session dùng một file `.md`, đặt tên theo mẫu `YYYY-MM-DD-NN-chu-de.md`.
-- Ngày tính theo múi giờ Việt Nam (`Asia/Saigon`); `NN` là số thứ tự trong ngày, bắt đầu từ `01`.
-- Sao chép [mẫu session](template.md) khi tạo bản ghi mới.
-- Ghi **Phạm vi** ở đầu mỗi bản ghi và trong bảng danh sách: `Frontend`, `Backend`, `Frontend + Backend`, hoặc `Tài liệu`. Phiên có nhiều phạm vi phải ghi đủ, không đánh dấu là Backend nếu cũng đã sửa Frontend; có thể thêm `Tài liệu` khi đó là một phần công việc của phiên.
-- Ghi những gì thực sự đã làm và kiểm tra; phần chưa làm ghi rõ trong bước tiếp theo.
-- Không ghi mật khẩu, API key hoặc nội dung `.env` vào lịch sử.
+- Chỉ ghi khi phiên **thay đổi file**. Hỏi đáp, tư vấn, hướng dẫn thao tác trên web không ghi.
+- Tên file `YYYY-MM-DD-NN-chu-de.md` (ngày Việt Nam, `NN` từ `01`); dùng [template](template.md). Mỗi bản ghi tối đa khoảng 40 dòng: cập nhật, không nối thêm từng lượt.
+- Mỗi dòng bảng dưới đây một câu ngắn.
+- Không ghi mật khẩu, API key, nội dung `.env`.
+- Bản ghi cũ dài đã được rút gọn ngày 05/12/2026; bản đầy đủ xem bằng `git log -p -- docs/history-session/`.
 
 ## Các session
 
 | Ngày | Phạm vi | Nội dung |
 | --- | --- | --- |
-| 04/12/2026 | **Backend + Tài liệu** | [Kế hoạch Google OAuth và chi phí](2026-12-04-05-ke-hoach-google-oauth.md): Google trước, localhost trước, chưa cần VPS; users/sessions đã có, cookie token ngẫu nhiên/DB SHA-256, không email, user/admin. Đã lưu kế hoạch/checklist; tiếp tục 05/12 hướng dẫn tạo OAuth client và điền credentials local/.env.example theo yêu cầu, giữ secret ngoài Git; cần thay secret đã chia sẻ. Chưa triển khai auth. Tiếp theo chuyển SDK OpenAI 3.63.0: 497 unit/12 runtime mock đạt, 24 HTTP giả/0 thật, pin OpenTelemetry tương thích và backend đã nạp. Đã commit 8eb10bd/a5166af, fast-forward develop và xóa codex/openai-sdk; local chỉ develop/main, chưa push. |
-| 04/12/2026 | **Frontend + Backend + Tài liệu** | [Đọc backend và chuyển OpenAI](2026-12-04-04-doc-lai-backend.md): Responses/Luna/low, key .env bị ignore, prompt/mô tả công cụ giữ nguyên; 474 unit/29 integration/chín runtime mock và một câu thật đạt. Đã dọn tên/code/comment/tài liệu/cache provider trước đây, giữ số đo lịch sử; 13 web test/build đạt, backend/web đã nạp lại. Tiếp theo: thiếu thông tin/nguồn được bắt đầu lại từ lượt 1 đúng một lần (tối đa sáu lượt/câu), chặn đáp án chưa kiểm; prompt giữ, 493 unit/13 web/build và 13 runtime mock đạt. Đã commit afdb41c/65d6af2, gộp fast-forward develop và xóa hai nhánh tính năng; chỉ giữ develop/main local. Chưa push, chưa benchmark 44 câu hoặc tải 50 người. |
-| 04/12/2026 | **Tài liệu** | [Đặt mức nạp 5 USD](2026-12-04-03-dat-muc-nap-5-usd.md): ảnh đã đặt nạp đầu 5 USD; hướng dẫn tắt Use auto-reload rồi tiếp tục, đối chiếu Help Center chính thức; không thao tác thanh toán. |
-| 04/12/2026 | **Frontend + Backend + Tài liệu** | [Gộp login-bonfire vào develop](2026-12-04-02-gop-login-bonfire-vao-develop.md): commit phần đang làm, fast-forward đến c711167 không xung đột; 455 unit/4 integration mới/13 web/build và browser đạt. Lệch index Alembic có sẵn được đối chiếu; giữ video local, chưa push, giữ nhánh tính năng. |
-| 04/12/2026 | **Tài liệu** | [Nơi mua OpenAI API](2026-12-04-01-noi-mua-openai-api.md): kiểm tra trang thanh toán chính thức, mức nạp tối thiểu 5 USD và auto-reload; chỉ hướng dẫn, không nạp tiền hoặc đổi cấu hình. |
-| 03/12/2026 | **Tài liệu** | [Bỏ file hướng dẫn và data khỏi Git](2026-12-03-02-bo-file-huong-dan-khoi-git.md): ignore AGENTS.md/CLAUDE.md và /data/*/; đã lọc lịch sử chưa push theo chấp thuận, giữ 1.671 file local nguyên hash và ref dự phòng; push develop thành công, remote 515c993 đã xác minh, không force-push. |
-| 03/12/2026 | **Frontend + Tài liệu** | [Vị trí gọi LLM và gộp nhánh](2026-12-03-01-vi-tri-goi-llm.md): chỉ ra nhà cung cấp cũ transport/prompt/config; commit UI toàn bộ ảnh và lịch sử, fast-forward develop đến c9d5c6e, xóa nhánh tính năng; chỉ còn main/develop local. 13 web test/build đạt; chưa push, không gọi model. |
-| 02/12/2026 | **Frontend + Backend + Tài liệu** | [Đọc lịch sử, câu hỏi Khám phá và ảnh có nguồn](2026-12-02-01-doc-lich-su-session.md): thêm 24 câu gợi ý; codex/answer-images xong bước 1–7 phần ảnh nhận diện/khảo sát, 1.204/1.211 đích tám nhóm có ảnh, bảy ngoại lệ; 415 unit/11 integration/13 web, build/browser hai môi trường đạt. Ảnh vị trí chưa có nguồn xác minh; bước 6–7 chưa commit theo yêu cầu. Thêm bước 1 log chẩn đoán 502 an toàn, 423 unit/bốn ca API Docker giả lập đạt; chờ sửa đầu ra theo log mới. Gallery đã ẩn dòng ghi công theo yêu cầu, web 13 test/build/browser hai môi trường đạt. Tiếp tục 03/12: bấm [n] mở hộp nguồn, bấm ngoài/Escape đóng; đã bỏ × và mục Nguồn tham khảo lặp, web/build/browser đạt. Tiếp tục 03/12: Fire Keeper tự xưng tôi/người; khảo sát 371 đích ngoài tám ô, thêm 391 ánh xạ cho 246 đích, 125 thiếu báo rõ; tổng 1.450/1.582 đích có ảnh, 455 unit/11 integration/24 ca runtime giả HTTP và browser Docker đạt, backend đã nạp lại. Đã commit/gộp develop ngày 03/12 bằng fast-forward đến 1f0d5c7, không xung đột; sửa test không phụ thuộc CSV local, 455 unit/11 integration/13 web/build đạt; chưa push. Đã xóa nhánh local codex/answer-images bằng -d theo yêu cầu, giữ nguyên develop e5317f5; bản ghi thao tác xóa chưa commit. Đã tư vấn lựa chọn API cho nhiều người dùng bằng giá/quota chính thức ngày 03/12 (nhà cung cấp cũ trả phí, GPT-6 Luna, Haiku 5.5, DeepSeek Flash); chưa benchmark hoặc đổi cấu hình. Tiếp tục UI: bỏ Xem thêm/Thu gọn ảnh, hiện toàn bộ response; 13 web test/build và browser hai môi trường/năm bề rộng đạt, web Docker cập nhật; nhánh codex/show-all-answer-images chưa commit. Làm rõ ngưỡng 0,01 USD/câu so với /triệu token; kiểm giá Luna và DeepSeek cached input, chỉ tư vấn. Đã kiểm quyền lợi AI Pro: app/quota riêng, hiện có 10 USD Cloud credit/tháng cho API qua Developer Program sau kích hoạt; chưa đăng ký/bật billing. Đã làm rõ không có request/ngày cố định suy từ Pro; quota API cần xem đúng project/model trong AI Studio. |
-| 01/12/2026 | **Frontend + Backend + Tài liệu** | [Đọc Backend, đo hiệu năng, cache và độ phủ section](2026-12-01-04-doc-session-backend-cho-lenh.md): triển khai Backend; cuối phiên lưu cả thay đổi Frontend có sẵn về develop, xóa các nhánh tạm, giữ main/develop. |
-| 01/12/2026 | **Tài liệu** | [Đọc lại tài liệu và lịch sử Backend](2026-12-01-03-doc-lai-session-backend.md): nắm kiến trúc, giới hạn lượt, các thay đổi và việc còn dở; chờ lệnh tiếp theo, không sửa code. |
-| 01/12/2026 | **Frontend + Tài liệu** | [Tinh chỉnh giao diện chat Ashen Wan](2026-12-01-02-do-trong-suot-khung-ashen-one.md): khung tin nhắn, ô nhập, loading, mép mờ và hiệu ứng nguồn. Không sửa Backend. |
-| 01/12/2026 | **Backend + Frontend + Tài liệu** | [Thiết lập lịch sử, cải tiến agent và luồng chat](2026-12-01-01-tao-thu-muc-lich-su-session.md): tối ưu lượt nhà cung cấp cũ, retry, trích dẫn/bản dịch, hiển thị nguồn và nhãn Ashen One. |
+| 05/12/2026 | Tài liệu | [Rút gọn lịch sử session](2026-12-05-01-rut-gon-lich-su-session.md): nén bản ghi, xóa 3 bản hỏi đáp, đổi quy tắc ghi. |
+| 04/12/2026 | FE + BE + Tài liệu | [Google/Discord OAuth và SDK OpenAI](2026-12-04-05-ke-hoach-google-oauth.md): SDK đã gộp develop; OAuth trên `codex/google-login` chưa commit. |
+| 04/12/2026 | FE + BE + Tài liệu | [Chuyển OpenAI và bắt đầu lại một lần](2026-12-04-04-doc-lai-backend.md): Responses/Luna, tối đa sáu lượt/câu, đã gộp develop. |
+| 04/12/2026 | FE + BE + Tài liệu | [Gộp login-bonfire vào develop](2026-12-04-02-gop-login-bonfire-vao-develop.md): fast-forward đến `c711167`. |
+| 03/12/2026 | Tài liệu | [Bỏ file hướng dẫn và data khỏi Git](2026-12-03-02-bo-file-huong-dan-khoi-git.md): ignore, lọc lịch sử, push develop. |
+| 03/12/2026 | FE + Tài liệu | [Vị trí gọi LLM và gộp nhánh](2026-12-03-01-vi-tri-goi-llm.md): gộp UI ảnh vào develop `c9d5c6e`. |
+| 02/12/2026 | FE + BE + Tài liệu | [Câu hỏi Khám phá, ảnh có nguồn, hộp nguồn](2026-12-02-01-doc-lich-su-session.md): 1.450/1.582 đích có ảnh. |
+| 01/12/2026 | FE + BE + Tài liệu | [Đo hiệu năng, cache, độ phủ section](2026-12-01-04-doc-session-backend-cho-lenh.md): gom về develop. |
+| 01/12/2026 | FE + Tài liệu | [Tinh chỉnh giao diện chat](2026-12-01-02-do-trong-suot-khung-ashen-one.md): khung trong suốt, loading, mép mờ. |
+| 01/12/2026 | BE + FE + Tài liệu | [Thiết lập lịch sử, cải tiến agent](2026-12-01-01-tao-thu-muc-lich-su-session.md): trần 3 lượt, retry, khung Nội dung. |
