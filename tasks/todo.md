@@ -29,6 +29,8 @@ G1 hoàn tất 05/12: Settings/Compose + placeholder, config test đạt; ngư�
 
 Theo bảng bảy quyền trong [thiết kế](../docs/oauth-login-plan.md), đã bổ sung chat trong hạn mức cho cả hai vai trò và quyền chỉnh hạn mức cho admin. Chưa triển khai.
 
+- [x] A0 (05/12): cấp/thu hồi admin theo `ADMIN_DISCORD_IDS`, helper get_current_user/require_admin, không tin role DB/client; 596 unit/16 integration và runtime tài khoản cấu hình đạt. [Chi tiết](../docs/discord-admin.md). Thay phương án nâng role DB thủ công của G4 ban đầu; A1–A6 vẫn chưa triển khai.
+
 - [ ] A1: Thông tin của mình và danh sách tài khoản cho admin. Kiểm: user không đọc được danh sách hoặc hồ sơ người khác; admin chỉ nhận trường được phép.
 - [ ] A2: Thống kê câu hỏi/token/chi phí theo user_id. Kiểm: user chỉ đọc số liệu của mình nếu có; admin xem toàn hệ thống; đối chiếu usage, cache/retry/restart và ghi rõ chi phí ước tính khi chưa đối soát.
 - [ ] A3: Khóa chat và thu hồi phiên. Kiểm: khóa vẫn có hiệu lực sau đăng nhập lại; thu hồi làm phiên cũ mất hiệu lực; chỉ admin được thao tác với người khác, có CSRF và sự kiện quản trị; user vẫn tự logout. Cần migration mới cho trạng thái khóa.

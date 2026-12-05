@@ -1,5 +1,13 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
+| Admin Discord — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Cấp/thu hồi theo cấu hình | ☑ | ADMIN_DISCORD_IDS trong .env → Compose/Settings; chỉ provider Discord + ID khớp toàn bộ được admin; role DB cũ không cấp quyền, nạp cấu hình mới áp dụng cả phiên đang mở |
+| API và kiểm chứng | ☑ | get_current_user/require_admin, 401/403/503/no-store; 596 unit + 16 integration = 612 đạt, mutation ranh giới provider bị bắt; HTTP /me thật nhận admin, guard/thu hồi/khách kiểm bằng DB thật |
+| Phạm vi còn lại | ☐ | Chưa có trang/API quản trị, quota/usage/khóa chat/hàng chờ; không sửa frontend/schema, không gọi OpenAI; .env giữ nguyên, chưa push |
+
+[Cấu hình, thay đổi và kiểm chứng admin](discord-admin.md). Các bảng phía dưới ghi lại từng đợt trước triển khai nền phân quyền này.
+
 | Gộp nhánh — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Gom về develop, trừ main | ☑ | Fetch origin; chỉ codex/google-login cần gộp, fast-forward d2e8ad0 → ca2d486; mọi nhánh local/remote trừ main đã nằm trong develop, không xung đột |

@@ -1,26 +1,28 @@
-# Session: Gộp các nhánh vào develop, trừ main
+# Session: Gộp nhánh và quyền admin Discord
 
-- Ngày: 2026-12-05 · Phạm vi: Git, Tài liệu
+- Ngày: 2026-12-05 · Phạm vi: Git, Backend, Test, Tài liệu
 
 ## Đã làm
 
-- Fetch origin; chỉ codex/google-login có commit chưa vào develop.
-- Gộp fast-forward develop từ d2e8ad0 đến ca2d486, gồm OAuth/bảng tài khoản 3db602d và rút gọn lịch sử ca2d486; không xung đột.
-- Mọi nhánh local/remote trừ main đã nằm trong develop; giữ nhánh nguồn, không push/xóa remote.
-- Main local/origin giữ 651475f; .env và thay đổi local .env.example giữ nguyên SHA-256, .env.example không đưa vào commit.
+- Fetch origin; fast-forward codex/google-login vào develop d2e8ad0 → ca2d486, gồm OAuth/bảng tài khoản và rút gọn lịch sử; không xung đột, ghi kết quả ở dd8b049.
+- Mọi nhánh trừ main đã nằm trong develop; giữ nhánh nguồn, main local/origin vẫn 651475f; chưa push.
+- Theo xác nhận tiếp theo, cấp/thu hồi admin bằng ADMIN_DISCORD_IDS trên mỗi request; provider/ID đã xác thực trong DB, không tin role DB hoặc client; thêm helper API 401/403/503.
+- Khi gộp giữ thay đổi .env.example ngoài commit; khi triển khai thêm placeholder rỗng/ghi chú, không đưa ID thật vào Git. Không sửa .env/prompt, frontend hoặc schema.
+- Build/recreate backend; /me thật xác nhận tài khoản cấu hình là admin, kiểm guard/thu hồi với DB thật; phiên kiểm tạm đã xóa.
 
 ## File
 
-- Code/test: nhận nguyên các file đã commit trên nhánh nguồn, không sửa logic.
-- Tài liệu: docs/roadmap.md, docs/decisions.md, docs/history-session/README.md và bản ghi này.
+- Code/config: Settings, API dependencies/auth, auth_service, accounts, comment models, Compose và .env.example.
+- Test: test_admin_auth.py, test_auth_config.py, integration/test_auth.py.
+- Tài liệu: [thiết kế/kiểm chứng và phạm vi](../discord-admin.md), các hướng dẫn auth/API/kiến trúc, roadmap/decisions, tasks và mục lục session.
 
 ## Kiểm tra
 
-- Backend: 575 unit đạt; mutation issuer bị ba test bắt, khôi phục nguyên byte và 77 test auth đạt.
-- Web: 19 test, TypeScript/Vite build đạt; git diff --check cho nhánh nguồn đạt.
-- Không chạy lại integration/browser/OpenAI; Docker Compose không có service đang chạy.
+- Khi gộp: 575 unit backend, 19 test web và TypeScript/Vite build đạt; mutation issuer bị bắt, source khôi phục.
+- Khi thêm admin: TDD cấu hình/allowlist rỗng đỏ trước sửa; 596 unit + 16 integration PostgreSQL/Redis = 612 đạt, không skip.
+- Mutation ranh giới provider bị test bắt; runtime me=admin, guard 200 → 403 khi bỏ ID, khách 401; không lộ provider ID trong payload.
+- Không gọi OpenAI/OAuth thật hoặc chạy lại browser/web build trong đợt admin.
 
 ## Còn dở
 
-- Chưa push; thay đổi có sẵn trong .env.example vẫn chưa commit.
-- Quota/usage/admin/hàng chờ theo yêu cầu riêng; xem Bước tiếp theo trong docs/decisions.md.
+- Chưa push. Trang/API quản trị, quota/usage/khóa chat/hàng chờ theo yêu cầu riêng; xem Bước tiếp theo trong docs/decisions.md.

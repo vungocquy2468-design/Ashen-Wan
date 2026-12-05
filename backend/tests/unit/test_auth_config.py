@@ -44,3 +44,19 @@ def test_discord_credentials_are_optional_masked_and_callback_is_fixed():
     assert config.discord_auth_enabled and 'private-discord' not in repr(config)
     with pytest.raises(ValidationError):
         Settings(discord_redirect_uri='http://localhost:25173/api/auth/google/callback')
+
+
+def test_admin_discord_ids_are_loaded_as_exact_strings(monkeypatch):
+    monkeypatch.setenv('ADMIN_DISCORD_IDS', ' 9007199254740993, 18446744073709551615 ')
+    assert Settings().admin_discord_ids == '9007199254740993,18446744073709551615'
+    assert Settings(admin_discord_ids='  ').admin_discord_ids == ''
+    monkeypatch.delenv('ADMIN_DISCORD_IDS')
+    assert Settings().admin_discord_ids == ''
+
+
+@pytest.mark.parametrize('value', ['abc', '0', '-1', '+123', '1.5', '1e3', '１２３',
+    '12 34', '18446744073709551616', '123,,456', ',123', '123,'])
+def test_invalid_admin_discord_ids_fail_without_exposing_value(value):
+    with pytest.raises(ValidationError) as caught:
+        Settings(admin_discord_ids=value)
+    assert 'input_value' not in str(caught.value)

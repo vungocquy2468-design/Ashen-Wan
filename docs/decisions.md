@@ -1048,3 +1048,15 @@ Thay đổi có sẵn trong .env.example được giữ ngoài commit và mang s
 ## Bước tiếp theo — sau gộp nhánh 05/12/2026
 
 Tiếp tục từ develop; OAuth, bảng tài khoản và rút gọn lịch sử đã commit/gộp, chưa push. .env.example vẫn có thay đổi local chưa commit của người dùng. Hạn mức/usage/admin/hàng chờ còn theo yêu cầu riêng; trao đổi về Discord ID chưa phải triển khai cấp quyền. Không tự gọi API model trả phí.
+
+## 05/12/2026 — Admin theo Discord ID trong environment
+
+Người dùng báo đã đặt ADMIN_DISCORD_IDS trong .env và xác nhận triển khai quyền admin. Chọn allowlist backend làm nguồn quyền hiệu lực: provider/ID lấy từ DB của phiên đã xác thực, chỉ Discord khớp được admin; Google hoặc ID khác luôn user dù cột role cũ là admin. Không ghi đè role DB, không đổi schema/migration; bỏ ID rồi nạp lại environment thu hồi cả phiên đang mở. Không tự nâng người dùng đầu tiên, không tin role hoặc ID tự khai từ client. Settings kiểm chuỗi ID ASCII uint64, danh sách dấu phẩy, mặc định rỗng không admin; fail closed cả khi dữ liệu cũ có ID trống. [Thiết kế, cấu hình và phạm vi](discord-admin.md).
+
+API dependencies gom get_auth_engine/get_current_user/require_admin; me giữ hợp đồng công khai, loại provider/ID, 401 khách/403 user/503 DB lỗi và no-store. Helper quản trị không thay Origin/CSRF cho thao tác ghi. Không thêm trang/API quản trị, không sửa frontend, quota/usage/khóa chat/hàng chờ vẫn riêng. Sidebar đã dùng role server nên hiển thị Quản trị viên khi tải lại.
+
+TDD cấu hình và allowlist rỗng đỏ trước sửa; kết quả cuối 596 unit + 16 integration PostgreSQL/Redis = 612 đạt. Mutation bỏ ranh giới provider bị test Google bắt, source khôi phục nguyên byte. Docker backend build/recreate, HTTP me thật của tài khoản khớp cấu hình trả admin; guard với DB thật 200 → 403 khi bỏ ID trong tiến trình kiểm, khách 401, phiên tạm đã xóa. Không chạy lại OAuth thật/browser/web build trong đợt admin; web giữ kết quả 19 test/build ở bước gộp cùng phiên. Không sửa .env hoặc prompt, không gọi OpenAI.
+
+## Bước tiếp theo — sau quyền admin Discord 05/12/2026
+
+Tiếp tục từ develop với nền cấp/thu hồi admin theo .env đã hoạt động. Người dùng tải lại trang để thấy role mới; đổi danh sách về sau cần tạo lại backend. Chưa push. Trang/API danh sách tài khoản, quota/usage, khóa chat/thu hồi phiên người khác và log quản trị vẫn là yêu cầu tiếp theo riêng, theo bảng quyền trong oauth-login-plan.md. Không tự gọi API model trả phí.

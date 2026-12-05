@@ -1,6 +1,7 @@
 # Kế hoạch đăng nhập Google phía server — V1
 
 Ngày lập: 04/12/2026. Trạng thái 05/12: đã triển khai đăng nhập Google localhost, người dùng xác nhận login thật/reload/logout đạt. [Code, cấu hình, kiểm chứng và file thay đổi](google-login.md). Quản trị/hạn mức vẫn làm sau.
+Quyết định bổ sung 05/12: đã triển khai nền phân quyền bằng `ADMIN_DISCORD_IDS` theo yêu cầu mới, thay lựa chọn nâng role DB thủ công ban đầu. [Thiết kế/kiểm chứng admin](discord-admin.md); các chức năng quản trị trong bảng dưới vẫn làm sau.
 Phạm vi ban đầu: Google trước; Discord hoãn. Ngày 05/12 người dùng yêu cầu tiếp tục Discord; đã triển khai và xác nhận thật, xem [báo cáo Discord](discord-login.md). Chạy localhost, chưa cần VPS/tên miền.
 
 Cập nhật 05/12: người dùng xác nhận tự thay secret mới trong .env chưa từng gửi chat. Settings/Compose/auth và giao diện đã tích hợp; không đọc/in lại secret hoặc sửa .env trong đợt triển khai. Các đề xuất bên dưới giữ thiết kế gốc; trạng thái hoàn tất/hoãn xem báo cáo triển khai.
@@ -28,7 +29,7 @@ Luồng: web → GET /api/auth/google/login → Google → GET /api/auth/google/
 - Production: cookie `__Host-ashen_session`, HttpOnly, Secure, SameSite=Lax, Path=/, không Domain; chỉ HTTPS. Localhost HTTP dùng cấu hình phát triển riêng với cookie không có tiền tố __Host- và Secure=false; production thiếu HTTPS/cấu hình cookie an toàn phải từ chối khởi động. Không dùng cấu hình này cho LAN/IP công khai.
 - Các thao tác thay đổi dữ liệu dùng POST, kiểm Origin và CSRF token. SameSite/HttpOnly không thay thế kiểm CSRF hoặc phân quyền. Origin/callback lấy từ cấu hình cố định, không suy ra từ Host/X-Forwarded-Host do client gửi.
 - GET /api/auth/me trả allowlist user_id, display_name, avatar_url, role; chưa có phiên/hết hạn trả 401. POST /api/auth/logout trả 204 và idempotent. Phản hồi auth không cache; lỗi công khai không kèm code/token/hồ sơ/secret.
-- Mọi tài khoản mới là user. Admin đầu tiên được nâng có chủ đích qua lệnh quản trị local, nhận diện bằng user_id đã xác minh; không tự nâng người đăng ký đầu tiên. Role lấy từ DB trên mỗi request có kiểm quyền, không tin frontend/cookie/Google profile. Hạ quyền phải có hiệu lực với phiên đang mở.
+- Mọi tài khoản mới giữ role DB mặc định user. Quyền hiệu lực được backend tính trên mỗi request từ provider/ID đã xác thực trong DB và danh sách `ADMIN_DISCORD_IDS`; chỉ tài khoản Discord khớp được admin, role DB cũ không cấp quyền. Không tin frontend/cookie/provider profile tự khai role. Đổi danh sách rồi tạo lại backend áp dụng cả với phiên đang mở; không tự nâng người đăng ký đầu tiên.
 - Tên hiển thị/ảnh là dữ liệu bên ngoài: kiểm độ dài, fallback tên, render text an toàn, URL HTTPS/host ảnh cho phép; không fetch URL tùy ý từ server. Không lưu email không đồng nghĩa không giữ dữ liệu nhận diện: vẫn có Google ID/tên/ảnh; cần đường xóa tài khoản/dữ liệu khi mở công khai.
 
 ## Quyền user/admin đã chốt ngày 04/12/2026

@@ -1,5 +1,7 @@
 # Kế hoạch: Ảnh có nguồn trong câu trả lời
 
+**Cập nhật admin — 05/12/2026:** triển khai một luồng cấp quyền theo `ADMIN_DISCORD_IDS`: kiểm cấu hình → đọc provider/ID từ kho phiên → role hiệu lực → helper 401/403/503 → `/me`/UI hiện có. Không đổi schema hoặc xây trang quản trị. TDD, 596 unit/16 integration và runtime Docker đạt; [thiết kế và kiểm chứng](../docs/discord-admin.md). Các kế hoạch bên dưới là lịch sử.
+
 **Git mới nhất — 05/12/2026:** SDK ở commit `8eb10bd`, kế hoạch/lịch sử ở `a5166af`; đã fast-forward vào `develop` từ `5ac4439` đến `a5166af`, không xung đột, xóa nhánh local `codex/openai-sdk` bằng `-d` sau khi kiểm đã gộp đủ. Local chỉ còn develop/main. Chưa push; các dòng chưa commit bên dưới là trạng thái lịch sử trước thao tác này.
 
 ## Yêu cầu hiện tại — SDK OpenAI chính thức (05/12/2026)

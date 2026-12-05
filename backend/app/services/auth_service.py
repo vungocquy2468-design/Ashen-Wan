@@ -74,6 +74,11 @@ def current_user(engine: Engine, raw: str | None) -> dict | None:
     with engine.connect() as connection:
         user = accounts.session_user(connection, token_hash(raw))
     if user:
+        provider = user.pop("provider", None)
+        subject = user.pop("provider_user_id", None)
+        # Resolve on every request so removing an ID also revokes existing sessions.
+        user["role"] = ("admin" if settings.admin_discord_ids and provider == "discord"
+                        and subject in settings.admin_discord_ids.split(",") else "user")
         user["user_id"] = str(user["user_id"])
     return user
 

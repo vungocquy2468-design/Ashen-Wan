@@ -26,7 +26,8 @@ def add_session(connection: Connection, digest: str, user_id: int, expires_at: d
 
 
 def session_user(connection: Connection, digest: str) -> dict | None:
-    statement = select(*PUBLIC_COLUMNS).join(sessions, users.c.user_id == sessions.c.user_id).where(
+    statement = select(*PUBLIC_COLUMNS, users.c.provider, users.c.provider_user_id).join(
+        sessions, users.c.user_id == sessions.c.user_id).where(
         sessions.c.token_hash == digest, sessions.c.expires_at > func.now())
     row = connection.execute(statement).mappings().one_or_none()
     return dict(row) if row else None

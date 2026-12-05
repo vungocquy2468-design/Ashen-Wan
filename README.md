@@ -1,6 +1,6 @@
 # Ashen Wan
 
-**Google và Discord login (05/12/2026):** cookie HttpOnly giữ token ngẫu nhiên, DB chỉ giữ SHA-256; không lưu email, role user/admin. Người dùng đã xác nhận Google và Discord thật/reload/logout trên localhost. [Bổ sung Discord](docs/discord-login.md). [Cấu hình, API, kiểm thử và file thay đổi](docs/google-login.md). Nhánh `codex/google-login` chưa commit/push. Hạn mức/admin chưa làm; guest chat vẫn mở nên đăng nhập chưa chặn chi phí OpenAI.
+**Google và Discord login (05/12/2026):** cookie HttpOnly giữ token ngẫu nhiên, DB chỉ giữ SHA-256; không lưu email. Người dùng đã xác nhận Google và Discord thật/reload/logout trên localhost. [Bổ sung Discord](docs/discord-login.md), [cấu hình/API đăng nhập](docs/google-login.md). Đã gộp vào develop, chưa push. Backend cấp admin theo Discord User ID trong `ADMIN_DISCORD_IDS`, kiểm lại trên mỗi request; [cấu hình, thu hồi quyền và kiểm chứng](docs/discord-admin.md). Trang quản trị/hạn mức chưa làm; guest chat vẫn mở nên đăng nhập chưa chặn chi phí OpenAI.
 
 **Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](docs/chat-restart.md).
 

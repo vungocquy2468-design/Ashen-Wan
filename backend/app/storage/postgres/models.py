@@ -95,7 +95,7 @@ entity_images = Table(
 Index("ix_images_entity", entity_images.c.table_name, entity_images.c.entity_id)
 
 # Tài khoản đăng nhập qua Google/Discord. Không lưu email: app chỉ cần biết "ai", không cần liên lạc.
-# Vai trò nằm ngay trên tài khoản từ đầu, để sau này thêm trang admin không phải đổi bảng.
+# Giữ role để tương thích dữ liệu cũ; quyền hiệu lực do auth_service đối chiếu allowlist Discord.
 users = Table(
     "users", metadata,
     Column("user_id", BigInteger, Identity(), primary_key=True),

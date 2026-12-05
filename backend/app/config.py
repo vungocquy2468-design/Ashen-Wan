@@ -1,8 +1,9 @@
 from pathlib import Path
+import re
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,10 +45,22 @@ class Settings(BaseSettings):
     discord_client_id: str = ""
     discord_client_secret: SecretStr = SecretStr("")
     discord_redirect_uri: str = ""
+    admin_discord_ids: str = Field(default="", max_length=4096)
     auth_public_origin: str = "http://localhost:25173"
     auth_mode: Literal["development", "production"] = "development"
     auth_cookie_secure: bool = False
     auth_session_ttl_seconds: int = Field(default=604800, ge=3600, le=2592000)
+
+    @field_validator("admin_discord_ids")
+    @classmethod
+    def validate_admin_discord_ids(cls, value: str) -> str:
+        if not value.strip():
+            return ""
+        ids = [subject.strip() for subject in value.split(",")]
+        if any(not re.fullmatch(r"[1-9][0-9]{0,19}", subject)
+               or int(subject) > 2**64 - 1 for subject in ids):
+            raise ValueError("ADMIN_DISCORD_IDS must contain comma-separated Discord user IDs")
+        return ",".join(ids)
 
     @model_validator(mode="after")
     def validate_auth_origin(self):

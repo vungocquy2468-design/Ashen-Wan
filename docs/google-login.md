@@ -1,5 +1,7 @@
 # Đăng nhập Google — triển khai localhost 05/12/2026
 
+**Cập nhật quyền admin cùng ngày:** đăng nhập đã commit/gộp develop; role hiệu lực hiện tính từ provider/ID đã xác thực và `ADMIN_DISCORD_IDS`, mọi tài khoản Google là user kể cả role DB cũ là admin. [Thiết kế và kiểm chứng](discord-admin.md). Các bước/số đo bên dưới là lịch sử đợt Google ban đầu.
+
 Đã triển khai trên nhánh `codex/google-login`, build và nạp lại backend/web Docker. Chưa commit hoặc push. Ngày 05/12 người dùng tự kiểm trên Edge và xác nhận Google thật → tải lại → đăng xuất đều hoạt động. **Cập nhật tiếp theo:** [Discord đã được bổ sung](discord-login.md); các số đo và chi tiết dưới đây ghi lại đợt Google đầu tiên. API config hiện thêm discord_enabled, Sidebar dùng nhãn Tài khoản chung. Kiểm thử tự động dùng Google giả được ghi riêng với xác nhận thủ công này. Người dùng xác nhận đã thay Client Secret bằng bản mới chưa gửi chat; không đọc/in lại giá trị secret.
 
 ## Năm bước đã thực hiện

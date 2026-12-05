@@ -1,6 +1,8 @@
 # Đăng nhập Discord — 05/12/2026
 
-Đã bổ sung Discord vào đăng nhập Google hiện có, nạp lại backend/web Docker. Người dùng xác nhận Discord thật → tải lại → đăng xuất đều hoạt động. Nhánh vẫn `codex/google-login`, chưa commit/gộp/push. Không cần sửa schema hoặc cài dependency mới.
+Đã bổ sung Discord vào đăng nhập Google hiện có, nạp lại backend/web Docker. Người dùng xác nhận Discord thật → tải lại → đăng xuất đều hoạt động. Đã commit trong 3db602d và gộp develop ngày 05/12, chưa push. Không cần sửa schema hoặc cài dependency mới.
+
+**Cập nhật admin cùng ngày:** backend đã cấp role theo `ADMIN_DISCORD_IDS` trên mỗi request, có helper bảo vệ API; [cấu hình, thu hồi quyền và kiểm chứng](discord-admin.md). Role DB cũ không còn là nguồn cấp quyền. Phần dưới ghi lại đợt OAuth; trang quản trị/quota vẫn chưa làm.
 
 ## Các bước và hợp đồng
 

@@ -1,5 +1,7 @@
 # Cây nhánh đọc các file theo import
 
+**Phân quyền admin Discord (05/12):** `api/dependencies.py` có `get_current_user`/`require_admin`, dùng `auth_service.current_user` và provider/ID do `accounts.session_user` đọc từ DB. `config.py` kiểm `ADMIN_DISCORD_IDS`; service tính role theo allowlist rồi loại provider/ID khỏi đầu ra. `models.py` chỉ đổi comment, không đổi schema/migration. [Hợp đồng và kiểm thử](discord-admin.md).
+
 **Đọc luồng đăng nhập Google/Discord (05/12):** `App.tsx` → `api/auth.ts` → `api/routes/auth.py` → `services/auth_service.py` → `services/google_oauth.py` hoặc `services/discord_oauth.py` / `storage/postgres/accounts.py` / `storage/redis/oauth_state.py`. `models.py` và migration users/sessions đã có, không sửa lại. [Cấu hình, API và kiểm chứng](google-login.md).
 
 **Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).

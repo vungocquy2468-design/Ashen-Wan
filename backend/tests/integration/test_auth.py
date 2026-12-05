@@ -37,6 +37,30 @@ def database():
         engine.dispose()
 
 
+@pytest.mark.parametrize('provider,subject,expected', [
+    ('discord', '9007199254740993', 'admin'),
+    ('discord', '456', 'user'),
+    ('google', '9007199254740993', 'user'),
+])
+def test_admin_allowlist_uses_database_identity_and_revokes_open_sessions(database, monkeypatch, provider, subject, expected):
+    monkeypatch.setattr(service.settings, 'admin_discord_ids', '9007199254740993')
+    raw = token_urlsafe(32)
+    profile = {'provider_user_id': subject, 'display_name': 'Admin fixture', 'avatar_url': None}
+    with database.begin() as conn:
+        user = accounts.upsert_user(conn, provider, profile)
+        conn.execute(update(users).where(users.c.user_id == user['user_id']).values(role='admin'))
+        accounts.add_session(conn, service.token_hash(raw), user['user_id'], datetime.now(UTC) + timedelta(hours=1))
+        stored = accounts.session_user(conn, service.token_hash(raw))
+        assert stored['provider'] == provider and stored['provider_user_id'] == subject
+    current = service.current_user(database, raw)
+    assert current['role'] == expected
+    assert 'provider' not in current and 'provider_user_id' not in current
+    monkeypatch.setattr(service.settings, 'admin_discord_ids', '')
+    assert service.current_user(database, raw)['role'] == 'user'
+    with database.connect() as conn:
+        assert conn.scalar(select(users.c.role).where(users.c.user_id == user['user_id'])) == 'admin'
+
+
 def test_account_upsert_preserves_role_and_session_expiry_revocation(database):
     profile = {'provider_user_id': uuid4().hex, 'display_name': 'First name', 'avatar_url': None}
     raw = token_urlsafe(32)

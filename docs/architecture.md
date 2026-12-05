@@ -1,5 +1,7 @@
 # Sơ đồ kiến trúc Ashen Wan
 
+**Admin Discord — 05/12/2026:** API dependencies → auth_service → kho phiên lấy provider/ID đã xác thực từ PostgreSQL → đối chiếu `ADMIN_DISCORD_IDS` ở backend trên mỗi request. Role hiệu lực thay cho role DB cũ; provider/ID không ra API. Không đổi schema/frontend; [cấp và thu hồi quyền](discord-admin.md).
+
 **Google/Discord OAuth — 05/12/2026:** web → auth route → auth_service → Google OIDC hoặc Discord OAuth identify / kho PostgreSQL + Redis. Auth dùng transaction ghi riêng; giữ nguyên connection READ ONLY của tra cứu. HTTP nhà cung cấp hoàn tất trước khi mở transaction. Cookie ngẫu nhiên/DB SHA-256, state một lần gắn browser và provider, PKCE S256; Google kiểm nonce/chữ ký RS256, Discord kiểm issuer callback và gọi users/@me; không email hoặc provider tokens lưu lâu dài. [Google](google-login.md), [Discord và ranh giới bảo mật](discord-login.md). Guest chat/quota/admin không đổi trong đợt này.
 
 **Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).

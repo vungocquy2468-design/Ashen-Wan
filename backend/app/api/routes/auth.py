@@ -8,13 +8,12 @@ from redis.exceptions import RedisError
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.dependencies import engine
+from app.api.dependencies import AUTH_HEADERS as HEADERS, get_auth_engine, get_current_user
 from app.config import settings
 from app.services import auth_service as service
 from app.services.oauth import OAuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-HEADERS = {"Cache-Control": "no-store", "Pragma": "no-cache", "Referrer-Policy": "no-referrer"}
 UNAVAILABLE = (RedisError, SQLAlchemyError, OSError)
 
 
@@ -28,10 +27,6 @@ class User(BaseModel):
 class Session(BaseModel):
     user: User
     csrf_token: str
-
-
-def get_auth_engine() -> Engine:
-    return engine
 
 
 def _failure(status: int, detail: str):
@@ -92,15 +87,8 @@ def provider_callback(provider: service.Provider, request: Request, db: Engine =
 
 
 @router.get("/me", response_model=Session)
-def me(request: Request, response: Response, db: Engine = Depends(get_auth_engine)):
-    response.headers.update(HEADERS)
+def me(request: Request, user: dict = Depends(get_current_user)):
     raw = request.cookies.get(settings.auth_session_cookie)
-    try:
-        user = service.current_user(db, raw)
-    except SQLAlchemyError:
-        raise _failure(503, "Login temporarily unavailable") from None
-    if not user:
-        raise _failure(401, "Not authenticated")
     return {"user": user, "csrf_token": service.csrf_token(raw)}
 
 
