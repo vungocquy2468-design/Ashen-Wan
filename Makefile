@@ -217,10 +217,13 @@ prod-model: up
 	$(COMPOSE_PROD) run --rm -T backend python -c "from app.rag.embeddings import get_model; get_model(allow_download=True); print('Model ready')"
 
 # Build, migrate rồi bật hoặc cập nhật toàn bộ; chạy lại sau mỗi lần git pull.
+# Compose không tạo lại container khi chỉ nội dung configs (Caddyfile) đổi, nên luôn tạo lại web
+# (Caddy tắt vài giây; chứng chỉ nằm trong volume caddy_data nên không xin lại).
 prod-up: up
 	$(COMPOSE_PROD) --profile app build backend web
 	$(COMPOSE_PROD) run --rm -T backend python -m alembic upgrade head
 	$(COMPOSE_PROD) --profile app up -d --wait
+	$(COMPOSE_PROD) --profile app up -d --wait --no-deps --force-recreate web
 
 prod-ps:
 	$(COMPOSE_PROD) --profile app ps

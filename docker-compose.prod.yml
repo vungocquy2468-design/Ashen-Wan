@@ -29,6 +29,9 @@ services:
     mem_limit: 256m
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
     ports: !override
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -48,3 +51,43 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+
+configs:
+  # Caddyfile viết thẳng ở đây (cần Compose >= 2.23). Mọi "$" của Caddy phải viết "$$",
+  # nếu không Compose tự thay biến. Sửa xong chạy `make prod-up` để tạo lại web.
+  caddyfile:
+    content: |
+      # SITE_ADDRESS: tên miền thật trên VPS (Caddy tự lấy chứng chỉ Let's Encrypt);
+      # localhost khi thử trên máy (Caddy tự ký chứng chỉ, trình duyệt sẽ cảnh báo).
+      {$$SITE_ADDRESS:localhost} {
+          encode zstd gzip
+
+          header {
+              Strict-Transport-Security "max-age=31536000"
+              X-Content-Type-Options nosniff
+              X-Frame-Options DENY
+              Referrer-Policy strict-origin-when-cross-origin
+              -Server
+          }
+
+          # Caddy ghi X-Forwarded-For mới bằng IP khách (bỏ giá trị khách tự gửi),
+          # nên backend đặt TRUSTED_PROXY_HOPS=1.
+          handle /api/* {
+              reverse_proxy backend:18000
+          }
+
+          # File build của Vite có hash trong tên: cache lâu được.
+          @assets path /assets/*
+          header @assets Cache-Control "public, max-age=31536000, immutable"
+
+          handle {
+              root * /srv
+              try_files {path} /index.html
+              file_server
+          }
+
+          log {
+              output stdout
+              format console
+          }
+      }

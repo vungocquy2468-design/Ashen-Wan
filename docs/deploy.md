@@ -9,7 +9,8 @@ Internet ─▶ :80/:443  web (Caddy: HTTPS Let's Encrypt, file tĩnh đã build
                          └─ /api/* ─▶ backend:18000 ─▶ postgres · qdrant · redis
 ```
 
-- `docker-compose.prod.yml` ghép sau `docker-compose.yml`. Service `web` đổi sang `web/Dockerfile.prod`: Node build file tĩnh, sau đó Caddy (`deploy/Caddyfile`) phục vụ và chuyển `/api/*` sang backend. Không còn Vite dev server.
+- `docker-compose.prod.yml` ghép sau `docker-compose.yml`. Service `web` đổi sang `web/Dockerfile.prod`: Node build file tĩnh, sau đó Caddy phục vụ và chuyển `/api/*` sang backend. Không còn Vite dev server.
+- Caddyfile viết thẳng trong `docker-compose.prod.yml` (mục `configs.caddyfile`, cần Compose ≥ 2.23). Mọi `$` của Caddy viết `$$`. Compose không tự tạo lại container khi chỉ nội dung này đổi, nên `make prod-up` luôn tạo lại `web` (Caddy tắt vài giây, chứng chỉ giữ trong volume).
 - Chỉ cổng 80/443 mở ra Internet. Cổng PostgreSQL, Qdrant, Redis và backend vẫn gắn `127.0.0.1`. Swagger `/docs` của backend không đi qua Caddy (đường đó trả trang web).
 - Mọi service có `restart: unless-stopped` và giới hạn RAM.
 - Caddy ghi `X-Forwarded-For` mới bằng IP khách và bỏ giá trị khách tự gửi, nên `TRUSTED_PROXY_HOPS=1` ([hạn mức khách](guest-quota.md)).
@@ -118,7 +119,8 @@ Bản sao lưu chứa cả bảng tài khoản, phiên, lịch sử admin và s�
 
 | Việc | Lệnh trên VPS |
 | --- | --- |
-| Cập nhật code | `git pull && make prod-up` (build lại, migrate, tạo lại container đã đổi) |
+| Cập nhật code | `git pull && make prod-up` (build lại, migrate, tạo lại container đã đổi và luôn tạo lại `web`) |
+| Sửa Caddy | Sửa `configs.caddyfile` trong `docker-compose.prod.yml`, rồi `make prod-up` |
 | Xem log | `make prod-logs` |
 | Trạng thái | `make prod-ps` |
 | Dừng | `make prod-down` (giữ dữ liệu) |

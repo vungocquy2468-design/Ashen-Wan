@@ -237,7 +237,7 @@ Makefile                                 ← Tên lệnh ngắn
 
 GPU ghép thêm `docker-compose.gpu.yml`, chọn wheel CUDA bằng build arg `TORCH_VARIANT` trong cùng Dockerfile. Hai image riêng giúp build GPU không ghi đè image CPU.
 
-Production (VPS) ghép thêm `docker-compose.prod.yml`: web build bằng `web/Dockerfile.prod` thành image Caddy `ashen-wan-web-prod` (không đè image web dev), dùng `deploy/Caddyfile`. Xem [Production](#production-vps--05122026).
+Production (VPS) ghép thêm `docker-compose.prod.yml`: web build bằng `web/Dockerfile.prod` thành image Caddy `ashen-wan-web-prod` (không đè image web dev); Caddyfile nằm ở mục `configs.caddyfile` trong chính file đó. Xem [Production](#production-vps--05122026).
 
 Ví dụ khi nhập CSV:
 
@@ -405,7 +405,7 @@ Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hư�
 | --- | --- |
 | `make prod-config` | Kiểm compose production (`make config` cũng kiểm) |
 | `make prod-model` | Tải Qwen3-Embedding vào `./models` một lần; backend thường chỉ đọc cache |
-| `make prod-up` | Bật hạ tầng → build backend + web Caddy → `alembic upgrade head` → bật tất cả; chạy lại sau `git pull` |
+| `make prod-up` | Bật hạ tầng → build backend + web Caddy → `alembic upgrade head` → bật tất cả → tạo lại `web` để nhận Caddyfile mới; chạy lại sau `git pull` hoặc sau khi sửa Caddy |
 | `make prod-ps` / `make prod-logs` / `make prod-down` | Trạng thái, log backend + Caddy, dừng (giữ dữ liệu) |
 | `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản (`KEEP=`) |
 | `make restore BACKUP=backups/<thời điểm>` | `scripts/restore.sh`: **ghi đè** PostgreSQL và collection Qdrant từ bản đó |
