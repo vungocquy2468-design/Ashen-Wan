@@ -68,6 +68,11 @@ def finish_login(engine: Engine, state: str, browser: str | None, code: str | No
     return raw
 
 
+def account_role(provider: str | None, subject: str | None) -> Literal['user', 'admin']:
+    return ('admin' if settings.admin_discord_ids and provider == 'discord'
+            and subject in settings.admin_discord_ids.split(',') else 'user')
+
+
 def current_user(engine: Engine, raw: str | None) -> dict | None:
     if not valid_token(raw):
         return None
@@ -77,8 +82,7 @@ def current_user(engine: Engine, raw: str | None) -> dict | None:
         provider = user.pop("provider", None)
         subject = user.pop("provider_user_id", None)
         # Resolve on every request so removing an ID also revokes existing sessions.
-        user["role"] = ("admin" if settings.admin_discord_ids and provider == "discord"
-                        and subject in settings.admin_discord_ids.split(",") else "user")
+        user["role"] = account_role(provider, subject)
         user["user_id"] = str(user["user_id"])
     return user
 

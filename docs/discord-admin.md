@@ -2,7 +2,7 @@
 
 ## Phạm vi và cấu hình
 
-Backend cấp vai trò hiệu lực `admin` cho tài khoản có `provider=discord` và `provider_user_id` nằm trong `ADMIN_DISCORD_IDS` của `.env`. Người dùng đã chọn cách này sau khi xác nhận thêm ID local. Đây là nền phân quyền; chưa có trang/API danh sách tài khoản, quota, usage, khóa chat hoặc log quản trị.
+Backend cấp vai trò hiệu lực `admin` cho tài khoản có `provider=discord` và `provider_user_id` nằm trong `ADMIN_DISCORD_IDS` của `.env`. Người dùng đã chọn cách này sau khi xác nhận thêm ID local. Trên nhánh `codex/admin-account-access`, nền này bảo vệ danh sách tài khoản và khóa/mở chat. Chỉ hai chức năng này được triển khai, không quota/usage/log quản trị. [Hợp đồng và kiểm chứng mới](admin-account-access.md).
 
 ```dotenv
 ADMIN_DISCORD_IDS=123456789012345678,987654321098765432
@@ -18,11 +18,11 @@ Ví dụ là ID giả. Dùng User ID của tài khoản, lấy bằng Developer 
 
 Kho phiên đọc thêm provider/ID từ DB; `auth_service.current_user` tính lại role và loại hai trường này trước khi trả kết quả. Mọi tài khoản Google và Discord ngoài danh sách là user, kể cả cột role cũ trong DB đang là admin. Giữ schema/cột role và upsert để tương thích dữ liệu cũ; không nâng/hạ cột role khi đăng nhập. Sau khi cấu hình mới được nạp, phiên đang mở nhận quyền mới ngay ở request kế tiếp, không cần đăng nhập lại.
 
-API dùng `get_current_user` và `require_admin` trong `backend/app/api/dependencies.py`: thiếu/giả/hết hạn/thu hồi phiên trả 401, user trả 403, DB lỗi trả 503; phản hồi không cache. `/api/auth/me` giữ nguyên hợp đồng user_id/display_name/avatar_url/role + CSRF. Header, query, cookie tự khai role/Discord ID không quyết định quyền; cấu hình công khai không trả danh sách admin.
+API dùng `get_current_user` và `require_admin` trong `backend/app/api/dependencies.py`: thiếu/giả/hết hạn/thu hồi phiên trả 401, user trả 403, DB lỗi trả 503; phản hồi không cache. `/api/auth/me` trả user_id/display_name/avatar_url/role/chat_blocked + CSRF; chat_blocked không thay quyền đăng nhập hoặc quản trị. Header, query, cookie tự khai role/Discord ID không quyết định quyền; cấu hình công khai không trả danh sách admin.
 
-API quản trị mới phải gắn `Depends(require_admin)`. API thay đổi dữ liệu còn cần kiểm Origin/CSRF và ghi nhận thao tác phù hợp; helper phân quyền không thay các kiểm tra này. Không tạo endpoint quản trị giả chỉ để hiển thị quyền. Web dùng role từ `/me` để hiện Quản trị viên trong bảng tài khoản hiện có; không sửa frontend.
+API quản trị mới phải gắn `Depends(require_admin)`. API thay đổi dữ liệu còn cần kiểm Origin/CSRF và ghi nhận thao tác phù hợp; helper phân quyền không thay các kiểm tra này. Không tạo endpoint quản trị giả chỉ để hiển thị quyền. Web dùng role từ `/me` để hiện Quản trị viên và mục Quản lý tài khoản; backend vẫn kiểm quyền cho từng API.
 
-## Kiểm chứng
+## Kiểm chứng nền phân quyền trước thay đổi quản lý tài khoản
 
 - TDD: kiểm thử cấu hình đỏ trước validator (13 ca) và allowlist rỗng đỏ trước sửa; sau triển khai, 596 unit backend đạt.
 - PostgreSQL/Redis thật: 16 integration auth/users đạt, gồm cùng ID ở provider khác, role DB cũ không cấp quyền, bỏ allowlist thu hồi phiên đang mở và schema/phiên cũ vẫn hoạt động.

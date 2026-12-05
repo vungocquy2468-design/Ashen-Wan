@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
-from app.api.dependencies import get_connection
+from app.api.dependencies import get_connection, require_chat_user
 from app.api.errors import RETRIEVAL_ERRORS
 from app.api.schemas.chat import ChatRequest, ChatResponse
 from app.middleware import note_query
@@ -17,7 +17,7 @@ router = APIRouter(tags=["chat"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_chat_user)])
 def chat(request: ChatRequest, http_request: Request, connection: Connection = Depends(get_connection),
          client: QdrantClient = Depends(get_client)) -> ChatResponse:
     note_query(http_request, request.query)

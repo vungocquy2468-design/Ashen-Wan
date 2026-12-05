@@ -32,7 +32,7 @@ def browser(monkeypatch):
         return {"provider_user_id": "123", "display_name": "Ashen One", "avatar_url": None}
 
     def upsert(connection, provider, profile):
-        accounts.setdefault(profile["provider_user_id"], {"user_id": 1, "role": "user"})
+        accounts.setdefault(profile["provider_user_id"], {"user_id": 1, "role": "user", "chat_blocked": False})
         accounts[profile["provider_user_id"]].update(display_name=profile["display_name"], avatar_url=None)
         return accounts[profile["provider_user_id"]]
 
@@ -88,7 +88,7 @@ def test_login_callback_me_logout_and_session_hash(browser):
     assert client.cookies.get("ashen_oauth") is None
     me = client.get("/api/auth/me")
     assert me.headers["cache-control"] == "no-store"
-    assert me.json()["user"] == {"user_id": "1", "display_name": "Ashen One", "avatar_url": None, "role": "user"}
+    assert me.json()["user"] == {"user_id": "1", "display_name": "Ashen One", "avatar_url": None, "role": "user", "chat_blocked": False}
     headers = {"Origin": "http://localhost:25173", "X-CSRF-Token": me.json()["csrf_token"]}
     assert client.post("/api/auth/logout", headers=headers).status_code == 204
     assert not sessions and client.get("/api/auth/me").status_code == 401

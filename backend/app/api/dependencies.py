@@ -32,6 +32,12 @@ def require_admin(user: dict = Depends(get_current_user)) -> dict:
     return user
 
 
+def require_chat_user(user: dict = Depends(get_current_user)) -> dict:
+    if user['chat_blocked']:
+        raise HTTPException(status_code=403, detail="Chat access blocked", headers=AUTH_HEADERS)
+    return user
+
+
 def get_connection():
     try:
         with engine.connect() as connection:

@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import middleware
-from app.api.dependencies import get_connection
+from app.api.dependencies import get_connection, get_current_user
 from app.api.routes import chat
 from app.api.schemas.chat import ChatResponse
 from app.main import app
@@ -17,6 +17,7 @@ from app.storage.qdrant.client import get_client
 
 @pytest.fixture
 def client():
+    app.dependency_overrides[get_current_user] = lambda: {'role': 'user', 'chat_blocked': False}
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
     try:

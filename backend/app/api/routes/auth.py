@@ -22,6 +22,7 @@ class User(BaseModel):
     display_name: str
     avatar_url: str | None
     role: Literal["user", "admin"]
+    chat_blocked: bool
 
 
 class Session(BaseModel):

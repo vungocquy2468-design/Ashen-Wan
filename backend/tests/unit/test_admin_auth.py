@@ -17,7 +17,7 @@ RAW = 'a' * 43
 @pytest.fixture
 def browser(monkeypatch):
     monkeypatch.setattr(service.settings, 'admin_discord_ids', SUBJECT)
-    row = {'user_id': 7, 'display_name': 'Ashen', 'avatar_url': None, 'role': 'user',
+    row = {'user_id': 7, 'display_name': 'Ashen', 'avatar_url': None, 'role': 'user', 'chat_blocked': False,
            'provider': 'discord', 'provider_user_id': SUBJECT}
 
     @contextmanager
@@ -56,7 +56,7 @@ def test_admin_role_uses_verified_provider_and_exact_id(browser, provider, subje
     response = client.get('/api/auth/me', params={'role': 'admin', 'discord_id': SUBJECT},
                           headers={'X-Role': 'admin', 'X-Discord-Id': SUBJECT})
     assert response.status_code == 200 and response.json()['user']['role'] == expected
-    assert set(response.json()['user']) == {'user_id', 'display_name', 'avatar_url', 'role'}
+    assert set(response.json()['user']) == {'user_id', 'display_name', 'avatar_url', 'role', 'chat_blocked'}
     assert response.headers['cache-control'] == 'no-store'
     assert client.get('/admin-only').status_code == (200 if expected == 'admin' else 403)
 

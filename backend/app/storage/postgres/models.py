@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    BigInteger, CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Index, Integer,
+    BigInteger, Boolean, CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Identity, Index, Integer,
     MetaData, Table, Text, UniqueConstraint, func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -105,6 +105,7 @@ users = Table(
     Column("display_name", Text, nullable=False),
     Column("avatar_url", Text),
     Column("role", Text, nullable=False, server_default="user"),
+    Column("chat_blocked", Boolean, nullable=False, server_default="false"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("last_login_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     UniqueConstraint("provider", "provider_user_id", name="uq_users_provider_account"),
