@@ -47,6 +47,8 @@ export interface ChatResponse {
   warnings: string[];
   stats: StatRow[];
   images: AnswerImage[];
+  /** Khách: lượt hỏi còn hôm nay; tài khoản hoặc không giới hạn: null/vắng. */
+  guest_remaining?: number | null;
 }
 
 /** Một lượt trước gửi kèm câu hỏi mới để backend hiểu "nó", "cái đó"... */

@@ -35,6 +35,9 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
   const toggle = useRef<HTMLButtonElement>(null);
   const about = useRef<HTMLDialogElement>(null);
   const empty = chat.conversation.turns.length === 0;
+  // Lượt khách còn lại lấy từ câu trả lời gần nhất có số này.
+  const guestRemaining = account ? null : [...chat.conversation.turns].reverse()
+    .find((turn) => typeof turn.response?.guest_remaining === 'number')?.response?.guest_remaining ?? null;
 
   useEffect(() => {
     const media = matchMedia(SMALL_SCREEN);
@@ -99,6 +102,7 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
     <main id="main" className={`chat-panel${empty ? ' chat-empty' : ''}`} inert={smallScreen && sidebarOpen}>
       <div className="chat-content">
         {blocked && <p className="chat-access-note" role="status">Quyền chat của tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.</p>}
+        {guestRemaining !== null && <p className="guest-quota-note" role="status">Chế độ khách: còn {guestRemaining} lượt hỏi hôm nay.</p>}
         {empty ? <section className="welcome">
           <h1 className="sr-only">Hỏi đáp Dark Souls III</h1>
           {composer}

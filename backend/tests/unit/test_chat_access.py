@@ -45,6 +45,8 @@ def test_guest_chat_only_when_enabled_and_never_counted(monkeypatch):
     monkeypatch.setattr(chat, 'answer_question', answer)
     monkeypatch.setattr(chat, 'count_question', counted)
     monkeypatch.setattr(auth_service, 'current_user', lambda *args: None)
+    # Hạn mức khách có test riêng (test_guest_quota.py); ở đây không chạm Redis thật.
+    monkeypatch.setattr(chat.guest_quota, 'consume', lambda key: chat.guest_quota.QuotaResult(True, remaining=9))
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
     try:

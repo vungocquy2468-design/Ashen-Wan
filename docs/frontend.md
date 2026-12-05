@@ -2,7 +2,7 @@
 
 **Log thao tác, số câu hỏi, lọc tài khoản, bỏ cột role — 05/12/2026, nhánh `codex/admin-audit-usage`:** admin xem lịch sử khóa/mở chat (ai, lúc nào, lý do), số câu hỏi hôm nay/7 ngày của từng tài khoản (chỉ đếm, không lưu nội dung), lọc theo tên/nhà cung cấp/quyền chat; bỏ cột users.role không dùng, quyền admin chỉ từ ADMIN_DISCORD_IDS. [Chi tiết](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
 
-**Chế độ khách — 05/12/2026, nhánh `codex/guest-chat`:** `GUEST_CHAT_ENABLED=true` thêm lại nút "Vào với tư cách khách": chat không cần đăng nhập, dành cho máy vào bằng IP Wi-Fi/Radmin (Google/Discord không nhận redirect IP). Tắt cờ (mặc định) thì chat vẫn bắt buộc đăng nhập. [Chi tiết](admin-account-access.md#chế-độ-khách).
+**Chế độ khách — 05/12/2026, nhánh `codex/guest-chat`:** `GUEST_CHAT_ENABLED=true` thêm lại nút "Vào với tư cách khách": chat không cần đăng nhập, dành cho máy vào bằng IP Wi-Fi/Radmin (Google/Discord không nhận redirect IP). Tắt cờ (mặc định) thì chat vẫn bắt buộc đăng nhập. [Chi tiết](admin-account-access.md#chế-độ-khách). **Hạn mức khách:** 429 của khách hiện thông báo theo lý do (hỏi nhanh quá / hết lượt của bạn / hết lượt chung), sau mỗi câu trả lời hiện "Chế độ khách: còn N lượt hỏi hôm nay" ([thiết kế](guest-quota.md)).
 
 **Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Từ codex/admin-block-guard: hàng admin không có nút khóa, khóa người dùng cần bấm Xác nhận (Hủy để thôi), mở chat làm ngay. Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
 
@@ -42,7 +42,7 @@ Màn hình chat React + TypeScript + Vite, tham khảo bố cục chat của Ind
 - **Dừng chờ** hủy request phía trình duyệt; không đảm bảo tác vụ đang chạy trên backend đã dừng.
 - Sidebar có lịch sử trong bộ nhớ của trang. Tải lại hoặc đóng trang sẽ mất lịch sử; chưa lưu database/localStorage, chưa đồng bộ tài khoản.
 - Mỗi request gửi câu hiện tại kèm tối đa **2 lượt trước đã có trả lời** của cuộc trò chuyện đang mở (`history`), nên hỏi tiếp kiểu "Tìm nó ở đâu?" được hiểu theo câu trước. Đổi chủ đề thì nên nêu rõ tên. Cách backend dùng `history`: [API](api.md#hỏi-đáp-có-nguồn-agent).
-- Mỗi request gửi header `X-Visitor-Id`: mã ngẫu nhiên 6 ký tự cho mỗi trình duyệt (lưu localStorage), chỉ để log backend phân biệt khách, không chứa thông tin cá nhân.
+- Mỗi request gửi header `X-Visitor-Id`: mã ngẫu nhiên 6 ký tự cho mỗi trình duyệt (lưu localStorage), để log backend phân biệt khách và, khi `GUEST_CLIENT_KEY=visitor`, đếm [hạn mức khách](guest-quota.md); không chứa thông tin cá nhân.
 - Mở được qua IP (LAN/Radmin VPN), không chỉ `localhost`: mã cuộc trò chuyện dùng `crypto.getRandomValues()` khi trình duyệt không có `crypto.randomUUID()` (hàm này chỉ có trên localhost/HTTPS).
 - Responsive; menu màn nhỏ khóa tương tác vùng chat khi mở, hỗ trợ Tab/Escape và trả focus về nút mở menu.
 - Khám phá ở thanh bên có 8 nhóm câu hỏi mẫu. Ngày 02/12/2026 bổ sung 3 câu hỏi vị trí/cách lấy hoặc mở khóa cho mỗi nhóm, giữ toàn bộ câu cũ: Vũ khí/Boss có 7 câu mỗi nhóm, các nhóm còn lại có 6 câu (tổng 50). Vật phẩm có câu hỏi vị trí bốn Coal, tất cả Estus Shard và tất cả Undead Bone Shard. Bấm câu hỏi vẫn gửi nguyên nội dung theo luồng chat hiện có; danh sách dài cuộn trong phần giữa thanh bên.
@@ -59,7 +59,7 @@ make dev
 
 Mở **http://localhost:25173**. Lệnh bật hạ tầng, build/bật backend CPU và web; không chạy ingest/index; in địa chỉ các cổng rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log). Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
 
-Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Máy vào bằng IP không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); đặt `GUEST_CHAT_ENABLED=true` để họ bấm "Vào với tư cách khách" và chat. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Mọi người vào được đều dùng chung hạn mức nhà cung cấp cũ; chi tiết ở [vận hành](operations.md).
+Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Máy vào bằng IP không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); đặt `GUEST_CHAT_ENABLED=true` để họ bấm "Vào với tư cách khách" và chat. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Khách bị giới hạn lượt hỏi theo [hạn mức khách](guest-quota.md); chi tiết ở [vận hành](operations.md).
 
 ```powershell
 make stop-web

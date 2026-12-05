@@ -2,7 +2,7 @@
 
 ## Tài khoản và quyền chat — 05/12/2026
 
-- `POST /api/chat`: cần cookie phiên còn hiệu lực, hoặc là khách khi `GUEST_CHAT_ENABLED=true` (khách không được đếm vào chat_usage); không phiên và cờ tắt thì 401, 403 `Chat access blocked` nếu tài khoản bị khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
+- `POST /api/chat`: cần cookie phiên còn hiệu lực, hoặc là khách khi `GUEST_CHAT_ENABLED=true` (khách không được đếm vào chat_usage nhưng bị [hạn mức khách](guest-quota.md): 429 `guest_rate_limit`/`guest_daily_limit`/`guest_total_limit` kèm `Retry-After`, 503 khi Redis lỗi; response có `guest_remaining` = lượt còn hôm nay, `null` với tài khoản); không phiên và cờ tắt thì 401, 403 `Chat access blocked` nếu tài khoản bị khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
 - `/api/auth/me`: thêm `user.chat_blocked: boolean`; user_id vẫn chuỗi, role theo allowlist Discord phía backend.
 - `GET /api/admin/accounts?page=1&q=&provider=&status=`: chỉ admin, 20 hàng/trang; `{items,total,page,page_size}`, mới nhất theo created_at rồi user_id. Lọc tùy chọn: `q` tên chứa chuỗi (không phân biệt hoa thường, tối đa 100 ký tự, `%`/`_` là ký tự thường), `provider` google|discord, `status` blocked|allowed; total đếm theo bộ lọc. Mỗi hàng: user_id chuỗi, display_name, provider, role hiệu lực, chat_blocked, created_at, last_login_at, questions_today, questions_7d (số câu chat theo ngày giờ Việt Nam: hôm nay và 7 ngày gồm hôm nay). Không provider ID/email/token/phiên/hội thoại.
 - `PUT /api/admin/accounts/{user_id}/chat-access`: chỉ admin, Origin đúng `AUTH_PUBLIC_ORIGIN`, `X-CSRF-Token` lấy từ phiên hiện tại; JSON strict `{"chat_blocked":true,"reason":"…"}` khóa, false mở; `reason` tùy chọn, tối đa 200 ký tự, chuỗi trống coi như không có. Gửi lại cùng boolean giữ cùng trạng thái và không ghi log; không toggle trên server. Mỗi thay đổi thật ghi một dòng `admin_actions` trong cùng transaction. Không khóa được tài khoản có role hiệu lực admin (409), kể cả chính mình; vẫn mở được admin đã bị khóa từ trước.
@@ -212,9 +212,9 @@ Lỗi riêng của `/api/chat`:
 
 | HTTP | Trường hợp |
 | --- | --- |
-| 429 | OpenAI báo hết hạn mức hoặc quá nhiều yêu cầu |
+| 429 | OpenAI báo hết hạn mức hoặc quá nhiều yêu cầu; với khách, `detail` là `guest_rate_limit`/`guest_daily_limit`/`guest_total_limit` (chặn trước khi gọi model, có `Retry-After`) |
 | 502 | OpenAI từ chối request/model, không gọi công cụ nào, hoặc trả `final_answer` sai schema |
-| 503 | Thiếu key, Google từ chối quyền truy cập, không kết nối được OpenAI hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
+| 503 | Khách khi Redis không đếm được hạn mức; thiếu key, Google từ chối quyền truy cập, không kết nối được OpenAI hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
 | 504 | Một lượt gọi OpenAI timeout |
 
 Chẩn đoán nội bộ 502 (02/12/2026): terminal có event `agent_output_error` cho `no_tool_call` hoặc `invalid_final_answer`, cùng trace/lượt/model thực tế và trường/loại lỗi validation đã lọc. Status/response API và thông báo UI giữ nguyên trong bước 1. [Cách đọc log](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), [kiểm chứng](agent-output-diagnostics-evaluation.json).

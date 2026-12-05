@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     # Chat không cần đăng nhập (cho máy vào bằng IP Wi-Fi/Radmin, nơi Google/Discord không đăng nhập được).
     # Khách không bị khóa riêng từng người được; tắt cờ này để chặn toàn bộ khách.
     guest_chat_enabled: bool = False
+    # Hạn mức khách (0 = không giới hạn loại đó), xem docs/guest-quota.md.
+    guest_per_minute: int = Field(default=3, ge=0, le=1000)
+    guest_daily_limit: int = Field(default=10, ge=0, le=100000)
+    guest_daily_total: int = Field(default=100, ge=0, le=1000000)
+    # visitor: Docker Desktop trên Windows thay IP khách bằng gateway nên đếm theo mã trình duyệt.
+    guest_client_key: Literal["ip", "visitor"] = "ip"
+    # Số proxy của mình đứng trước backend (local: Vite = 1). Đặt sai số là đếm nhầm hoặc bị giả IP.
+    trusted_proxy_hops: int = Field(default=1, ge=0, le=5)
+    # Ví dụ CF-Connecting-IP; chỉ đặt khi máy chủ chặn mọi kết nối không qua proxy đó.
+    client_ip_header: str = Field(default="", max_length=64, pattern=r"^[A-Za-z0-9-]*$")
     auth_session_ttl_seconds: int = Field(default=604800, ge=3600, le=2592000)
 
     @field_validator("admin_discord_ids")

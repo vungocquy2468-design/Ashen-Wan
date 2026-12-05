@@ -27,7 +27,7 @@ Mở **http://localhost:25173**. Lệnh gọi `up`, sau đó build/bật backend
 | Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
 | `make dev` | Build/bật màn chat cùng API CPU và hạ tầng, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
-| `make logs-api` | Theo dõi lượt gọi API, mỗi lượt một dòng: giờ, địa chỉ khách đã mở (localhost/Wi-Fi/Radmin), mã khách theo trình duyệt, request, mã trả về, thời gian, câu hỏi chat. Docker Desktop không giữ IP thật của khách nên không hiện IP | Giữ |
+| `make logs-api` | Theo dõi lượt gọi API, mỗi lượt một dòng: giờ, địa chỉ khách đã mở (localhost/Wi-Fi/Radmin), mã khách theo trình duyệt, IP khách (Docker Desktop chỉ thấy gateway 172.x; VPS thấy IP thật, production che bớt), request, mã trả về, thời gian, câu hỏi chat | Giữ |
 | `make urls` | In địa chỉ mọi cổng đang mở; `make dev` tự gọi ở cuối. Khi `WEB_BIND=0.0.0.0` (trong `.env`) in thêm IP LAN/Radmin cho máy khác | Giữ |
 | `make stop-web` | Chỉ dừng web, API vẫn chạy | Giữ |
 | `make logs-web` | Theo dõi log web; Ctrl+C thoát xem log | Giữ |

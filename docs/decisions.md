@@ -1108,3 +1108,15 @@ Sau khi chat bắt buộc đăng nhập, máy vào bằng IP Wi-Fi/Radmin không
 ## Bước tiếp theo — sau chế độ khách 05/12/2026
 
 Nhánh codex/guest-chat chờ commit/gộp; backend/web Docker đang chạy code nhánh này với `GUEST_CHAT_ENABLED=true` trong `.env`. Discord Portal cần redirect `http://localhost:25173/api/auth/discord/callback` (Redirects đang trống); nếu đã Reset Secret thì cập nhật `DISCORD_CLIENT_SECRET`. Muốn máy khác đăng nhập bằng tài khoản thì cần tên miền HTTPS (ngrok/Tailscale Funnel/tên miền + tunnel). Trước khi chia sẻ rộng nên có hạn mức cho khách. Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.
+
+## 05/12/2026 — Thiết kế hạn mức khách
+
+Chế độ khách (227b29b, đã gộp develop) cho mọi khách tiêu chung key OpenAI. Người dùng sẽ đưa lên VPS nên thiết kế phải dùng được cả local lẫn VPS. Chọn: nhận diện theo IP với `TRUSTED_PROXY_HOPS` lấy phần tử tính từ **cuối** `X-Forwarded-For` (phần đầu do khách tự gửi được, kế hoạch trước định lấy phần đầu là sai), `CLIENT_IP_HEADER` cho Cloudflare, IPv6 gom /64; `GUEST_CLIENT_KEY=visitor` làm dự phòng nếu Docker Desktop che IP. Ba giới hạn (phút, ngày theo khách, tổng ngày) trong một script Lua để kiểm-và-tăng nguyên tử; tính cả cache hit cho đơn giản, giống `chat_usage`. Redis lỗi thì khách bị 503 (đóng an toàn), tài khoản không ảnh hưởng. Không dùng cookie/fingerprint làm khóa chính vì xóa được. Ngân sách tuyệt đối đặt ở OpenAI Platform. [Thiết kế](guest-quota.md).
+
+## 05/12/2026 — Làm hạn mức khách
+
+Người dùng duyệt thiết kế và nhờ làm. Bước 0 không cần máy khác: log cũ (`decisions` mục log truy cập) và đo lại hôm nay cùng cho thấy Docker Desktop đưa mọi request về `172.20.0.1`, nên `.env` local dùng `GUEST_CLIENT_KEY=visitor`; mã trình duyệt giả được (6 hex do client gửi), nên trần tổng mới là chốt chặn chi phí. Số lượt còn lại trả trong body (`guest_remaining`) thay cho header như thiết kế ban đầu, vì web đọc body sẵn và không cần thêm đường đọc header. Bộ đếm dùng file `storage/redis/rate_limit.py` vốn trống từ commit đầu. [Chi tiết và kiểm chứng](guest-quota.md#kiểm-chứng--05122026).
+
+## Bước tiếp theo — sau hạn mức khách 05/12/2026
+
+Nhánh codex/guest-quota chờ commit/gộp develop; backend/web Docker đang chạy code nhánh này (`GUEST_CHAT_ENABLED=true`, `GUEST_CLIENT_KEY=visitor` trong `.env`). Khi lên VPS: `GUEST_CLIENT_KEY=ip`, `TRUSTED_PROXY_HOPS` theo số lớp proxy (kiểm cột ip trong log), cân nhắc hạ hạn mức hoặc tắt khách khi đã có tên miền HTTPS, đặt budget ở OpenAI Platform. develop đi trước origin 20 commit, chưa push. Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.

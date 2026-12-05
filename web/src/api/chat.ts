@@ -67,6 +67,7 @@ function isChatResponse(value: unknown): value is Omit<ChatResponse, 'stats' | '
   return typeof data.answer === 'string' && typeof data.insufficient_evidence === 'boolean'
     && typeof data.needs_clarification === 'boolean'
     && (data.unverified === undefined || typeof data.unverified === 'boolean')
+    && (data.guest_remaining == null || Number.isInteger(data.guest_remaining) && Number(data.guest_remaining) >= 0)
     && ['structured', 'hybrid', 'semantic', 'agentic'].includes(String(data.mode)) && isStats(data.stats)
     && Array.isArray(data.warnings) && data.warnings.every((item) => typeof item === 'string')
     && Array.isArray(data.clarification_options) && data.clarification_options.every((item) =>

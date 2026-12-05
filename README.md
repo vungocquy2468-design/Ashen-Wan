@@ -87,7 +87,7 @@ Khi đã có dữ liệu, vector và cache model, chạy tại gốc dự án:
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh build/bật web, backend CPU và ba dịch vụ lưu trữ; không nhập CSV hoặc tạo lại vector. Giao diện dùng ảnh Firelink Shrine làm nền và PNG Darksign làm favicon. Lịch sử chỉ giữ trong phiên trang đang mở; mỗi câu hỏi gửi kèm 2 lượt trước để hỏi tiếp được ("Tìm nó ở đâu?"). Sau khi bật, lệnh in địa chỉ các cổng rồi theo dõi lượt gọi API; Ctrl+C chỉ thoát xem log. Muốn máy khác trong LAN/Radmin VPN vào, đặt `WEB_BIND=0.0.0.0` trong `.env`; máy đó không đăng nhập Google/Discord được qua IP, nên đặt thêm `GUEST_CHAT_ENABLED=true` để họ chat với tư cách khách ([chế độ khách](docs/admin-account-access.md#chế-độ-khách)). Chi tiết: [hướng dẫn frontend](docs/frontend.md).
+Mở **http://localhost:25173**. Lệnh build/bật web, backend CPU và ba dịch vụ lưu trữ; không nhập CSV hoặc tạo lại vector. Giao diện dùng ảnh Firelink Shrine làm nền và PNG Darksign làm favicon. Lịch sử chỉ giữ trong phiên trang đang mở; mỗi câu hỏi gửi kèm 2 lượt trước để hỏi tiếp được ("Tìm nó ở đâu?"). Sau khi bật, lệnh in địa chỉ các cổng rồi theo dõi lượt gọi API; Ctrl+C chỉ thoát xem log. Muốn máy khác trong LAN/Radmin VPN vào, đặt `WEB_BIND=0.0.0.0` trong `.env`; máy đó không đăng nhập Google/Discord được qua IP, nên đặt thêm `GUEST_CHAT_ENABLED=true` để họ chat với tư cách khách ([chế độ khách](docs/admin-account-access.md#chế-độ-khách)), có [hạn mức](docs/guest-quota.md) để giới hạn token. Chi tiết: [hướng dẫn frontend](docs/frontend.md).
 
 Dừng riêng web bằng `make stop-web`; dừng toàn bộ bằng `make stop`. Cả hai giữ database và vector.
 

@@ -22,6 +22,12 @@ function visitorId(): string {
 }
 const VISITOR_ID = visitorId();
 
+const GUEST_LIMITS: Record<string, string> = {
+  guest_rate_limit: 'Bạn hỏi nhanh quá. Vui lòng chờ một phút rồi thử lại.',
+  guest_daily_limit: 'Hôm nay bạn đã dùng hết lượt hỏi của khách. Đăng nhập để hỏi tiếp, hoặc quay lại vào ngày mai.',
+  guest_total_limit: 'Hôm nay khách đã dùng hết lượt hỏi chung của máy chủ. Đăng nhập để hỏi tiếp, hoặc quay lại vào ngày mai.',
+};
+
 export async function apiRequest(path: string, init: RequestInit = {}): Promise<unknown> {
   const timeout = AbortSignal.timeout(500_000); // 3 lượt × (120s + 30s dự phòng retry), còn thời gian tra cứu.
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
@@ -38,6 +44,11 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
     if (path === '/chat' && (response.status === 401 || response.status === 403)) {
       throw new ChatAccessError(response.status === 401 ? 'Phiên đã hết hạn. Vui lòng đăng nhập lại.'
         : 'Quyền chat đã bị khóa. Vui lòng liên hệ quản trị viên.');
+    }
+    if (path === '/chat' && response.status === 429) {
+      // Hạn mức khách: backend trả mã lý do trong detail; 429 khác (OpenAI) dùng thông báo chung.
+      const reason = await response.json().then((body) => body?.detail, () => undefined);
+      if (typeof reason === 'string' && reason in GUEST_LIMITS) throw new Error(GUEST_LIMITS[reason]);
     }
     const messages: Record<number, string> = {
       422: 'Câu hỏi chưa hợp lệ hoặc quá dài. Hãy viết ngắn gọn hơn.',

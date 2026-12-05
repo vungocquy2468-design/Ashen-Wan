@@ -61,6 +61,7 @@ class ChatResponse(BaseModel):
     http_requests: int = 0  # Lần thử HTTP transport OpenAI, kể cả retry/lỗi kết nối.
     cache_hit: bool = False
     images: list[AnswerImage] = Field(default_factory=list, max_length=10)
+    guest_remaining: int | None = None  # Khách: lượt còn hôm nay; tài khoản hoặc không giới hạn: None.
 
     @model_validator(mode='after')
     def check_image_sources(self) -> Self:

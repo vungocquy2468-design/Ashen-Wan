@@ -161,3 +161,29 @@ test('giữ riêng toàn văn gốc và bản dịch tiếng Việt; từ chối
     await assert.rejects(askQuestion('Estus Shard?'), /không hợp lệ/);
   }
 });
+
+test('429 hạn mức khách báo đúng lý do; 429 khác dùng thông báo chung', async () => {
+  const cases: [unknown, RegExp][] = [
+    [{ detail: 'guest_rate_limit' }, /hỏi nhanh quá/],
+    [{ detail: 'guest_daily_limit' }, /hết lượt hỏi của khách/],
+    [{ detail: 'guest_total_limit' }, /lượt hỏi chung của máy chủ/],
+    [{ detail: 'Quota exceeded' }, /hạn mức hỏi đáp/],
+  ];
+  for (const [body, message] of cases) {
+    globalThis.fetch = async () => Response.json(body, { status: 429 });
+    await assert.rejects(askQuestion('Fire Keeper'), message);
+  }
+  globalThis.fetch = async () => new Response('not json', { status: 429 });
+  await assert.rejects(askQuestion('Fire Keeper'), /hạn mức hỏi đáp/);
+});
+
+test('nhận số lượt khách còn lại, từ chối giá trị sai', async () => {
+  globalThis.fetch = async () => Response.json({ ...answer, guest_remaining: 7 });
+  assert.equal((await askQuestion('Fire Keeper')).guest_remaining, 7);
+  globalThis.fetch = async () => Response.json({ ...answer, guest_remaining: null });
+  assert.equal((await askQuestion('Fire Keeper')).guest_remaining, null);
+  for (const value of [-1, 1.5, '7']) {
+    globalThis.fetch = async () => Response.json({ ...answer, guest_remaining: value });
+    await assert.rejects(askQuestion('Fire Keeper'), /không hợp lệ/);
+  }
+});

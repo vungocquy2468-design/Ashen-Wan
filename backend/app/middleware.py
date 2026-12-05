@@ -1,8 +1,10 @@
 """Log mỗi lượt API: giờ, địa chỉ khách đã mở, mã khách, HTTP, trạng thái, thời gian, lượt agent, câu hỏi.
 
-Docker Desktop trên Windows không giữ IP thật của khách (mọi request đến từ gateway), nên log dùng:
+Log gồm:
 - địa chỉ khách gõ vào trình duyệt (X-Forwarded-Host từ proxy web, hoặc Host): localhost, IP Wi-Fi hay IP Radmin;
-- mã khách ngắn do web tạo cho mỗi trình duyệt (X-Visitor-Id).
+- mã khách ngắn do web tạo cho mỗi trình duyệt (X-Visitor-Id);
+- IP khách theo app.api.client_ip. Docker Desktop trên Windows thay IP thật bằng gateway (172.x),
+  Docker trên Linux/VPS giữ IP thật; production che bớt IP.
 """
 from collections.abc import Awaitable, Callable
 import logging
@@ -10,6 +12,8 @@ import re
 from time import perf_counter
 
 from fastapi import Request, Response
+
+from app.api.client_ip import masked_ip
 
 logger = logging.getLogger("ashen_wan.access")
 MAX_QUERY_CHARS = 120
@@ -52,5 +56,5 @@ async def log_requests(request: Request, call_next: Callable[[Request], Awaitabl
         if metrics := getattr(request.state, "chat_metrics", None):
             usage += (f" http_requests={metrics.http_requests} cache={metrics.cache}"
                       f" trace_id={metrics.trace_id}")
-        logger.info("%-15s khách %-6s %s %s → %d (%.1fs)%s%s", host, _header(request, "x-visitor-id"),
-                    request.method, request.url.path, status, seconds, usage, f'  "{query}"' if query else "")
+        logger.info("%-15s khách %-6s ip %-15s %s %s → %d (%.1fs)%s%s", host, _header(request, "x-visitor-id"),
+                    masked_ip(request), request.method, request.url.path, status, seconds, usage, f'  "{query}"' if query else "")

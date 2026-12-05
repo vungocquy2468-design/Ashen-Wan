@@ -1,9 +1,19 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-| Hiện tại: chế độ khách — 05/12 | Trạng thái | Kết quả |
+| Hiện tại: hạn mức khách — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nhánh riêng | ☑ | codex/guest-quota từ develop 227b29b |
+| Thiết kế | ☑ | Nhận diện khách bằng X-Forwarded-For tính từ cuối (TRUSTED_PROXY_HOPS), CF-Connecting-IP khi sau Cloudflare, IPv6 /64, dự phòng X-Visitor-Id; giới hạn phút/ngày/tổng bằng Lua Redis, 429 trước khi gọi model, Redis lỗi → 503 chỉ cho khách |
+| Bước 0: IP local | ☑ | Docker Desktop chỉ cho thấy gateway 172.20.0.1 (localhost/Wi-Fi/Radmin) → `.env` local `GUEST_CLIENT_KEY=visitor`; VPS dùng `ip` |
+| Code | ☑ | client_ip.py, guest_quota.py, rate_limit.py (Lua), route chat 429/503, `guest_remaining`, cột ip trong log; web báo lý do 429 và số lượt còn lại |
+| Kiểm chứng | ☑ | 648 unit, 99 integration (1 skip Qdrant), 32 web/build; Docker 429 qua cả ba địa chỉ không gọi agent; browser Wi-Fi hiện thông báo hết lượt; không gọi OpenAI |
+
+[Hạn mức khách](guest-quota.md).
+
+| Chế độ khách — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Bối cảnh | ☑ | Máy vào bằng IP Wi-Fi/Radmin không đăng nhập được: Google/Discord chỉ nhận redirect localhost/HTTPS (Portal từ chối http://IP). Đã thử Cloudflare Tunnel (chưa có tên miền) và Discord qua IP; cả hai đã bỏ, commit tunnel b8a1042 bị xóa khỏi develop |
-| Nhánh riêng | ☑ | codex/guest-chat từ develop 6477425; chưa merge/push |
+| Nhánh riêng | ☑ | codex/guest-chat từ develop 6477425; đã gộp develop (227b29b, fast-forward), xóa nhánh, chưa push |
 | Chế độ khách | ☑ | GUEST_CHAT_ENABLED (mặc định false, .env local true); /api/auth/config có guest_enabled; chat nhận khách khi bật, tài khoản bị khóa vẫn 403, khách không vào admin và không ghi chat_usage; nút "Vào với tư cách khách" |
 | Kiểm chứng | ☑ | 628 unit, 97 integration (Postgres+Redis), 30 web/build; Docker: localhost/Wi-Fi/Radmin config guest_enabled=true, chat qua auth (422 với câu rỗng, không gọi model); browser Wi-Fi: vào khách → ô hỏi bật → Đăng nhập về màn đăng nhập; không gọi OpenAI |
 
