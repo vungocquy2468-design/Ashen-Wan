@@ -14,6 +14,7 @@ Tóm tắt ngắn các phiên có thay đổi file (code, tài liệu, Git). Quy
 
 | Ngày | Phạm vi | Nội dung |
 | --- | --- | --- |
+| 05/12/2026 | Git + Tài liệu | [Gộp các nhánh vào develop](2026-12-05-02-gop-cac-nhanh-vao-develop.md): fast-forward codex/google-login, giữ main và thay đổi local, chưa push. |
 | 05/12/2026 | Tài liệu | [Rút gọn lịch sử session](2026-12-05-01-rut-gon-lich-su-session.md): nén bản ghi, xóa 3 bản hỏi đáp, đổi quy tắc ghi. |
 | 04/12/2026 | FE + BE + Tài liệu | [Google/Discord OAuth và SDK OpenAI](2026-12-04-05-ke-hoach-google-oauth.md): SDK đã gộp develop; OAuth trên `codex/google-login` chưa commit. |
 | 04/12/2026 | FE + BE + Tài liệu | [Chuyển OpenAI và bắt đầu lại một lần](2026-12-04-04-doc-lai-backend.md): Responses/Luna, tối đa sáu lượt/câu, đã gộp develop. |

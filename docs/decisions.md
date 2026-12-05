@@ -1036,3 +1036,15 @@ Theo ảnh và yêu cầu bổ sung của người dùng, đặt bánh răng bê
 ## Bước tiếp theo — sau bảng tài khoản 05/12/2026
 
 Giao diện bảng nhỏ từ bánh răng đã hoàn tất. Google/Discord giữ luồng hiện có; quota/usage/trang admin và bảo vệ chi phí chat khách vẫn là công việc riêng chưa triển khai. Chưa commit/gộp/push; không tự chạy API model trả phí.
+
+## 05/12/2026 — Gộp tất cả nhánh vào develop, trừ main
+
+Theo yêu cầu người dùng, fetch origin rồi kiểm tra toàn bộ nhánh local/remote. Chỉ codex/google-login có hai commit chưa nằm trong develop: 3db602d (Google/Discord OAuth và bảng tài khoản), ca2d486 (rút gọn lịch sử). Develop không có commit riêng so với nhánh nguồn nên gộp fast-forward d2e8ad0 → ca2d486, không xung đột. Các nhánh còn lại trừ main đều đã nằm trong develop; giữ nhánh nguồn, không xóa hoặc push nhánh remote. Main local và origin/main cùng giữ 651475f.
+
+Trước gộp, 575 unit backend và 19 test web đạt, TypeScript/Vite build đạt. Review luồng OAuth/phiên, phân tách provider, role, CSRF và UI; mutation đảo điều kiện issuer Discord bị ba test bắt, khôi phục source nguyên byte rồi 77 test auth đạt. Không chạy lại integration hoặc browser; Docker Compose không có service đang chạy. Không gọi OpenAI/model/judge, không thay logic hay thêm quyền admin.
+
+Thay đổi có sẵn trong .env.example được giữ ngoài commit và mang sang develop; SHA-256 của file này và .env không đổi sau gộp. Ghi kết quả trong roadmap và [session](history-session/2026-12-05-02-gop-cac-nhanh-vao-develop.md).
+
+## Bước tiếp theo — sau gộp nhánh 05/12/2026
+
+Tiếp tục từ develop; OAuth, bảng tài khoản và rút gọn lịch sử đã commit/gộp, chưa push. .env.example vẫn có thay đổi local chưa commit của người dùng. Hạn mức/usage/admin/hàng chờ còn theo yêu cầu riêng; trao đổi về Discord ID chưa phải triển khai cấp quyền. Không tự gọi API model trả phí.

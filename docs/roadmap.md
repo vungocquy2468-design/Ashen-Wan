@@ -1,10 +1,19 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
+
+| Gộp nhánh — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Gom về develop, trừ main | ☑ | Fetch origin; chỉ codex/google-login cần gộp, fast-forward d2e8ad0 → ca2d486; mọi nhánh local/remote trừ main đã nằm trong develop, không xung đột |
+| Kiểm tra trước gộp | ☑ | 575 unit backend, 19 test web và TypeScript/Vite build đạt; mutation issuer bị ba test bắt, khôi phục nguyên byte và 77 test auth đạt |
+| Trạng thái Git | ☑ | Đang ở develop; giữ nhánh nguồn và main 651475f; .env và thay đổi có sẵn trong .env.example nguyên hash, .env.example vẫn chưa commit; chưa push |
+
+[Lịch sử gộp nhánh](history-session/2026-12-05-02-gop-cac-nhanh-vao-develop.md). Các bảng dưới ghi kiểm chứng của từng đợt tính năng; không chạy lại integration, trình duyệt hoặc OpenAI trong lần gộp này.
+
 | Bảng tài khoản — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Nút cài đặt và bảng nhỏ | ☑ | Bánh răng ở chân sidebar; bảng tên/trạng thái/role + đăng nhập/đăng xuất, click ngoài/Escape/Tab/mobile |
 | Kiểm chứng và runtime | ☑ | 19 web test/typecheck/build; CUA Docker + fixture user/admin/tên dài/busy/error, 390/320px; web Docker cập nhật, không gọi OpenAI |
 
-[Thiết kế và file thay đổi](frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026). Quota/admin vẫn chưa triển khai; chưa commit/push.
+[Thiết kế và file thay đổi](frontend.md#bảng-tài-khoản-từ-nút-cài-đặt--05122026). Quota/admin vẫn chưa triển khai; đã commit trong 3db602d và gộp develop ngày 05/12, chưa push.
 
 **Hiện tại (05/12/2026):** chat vẫn theo **Phần C**, đã chuyển từ nhà cung cấp cũ sang OpenAI Responses (`gpt-6-luna`, reasoning low); từ 05/12 dùng SDK Python chính thức OpenAI. Prompt/mô tả công cụ giữ nguyên; tối đa ba lượt/lần chạy, lượt cuối chỉ final_answer. Theo yêu cầu tiếp theo, thiếu thông tin/nguồn được bắt đầu lại một lần, tổng tối đa sáu lượt/câu; [hợp đồng](chat-restart.md). Phần A vẫn phục vụ GET /api/search; Phần B chỉ còn là nhật ký. [Cấu hình và kiểm chứng OpenAI](openai-migration.md).
 
@@ -13,7 +22,7 @@
 | OAuth/config/API | ☑ | identify, Authorization Code/PKCE S256, issuer callback bắt buộc; state browser/provider-bound một lần; không email |
 | Phiên và UI | ☑ | Dùng chung SHA-256/HttpOnly/me/logout; không gộp Google/Discord; hai nút mở riêng theo config, nhãn Tài khoản chung |
 | Kiểm chứng | ☑ | 575 unit + 13 integration = 588; 19 web/build; browser giả/DB thật desktop và 390px; user xác nhận Discord thật/reload/logout |
-| Sau đăng nhập | ☐ | Quota/admin/usage/hàng chờ/production chưa làm; vẫn codex/google-login chưa commit/push |
+| Sau đăng nhập | ☐ | Quota/admin/usage/hàng chờ/production chưa làm; OAuth đã commit trong 3db602d và gộp develop ngày 05/12, chưa push |
 
 [Báo cáo Discord: bước thực hiện, bảo mật, chi phí và 34 file](discord-login.md). Bảng Google dưới đây ghi kết quả đợt đầu; Discord đã mở theo bổ sung này. Không gọi OpenAI thật trong đợt auth.
 
@@ -23,7 +32,7 @@
 | Tài khoản/phiên/API | ☑ | Dùng schema cũ, upsert giữ role, token cookie HttpOnly/DB SHA-256, TTL 7 ngày; me/logout + Origin/CSRF, transaction ghi riêng |
 | UI và Google thật | ☑ | Google mở, Discord khóa; user xác nhận Edge login/reload/logout; browser giả lập/DB thật đạt cả 390px; không lưu token trong localStorage |
 | Kiểm thử/runtime | ☑ | 546 unit + 9 integration = 555 đạt; 18 web/build; pip check host/container, npm audit production 0 vulnerability, 5 service healthy; DB thật 1 user/0 phiên hoạt động sau logout, không cột email |
-| Sau đăng nhập | ☐ | Quota/admin/usage/khóa chat/hàng chờ chưa làm, guest chat vẫn mở; chưa production HTTPS/tải thật. codex/google-login chưa commit/push |
+| Sau đăng nhập | ☐ | Quota/admin/usage/khóa chat/hàng chờ chưa làm, guest chat vẫn mở; chưa production HTTPS/tải thật. OAuth đã commit và gộp develop ngày 05/12, chưa push |
 
 [Báo cáo từng bước, chi phí và file thay đổi](google-login.md). Người dùng tự thay secret trong .env, không in/đưa vào Git. Không gọi OpenAI thật trong đợt auth.
 
