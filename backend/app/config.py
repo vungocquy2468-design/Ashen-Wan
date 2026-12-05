@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     auth_public_origin: str = "http://localhost:25173"
     auth_mode: Literal["development", "production"] = "development"
     auth_cookie_secure: bool = False
+    # Chat không cần đăng nhập (cho máy vào bằng IP Wi-Fi/Radmin, nơi Google/Discord không đăng nhập được).
+    # Khách không bị khóa riêng từng người được; tắt cờ này để chặn toàn bộ khách.
+    guest_chat_enabled: bool = False
     auth_session_ttl_seconds: int = Field(default=604800, ge=3600, le=2592000)
 
     @field_validator("admin_discord_ids")

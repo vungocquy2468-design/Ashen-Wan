@@ -13,6 +13,12 @@ const providers = [
   </svg> },
 ];
 
+// Khách: ngọn lửa tự vẽ, cùng nét một màu với hai logo trên.
+const guestLogo = <svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12.6 1.5c.5 3.2-1 5-2.6 6.9C8.4 10.3 6.5 12.4 6.5 15.4a5.5 5.5 0 0 0 11 0c0-2.3-1-4.1-2.3-5.5.1 1.9-.6 3.2-1.9 3.8.7-4-.4-8.3-.7-12.2z" />
+  <path d="M5 22.5h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+</svg>;
+
 const POSTER = '/images/firelink-shrine.jpg';
 
 interface Props {
@@ -21,9 +27,11 @@ interface Props {
   loading: boolean;
   error: string;
   onRetry?: () => void;
+  // Có khi server bật GUEST_CHAT_ENABLED: máy vào bằng IP Wi-Fi/Radmin không đăng nhập Google/Discord được.
+  onGuest?: () => void;
 }
 
-export default function LoginPage({ googleEnabled, discordEnabled, loading, error, onRetry }: Props) {
+export default function LoginPage({ googleEnabled, discordEnabled, loading, error, onRetry, onGuest }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -104,6 +112,11 @@ export default function LoginPage({ googleEnabled, discordEnabled, loading, erro
             <span>Đăng nhập bằng {provider.label}</span>
             <small>{(provider.id === 'google' ? googleEnabled : discordEnabled) ? '↗' : loading ? 'đang kiểm tra' : 'chưa mở'}</small>
           </button>)}
+          {onGuest && <button type="button" className="login-row menu-row login-guest" onClick={onGuest}>
+            <span className="login-logo">{guestLogo}</span>
+            <span>Vào với tư cách khách</span>
+            <small aria-hidden="true">↗</small>
+          </button>}
         </div>
         <p id="login-note" className="login-note">Đăng nhập Google hoặc Discord không lưu email. Lịch sử trò chuyện hiện chỉ giữ trong bộ nhớ trang.</p>
         {error && <p className="login-note auth-error" role="alert">{error}</p>}

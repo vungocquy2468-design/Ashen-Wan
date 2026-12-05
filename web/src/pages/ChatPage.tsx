@@ -27,7 +27,8 @@ interface Props {
 
 export default function ChatPage({ account, onAccountAction, accountBusy, accountError, onAdmin, onAccessChanged }: Props) {
   const chat = useChat(onAccessChanged);
-  const blocked = account?.chat_blocked ?? true;
+  // Khách (account null) chỉ tới được đây khi server bật chế độ khách.
+  const blocked = account?.chat_blocked ?? false;
   const [draft, setDraft] = useState('');
   const [smallScreen, setSmallScreen] = useState(() => matchMedia(SMALL_SCREEN).matches);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia(SMALL_SCREEN).matches);
@@ -118,7 +119,7 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
     <dialog className="about-dialog menu-frame" ref={about} aria-labelledby="about-title" onClose={() => toggle.current?.focus()}>
       <h2 id="about-title">Về Ashen Wan</h2>
       <p>Kho hỏi đáp về Dark Souls III: nhân vật, vật phẩm, trang bị và thế giới Lothric. Câu trả lời được tổng hợp từ tư liệu đã nhập và kèm nguồn để bạn đối chiếu.</p>
-      <p>Chat yêu cầu đăng nhập Google hoặc Discord. Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang; chưa đồng bộ giữa các thiết bị.</p>
+      <p>Chat bằng tài khoản Google, Discord hoặc với tư cách khách (nếu được bật). Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang; chưa đồng bộ giữa các thiết bị.</p>
       <p>Dự án cộng đồng, không phải sản phẩm chính thức của FromSoftware hoặc Bandai Namco.</p>
       <form method="dialog"><button type="submit">Trở lại ngọn lửa</button></form>
     </dialog>

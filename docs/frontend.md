@@ -2,6 +2,8 @@
 
 **Log thao tác, số câu hỏi, lọc tài khoản, bỏ cột role — 05/12/2026, nhánh `codex/admin-audit-usage`:** admin xem lịch sử khóa/mở chat (ai, lúc nào, lý do), số câu hỏi hôm nay/7 ngày của từng tài khoản (chỉ đếm, không lưu nội dung), lọc theo tên/nhà cung cấp/quyền chat; bỏ cột users.role không dùng, quyền admin chỉ từ ADMIN_DISCORD_IDS. [Chi tiết](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
 
+**Chế độ khách — 05/12/2026, nhánh `codex/guest-chat`:** `GUEST_CHAT_ENABLED=true` thêm lại nút "Vào với tư cách khách": chat không cần đăng nhập, dành cho máy vào bằng IP Wi-Fi/Radmin (Google/Discord không nhận redirect IP). Tắt cờ (mặc định) thì chat vẫn bắt buộc đăng nhập. [Chi tiết](admin-account-access.md#chế-độ-khách).
+
 **Quyền chat và quản lý tài khoản — 05/12/2026, nhánh `codex/admin-account-access`:** bỏ Dùng thử, chat yêu cầu đăng nhập; chỉ admin xem danh sách tài khoản và khóa/mở quyền chat. Trạng thái lưu trong `users.chat_blocked`, kiểm lại mỗi request, không mất khi login lại. [Hợp đồng, API và kiểm chứng](admin-account-access.md). Từ codex/admin-block-guard: hàng admin không có nút khóa, khóa người dùng cần bấm Xác nhận (Hủy để thôi), mở chat làm ngay. Các đợt mô tả trước thay đổi này bên dưới là lịch sử; không tiếp tục trial/quota/thống kê hoặc mở rộng quyền quản trị cũ.
 
 **Quyền admin — 05/12/2026:** `/me` hiện trả role do backend đối chiếu Discord ID với allowlist, bảng tài khoản hiện có tự hiển thị Quản trị viên. Đợt này không sửa frontend; tải lại trang để đọc quyền mới. [Cấu hình và thu hồi](discord-admin.md).
@@ -57,7 +59,7 @@ make dev
 
 Mở **http://localhost:25173**. Lệnh bật hạ tầng, build/bật backend CPU và web; không chạy ingest/index; in địa chỉ các cổng rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log). Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
 
-Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Mọi người vào được đều dùng chung hạn mức nhà cung cấp cũ; chi tiết ở [vận hành](operations.md).
+Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Máy vào bằng IP không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); đặt `GUEST_CHAT_ENABLED=true` để họ bấm "Vào với tư cách khách" và chat. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Mọi người vào được đều dùng chung hạn mức nhà cung cấp cũ; chi tiết ở [vận hành](operations.md).
 
 ```powershell
 make stop-web

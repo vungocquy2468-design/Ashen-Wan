@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import middleware
-from app.api.dependencies import get_connection, get_current_user
+from app.api.dependencies import get_connection, get_optional_user
 from app.api.routes import chat
 from app.api.schemas.chat import ChatResponse
 from app.main import app
@@ -24,7 +24,7 @@ def counted(monkeypatch):
 
 @pytest.fixture
 def client(counted):
-    app.dependency_overrides[get_current_user] = lambda: {'user_id': '7', 'role': 'user', 'chat_blocked': False}
+    app.dependency_overrides[get_optional_user] = lambda: {'user_id': '7', 'role': 'user', 'chat_blocked': False}
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
     try:

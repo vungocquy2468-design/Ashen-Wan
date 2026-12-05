@@ -1100,3 +1100,11 @@ Người dùng chọn đề xuất 3, 4, 5, 7 và yêu cầu làm trên nhánh k
 ## Bước tiếp theo — sau log/số câu hỏi/lọc 05/12/2026
 
 DB local đã ở d4f8a1c6e295, backend/web đã build từ codex/admin-audit-usage; develop giữ 31a8c21 nhưng DB đã migrate, nên chạy code develop cũ với DB này sẽ thiếu bảng/cột như mong đợi của nó (cột role) — gộp nhánh trước khi chạy lại develop, hoặc downgrade về b6d9a2f83104. Chờ người dùng quyết định commit/gộp. Còn lại từ đề xuất: thu hồi phiên (mục 6). Không tự gọi model trả phí.
+
+## 05/12/2026 — Thêm lại chế độ khách cho máy vào bằng IP
+
+Sau khi chat bắt buộc đăng nhập, máy vào bằng IP Wi-Fi/Radmin không chat được vì Google/Discord chỉ nhận redirect `localhost` hoặc tên miền HTTPS. Đã thử: Cloudflare Tunnel (cần tên miền, người dùng chưa có; commit b8a1042 đã xóa khỏi develop) và đăng nhập Discord qua `http://IP` (Discord Portal báo "invalid redirect URI"; bỏ, không commit). Người dùng chọn giữ phần admin và thêm lại khách thay vì quay develop về 1b5fdc3. Chế độ khách bật bằng cờ `GUEST_CHAT_ENABLED` (mặc định tắt) chứ không suy từ địa chỉ IP, vì Host do client gửi và mọi khách như nhau. Tài khoản bị khóa vẫn bị chặn khi đăng nhập, dù có thể đăng xuất để vào như khách; đó là giới hạn đã báo. Không thêm hạn mức cho khách vì người dùng đã bỏ bản dùng thử 3 lượt trước đó. Chi tiết: [admin-account-access.md](admin-account-access.md#chế-độ-khách).
+
+## Bước tiếp theo — sau chế độ khách 05/12/2026
+
+Nhánh codex/guest-chat chờ commit/gộp; backend/web Docker đang chạy code nhánh này với `GUEST_CHAT_ENABLED=true` trong `.env`. Discord Portal cần redirect `http://localhost:25173/api/auth/discord/callback` (Redirects đang trống); nếu đã Reset Secret thì cập nhật `DISCORD_CLIENT_SECRET`. Muốn máy khác đăng nhập bằng tài khoản thì cần tên miền HTTPS (ngrok/Tailscale Funnel/tên miền + tunnel). Trước khi chia sẻ rộng nên có hạn mức cho khách. Còn lại từ đề xuất admin: thu hồi phiên (mục 6). Không tự gọi model trả phí.

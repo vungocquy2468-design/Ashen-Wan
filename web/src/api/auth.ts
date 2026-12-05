@@ -6,7 +6,7 @@ export interface Account {
   chat_blocked: boolean;
 }
 export interface AuthSession { user: Account; csrf_token: string }
-export interface AuthConfig { google_enabled: boolean; discord_enabled: boolean }
+export interface AuthConfig { google_enabled: boolean; discord_enabled: boolean; guest_enabled: boolean }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`/api/auth/${path}`, { ...init, credentials: 'same-origin', cache: 'no-store',
@@ -20,10 +20,13 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 export async function getAuthConfig(): Promise<AuthConfig> {
   const data = await (await request('config')).json();
   if (typeof data?.google_enabled !== 'boolean'
-    || (data.discord_enabled !== undefined && typeof data.discord_enabled !== 'boolean')) {
+    || (data.discord_enabled !== undefined && typeof data.discord_enabled !== 'boolean')
+    || (data.guest_enabled !== undefined && typeof data.guest_enabled !== 'boolean')) {
     throw new Error('Cấu hình đăng nhập không hợp lệ.');
   }
-  return { google_enabled: data.google_enabled, discord_enabled: data.discord_enabled ?? false };
+  // Server cũ chưa có cờ khách: coi như tắt.
+  return { google_enabled: data.google_enabled, discord_enabled: data.discord_enabled ?? false,
+    guest_enabled: data.guest_enabled ?? false };
 }
 
 export async function getSession(): Promise<AuthSession | null> {

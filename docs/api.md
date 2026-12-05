@@ -2,7 +2,7 @@
 
 ## Tài khoản và quyền chat — 05/12/2026
 
-- `POST /api/chat`: cần cookie phiên còn hiệu lực; 401 khách/hết hạn, 403 `Chat access blocked` nếu khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
+- `POST /api/chat`: cần cookie phiên còn hiệu lực, hoặc là khách khi `GUEST_CHAT_ENABLED=true` (khách không được đếm vào chat_usage); không phiên và cờ tắt thì 401, 403 `Chat access blocked` nếu tài khoản bị khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
 - `/api/auth/me`: thêm `user.chat_blocked: boolean`; user_id vẫn chuỗi, role theo allowlist Discord phía backend.
 - `GET /api/admin/accounts?page=1&q=&provider=&status=`: chỉ admin, 20 hàng/trang; `{items,total,page,page_size}`, mới nhất theo created_at rồi user_id. Lọc tùy chọn: `q` tên chứa chuỗi (không phân biệt hoa thường, tối đa 100 ký tự, `%`/`_` là ký tự thường), `provider` google|discord, `status` blocked|allowed; total đếm theo bộ lọc. Mỗi hàng: user_id chuỗi, display_name, provider, role hiệu lực, chat_blocked, created_at, last_login_at, questions_today, questions_7d (số câu chat theo ngày giờ Việt Nam: hôm nay và 7 ngày gồm hôm nay). Không provider ID/email/token/phiên/hội thoại.
 - `PUT /api/admin/accounts/{user_id}/chat-access`: chỉ admin, Origin đúng `AUTH_PUBLIC_ORIGIN`, `X-CSRF-Token` lấy từ phiên hiện tại; JSON strict `{"chat_blocked":true,"reason":"…"}` khóa, false mở; `reason` tùy chọn, tối đa 200 ký tự, chuỗi trống coi như không có. Gửi lại cùng boolean giữ cùng trạng thái và không ghi log; không toggle trên server. Mỗi thay đổi thật ghi một dòng `admin_actions` trong cùng transaction. Không khóa được tài khoản có role hiệu lực admin (409), kể cả chính mình; vẫn mở được admin đã bị khóa từ trước.
@@ -237,7 +237,7 @@ Kết nối được lấy từ pool và trả lại sau request. Các truy vấ
 
 | Method / route | Hợp đồng |
 | --- | --- |
-| GET /api/auth/config | Cờ google_enabled và discord_enabled, không credentials |
+| GET /api/auth/config | Cờ google_enabled, discord_enabled và guest_enabled (GUEST_CHAT_ENABLED), không credentials |
 | GET /api/auth/google/login | 303 Google + cookie flow, 503 nếu chưa cấu hình/dịch vụ lỗi |
 | GET /api/auth/google/callback | Kiểm state/browser/nonce/PKCE/OIDC; 303 origin cố định, phát cookie sau commit |
 | GET /api/auth/discord/login | 303 Discord, chỉ scope identify, PKCE S256; 503 nếu chưa cấu hình |

@@ -19,12 +19,14 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, http_request: Request, user: dict = Depends(require_chat_user),
+def chat(request: ChatRequest, http_request: Request, user: dict | None = Depends(require_chat_user),
          auth_db: Engine = Depends(get_auth_engine), connection: Connection = Depends(get_connection),
          client: QdrantClient = Depends(get_client)) -> ChatResponse:
     note_query(http_request, request.query)
     # Đếm mọi câu đã qua kiểm quyền và body hợp lệ, kể cả cache hit hoặc lỗi model: đó là lượt người dùng hỏi.
-    count_question(auth_db, int(user['user_id']))
+    # Khách không có tài khoản nên không có dòng chat_usage.
+    if user:
+        count_question(auth_db, int(user['user_id']))
     with chat_measurement() as metrics:
         http_request.state.chat_metrics = metrics
         return _chat(request, http_request, connection, client)

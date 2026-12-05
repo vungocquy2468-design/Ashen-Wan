@@ -44,16 +44,23 @@ test('đăng xuất gửi CSRF và chấp nhận 204 không có JSON', async () 
 
 test('cấu hình nhận riêng cờ Google và Discord, bỏ trường bí mật', async () => {
   globalThis.fetch = async () => Response.json({ google_enabled: true, discord_enabled: false, client_secret: 'ignored' });
-  assert.deepEqual(await getAuthConfig(), { google_enabled: true, discord_enabled: false });
+  assert.deepEqual(await getAuthConfig(), { google_enabled: true, discord_enabled: false, guest_enabled: false });
   globalThis.fetch = async () => Response.json({ google_enabled: false, discord_enabled: true });
-  assert.deepEqual(await getAuthConfig(), { google_enabled: false, discord_enabled: true });
+  assert.deepEqual(await getAuthConfig(), { google_enabled: false, discord_enabled: true, guest_enabled: false });
 });
 
 test('tương thích server Google cũ; từ chối cấu hình provider sai kiểu', async () => {
   globalThis.fetch = async () => Response.json({ google_enabled: true });
-  assert.deepEqual(await getAuthConfig(), { google_enabled: true, discord_enabled: false });
+  assert.deepEqual(await getAuthConfig(), { google_enabled: true, discord_enabled: false, guest_enabled: false });
   globalThis.fetch = async () => Response.json({ google_enabled: 'yes' });
   await assert.rejects(getAuthConfig(), /không hợp lệ/);
   globalThis.fetch = async () => Response.json({ google_enabled: true, discord_enabled: 'yes' });
   await assert.rejects(getAuthConfig(), /không hợp lệ/);
+  globalThis.fetch = async () => Response.json({ google_enabled: true, discord_enabled: true, guest_enabled: 'yes' });
+  await assert.rejects(getAuthConfig(), /không hợp lệ/);
+});
+
+test('cờ khách đọc từ server', async () => {
+  globalThis.fetch = async () => Response.json({ google_enabled: true, discord_enabled: true, guest_enabled: true });
+  assert.deepEqual(await getAuthConfig(), { google_enabled: true, discord_enabled: true, guest_enabled: true });
 });

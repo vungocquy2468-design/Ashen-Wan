@@ -47,3 +47,13 @@ Kiểm chứng: 626 unit backend (lọc/strip/422, reason strip/giới hạn, kh
 Không tự giới hạn số câu hỏi sau đăng nhập. Khóa áp dụng theo từng tài khoản provider; Google và Discord chưa liên kết nên là hai tài khoản riêng. Request đã được cấp phép trước thao tác khóa có thể hoàn tất. Chưa kiểm tải/production HTTPS hay đăng nhập OAuth thật lại trong đợt này; bản local đã dùng cấu hình provider hiện có, không sửa .env.
 
 Rollback chỉ khi chủ động quay về bản trước: dừng backend/web, chọn source cũ rồi downgrade về e3a7d5c2f108. Downgrade xóa trạng thái khóa; không xóa users/sessions. Không downgrade trong khi code mới còn chạy.
+
+## Chế độ khách
+
+05/12/2026, nhánh `codex/guest-chat`. Máy vào bằng IP Wi-Fi/Radmin không đăng nhập Google/Discord được: cả hai chỉ nhận redirect về `localhost` hoặc tên miền HTTPS (Discord Portal từ chối `http://IP`; đã thử, đã bỏ). Vì vậy chat có thêm chế độ khách, bật bằng cờ.
+
+- **Cấu hình:** `GUEST_CHAT_ENABLED` (mặc định false, Compose truyền vào backend). `.env` local đặt true.
+- **API:** `GET /api/auth/config` có thêm `guest_enabled`. `POST /api/chat` dùng `require_chat_user`: có phiên hợp lệ thì kiểm `chat_blocked` như cũ (403); không có phiên thì khách được chat nếu cờ bật, ngược lại 401. API admin vẫn cần tài khoản admin; khách nhận 401.
+- **Đếm câu hỏi:** khách không có tài khoản nên không ghi `chat_usage`; số câu hỏi ở trang admin chỉ tính tài khoản.
+- **Giao diện:** màn đăng nhập hiện nút "Vào với tư cách khách" khi server bật cờ. Lựa chọn nhớ trong `sessionStorage` của tab. Sidebar hiện "Người lữ hành · Chế độ khách"; nút Đăng nhập trong menu tài khoản đưa về màn đăng nhập. Tắt cờ thì lần kiểm tra phiên sau (tải lại, quay lại tab, hoặc chat trả 401) đưa khách về màn đăng nhập.
+- **Giới hạn:** admin không khóa riêng từng khách được; người bị khóa chat có thể đăng xuất rồi vào như khách. Mọi khách tiêu token OpenAI chung. Muốn chặn toàn bộ khách thì đặt `GUEST_CHAT_ENABLED=false` rồi `make dev`. Log truy cập vẫn ghi mã khách theo trình duyệt (`X-Visitor-Id`).

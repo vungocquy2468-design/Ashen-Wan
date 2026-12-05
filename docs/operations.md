@@ -10,7 +10,7 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 **Ảnh (02/12/2026, bước 4):** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. MEDIA_DIR=/media với mount ./data/media:/media:ro. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng CHAT_CACHE_VERSION và tạo lại backend; đổi code tự tách khóa cache bằng source_revision. Đã build/nạp lại riêng backend có images trong chat, giữ web/storage và chưa làm gallery. [Lệnh](../data/media/README.md), [kiểm bước 4](chat-images-evaluation.json).
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend; chưa có đăng nhập, lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn; chưa có lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
 Mở chat: `make dev` → **http://localhost:25173**. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
@@ -50,7 +50,7 @@ Ctrl+C thoát xem log, không dừng API. Sau khi sửa code hoặc prompt backe
 | Redis | 26379 | 16379 |
 | Backend | 28000 | 18000 |
 
-Cổng host chỉ publish trên localhost, trừ web khi đặt `WEB_BIND=0.0.0.0` trong `.env` để máy khác trong LAN/Radmin VPN vào (`make dev` in sẵn địa chỉ). Khi mở như vậy, chưa có đăng nhập: ai vào được đều chat được và dùng chung hạn mức OpenAI. Windows Firewall cần cho phép cổng 25173 (Docker Desktop thường đã có luật cho `com.docker.backend.exe` ở profile Public). Đặt lại `127.0.0.1` khi không cần chia sẻ. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
+Cổng host chỉ publish trên localhost, trừ web khi đặt `WEB_BIND=0.0.0.0` trong `.env` để máy khác trong LAN/Radmin VPN vào (`make dev` in sẵn địa chỉ). Khi mở như vậy, máy khác không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); chat qua IP cần `GUEST_CHAT_ENABLED=true` (chế độ khách): ai vào được đều chat được, dùng chung hạn mức OpenAI và không khóa riêng từng khách được ([chế độ khách](admin-account-access.md#chế-độ-khách)). Windows Firewall cần cho phép cổng 25173 (Docker Desktop thường đã có luật cho `com.docker.backend.exe` ở profile Public). Đặt lại `127.0.0.1` khi không cần chia sẻ. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
 
 PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `123456`. `.env.example` là file tham khảo, không tự được nạp; không cần tạo `.env` để chạy cấu hình mặc định. `config.py` đọc cấu hình từ môi trường khi ứng dụng khởi động.
 

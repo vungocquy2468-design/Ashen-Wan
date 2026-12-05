@@ -154,7 +154,7 @@ def test_duplicate_callback_parameters_are_rejected(browser):
 
 def test_login_rotates_old_session_and_config_contains_no_credentials(browser):
     client, sessions, _ = browser
-    assert client.get('/api/auth/config').json() == {'google_enabled': True, 'discord_enabled': True}
+    assert client.get('/api/auth/config').json() == {'google_enabled': True, 'discord_enabled': True, 'guest_enabled': False}
     state = login(client)
     client.get('/api/auth/google/callback', params={'state': state, 'code': 'code'})
     previous = client.cookies.get('ashen_session')
@@ -193,7 +193,7 @@ def test_non_ascii_csrf_is_rejected_without_server_error(browser):
 def test_unconfigured_google_is_disabled(browser, monkeypatch):
     client, _, _ = browser
     monkeypatch.setattr(service.settings, 'google_client_secret', SecretStr(''))
-    assert client.get('/api/auth/config').json() == {'google_enabled': False, 'discord_enabled': True}
+    assert client.get('/api/auth/config').json() == {'google_enabled': False, 'discord_enabled': True, 'guest_enabled': False}
     assert client.get('/api/auth/google/login').status_code == 503
 
 
@@ -268,6 +268,6 @@ def test_discord_duplicate_issuer_is_rejected(browser):
 def test_unconfigured_discord_does_not_disable_google(browser, monkeypatch):
     client, _, _ = browser
     monkeypatch.setattr(service.settings, 'discord_client_secret', SecretStr(''))
-    assert client.get('/api/auth/config').json() == {'google_enabled': True, 'discord_enabled': False}
+    assert client.get('/api/auth/config').json() == {'google_enabled': True, 'discord_enabled': False, 'guest_enabled': False}
     assert client.get('/api/auth/discord/login').status_code == 503
     assert client.get('/api/auth/google/login').status_code == 303

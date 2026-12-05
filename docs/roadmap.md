@@ -1,6 +1,15 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-| Hiện tại: log, số câu hỏi, lọc — 05/12 | Trạng thái | Kết quả |
+| Hiện tại: chế độ khách — 05/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Bối cảnh | ☑ | Máy vào bằng IP Wi-Fi/Radmin không đăng nhập được: Google/Discord chỉ nhận redirect localhost/HTTPS (Portal từ chối http://IP). Đã thử Cloudflare Tunnel (chưa có tên miền) và Discord qua IP; cả hai đã bỏ, commit tunnel b8a1042 bị xóa khỏi develop |
+| Nhánh riêng | ☑ | codex/guest-chat từ develop 6477425; chưa merge/push |
+| Chế độ khách | ☑ | GUEST_CHAT_ENABLED (mặc định false, .env local true); /api/auth/config có guest_enabled; chat nhận khách khi bật, tài khoản bị khóa vẫn 403, khách không vào admin và không ghi chat_usage; nút "Vào với tư cách khách" |
+| Kiểm chứng | ☑ | 628 unit, 97 integration (Postgres+Redis), 30 web/build; Docker: localhost/Wi-Fi/Radmin config guest_enabled=true, chat qua auth (422 với câu rỗng, không gọi model); browser Wi-Fi: vào khách → ô hỏi bật → Đăng nhập về màn đăng nhập; không gọi OpenAI |
+
+[Chế độ khách](admin-account-access.md#chế-độ-khách).
+
+| Log, số câu hỏi, lọc — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Nhánh riêng | ☑ | codex/admin-audit-usage từ develop 31a8c21; develop giữ nguyên, chưa merge/push |
 | Log thao tác | ☑ | admin_actions ghi khóa/mở thật sự đổi, kèm lý do tùy chọn; tab Lịch sử thao tác |

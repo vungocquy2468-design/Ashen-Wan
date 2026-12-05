@@ -47,7 +47,8 @@ def _clear(response: Response, name: str):
 @router.get("/config")
 def config(response: Response) -> dict[str, bool]:
     response.headers.update(HEADERS)
-    return {"google_enabled": settings.google_auth_enabled, "discord_enabled": settings.discord_auth_enabled}
+    return {"google_enabled": settings.google_auth_enabled, "discord_enabled": settings.discord_auth_enabled,
+            "guest_enabled": settings.guest_chat_enabled}
 
 
 @router.get("/{provider}/login")
