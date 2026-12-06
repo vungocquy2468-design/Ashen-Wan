@@ -11,7 +11,7 @@
 | Caddyfile file riêng | ☑ | 06/12, codex/caddyfile-file: quay lại `deploy/Caddyfile` chép vào image (cách phổ biến, có tô màu cú pháp, không cần `$$`) như IndexBeast; bỏ `configs` và bước tạo lại web trong `make prod-up`. Kiểm stack 8443 bên dưới |
 | VPS | ☑ | 06/12: https://ashenwan.io.vn chạy (Tenten, hết hạn 06/12/2027; Let's Encrypt đến 06/03/2027). vpssieutoc PLAT RAM 2 (KVM, 2 vCPU, 7,8 GB, 40 GB, Ubuntu 24.04.1), SSH key, ufw 22/80/443, swap 4 GB, Docker 29.10.1 / Compose v5.8.1. Thử index CPU trên VPS: ~0,6 vector/giây (~15–18 giờ cho 34.676) → dừng, dùng `make backup` ở máy + `make restore` (34.676 chunk/vector). `make prod-up`: 5 container healthy, HTTPS 200 + HSTS, HTTP 308, `/api/health` ok, Google/Discord login chuyển đúng callback https. Video nền chép riêng lên VPS (ngoài Git). Người dùng báo chạy tốt; log có đăng nhập Google thật (callback 303) và cột ip hiện IP công cộng đã che (`42.115.x.x`); bot quét `/api/graphql` nhận 404 |
 
-[Triển khai VPS](deploy.md).
+[Triển khai VPS](deploy.md) · [nhật ký từng bước](vps-walkthrough.md).
 
 | Hiện tại: hạn mức khách — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |

@@ -1,5 +1,7 @@
 # Triển khai lên VPS
 
+Nhật ký từng bước lần đưa lên https://ashenwan.io.vn (06/12/2026), kèm giải thích và so sánh hai cách đưa dữ liệu: [vps-walkthrough.md](vps-walkthrough.md).
+
 05/12/2026, nhánh `codex/deploy`. **Trạng thái:** cấu hình đã làm và chạy thử production trên máy (kiểm chứng ở cuối); chưa có VPS/tên miền thật.
 
 ## Kiến trúc production
