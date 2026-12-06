@@ -8,7 +8,8 @@
 | Kiểm chứng | ☑ | Stack production trên máy 8443: header bảo mật, SPA, 308 sang HTTPS, OAuth redirect https + cookie `__Host-`, XFF giả bị bỏ, 429 theo IP; RAM backend đỉnh ~3,5 GB → giới hạn 4 GB, cần VPS 8 GB; khôi phục vào project tạm khớp 34.676 chunk/vector; không gọi OpenAI |
 | Màn đăng nhập | ☑ | 06/12, codex/remove-login-note: bỏ dòng ghi chú dưới nút đăng nhập; 32 test web, build, browser 15173 không còn dòng chữ |
 | Caddy trong compose | ☑ | 06/12, codex/caddy-in-compose: Caddyfile chuyển vào `configs.caddyfile` của `docker-compose.prod.yml` theo yêu cầu (bỏ `deploy/Caddyfile`); Compose không tạo lại container khi chỉ configs đổi nên `make prod-up` luôn tạo lại web. Kiểm lại stack 8443: header, SPA, 308, /api, OAuth https giống trước; sửa header trong yml + `make prod-up` thì có hiệu lực |
-| VPS | ◐ | 06/12: vpssieutoc PLAT RAM 2 (KVM, 2 vCPU, 7,8 GB, 40 GB, Ubuntu 24.04.1); SSH key, cập nhật + kernel mới, Docker 29.10.1 / Compose v5.8.1, ufw 22/80/443, swap 4 GB. Còn: tên miền, clone, `.env`, chuyển dữ liệu, `make prod-up`; Let's Encrypt, IP công cộng, `make prod-model` chưa kiểm |
+| Caddyfile file riêng | ☑ | 06/12, codex/caddyfile-file: quay lại `deploy/Caddyfile` chép vào image (cách phổ biến, có tô màu cú pháp, không cần `$$`) như IndexBeast; bỏ `configs` và bước tạo lại web trong `make prod-up`. Kiểm stack 8443 bên dưới |
+| VPS | ◐ | 06/12: tên miền `ashenwan.io.vn` (Tenten, hết hạn 06/12/2027, bản ghi A → 157.66.218.59 đã phân giải); đã hướng dẫn thêm redirect URI production ở Google/Discord và reset Discord secret (người dùng tự làm); vpssieutoc PLAT RAM 2 (KVM, 2 vCPU, 7,8 GB, 40 GB, Ubuntu 24.04.1); SSH key, cập nhật + kernel mới, Docker 29.10.1 / Compose v5.8.1, ufw 22/80/443, swap 4 GB. Còn: eKYC tên miền, clone, `.env`, chuyển dữ liệu, `make prod-up`; Let's Encrypt, IP công cộng, `make prod-model` chưa kiểm |
 
 [Triển khai VPS](deploy.md).
 
