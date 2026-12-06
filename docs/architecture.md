@@ -14,7 +14,7 @@
 
 **Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API qua SDK Python chính thức OpenAI (05/12) với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
 
-**Ảnh có nguồn (03/12/2026):** collector theo lô → data/media → duyệt ID tường minh → importer → entity_images; endpoint media phục vụ file chỉ đọc. Đã khảo sát 24 bảng gốc, 1.450/1.582 đích có ảnh, gồm 246/371 đích ngoài tám ô. Sau check_answer, service gắn ảnh theo nguồn hợp lệ/canonical/parent/source_ids, không thêm công cụ/model. Cache giữ metadata; web hiển thị toàn bộ ảnh của response ngay từ đầu và giữ dialog phóng to, thiếu ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [quy trình và ngoại lệ](image-catalog.md), [kiểm chứng mới](extra-image-catalog-evaluation.json). Ảnh khu vực không phải vị trí nhặt; ảnh vị trí chưa triển khai.
+**Ảnh có nguồn (03/12/2026):** collector theo lô → data/media → duyệt ID tường minh → importer → entity_images; endpoint media phục vụ file chỉ đọc. Đã khảo sát 24 bảng gốc, 1.450/1.582 đích có ảnh, gồm 246/371 đích ngoài tám ô. Sau check_answer, service gắn ảnh theo nguồn hợp lệ/canonical/parent/source_ids, không thêm công cụ/model. Cache giữ metadata; web hiển thị toàn bộ ảnh của response ngay từ đầu và giữ dialog phóng to, thiếu ảnh vẫn giữ chữ. [Hợp đồng](answer-images.md), [quy trình và ngoại lệ](image-catalog.md), kiểm chứng mới (báo cáo đã gỡ, còn trong Git `96a7556`). Ảnh khu vực không phải vị trí nhặt; ảnh vị trí chưa triển khai.
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
@@ -36,7 +36,7 @@ Quy ước màu dùng chung: **hồng viền đậm, khung nét đứt "AGENT"**
 
 ### Đoạn nào là agent?
 
-Từ Phần C ([roadmap.md](roadmap.md#phần-c--agent-điều-phối-model-tự-chọn-công-cụ)), chat là **agentic RAG một agent**: OpenAI đọc câu hỏi, **tự quyết** gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào đủ bằng chứng để trả lời. Server **không có router, planner hay regex đoán ý câu hỏi**; nó chỉ chạy đúng công cụ agent gọi, giữ ngân sách request và đối chiếu trích dẫn.
+Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat là **agentic RAG một agent**: OpenAI đọc câu hỏi, **tự quyết** gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào đủ bằng chứng để trả lời. Server **không có router, planner hay regex đoán ý câu hỏi**; nó chỉ chạy đúng công cụ agent gọi, giữ ngân sách request và đối chiếu trích dẫn.
 
 | | Phần | File | Ai quyết định? |
 |---|---|---|---|
@@ -157,7 +157,7 @@ flowchart LR
 - Dữ liệu được nạp trước bằng `make ingest` và `make index` (sơ đồ 3), không nằm trên đường xử lý câu hỏi.
 - Mọi cổng chỉ mở trên `127.0.0.1`, riêng web có thể mở LAN bằng `WEB_BIND=0.0.0.0` ([frontend.md](frontend.md)).
 - Redis dùng cache đáp án chat đã kiểm nguồn, TTL mặc định 10 phút, ngoài kiểm kết nối; `rate_limit.py` còn trống. Cache hit bỏ qua agent, trả 0 lượt/0 HTTP. [Luồng cache và đo hiệu năng](chat-performance.md).
-- Đọc thực thể với nhiều nhóm section lấy luân phiên giữa các nhóm trong cùng limit; prompt hướng dẫn chọn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Không thêm lượt OpenAI hoặc suy đoán ý câu hỏi ở server. [Đo độ phủ section](chat-section-coverage-evaluation.json).
+- Đọc thực thể với nhiều nhóm section lấy luân phiên giữa các nhóm trong cùng limit; prompt hướng dẫn chọn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Không thêm lượt OpenAI hoặc suy đoán ý câu hỏi ở server. Đo độ phủ section (báo cáo đã gỡ, còn trong Git `96a7556`).
 - `bot/` mới có khung thư mục, các file mã nguồn đang rỗng.
 - Lệnh chạy: [makefile.md](makefile.md). Cấu hình cổng: [docker-compose.yml](../docker-compose.yml).
 
@@ -241,7 +241,7 @@ Các khối trong tầng RAG:
 
 Schema request/response (`ChatRequest`, `ChatResponse`, `StatRow`, `Source`) nằm ở `app/api/schemas/`. Hàm xử lý chữ dùng chung nằm ở `app/text.py`, không phụ thuộc module nào khác của dự án nên tầng nào cũng dùng được.
 
-Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#kiến-trúc--sửa-dần)):
+Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#việc-còn-mở)):
 
 | # | Vi phạm | Hướng sửa |
 |---|---|---|
@@ -397,7 +397,7 @@ flowchart TD
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
 | `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids, source_translations (toàn văn dịch tiếng Việt) |
 
-Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](roadmap.md#phần-c--agent-điều-phối-model-tự-chọn-công-cụ).
+Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](decisions.md#chat-agentic-rag-một-agent).
 
 ---
 
@@ -498,7 +498,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; entity_images 1.730 dòng (1.729 approved, một rejected, 03/12/2026). Hai lần import đợt mới không đổi bốn bảng kiến thức. `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md), [kết quả nhập mới](extra-image-catalog-evaluation.json).
+Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; entity_images 1.730 dòng (1.729 approved, một rejected, 03/12/2026). Hai lần import đợt mới không đổi bốn bảng kiến thức. `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md), kết quả nhập mới (báo cáo đã gỡ, còn trong Git `96a7556`).
 
 ---
 
@@ -564,8 +564,8 @@ Bộ câu: [retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.
 
 ## Chẩn đoán kết quả model không hợp lệ
 
-Bước log 502 ngày 02/12/2026: generator._post cập nhật last_model trong ContextVar ChatMetrics cho từng HTTP; rag/agent/loop ghi agent_output_error ở nhánh thiếu function_call hoặc FinalAnswer validation lỗi. Trường validation đi qua allowlist schema, tên khóa lạ bị che, tối đa 20 lỗi; không log nội dung đầu ra. API/status/cache/retry/luồng RAG và trần ba lượt không đổi, final_answer sai vẫn kết thúc ngay. [Runbook](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), [423 unit và kiểm Docker](agent-output-diagnostics-evaluation.json).
+Bước log 502 ngày 02/12/2026: generator._post cập nhật last_model trong ContextVar ChatMetrics cho từng HTTP; rag/agent/loop ghi agent_output_error ở nhánh thiếu function_call hoặc FinalAnswer validation lỗi. Trường validation đi qua allowlist schema, tên khóa lạ bị che, tối đa 20 lỗi; không log nội dung đầu ra. API/status/cache/retry/luồng RAG và trần ba lượt không đổi, final_answer sai vẫn kết thúc ngay. [Runbook](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026), 423 unit và kiểm Docker (báo cáo đã gỡ, còn trong Git `96a7556`).
 
-Cập nhật giao diện ảnh 02/12/2026: AnswerImages chỉ render ảnh/caption/link nguồn, ẩn dòng credit ở thẻ và dialog theo yêu cầu. Metadata ghi công vẫn đi qua API/cache/parser; không đổi tầng backend, dữ liệu, lượt model hoặc source_revision của backend. [Kiểm chứng](image-credit-display-evaluation.json).
+Cập nhật giao diện ảnh 02/12/2026: AnswerImages chỉ render ảnh/caption/link nguồn, ẩn dòng credit ở thẻ và dialog theo yêu cầu. Metadata ghi công vẫn đi qua API/cache/parser; không đổi tầng backend, dữ liệu, lượt model hoặc source_revision của backend. Kiểm chứng (báo cáo đã gỡ, còn trong Git `96a7556`).
 
-Hộp nguồn 03/12/2026: AnswerBody → MarkdownAnswer/CitedText chọn Source.id của lượt đang đọc → SourceDialog hiển thị text/link có sẵn. State và dialog thuộc frontend, không gọi thêm backend/model. SourceList đã bỏ khỏi MessageList theo yêu cầu mới, SourceContent vẫn hiển thị bản dịch. Hộp nguồn bỏ ×, bấm ngoài/Escape đóng. [Hành vi và kiểm chứng mới](citation-outside-evaluation.json).
+Hộp nguồn 03/12/2026: AnswerBody → MarkdownAnswer/CitedText chọn Source.id của lượt đang đọc → SourceDialog hiển thị text/link có sẵn. State và dialog thuộc frontend, không gọi thêm backend/model. SourceList đã bỏ khỏi MessageList theo yêu cầu mới, SourceContent vẫn hiển thị bản dịch. Hộp nguồn bỏ ×, bấm ngoài/Escape đóng. Hành vi và kiểm chứng mới (báo cáo đã gỡ, còn trong Git `96a7556`).

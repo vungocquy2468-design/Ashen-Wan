@@ -2,7 +2,7 @@
 
 **Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt/lần chạy; service bắt đầu lại một lần khi thiếu thông tin/nguồn, tổng tối đa sáu lượt/câu. Không bắt đầu lại vì lỗi API. [Hợp đồng](chat-restart.md). Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
 
-**Ảnh trong response (02/12/2026, bước 4):** backend gắn metadata images sau khi kiểm nguồn, dựa trên entity/canonical/parent đã có. Đây không phải công cụ/lượt nhà cung cấp cũ mới và không chạy embedding/vector cho ảnh. Cache hit giữ ảnh với 0 lượt/0 HTTP nhà cung cấp cũ. [Hợp đồng](answer-images.md), [kiểm chứng](chat-images-evaluation.json). Gallery còn chờ bước 5.
+**Ảnh trong response (02/12/2026, bước 4):** backend gắn metadata images sau khi kiểm nguồn, dựa trên entity/canonical/parent đã có. Đây không phải công cụ/lượt nhà cung cấp cũ mới và không chạy embedding/vector cho ảnh. Cache hit giữ ảnh với 0 lượt/0 HTTP nhà cung cấp cũ. [Hợp đồng](answer-images.md), kiểm chứng (báo cáo đã gỡ, còn trong Git `96a7556`). Gallery còn chờ bước 5.
 
 Tài liệu tổng hợp nội dung của 5 ảnh chụp cuộc trao đổi, kèm các điều kiện đã kiểm chứng với code và backend đang chạy ngày 01/12/2026. Các ví dụ dưới đây minh họa cách hệ thống có thể hoạt động, không phải lộ trình cố định nhà cung cấp cũ bắt buộc chọn.
 

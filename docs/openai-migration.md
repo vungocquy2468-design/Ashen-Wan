@@ -71,7 +71,7 @@ Không chạy cả bộ 44 câu trả phí hoặc judge thật. Các số đo c�
 
 ## Dọn workspace theo yêu cầu tiếp theo — 04/12/2026
 
-Code/test/comment/hướng dẫn và tên file hiện tại đã dọn định danh provider trước đây. Tài liệu/báo cáo lịch sử dùng nhãn trung tính, giữ số đo; không coi số đo trước migration là kết quả OpenAI. Hai prompt giữ nguyên byte so với hash trước migration. 474 unit backend/13 web test/build đạt; backend/web đã build và nạp lại, hash source runtime khớp host, health 200. Không gọi API model trong đợt dọn; lịch sử commit được giữ. [Báo cáo dọn workspace](provider-cleanup-evaluation.json).
+Code/test/comment/hướng dẫn và tên file hiện tại đã dọn định danh provider trước đây. Tài liệu/báo cáo lịch sử dùng nhãn trung tính, giữ số đo; không coi số đo trước migration là kết quả OpenAI. Hai prompt giữ nguyên byte so với hash trước migration. 474 unit backend/13 web test/build đạt; backend/web đã build và nạp lại, hash source runtime khớp host, health 200. Không gọi API model trong đợt dọn; lịch sử commit được giữ. Báo cáo dọn workspace (báo cáo đã gỡ, còn trong Git `96a7556`).
 
 ## SDK Python chính thức — 05/12/2026
 

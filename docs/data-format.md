@@ -16,7 +16,7 @@ Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm t
 | users | user_id | Tài khoản Google/Discord: mã tài khoản phía nhà cung cấp (duy nhất theo provider), tên hiển thị, ảnh đại diện, `role` user/admin (mặc định user). Không lưu email | 0 (migration e3a7d5c2f108) |
 | sessions | token_hash | Phiên đăng nhập: chỉ mã băm SHA-256 của cookie, hạn dùng; FK đến users, xóa tài khoản thì xóa phiên | 0 |
 
-Bước 4 bổ sung images vào ChatResponse/cache bằng metadata của bảng này và source_ids đã kiểm; không lưu byte/base64 trong Redis hoặc embedding ảnh. Nguồn text và bốn bảng game giữ nguyên. [Hợp đồng API](answer-images.md), [kiểm bước 4](chat-images-evaluation.json).
+Bước 4 bổ sung images vào ChatResponse/cache bằng metadata của bảng này và source_ids đã kiểm; không lưu byte/base64 trong Redis hoặc embedding ảnh. Nguồn text và bốn bảng game giữ nguyên. [Hợp đồng API](answer-images.md), kiểm bước 4 (báo cáo đã gỡ, còn trong Git `96a7556`).
 
 ID nguồn được giữ nguyên. Khóa thực thể luôn gồm cả tên bảng và ID. Foreign key kiểm tra cha/canonical, chủ sở hữu chunk/facts và hai đầu quan hệ. Các liên kết cha/canonical được kiểm tra cuối transaction để không phụ thuộc thứ tự CSV.
 

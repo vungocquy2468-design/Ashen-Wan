@@ -2,7 +2,7 @@
 
 **Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
 
-**Hiện tại 03/12/2026:** đã khảo sát toàn bộ 1.582 thực thể gốc thuộc 24 bảng, có ảnh đã duyệt cho 1.450 thực thể. Đợt ngoài tám ô bổ sung 391 ánh xạ cho 246/371 đích; 125 đích mới chưa có ảnh phù hợp. [Kiểm chứng mới](extra-image-catalog-evaluation.json). Phần dưới ghi riêng kết quả tám nhóm ngày 02/12 và đợt mở rộng ngày 03/12; các số đo cũ là lịch sử.
+**Hiện tại 03/12/2026:** đã khảo sát toàn bộ 1.582 thực thể gốc thuộc 24 bảng, có ảnh đã duyệt cho 1.450 thực thể. Đợt ngoài tám ô bổ sung 391 ánh xạ cho 246/371 đích; 125 đích mới chưa có ảnh phù hợp. Kiểm chứng mới (báo cáo đã gỡ, còn trong Git `96a7556`). Phần dưới ghi riêng kết quả tám nhóm ngày 02/12 và đợt mở rộng ngày 03/12; các số đo cũ là lịch sử.
 
 Ngày 02/12/2026, nhánh codex/answer-images. Người dùng chọn **toàn bộ đối tượng trong cả tám nhóm**, không giới hạn ba mẫu/nhóm. Chỉ commit khi người dùng yêu cầu rõ ràng.
 
@@ -76,7 +76,7 @@ Không gắn ảnh thay thế cho bảy trường hợp:
 | Spears of the Church Sigil | Đường dẫn ảnh nguồn chứa None, trả 404 |
 | Londor Pale Shade | HTML ảnh chính hỏng, không có candidate hợp lệ |
 
-Đã thử lại lỗi 503 và lỗi lock file Windows bằng cơ chế chạy tiếp; các trường hợp tạm thời đã khôi phục. Không sửa categories_vs1 hoặc đoán URL cho các nguồn hỏng. [Coverage theo thực thể](../data/media/reports/catalog.json), [quyết định duyệt](../data/media/reports/review-decisions.json), [tóm tắt duyệt](../data/media/reports/visual-review.json), [báo cáo kiểm chứng](image-catalog-evaluation.json).
+Đã thử lại lỗi 503 và lỗi lock file Windows bằng cơ chế chạy tiếp; các trường hợp tạm thời đã khôi phục. Không sửa categories_vs1 hoặc đoán URL cho các nguồn hỏng. [Coverage theo thực thể](../data/media/reports/catalog.json), [quyết định duyệt](../data/media/reports/review-decisions.json), [tóm tắt duyệt](../data/media/reports/visual-review.json), báo cáo kiểm chứng (báo cáo đã gỡ, còn trong Git `96a7556`).
 
 Kiểm cuối: 415 unit/11 integration PostgreSQL+Redis, web 13 test/build đạt. Runtime API/tools/DB/Redis/file thật với model giả lập kiểm từng nhóm, nhiều nhóm, canonical/parent, loại citation và cache; câu tám nhóm có chín ảnh trong ba lượt, hit 0 lượt/0 HTTP. Browser production preview/Docker ở 320/390/768/1440px kiểm 4→9→4, phóng to/focus, nguồn/chú thích và không tràn. Không gọi Google hoặc dùng fixture để đánh giá chất lượng model thật. Không stage/commit/push.
 
@@ -88,7 +88,7 @@ Giữ hợp đồng kind=entity hiện tại. Không biến ảnh vật phẩm/p
 
 [Báo cáo chín trang nguồn](../data/media/reports/location-source-audit.json) ghi rõ hai link bản đồ bên ngoài chưa truy cập/xác minh được. Ảnh vị trí chưa triển khai; muốn làm tiếp cần nguồn ảnh đáng tin và hợp đồng gắn ảnh với chunk/section/địa điểm cụ thể.
 
-Tham chiếu: [hợp đồng ảnh](answer-images.md), [quy trình dữ liệu](../data/media/README.md), [checklist](../tasks/todo.md).
+Tham chiếu: [hợp đồng ảnh](answer-images.md), [quy trình dữ liệu](../data/media/README.md).
 
 ## 03/12/2026 — Toàn bộ nhóm ngoài tám ô
 
@@ -133,8 +133,8 @@ Bảy enemies: Havel the Rock, Londor Pale Shade, Sword Master, Unkindled Appren
 
 455 unit và 11 integration PostgreSQL/Redis đạt, không skip; acceptance yêu cầu báo cáo phủ chính xác mọi canonical gốc trong CSV. Bản rà soát trước merge bổ sung [snapshot 1.582 khóa gốc](../backend/tests/fixtures/image_catalog_roots.json) để test chạy được khi CSV local-only không có trong checkout: vẫn đối chiếu đủ tập khóa, đồng thời kiểm hash và tập khóa CSV khi dữ liệu hiện diện. Tái hiện trước sửa không có CSV: một test lỗi/sáu đạt; sau sửa bảy đạt. Đã chứng minh test đỏ trước thay đổi cho bảng mới/bố cục/redirect/đúng hàng ending/coverage. Import hai lần không trùng và giữ nguyên bốn bảng kiến thức, 49 CSV nguồn. Bộ runtime Docker 24 ca với HTTP model giả lập kiểm chín nhóm có ảnh, tám nhóm/10 ảnh trong ba lượt, khử lặp, citation bị loại, tám ca thiếu ảnh vẫn giữ chữ, Fire Keeper và cache miss/hit/bypass; media hash/ETag 304 đúng. Cache version answer-images-extra-v1-20261203, chỉ thay dòng cấu hình này, không xóa cache người dùng. Backend đã build/tạo lại, năm file source local/runtime khớp và năm service healthy.
 
-Browser web Docker ở 1440/390px với response từ luồng API thật/model giả lập và file ảnh thật: 4→10→4, chỉ tải bốn ảnh ban đầu, nguồn/caption, phóng to/Escape/Enter/focus, không credit/tràn/lỗi console. Đã xem screenshot modal 390px. Không đổi frontend, không chạy lại web unit/build của đợt trước. **0 Google HTTP**; không dùng mock để kết luận chất lượng dịch/model thật hoặc latency sản phẩm. Ảnh khu vực vẫn kind=entity, chưa phải vị trí nhặt vật phẩm. [Bằng chứng](extra-image-catalog-evaluation.json).
+Browser web Docker ở 1440/390px với response từ luồng API thật/model giả lập và file ảnh thật: 4→10→4, chỉ tải bốn ảnh ban đầu, nguồn/caption, phóng to/Escape/Enter/focus, không credit/tràn/lỗi console. Đã xem screenshot modal 390px. Không đổi frontend, không chạy lại web unit/build của đợt trước. **0 Google HTTP**; không dùng mock để kết luận chất lượng dịch/model thật hoặc latency sản phẩm. Ảnh khu vực vẫn kind=entity, chưa phải vị trí nhặt vật phẩm. Bằng chứng (báo cáo đã gỡ, còn trong Git `96a7556`).
 
 ## UI cập nhật sau danh mục — 03/12/2026
 
-Theo yêu cầu mới, web hiện toàn bộ ảnh của response ngay từ đầu, bỏ Xem thêm/Thu gọn; API vẫn tối đa 10, metadata và phạm vi thu/duyệt giữ nguyên. Những kết quả 4→N→4 trong các đợt cũ là lịch sử. [Kiểm chứng UI mới](all-answer-images-evaluation.json).
+Theo yêu cầu mới, web hiện toàn bộ ảnh của response ngay từ đầu, bỏ Xem thêm/Thu gọn; API vẫn tối đa 10, metadata và phạm vi thu/duyệt giữ nguyên. Những kết quả 4→N→4 trong các đợt cũ là lịch sử. Kiểm chứng UI mới (báo cáo đã gỡ, còn trong Git `96a7556`).
