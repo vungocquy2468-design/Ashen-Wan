@@ -1,8 +1,6 @@
 # Triển khai lên VPS
 
-Nhật ký từng bước lần đưa lên https://ashenwan.io.vn (06/12/2026), kèm giải thích và so sánh hai cách đưa dữ liệu: [vps-walkthrough.md](vps-walkthrough.md).
-
-05/12/2026, nhánh `codex/deploy`. **Trạng thái:** cấu hình đã làm và chạy thử production trên máy (kiểm chứng ở cuối); chưa có VPS/tên miền thật.
+Đang chạy tại https://ashenwan.io.vn. Nhật ký từng bước lần đưa lên đầu tiên (06/12/2026), kèm so sánh hai cách đưa dữ liệu: [vps-walkthrough.md](vps-walkthrough.md).
 
 ## Kiến trúc production
 
@@ -148,15 +146,6 @@ Bản sao lưu nằm trên cùng VPS. Thỉnh thoảng nên chép một bản v�
 - **Đổi mật khẩu PostgreSQL sau khi volume đã tạo:** sửa `.env` không có tác dụng. Phải đổi bằng `ALTER USER` trong psql.
 - **Thay dữ liệu hoặc index trên VPS:** tăng `CHAT_CACHE_VERSION` rồi chạy `make prod-up`.
 
-## Kiểm chứng — 05/12/2026
+## Đã kiểm khi chạy thử production trên máy
 
-Chạy stack production trên máy Windows với `SITE_ADDRESS=localhost`, cổng 8080/8443, `AUTH_MODE=production`, `AUTH_COOKIE_SECURE=true`, `GUEST_CLIENT_KEY=ip`, `TRUSTED_PROXY_HOPS=1`:
-- `make config` (dev, GPU, prod) và `make prod-config` đạt. Image web production 159 MB. 5 service healthy.
-- HTTPS 200 có đủ HSTS, nosniff, X-Frame-Options, Referrer-Policy. Đường SPA `/admin/accounts` trả `index.html`. `/assets/*.js` có `immutable`. HTTP 308 sang HTTPS. `/api/health` 200. `/docs` không lộ Swagger.
-- Discord login trả 303 với `redirect_uri=https://localhost:8443/api/auth/discord/callback` và cookie `__Host-ashen_oauth; Secure; HttpOnly`.
-- Gửi `X-Forwarded-For: 6.6.6.6` giả: log vẫn ghi IP thật đã che (`172.20.x.x`). Điền sẵn bộ đếm ngày của IP đó: `/api/chat` trả 429 `guest_daily_limit` kèm Retry-After, không gọi agent (`requests=?`).
-- RAM như mục trên. Lần đầu đặt backend 2,5 GB thì chạm trần (`memory.peak` bằng giới hạn), nên nâng lên 4 GB. Không có sự kiện OOM.
-- `make backup` tạo bản 224 MB. Khôi phục vào một project Docker tạm (volume trống, cổng riêng) cho kết quả giống bản gốc: 34.676 chunk, 2 user, migration `d4f8a1c6e295`, 34.676 điểm Qdrant. Project tạm đã xóa và máy đã trả về `make dev`.
-- Không gọi OpenAI.
-
-Chưa kiểm: Let's Encrypt với tên miền thật, IP công cộng thật trên Linux, `make prod-model` trên VPS.
+Stack production chạy được với `SITE_ADDRESS=localhost` (cổng 8080/8443): HTTPS có HSTS/nosniff/X-Frame-Options/Referrer-Policy, HTTP 308 sang HTTPS, đường SPA trả `index.html`, `/docs` không lộ Swagger; cookie `__Host-` Secure/HttpOnly; `X-Forwarded-For` giả bị bỏ với `TRUSTED_PROXY_HOPS=1`. Backend cần trần RAM 4 GB (2,5 GB chạm trần). `make backup` rồi khôi phục vào volume trống cho cùng số chunk/điểm Qdrant.

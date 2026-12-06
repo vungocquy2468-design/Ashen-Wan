@@ -194,6 +194,7 @@ def find_entity_chunks(connection, name, table_name=None, section_groups=(), lim
 
     section_groups lọc theo nhóm section cấp đầu ('dialogue' gồm cả 'dialogue > When first met').
     Nhiều nhóm: lấy lần lượt một chunk mỗi nhóm trước khi lấy chunk thứ hai, vẫn giữ limit.
+    Không hoặc một nhóm: xoay vòng theo bảng (bosses rồi bosses_stats...) theo cùng cách.
     """
     statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
         chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
@@ -205,18 +206,21 @@ def find_entity_chunks(connection, name, table_name=None, section_groups=(), lim
     groups = tuple(dict.fromkeys(section_groups))
     if groups:
         statement = statement.where(SECTION_GROUP.in_(groups))
+    # ng/variant: dòng chỉ số boss/enemy/NPC đều có unit_index 0; không sắp thì NG0 có thể bị limit cắt.
     chunk_order = [func.coalesce(func.nullif(chunks.c.metadata[field].astext, "").cast(Integer), 0)
-                   for field in ("unit_index", "unit_part", "chunk_index")]
-    order = (chunks.c.table_name, *chunk_order, chunks.c.chunk_id)
-    if len(groups) > 1:
-        # Dialogue can occupy the whole budget; rank within groups before applying the limit.
-        ranked = statement.add_columns(SECTION_GROUP.label("section_group"), func.row_number().over(
-            partition_by=SECTION_GROUP, order_by=order).label("section_rank")).subquery()
-        priority = case({group: index for index, group in enumerate(groups)}, value=ranked.c.section_group)
-        statement = select(*(ranked.c[column.key] for column in chunks.c), ranked.c.facts).order_by(
-            ranked.c.section_rank, priority, ranked.c.chunk_id)
-    else:
-        statement = statement.order_by(*order)
+                   for field in ("unit_index", "unit_part", "chunk_index", "ng")]
+    order = (chunks.c.table_name, *chunk_order, func.coalesce(chunks.c.metadata["variant"].astext, ""),
+             chunks.c.chunk_id)
+    # Một nhóm có thể chiếm hết limit (dialogue; hay 11 section của bosses che bosses_stats chứa souls/HP),
+    # nên xếp hạng trong từng nhóm trước khi cắt. Nhiều section: nhóm theo section, còn lại theo bảng.
+    by_section = len(groups) > 1
+    group = SECTION_GROUP if by_section else chunks.c.table_name
+    ranked = statement.add_columns(group.label("rank_group"), func.row_number().over(
+        partition_by=group, order_by=order).label("section_rank")).subquery()
+    priority = (case({group: index for index, group in enumerate(groups)}, value=ranked.c.rank_group)
+                if by_section else ranked.c.rank_group)
+    statement = select(*(ranked.c[column.key] for column in chunks.c), ranked.c.facts).order_by(
+        ranked.c.section_rank, priority, ranked.c.chunk_id)
     return [dict(row) for row in connection.execute(statement.limit(limit)).mappings()]
 
 
