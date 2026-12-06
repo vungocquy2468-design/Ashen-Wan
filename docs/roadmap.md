@@ -1,6 +1,13 @@
 # Lộ trình cải tiến tra cứu và Agentic RAG
 
-| Hiện tại: cấu hình triển khai VPS — 05/12 | Trạng thái | Kết quả |
+| Hiện tại: souls/chỉ số boss trong get_entity — 07/12 | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Nhánh riêng | ☑ | codex/entity-stats từ develop 369ea2a |
+| Lỗi | ☑ | "Pontiff Sulyvahn rơi ra bao nhiêu souls" → thông báo cần làm rõ sau 2 lần chạy (4 request): `get_entity` không section trả 5 chunk `bosses`, không có `bosses_stats` |
+| Sửa | ☑ | `find_entity_chunks` xoay vòng theo bảng khi không/một section; dòng chỉ số xếp theo NG/variant; mô tả `sections` nêu nhóm `stats` cho souls/HP |
+| Kiểm chứng | ☑ | Unit 648 passed; integration 92 passed, 10 skip (Qdrant), 2 test mới trượt trên code cũ; hỏi lại một lần: "Ở NG … 28.000 souls", 3 request, không bắt đầu lại (một lần chạy, chưa kết luận về số lượt). Chưa chạy `make evaluate-chat` (tốn phí) |
+
+| Trước đó: cấu hình triển khai VPS — 05/12 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Nhánh riêng | ☑ | codex/deploy từ develop be458f4 |
 | Production | ☑ | `docker-compose.prod.yml`: web thành Caddy (build tĩnh, HTTPS Let's Encrypt, /api → backend), chỉ mở 80/443, restart + giới hạn RAM; `.env.production.example` (production auth, `GUEST_CLIENT_KEY=ip`, `TRUSTED_PROXY_HOPS=1`) |

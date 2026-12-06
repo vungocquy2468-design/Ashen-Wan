@@ -1156,3 +1156,17 @@ Sau khi cài lại Windows, `make restore` chạy từ PowerShell lỗi `execvpe
 ## Bước tiếp theo — sau cài lại Windows 07/12/2026
 
 Máy local chạy lại: Make 4.4.1 (winget ezwinports.make), Git `usr/bin` ở cuối PATH người dùng, dữ liệu từ backups/20261206-103453. Chưa chạy `make backup` thật sau khi sửa (chỉ kiểm `make restore` tới bước kiểm tra file). Còn lại như mục trước: gộp/push sửa iPhone cũ rồi `git pull` + `make prod-up` trên VPS, eKYC tên miền. Không tự gọi model trả phí.
+
+## 07/12/2026 — get_entity không section phải thấy cả bảng chỉ số
+
+Câu "Pontiff Sulyvahn rơi ra bao nhiêu souls" trả thông báo cần làm rõ sau hai lần chạy (trace `ce678e3cb59b4e35`, 4 request). Dữ liệu có đủ (`bosses_stats`: NG 28.000 souls). Chạy lại công cụ trong container: `get_entity` không section trả 5 chunk đều thuộc `bosses` vì truy vấn xếp theo tên bảng rồi mới LIMIT, Pontiff có 11 section ở `bosses`; `sections=["item_drops"]` chỉ có "Soul of Pontiff Sulyvahn"; `sections=["stats"]` có souls nhưng NG lộn xộn (unit_index đều 0, rồi theo chunk_id).
+
+**Thay đổi.** Theo quy tắc một chunk mỗi nhóm đã có: không/một section thì nhóm theo bảng (bosses, bosses_stats, bosses…); nhiều section giữ nhóm theo section. Khóa sắp trong nhóm thêm `ng` và `variant`. Mô tả `sections` của `get_entity`/`find_entity` nêu souls/HP/poise theo NG ở nhóm `stats`, `item_drops` chỉ là vật phẩm. Không thêm router hay đoán ý; prompt giữ nguyên.
+
+**Đánh đổi.** Với limit 5, thực thể có bảng chỉ số đi kèm nhận 3 chunk mô tả thay vì 5 (mất ví dụ item_drops/moveset ở lượt không chọn section); agent vẫn chọn section cụ thể khi cần.
+
+**Đo.** Unit 648 passed; integration 92 passed, 10 skip; hai test mới (Pontiff) trượt trên code cũ. Hỏi lại một lần qua web: trả 28.000 souls ở NG có nguồn, 3 request, 1 lần chạy. Một lần chạy model không đủ kết luận về số lượt. `make evaluate` không đo `get_entity` nên không chạy; `make evaluate-chat` (44 câu, tốn phí) chưa chạy.
+
+## Bước tiếp theo — sau souls/chỉ số boss 07/12/2026
+
+Nhánh codex/entity-stats chờ người dùng xem và đồng ý gộp vào develop. Nên chạy `make evaluate-chat` (tốn phí, 44 câu) trước khi gộp để chắc không làm hỏng ca khác. Chưa đăng nhập GitHub trên máy mới (cần `gh auth login` để push). Bản sửa Makefile backup/restore (cài lại Windows) nằm chung trong thay đổi chưa commit. Chưa tăng `CHAT_CACHE_VERSION` (dữ liệu không đổi; câu trả lời cũ trong cache vẫn có thể dùng lại). Không tự gọi model trả phí.
