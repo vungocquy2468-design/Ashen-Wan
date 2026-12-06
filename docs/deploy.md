@@ -90,6 +90,10 @@ scp -i $HOME\.ssh\ashen-wan-prod -r backups\<thời-điểm> data\media root@<IP
 
 Model có hai cách: chép `models\` (1,2 GB) theo cùng cách như trên, hoặc để VPS tự tải bằng `make prod-model`.
 
+Video nền màn vào (`web/public/videos/login.webm`, `login.mp4`, ~36 MB) không có trong Git: chép riêng lên `~/Ashen-Wan/web/public/videos/` rồi `make prod-up` để build vào image web; thiếu thì màn vào dùng ảnh tĩnh. `git pull` không xóa hai file này. Video cắt từ trailer DS3, không có giấy phép dùng lại; người dùng chọn đưa lên web công khai (06/12).
+
+Không nên `make ingest` + `make index` trên VPS: đo 06/12 trên 2 vCPU chỉ ~0,6 vector/giây, tức ~15–18 giờ cho 34.676 chunk; sao lưu/khôi phục mất vài phút và giữ đúng dữ liệu đã đánh giá.
+
 **Trên VPS:**
 
 ```bash
