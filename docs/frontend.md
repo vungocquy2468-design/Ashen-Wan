@@ -109,7 +109,7 @@ index.html                                      ← HTML, favicon PNG và nạp 
         └── src/pages/ChatPage.tsx               ← Ghép sidebar, vùng chat, ô nhập và hộp giới thiệu
             ├── src/hooks/useChat.ts             ← Giữ cuộc trò chuyện và request đang chạy; newId() tạo mã
             │   ├── src/api/chat.ts              ← askQuestion(query, {signal, history}), chatHistory(), kiểm tra JSON
-            │   │   ├── src/api/client.ts        ← apiRequest(), header X-Visitor-Id, timeout, ánh xạ lỗi HTTP
+            │   │   ├── src/api/client.ts        ← apiRequest(), header X-Visitor-Id, timeout (api/abort.ts), ánh xạ lỗi HTTP
             │   │   └── src/api/types.ts         ← Hợp đồng ChatResponse/Source/StatRow/HistoryTurn
             │   └── src/api/types.ts             ← Conversation/Turn cho trạng thái giao diện
             ├── src/components/Sidebar.tsx       ← Chọn cuộc trò chuyện hoặc tạo mới
@@ -284,3 +284,11 @@ File trong đợt này:
 - Tài liệu: docs/frontend.md, docs/code-guide.md, docs/roadmap.md, docs/decisions.md, tasks/plan.md, tasks/todo.md, docs/history-session/2026-12-04-05-ke-hoach-google-oauth.md và docs/history-session/README.md.
 
 Giữ nhánh codex/google-login và các thay đổi OAuth đang có; chưa commit/gộp/push.
+
+## Lỗi "AbortSignal.any is not a function" trên iPhone — 06/12/2026
+
+Người dùng mở https://ashenwan.io.vn trong trình duyệt của Messenger trên iPhone, hỏi thì nhận lỗi `AbortSignal.any is not a function`. `apiRequest()` gộp nút Dừng và giới hạn 500 giây bằng `AbortSignal.any` (Safari ≥ 17.4); auth/admin dùng `AbortSignal.timeout` (Safari ≥ 16). WebView iOS cũ hơn không có nên mọi câu hỏi đều lỗi trước khi gửi.
+
+Sửa: `web/src/api/abort.ts` có `timeoutSignal(ms, outer?)` dựng bằng `AbortController` + `setTimeout` (có ở mọi trình duyệt), hủy theo tín hiệu ngoài và giữ lý do, hết giờ thì báo `DOMException` tên `TimeoutError` như trước để `useChat` vẫn hiện "Chờ quá lâu". `apiRequest()` gỡ bộ hẹn giờ/listener sau khi xong. Không thêm polyfill hoặc thư viện.
+
+Kiểm: `tests/abort.test.ts` (4 test, có mô phỏng trình duyệt không có `AbortSignal.any`), 36 web test, `tsc --noEmit`, Vite build; bundle không còn `AbortSignal.any`/`AbortSignal.timeout`. Không gọi OpenAI.

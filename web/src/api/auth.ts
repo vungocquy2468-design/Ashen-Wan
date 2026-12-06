@@ -1,3 +1,5 @@
+import { timeoutSignal } from './abort.ts';
+
 export interface Account {
   user_id: string;
   display_name: string;
@@ -10,7 +12,7 @@ export interface AuthConfig { google_enabled: boolean; discord_enabled: boolean;
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`/api/auth/${path}`, { ...init, credentials: 'same-origin', cache: 'no-store',
-    signal: AbortSignal.timeout(10000) });
+    signal: timeoutSignal(10_000).signal });
   if (!response.ok && !(path === 'me' && response.status === 401)) {
     throw new Error('Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.');
   }

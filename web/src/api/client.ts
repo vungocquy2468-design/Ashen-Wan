@@ -1,3 +1,5 @@
+import { timeoutSignal } from './abort.ts';
+
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
 
 export class ChatAccessError extends Error {}
@@ -29,8 +31,13 @@ const GUEST_LIMITS: Record<string, string> = {
 };
 
 export async function apiRequest(path: string, init: RequestInit = {}): Promise<unknown> {
-  const timeout = AbortSignal.timeout(500_000); // 3 lượt × (120s + 30s dự phòng retry), còn thời gian tra cứu.
-  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+  // 3 lượt × (120s + 30s dự phòng retry), còn thời gian tra cứu.
+  const { signal, clear } = timeoutSignal(500_000, init.signal);
+  try { return await send(path, init, signal); }
+  finally { clear(); }
+}
+
+async function send(path: string, init: RequestInit, signal: AbortSignal): Promise<unknown> {
   const headers = new Headers(init.headers);
   headers.set('X-Visitor-Id', VISITOR_ID);
   let response: Response;

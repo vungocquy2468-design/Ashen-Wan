@@ -1,3 +1,5 @@
+import { timeoutSignal } from './abort.ts';
+
 export interface ManagedAccount {
   user_id: string;
   display_name: string;
@@ -52,7 +54,7 @@ function action(value: unknown): AdminAction {
 
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`/api/admin${path}`, { ...init, credentials: 'same-origin',
-    cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    cache: 'no-store', signal: timeoutSignal(10_000).signal });
   if (response.status === 401 || response.status === 403) {
     throw new AdminAccessError('Phiên hoặc quyền quản trị đã thay đổi. Vui lòng kiểm tra lại tài khoản.');
   }
