@@ -124,6 +124,8 @@ export default function ChatPage({ account, onAccountAction, accountBusy, accoun
       <h2 id="about-title">Về Ashen Wan</h2>
       <p>Kho hỏi đáp về Dark Souls III: nhân vật, vật phẩm, trang bị và thế giới Lothric. Câu trả lời được tổng hợp từ tư liệu đã nhập và kèm nguồn để bạn đối chiếu.</p>
       <p>Chat bằng tài khoản Google, Discord hoặc với tư cách khách (nếu được bật). Lịch sử chỉ nằm trong phiên đang mở và mất khi tải lại trang; chưa đồng bộ giữa các thiết bị.</p>
+      <p>Ashen Wan bắt đầu từ nhu cầu học hỏi. Khi lên đời máy gaming, tôi được anh em trong kênh Discord Homelander giới thiệu vài tựa game. Chơi hết game này đến game khác, tới Dark Souls III thì tôi mê hình ảnh, lối chơi lẫn phong cảnh của game.</p>
+      <p>Nền tảng cốt lõi là dự án <a href="https://github.com/vungocquy2468-design/Index-Beast" target="_blank" rel="noopener noreferrer">Index-Beast</a> của nhóm 4 Hollows, nơi tôi đã học hỏi rất nhiều.</p>
       <p>Dự án cộng đồng, không phải sản phẩm chính thức của FromSoftware hoặc Bandai Namco.</p>
       <form method="dialog"><button type="submit">Trở lại ngọn lửa</button></form>
     </dialog>

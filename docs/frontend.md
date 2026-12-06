@@ -2,6 +2,8 @@
 
 **Log thao tác, số câu hỏi, lọc tài khoản, bỏ cột role — 05/12/2026, nhánh `codex/admin-audit-usage`:** admin xem lịch sử khóa/mở chat (ai, lúc nào, lý do), số câu hỏi hôm nay/7 ngày của từng tài khoản (chỉ đếm, không lưu nội dung), lọc theo tên/nhà cung cấp/quyền chat; bỏ cột users.role không dùng, quyền admin chỉ từ ADMIN_DISCORD_IDS. [Chi tiết](admin-account-access.md#log-thao-tác-số-câu-hỏi-lọc-và-bỏ-cột-role--05122026).
 
+**Hộp thoại Về Ashen Wan — 06/12/2026, nhánh `codex/about-story`:** thêm hai đoạn do người dùng viết (đã sửa chính tả): lý do làm dự án (học hỏi; được anh em kênh Discord Homelander giới thiệu game, mê Dark Souls III) và nền tảng là dự án [Index-Beast](https://github.com/vungocquy2468-design/Index-Beast) của nhóm 4 Hollows (liên kết mở tab mới, `rel="noopener noreferrer"`). Hộp thoại cao 737 px, vẫn vừa màn 949 px.
+
 **Màn đăng nhập — 06/12/2026, nhánh `codex/remove-login-note`:** theo yêu cầu người dùng, bỏ dòng ghi chú dưới các nút ("không lưu email… lịch sử chỉ giữ trong bộ nhớ trang") và `aria-describedby` trỏ tới nó; thông báo lỗi đăng nhập vẫn dùng class `login-note`.
 
 **Chế độ khách — 05/12/2026, nhánh `codex/guest-chat`:** `GUEST_CHAT_ENABLED=true` thêm lại nút "Vào với tư cách khách": chat không cần đăng nhập, dành cho máy vào bằng IP Wi-Fi/Radmin (Google/Discord không nhận redirect IP). Tắt cờ (mặc định) thì chat vẫn bắt buộc đăng nhập. [Chi tiết](admin-account-access.md#chế-độ-khách). **Hạn mức khách:** 429 của khách hiện thông báo theo lý do (hỏi nhanh quá / hết lượt của bạn / hết lượt chung), sau mỗi câu trả lời hiện "Chế độ khách: còn N lượt hỏi hôm nay" ([thiết kế](guest-quota.md)).
