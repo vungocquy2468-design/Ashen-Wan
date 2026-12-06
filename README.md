@@ -110,7 +110,7 @@ Sau khi bật thành công, `make backend` và `make backend-gpu` in địa ch�
 
 ## 2. Chuẩn bị cho máy mới
 
-Cần Docker đang chạy Linux containers và GNU Make. Python **3.13.5**, PyTorch CPU và các thư viện được cài trong image; không cần tạo `.venv` hoặc cài chúng trên máy.
+Cần Docker đang chạy Linux containers và GNU Make. Windows: `winget install --id ezwinports.make -e`, thêm `C:\Program Files\Git\usr\bin` (có `sh.exe`) vào cuối PATH người dùng rồi mở lại terminal; xem [lỗi thường gặp](docs/makefile.md#7-lỗi-thường-gặp). Python **3.13.5**, PyTorch CPU và các thư viện được cài trong image; không cần tạo `.venv` hoặc cài chúng trên máy.
 
 Dataset và model cache được bỏ qua trong Git. Người clone cần nhận riêng bộ CSV, đặt đúng cấu trúc:
 

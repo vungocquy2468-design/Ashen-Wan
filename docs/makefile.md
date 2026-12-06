@@ -377,7 +377,8 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 
 | Hiện tượng | Kiểm tra |
 | --- | --- |
-| Không nhận lệnh make | Cài GNU Make và mở lại terminal |
+| Không nhận lệnh make | Cài GNU Make (Windows: `winget install --id ezwinports.make -e`) và mở lại terminal |
+| Windows: `make help` in cả dấu ngoặc kép, `make restore` báo `test` không phải lệnh | Make không thấy `sh.exe` nên chạy recipe bằng cmd. Thêm `C:\Program Files\Git\usr\bin` vào cuối PATH người dùng, mở lại terminal |
 | Không tìm thấy Makefile/Compose | Chạy tại gốc dự án |
 | Không kết nối Docker Engine | Bật Docker Desktop, chờ engine sẵn sàng |
 | Chưa có image | Chạy make build |
@@ -410,4 +411,4 @@ Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hư�
 | `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản (`KEEP=`) |
 | `make restore BACKUP=backups/<thời điểm>` | `scripts/restore.sh`: **ghi đè** PostgreSQL và collection Qdrant từ bản đó |
 
-`make backup`/`restore` dùng được cả ở máy local (Git Bash có `curl`); đó là cách chuyển dữ liệu lên VPS mà không ingest/index lại. Thử production trên máy: đặt `HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=localhost` cùng biến auth HTTPS trong môi trường; sau đó `make dev` để về chế độ dev.
+`make backup`/`restore` dùng được cả ở máy local (Git Bash có `curl`). Trên Windows hai lệnh gọi `/usr/bin/bash` (bash của Git, vì recipe chạy trong `sh.exe` của Git) thay vì `bash`: `bash` trong PATH có thể là WSL (`System32`/`WindowsApps`) và báo `execvpe(/bin/bash) failed`; đó là cách chuyển dữ liệu lên VPS mà không ingest/index lại. Thử production trên máy: đặt `HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=localhost` cùng biến auth HTTPS trong môi trường; sau đó `make dev` để về chế độ dev.

@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Nhánh riêng | ☑ | codex/deploy từ develop be458f4 |
 | Production | ☑ | `docker-compose.prod.yml`: web thành Caddy (build tĩnh, HTTPS Let's Encrypt, /api → backend), chỉ mở 80/443, restart + giới hạn RAM; `.env.production.example` (production auth, `GUEST_CLIENT_KEY=ip`, `TRUSTED_PROXY_HOPS=1`) |
-| Dữ liệu | ☑ | `make backup`/`make restore` (pg_dump + snapshot Qdrant, giữ 7 bản); `make prod-model` tải model |
+| Dữ liệu | ☑ | `make backup`/`make restore` (pg_dump + snapshot Qdrant, giữ 7 bản); `make prod-model` tải model. 07/12: máy cài lại Windows, `make restore` từ PowerShell gọi nhầm bash WSL → Makefile dùng `/usr/bin/bash` trên Windows; khôi phục backups/20261206-103453 vào Docker mới: 34.676 chunk/vector, `make dev` web 200, `/api/search` có kết quả |
 | Kiểm chứng | ☑ | Stack production trên máy 8443: header bảo mật, SPA, 308 sang HTTPS, OAuth redirect https + cookie `__Host-`, XFF giả bị bỏ, 429 theo IP; RAM backend đỉnh ~3,5 GB → giới hạn 4 GB, cần VPS 8 GB; khôi phục vào project tạm khớp 34.676 chunk/vector; không gọi OpenAI |
 | iPhone cũ | ☑ | 06/12, codex/safari-abort: chat lỗi `AbortSignal.any is not a function` trong trình duyệt Messenger iPhone; thay bằng `timeoutSignal()` (AbortController + setTimeout) ở `web/src/api/abort.ts`, dùng cho chat/auth/admin; 36 web test, typecheck, build |
 | Về Ashen Wan | ☑ | 06/12, codex/about-story: thêm lý do làm dự án và nguồn gốc Index-Beast (nhóm 4 Hollows) vào hộp thoại; 32 test web, build, browser 15173 |
