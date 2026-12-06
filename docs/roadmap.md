@@ -7,7 +7,7 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 | Máy local sau cài lại Windows | ☑ | GNU Make 4.4.1 (winget `ezwinports.make`), Git `usr/bin` cuối PATH; dữ liệu khôi phục từ `backups/20261206-103453`: 34.676 chunk + 34.676 vector; `make dev` chạy |
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
 | Souls/chỉ số boss trong `get_entity` | ☑ | Nhánh `codex/entity-stats`: chia đều chunk theo bảng khi không/một section, sắp dòng chỉ số theo NG/variant, mô tả `sections` nêu nhóm `stats`. Unit 648, integration 92 passed (10 skip Qdrant); "Pontiff Sulyvahn rơi ra bao nhiêu souls" trả 28.000 souls ở NG, 3 request. Chưa chạy `make evaluate-chat` |
-| Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md` |
+| Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md`; bỏ đoạn nhật ký có ngày trong các tài liệu chủ đề (chỉ giữ hành vi hiện tại) |
 | GitHub | ☐ | Máy mới chưa đăng nhập (`gh auth login`); chưa push hai nhánh trên |
 
 ## Đã hoàn thành

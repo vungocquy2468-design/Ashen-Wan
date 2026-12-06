@@ -1,8 +1,6 @@
 # Bắt đầu lại một lần khi thiếu thông tin hoặc nguồn
 
-## Yêu cầu hiện hành — 04/12/2026
-
-Người dùng yêu cầu bắt đầu lại từ lượt 1 đúng một lần khi chưa có thông tin hoặc nguồn để trả lời. Yêu cầu này thay trần ba lượt cho toàn câu trước đây: mỗi lần chạy vẫn tối đa ba lượt, mỗi câu hỏi tối đa hai lần chạy, tổng tối đa sáu lượt agent. Không thêm cấu hình để tăng số lần chạy.
+Service bắt đầu lại từ lượt 1 đúng một lần khi chưa có thông tin hoặc nguồn để trả lời: mỗi lần chạy vẫn tối đa ba lượt, mỗi câu hỏi tối đa hai lần chạy, tổng tối đa sáu lượt agent. Không thêm cấu hình để tăng số lần chạy.
 
 ## Hành vi
 

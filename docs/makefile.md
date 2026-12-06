@@ -1,9 +1,5 @@
 # Hướng dẫn Makefile
 
-**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
-
-**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
-
 Cache đáp án Redis và log đo hiệu năng: [chat-performance.md](chat-performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota OpenAI; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP OpenAI.
 
 Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới:** chuẩn bị dữ liệu theo [README](../README.md#fresh-clone), rồi chạy lần lượt các bước ở mục 1. **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
@@ -135,7 +131,7 @@ Chạy đúng thứ tự trong README. Các lệnh migrate/ingest/index cần im
 
 Python 3.13.5, PyTorch 2.15.0+cu132 và CUDA runtime 13.2 được đóng gói trong image GPU. Không cần cài Python, PyTorch hoặc CUDA Toolkit trên host. Image CPU không chứa dependency CUDA và không yêu cầu GPU.
 
-**Đã kiểm tra ngày 28/11/2026:** RTX 3050 Laptop 6 GB, driver Windows 621.40; container nhận GPU, model ở `cuda:0`, embedding một câu hỏi thành công với 1.024 chiều bằng cache có sẵn. Đây là thử nghiệm một văn bản, chưa phải nghiệm thu toàn bộ index GPU hoặc benchmark mọi độ dài văn bản.
+**Đã chạy trên:** RTX 3050 Laptop 6 GB, driver Windows 621.40; container nhận GPU, model ở `cuda:0`, embedding một câu hỏi thành công với 1.024 chiều bằng cache có sẵn. Đây là thử nghiệm một văn bản, chưa phải nghiệm thu toàn bộ index GPU hoặc benchmark mọi độ dài văn bản.
 
 **Dùng GPU cho cả dữ liệu và câu hỏi — lần đầu, chưa có dữ liệu:** chạy lần lượt:
 
@@ -237,7 +233,7 @@ Makefile                                 ← Tên lệnh ngắn
 
 GPU ghép thêm `docker-compose.gpu.yml`, chọn wheel CUDA bằng build arg `TORCH_VARIANT` trong cùng Dockerfile. Hai image riêng giúp build GPU không ghi đè image CPU.
 
-Production (VPS) ghép thêm `docker-compose.prod.yml`: web build bằng `web/Dockerfile.prod` thành image Caddy `ashen-wan-web-prod` (không đè image web dev), dùng `deploy/Caddyfile`. Xem [Production](#production-vps--05122026).
+Production (VPS) ghép thêm `docker-compose.prod.yml`: web build bằng `web/Dockerfile.prod` thành image Caddy `ashen-wan-web-prod` (không đè image web dev), dùng `deploy/Caddyfile`. Xem [Production](#production-vps).
 
 Ví dụ khi nhập CSV:
 
@@ -390,7 +386,7 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 
 Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).
 
-## Đăng nhập Google/Discord localhost — 05/12/2026
+## Đăng nhập Google/Discord localhost
 
 Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, phân cách dấu phẩy; để trống thì không có admin. Chạy `make backend` sau khi đổi để nạp lại environment; không cần migration. [Quyền hiệu lực, helper API và kiểm chứng](discord-admin.md).
 
@@ -398,7 +394,7 @@ Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, 
 
 Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](google-login.md).
 
-## Production (VPS) — 05/12/2026
+## Production (VPS)
 
 Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hướng dẫn đầy đủ từ VPS trống: [deploy.md](deploy.md).
 

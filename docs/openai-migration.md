@@ -1,6 +1,6 @@
-# OpenAI Responses — cấu hình và chuyển đổi 04/12/2026
+# OpenAI Responses — cấu hình
 
-Backend hiện dùng SDK Python chính thức `openai==3.63.0` (chuyển ngày 05/12), Responses qua HTTPX2, model `gpt-6-luna`; không gọi nhà cung cấp cũ hoặc chuyển model dự phòng. Prompt `backend/app/rag/prompts/agent.md`, prompt judge và các mô tả công cụ giữ nguyên nội dung trong lần chuyển này. Các số đo nhà cung cấp cũ và báo cáo JSON trước ngày chuyển là lịch sử, không phải kết quả OpenAI mới.
+Backend dùng SDK Python chính thức `openai==3.63.0`, Responses qua HTTPX2, model `gpt-6-luna`; không có model dự phòng. Prompt agent ở `backend/app/rag/prompts/agent.md`. Lịch sử chuyển đổi (04–05/12/2026): `git show 96a7556:docs/openai-migration.md`.
 
 ## Cấu hình đang có hiệu lực
 
@@ -51,15 +51,9 @@ Judge offline có measurement context riêng để không mất usage; không ch
 
 Input thường, input đọc cache và input ghi cache dùng các mức giá khác nhau; không tính một token hai lần như input thường rồi cộng thêm phí write. `output_tokens` đã gồm reasoning; không cộng reasoning lần nữa. Theo dõi chi tiết retention nếu cần đối soát cache-write 30 phút/12 giờ. Cache Redis đáp án và prompt cache OpenAI là hai cơ chế khác nhau.
 
-## Kiểm chứng lần chuyển
+## Kiểm thử
 
-Unit toàn bộ: 474 đạt; integration PostgreSQL/Redis/media/tools: 29 đạt. Compose CPU/GPU validate và build/recreate backend đạt. Prompt agent giữ SHA-256 `3bc58b39e5ca0191970d58c9d23c29d7fefe8220f557c9eac8d5db795753fbbf`; judge giữ `fd8013cbcb30c835838a9c0307eef4fa3903706a62e974a0f539fa091dcd2d44`. Đối chiếu AST xác nhận cả 27 Field descriptions và bảy mô tả Tool không đổi.
-
-Chín ca Docker với PostgreSQL/Redis/media/loop/transport thật và MockTransport OpenAI: câu có nguồn, cache hit/media 200/ETag 304, ba lượt, 503 retry trong lượt, final kèm tool khác, quote sai bị bỏ, thiếu tool, final sai và incomplete. Tổng 15 HTTP giả, không có HTTP OpenAI thật; key không xuất hiện trong log capture. Cache fixture được xóa riêng sau thử, không flush dữ liệu. Đọc độc lập chỉ ra các điểm Retry-After/usage judge/malformed response và đã được sửa với test đỏ trước. Mutation vô hiệu hóa guard lượt cuối khiến test đỏ; khôi phục file và test lại đạt.
-
-Câu thật “Estus Shard dùng để làm gì?”: HTTP 200, hai lượt/hai HTTP, bypass cache, một nguồn có bản dịch/một ảnh, không warning/unverified. Host đo 8,77 giây; metrics server 6.495,986 ms, 8.589 input/234 output, 0 cached input/8.287 cache-write input/0 reasoning token. Đây là một mẫu, không phải benchmark chất lượng/latency/chi phí cho mọi câu hoặc 50 người.
-
-Không chạy cả bộ 44 câu trả phí hoặc judge thật. Các số đo cũ vẫn giữ nguyên; chưa khẳng định OpenAI tốt/rẻ hơn nhà cung cấp cũ bằng so sánh A/B.
+Unit/integration dùng HTTP giả, không tốn phí. Một mẫu thật (“Estus Shard dùng để làm gì?”, bypass cache): hai lượt/hai HTTP, ~6,5 giây phía server, 8.589 input/234 output token — chỉ là một mẫu, không phải benchmark. Chưa chạy đủ 44 câu `make evaluate-chat` với OpenAI thật ([chat-evaluation.md](chat-evaluation.md)).
 
 ## Nguồn triển khai
 
@@ -69,22 +63,18 @@ Không chạy cả bộ 44 câu trả phí hoặc judge thật. Các số đo c�
 - [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 - [Prompt caching và usage](https://developers.openai.com/api/docs/guides/prompt-caching)
 
-## Dọn workspace theo yêu cầu tiếp theo — 04/12/2026
+## SDK Python chính thức
 
-Code/test/comment/hướng dẫn và tên file hiện tại đã dọn định danh provider trước đây. Tài liệu/báo cáo lịch sử dùng nhãn trung tính, giữ số đo; không coi số đo trước migration là kết quả OpenAI. Hai prompt giữ nguyên byte so với hash trước migration. 474 unit backend/13 web test/build đạt; backend/web đã build và nạp lại, hash source runtime khớp host, health 200. Không gọi API model trong đợt dọn; lịch sử commit được giữ. Báo cáo dọn workspace (báo cáo đã gỡ, còn trong Git `96a7556`).
-
-## SDK Python chính thức — 05/12/2026
-
-Theo yêu cầu người dùng, transport chuyển sang `from openai import OpenAI`, pin `openai==3.63.0` và `httpx2==2.16.0` (Python 3.13.5; SDK yêu cầu Python >=3.10). `httpx==0.28.1` vẫn phục vụ các phần khác của dự án. Không đổi model/key/config, prompt, tool/schema, giới hạn ba lượt mỗi run hay hợp đồng bắt đầu lại tối đa một lần.
+Transport dùng `from openai import OpenAI`, pin `openai==3.63.0` và `httpx2==2.16.0` (Python 3.13.5; SDK yêu cầu Python >=3.10). `httpx==0.28.1` vẫn phục vụ các phần khác của dự án.
 
 `generator._post` dùng `OpenAI(..., max_retries=0)` và `client.responses.with_raw_response.create(...)`. Đọc raw HTTP JSON của SDK để giữ nguyên các trường output, kể cả reasoning mã hóa và trường bổ sung, trước khi kiểm hợp đồng hiện tại. Giữ `store=false`, fixed base URL OpenAI, `trust_env=false`, không theo redirect. Các lỗi SDK được chuyển về ModelError và chính sách retry/deadline cũ; SDK không tự retry 408/409 hoặc thêm lần thử ngoài phép đo của app. Client được đóng sau mỗi lần HTTP.
 
 Logger `openai` giữ WARNING vì debug của SDK có thể chứa request body; telemetry riêng của dự án vẫn ghi status/model/usage/thời gian, không chứa key hoặc prompt. Usage incomplete vẫn được ghi trước khi chặn đầu ra. Không dùng typed response để thêm field mặc định hoặc làm mất trường cần replay.
 
-Kiểm đỏ: bốn ca mới thất bại trước sửa. Sau chuyển và cập nhật các fixture HTTP giả sang HTTPX2: 497 unit đạt, pip check không có xung đột. Mutation bật retry SDK thành 1 bị ba ca HTTP 408/409/500 bắt; đã khôi phục nguyên byte. Các assertion payload/retry/deadline/schema/metrics có sẵn được giữ; prompt/tool/.env được đối chiếu hash không đổi. Kết quả runtime Docker ghi riêng trong [báo cáo SDK](openai-sdk-evaluation.json); không suy chất lượng/chi phí model thật từ HTTP giả.
+Test có ca bật retry SDK (408/409/500) phải đỏ, để chắc chỉ app quyết định retry. Kết quả runtime Docker với HTTP giả: [openai-sdk-evaluation.json](openai-sdk-evaluation.json).
 
-Nguồn đúng phiên bản: [SDK chính thức và raw response/retry](https://github.com/openai/openai-python#accessing-raw-response-data-eg-headers), [PyPI openai 3.63.0](https://pypi.org/project/openai/3.63.0/), cùng source SDK đã cài để kiểm `http_response` và HTTPX2. Toàn bộ kiểm SDK trong đợt này dùng key giả/HTTP model giả, không chạy OpenAI thật/judge/evaluate-chat.
+Nguồn đúng phiên bản: [SDK chính thức và raw response/retry](https://github.com/openai/openai-python#accessing-raw-response-data-eg-headers), [PyPI openai 3.63.0](https://pypi.org/project/openai/3.63.0/), cùng source SDK đã cài để kiểm `http_response` và HTTPX2.
 
 ### Dependency khi build sạch
 
-Build Docker đầu tiên chọn dependency gián tiếp `opentelemetry-api==1.46.0`, khác môi trường local `1.45.2`. HTTP request bị lỗi trong middleware telemetry của FastAPI 0.162.2: `get_logger` mới chỉ nhận một positional argument trong khi FastAPI truyền ba. Pin `opentelemetry-api==1.45.2` trong requirements để build tái lập trên API logging tương thích; không tắt middleware hoặc bỏ kiểm runtime để né lỗi. Cả hai phiên bản FastAPI/Starlette của local và container giống nhau, đã đối chiếu signature logger để xác định nguyên nhân. [Release OpenTelemetry 1.46.0](https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.46.0), [bản 1.45.2](https://pypi.org/project/opentelemetry-api/1.45.2/).
+`opentelemetry-api` được pin 1.45.2: bản 1.46.0 (dependency gián tiếp) làm HTTP request lỗi trong middleware telemetry của FastAPI 0.162.2: `get_logger` mới chỉ nhận một positional argument trong khi FastAPI truyền ba. Không tắt middleware để né lỗi; bỏ pin khi FastAPI tương thích bản mới. [Release OpenTelemetry 1.46.0](https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.46.0), [bản 1.45.2](https://pypi.org/project/opentelemetry-api/1.45.2/).

@@ -1,10 +1,8 @@
 # Dữ liệu PostgreSQL
 
-**Cập nhật provider 04/12/2026:** luồng chat hiện dùng OpenAI Responses (gpt-6-luna/low), prompt giữ nguyên và tối đa ba lượt; không còn model dự phòng nhà cung cấp cũ hoặc retry toàn câu. Xem [hợp đồng/cấu hình/log mới và kiểm chứng](openai-migration.md). Các mô tả, ảnh chụp và số đo nhà cung cấp cũ phía dưới thuộc triển khai trước lần chuyển này; không dùng làm benchmark OpenAI. Luồng dữ liệu/ảnh/kiểm nguồn không đổi.
-
 Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
-**Ảnh bổ sung (02/12/2026):** [data/media](../data/media/README.md) có manifest 16 cột và ảnh Estus Shard; migration `c6f2b9a4d831` đã tạo entity_images, import một dòng approved. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB.
+**Ảnh:** [data/media](../data/media/README.md) có manifest 16 cột; migration `c6f2b9a4d831` tạo `entity_images`. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB; ChatResponse/cache chỉ giữ metadata.
 
 | Bảng | Khóa chính | Nội dung | Số dòng snapshot |
 | --- | --- | --- | ---: |
@@ -12,11 +10,11 @@ Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm t
 | chunks | chunk_id | Văn bản, section, nhóm ngữ cảnh, URL, token_count, metadata | 34.676 |
 | relations | relation_id | Cạnh có hướng, đầu/đích, loại quan hệ, nhóm nguyên liệu, metadata | 26.197 |
 | facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 |
-| entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1 (bước 3) |
-| users | user_id | Tài khoản Google/Discord: mã tài khoản phía nhà cung cấp (duy nhất theo provider), tên hiển thị, ảnh đại diện, `role` user/admin (mặc định user). Không lưu email | 0 (migration e3a7d5c2f108) |
-| sessions | token_hash | Phiên đăng nhập: chỉ mã băm SHA-256 của cookie, hạn dùng; FK đến users, xóa tài khoản thì xóa phiên | 0 |
-
-Bước 4 bổ sung images vào ChatResponse/cache bằng metadata của bảng này và source_ids đã kiểm; không lưu byte/base64 trong Redis hoặc embedding ảnh. Nguồn text và bốn bảng game giữ nguyên. [Hợp đồng API](answer-images.md), kiểm bước 4 (báo cáo đã gỡ, còn trong Git `96a7556`).
+| entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1.730 |
+| users | user_id | Tài khoản Google/Discord: mã tài khoản phía provider (duy nhất theo provider), tên hiển thị, ảnh đại diện, `chat_blocked`. Không lưu email; quyền admin lấy từ `ADMIN_DISCORD_IDS`, không có cột role | theo người dùng |
+| sessions | token_hash | Phiên đăng nhập: chỉ mã băm SHA-256 của cookie, hạn dùng; FK đến users, xóa tài khoản thì xóa phiên | theo người dùng |
+| chat_usage | user_id, day | Số câu hỏi chat mỗi ngày (giờ Việt Nam), chỉ đếm, không lưu nội dung | theo người dùng |
+| admin_actions | action_id | Log admin khóa/mở chat: ai, lúc nào, lý do | theo người dùng |
 
 ID nguồn được giữ nguyên. Khóa thực thể luôn gồm cả tên bảng và ID. Foreign key kiểm tra cha/canonical, chủ sở hữu chunk/facts và hai đầu quan hệ. Các liên kết cha/canonical được kiểm tra cuối transaction để không phụ thuộc thứ tự CSV.
 
@@ -32,13 +30,13 @@ Collection Qdrant mặc định `ashen_chunks_qwen3_v1` dùng Qwen 1.024 chiều
 
 Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [README](../README.md#first-run).
 
-Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. nhà cung cấp cũ chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Chưa lưu câu hỏi/câu trả lời hoặc cache chúng trong Redis.
+Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Model chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Không lưu câu hỏi/câu trả lời vào PostgreSQL; đáp án đã kiểm được cache ngắn hạn trong Redis ([chat-performance.md](chat-performance.md)).
 
 Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. Tên ngắn có nhiều ứng viên được xử lý bằng SQL trước bước embedding/sinh câu trả lời: lấy bằng chứng cho tối đa 3 đối tượng, không đổi entity_id hoặc tên lưu trong database.
 
 ## Kiểm tra khi nhập dữ liệu
 
-### Khoảng trống dữ liệu đã xác nhận — 29/11/2026
+### Khoảng trống dữ liệu đã xác nhận
 
 Kiểm tra trực tiếp CSV chính và PostgreSQL: chưa có thực thể tên chính xác `Coiled Sword`. Có `Coiled Sword Fragment` trong items với các đoạn effect, availability, lore…; hai tên không được tự coi là cùng một thực thể. Một số đoạn của địa điểm/vật phẩm khác có nhắc Coiled Sword nhưng chưa đủ bằng chứng trả lời đầy đủ câu hỏi về nơi sử dụng và công dụng.
 
