@@ -9,9 +9,10 @@ from sqlalchemy.engine import Connection
 
 from app.rag.embeddings import encode
 from app.rag.entity_resolution import alias_tokens, expand_query, is_service_query, name_phrase, resolve_entities
-from app.rag.query_intent import learning_topic, section_priority
+from app.rag.query_intent import LOCATION_SECTIONS, learning_topic, section_priority
 from app.rag.search_query import INFUSION_NAMES, SearchQuery, intent_text, normalize, parse_query
-from app.storage.postgres.repositories import (UPGRADE_TABLES, find_alias_candidates, find_named_chunks,
+from app.storage.postgres.repositories import (UPGRADE_TABLES, find_alias_candidates, find_bosses_dropping,
+                                               find_named_chunks,
                                                find_phrase_chunks, find_query_names, find_similar_name,
                                                find_teaching_chunks, get_chunks_by_ids, get_upgrade_variants)
 from app.storage.qdrant.collections import ensure_collection
@@ -142,6 +143,19 @@ def merge_results(structured: Sequence[Item], semantic: Sequence[Item], limit: i
     return [{**items[identifier], "retrieval_score": ranks[identifier]} for identifier in ordered]
 
 
+def transposition_evidence(connection: Connection, reward: str, limit: int) -> list[Row]:
+    recipes = find_named_chunks(connection, [reward], ("facts",), 1, "soul_transposition")
+    if not recipes:
+        return []
+    soul = (recipes[0].get("facts") or {}).get("boss_soul", "")
+    bosses = find_bosses_dropping(connection, soul)
+    if not bosses:
+        return []
+    drops = find_named_chunks(connection, bosses, LOCATION_SECTIONS, 2, "bosses")
+    rewards = find_named_chunks(connection, [reward], ("availability", "description"), limit)
+    return interleave([recipes, drops, rewards], limit)
+
+
 def retrieve(connection: Connection | None, client: QdrantClient, query: str, limit: int = 5,
              table_name: str | None = None, *, semantic_only: bool = False) -> Retrieval:
     if semantic_only:
@@ -159,8 +173,10 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
                 matches, key=lambda match: match.table_name != "npcs")}.values())[:MAX_AMBIGUOUS_ENTITIES]
             groups = [find_named_chunks(connection, [match.name], section_priority(query), limit, match.table_name)
                       for match in chosen]
-            return _result([format_item(row) for row in interleave(groups, limit)], limit, "structured",
-                           "Ambiguous name; evidence covers: " + "; ".join(match.name for match in chosen))
+            warnings = ()
+            if len({match.alias for match in chosen}) < len(chosen):
+                warnings = ("Ambiguous name; evidence covers: " + "; ".join(match.name for match in chosen),)
+            return _result([format_item(row) for row in interleave(groups, limit)], limit, "structured", *warnings)
         if matches:
             match = matches[0]
             parsed = parse_query(expand_query(query, match), [match.name])
@@ -173,6 +189,12 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
         return _result([], limit, "structured", *parsed.warnings)
     if strict and not parsed.names:
         return _result([], limit, "structured", "Entity name not found; include its name as stored in the dataset")
+    if not strict and table_name is None and len(parsed.names) == 1 and connection is not None:
+        intent = intent_text(query)
+        if re.search(r"\bboss(?:es)?\b", intent) and re.search(r"\b(?:souls?|linh hon)\b", intent):
+            evidence = transposition_evidence(connection, parsed.names[0], limit)
+            if evidence:
+                return _result([format_item(row) for row in evidence], limit)
     topic = learning_topic(query) if not parsed.names and table_name in (None, "npcs") else None
     vector_query, phrase = query, None
     if topic and connection is not None:
@@ -200,6 +222,10 @@ def retrieve(connection: Connection | None, client: QdrantClient, query: str, li
         structured = find_phrase_chunks(connection, *phrase, limit, table_name) if phrase else []
     if strict:
         warnings = () if structured else ("No exact variant found; no other level/infusion substituted",)
+        if structured and len(parsed.names) > 1:
+            present = {row["metadata"]["entity_name"] for row in structured}
+            if missing := sorted(set(parsed.names) - present):
+                warnings = ("No matching variant in results for: " + ", ".join(missing),)
         return _result([format_item(row) for row in structured], limit, "structured", *warnings)
 
     semantic = semantic_items(connection, client, vector_query, max(limit * 3, 15), table_name)

@@ -20,7 +20,7 @@ from sqlalchemy import text
 
 from app.rag.embeddings import get_model
 from app.rag.generator import ModelError, request_json
-from app.services.chat_service import answer_question
+from app.services.chat_service import INSUFFICIENT, answer_question
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
 from app.telemetry import chat_measurement
@@ -47,6 +47,11 @@ def check_case(case, response):
     """Trả danh sách lý do sai; rỗng nghĩa là đạt."""
     expect, problems = case["expect"], []
     clarified, insufficient = response["needs_clarification"], response["insufficient_evidence"]
+    # Sau khi hết lượt, service cũng bật needs_clarification cho lời từ chối cố định.
+    if insufficient and response["answer"] == INSUFFICIENT and not response["sources"]:
+        clarified = False
+    if response.get("unverified"):
+        return ["answered but no citation matched the evidence verbatim"]
     if expect == "clarify":
         if not clarified:
             problems.append("expected a clarifying question")
@@ -56,9 +61,7 @@ def check_case(case, response):
         if not insufficient:
             problems.append("answered although no evidence should support it")
     else:
-        if response.get("unverified"):
-            problems.append("answered but no citation matched the evidence verbatim")
-        elif insufficient or not response["sources"]:
+        if insufficient or not response["sources"]:
             problems.append("refused although evidence exists")
         names = {source["entity_name"] for source in response["sources"]}
         if case.get("expect_all_entities"):

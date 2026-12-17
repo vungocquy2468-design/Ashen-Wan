@@ -38,7 +38,12 @@ def parse_query(query: str, candidates: Iterable[str]) -> SearchQuery:
         remainder = re.sub(term_pattern(normalized[name]), " ", remainder)
     levels = {f"+{int(level)}" for level in LEVEL_PATTERN.findall(remainder)}
     infusions = [name for name, pattern in INFUSION_PATTERNS.items() if pattern.search(remainder)] if names else []
-    ambiguous = len(levels) > 1 or len(infusions) > 1 or (len(names) > 1 and bool(levels or infusions))
+    ambiguous = len(levels) > 1 or len(infusions) > 1
+    if len(names) > 1 and (levels or infusions):
+        # Chỉ dùng chung bộ lọc nếu từng tên đều ghi rõ cùng infusion và cấp.
+        ambiguous = not (len(levels) == len(infusions) == 1 and all(
+            re.search(term_pattern(normalized[name]) + r"\s+" + infusions[0].lower() + r"\s*" +
+                      LEVEL_PATTERN.pattern, text) for name in names))
     return SearchQuery(
         names=tuple(names),
         level=next(iter(levels)) if len(levels) == 1 else None,

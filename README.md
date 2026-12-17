@@ -130,6 +130,8 @@ Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dat
 
 ## 3. Chạy lần đầu hoặc nạp lại sau reset
 
+Máy phát triển dùng `categories_vs2` và collection `ashen_chunks_qwen3_v2`. Khi nạp v2 vào database trống, đặt `QDRANT_COLLECTION=ashen_chunks_qwen3_v2` và dùng `make ingest DATASET=categories_vs2` ở bước nhập dưới đây. Xem [cách dựng và kiểm tra dữ liệu local](docs/makefile.md#data-quality).
+
 ### CPU — mặc định
 
 **Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs1/`.

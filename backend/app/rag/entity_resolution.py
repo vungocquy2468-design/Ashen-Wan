@@ -71,6 +71,13 @@ def resolve_entities(query: str, candidates: Sequence[Candidate]) -> list[Entity
     exact = [match for match in result if contains_name(text, normalize(match.name))]
     if exact:
         result = _drop_contained_names(exact)
+        if is_service_query(query) and any(match.table_name == "npcs" for match in result):
+            # Tên đầy đủ của một NPC không che tên gọi tắt của NPC khác.
+            remaining = text
+            for match in result:
+                remaining = re.sub(term_pattern(normalize(match.name)), " ", remaining)
+            result.extend(match for match in matches.values() if match.table_name == "npcs"
+                          and match not in exact and contains_name(remaining, match.alias))
     else:
         anchors = [match.alias for match in result if match.table_name == "npcs"]
         if not anchors:

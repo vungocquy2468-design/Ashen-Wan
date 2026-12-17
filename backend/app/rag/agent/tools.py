@@ -36,7 +36,8 @@ MAX_CONTEXT_ENTITIES = 3
 CONTEXT_CHUNKS_PER_SECTION = 1
 # Quan hệ chỉ nối các bản của cùng một thực thể (hàng nghìn dòng), không có ích khi tra cứu.
 COPY_RELATIONS = ("upgrade_of", "stats_of", "view_of")
-LEVEL = r"^\+?\d{1,2}$"
+# Cho phép hỏi cả cấp ngoài phạm vi để công cụ trả rỗng và nêu các cấp có thật.
+LEVEL = r"^\+?\d{1,6}$"
 
 type Item = dict[str, Any]
 type Result = dict[str, Any]
@@ -141,7 +142,7 @@ class GetEntityParams(Params):
 class GetVariantParams(Params):
     name: str = Field(min_length=1, max_length=120, description="Exact weapon or shield name.")
     level: str | None = Field(None, pattern=LEVEL, description=(
-        "Upgrade level such as +10. Omit to get the lowest and highest level of each matching infusion."))
+        "Copy the requested level exactly, even if it looks impossible. Omit only if no level was specified."))
     infusion: str | None = Field(None, max_length=40, description="Infusion such as Heavy, Sharp, Physical.")
     limit: int = Field(4, ge=1, le=6)
 
@@ -295,7 +296,7 @@ def get_variant(ctx: ToolContext, params: GetVariantParams) -> Result:
     result = {"found": bool(rows), "available_levels": ranges,
               "evidence": ctx.evidence.add((format_item(row) for row in rows[:params.limit]), with_stats=True)}
     if not rows:
-        result["hint"] = "The requested variant does not exist; do not report another level or infusion instead"
+        result["hint"] = "The requested variant does not exist. Use status=insufficient. Never substitute another variant."
     return result
 
 

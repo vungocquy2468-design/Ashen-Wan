@@ -40,6 +40,7 @@ def test_variant_uses_exact_postgres_facts(connection, infusion, level, damage):
 
 @pytest.mark.parametrize("query,expected", [
     ("Claymor Heavy +10", "Claymore"),
+    ("Sunset Sheild defense stats", "Sunset Shield"),
     ("Lothric Knigt Sword Heavy +10 physical damage?", "Lothric Knight Sword"),
     ("Claymore Heavy +10", None),  # Tên đúng nguyên văn: không cần khớp mờ.
     ("karla dark sorceries", None),  # Không tên nào đủ giống: không đoán.
@@ -59,6 +60,30 @@ def test_missing_and_ambiguous_variants_never_substitute(connection):
     for query in ["Lothric Knight Sword Heavy +99", "Lothric Knight Sword Heavy +9 và +10"]:
         result = retrieve(connection, None, query)
         assert result["items"] == [] and result["warnings"]
+
+
+def test_comparison_returns_both_exact_variants(connection):
+    result = retrieve(connection, None, "Claymore Heavy +10 vs Lothric Knight Sword Heavy +10")
+    assert not result["warnings"]
+    assert {r["entity_name"] for r in result["items"]} == {"Claymore", "Lothric Knight Sword"}
+    assert all(r["level"] == "+10" and r["infusion"] == "Heavy" for r in result["items"])
+
+
+def test_named_teachers_include_short_and_full_names(connection):
+    result = retrieve(connection, None, "Karla và Cornyx dạy phép gì?")
+    assert not result["warnings"]
+    assert {r["entity_name"] for r in result["items"]} == {"Karla", "Cornyx of the Great Swamp"}
+
+
+@pytest.mark.parametrize("weapon,boss", [("Moonlight Greatsword", "Oceiros, The Consumed King"),
+                                         ("Vordt's Great Hammer", "Vordt of the Boreal Valley")])
+def test_transposition_includes_recipe_drop_and_location(connection, weapon, boss):
+    result = retrieve(connection, None, f"Which boss soul makes {weapon} and where is the boss?")
+    recipe, location = result["items"][:2]
+    assert recipe["table_name"] == "soul_transposition" and recipe["entity_name"] == weapon
+    assert location["entity_name"] == boss and location["section"] == "location"
+    assert any(r["entity_name"] == boss and r["section"] == "item_drops"
+               and recipe["facts"]["boss_soul"] in r["text"] for r in result["items"])
 
 
 def test_table_filter_is_respected(connection):

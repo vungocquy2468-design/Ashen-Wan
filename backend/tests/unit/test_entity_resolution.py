@@ -21,6 +21,14 @@ def test_bare_short_name_preserves_ambiguity():
     assert len(resolve_entities("Rosaria", candidates())) == 3
 
 
+def test_npc_alias_must_be_outside_the_exact_name():
+    rows = candidates() + [{"name": "Karla", "table_name": "npcs"}]
+    matches = resolve_entities("Karla và Rosaria có dịch vụ gì?", rows)
+    assert {m.name for m in matches} == {"Karla", "Rosaria, Mother of Rebirth"}
+    matches = resolve_entities("Karla làm gì với Soul of Rosaria?", rows)
+    assert [m.name for m in matches] == ["Karla"]
+
+
 def test_explicit_item_name_is_not_replaced_by_npc():
     result = resolve_entities("Soul of Rosaria giúp làm gì?", candidates())
     assert [(x.name, x.table_name) for x in result] == [("Soul of Rosaria", "items")]

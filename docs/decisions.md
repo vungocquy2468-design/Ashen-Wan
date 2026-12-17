@@ -7,7 +7,7 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 | Thành phần | Cấu hình |
 | --- | --- |
 | Model | [Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), Apache 2.0, revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` |
-| Vector | 1.024 chiều, chuẩn hóa, Cosine; collection `ashen_chunks_qwen3_v1` |
+| Vector | 1.024 chiều, chuẩn hóa, Cosine, `ashen_chunks_qwen3_v2` ở local và `ashen_chunks_qwen3_v1` trên VPS |
 | Câu hỏi | Instruction tiếng Anh về truy hồi đoạn văn Dark Souls III; văn bản tài liệu không thêm instruction |
 | Giới hạn | 2.048 token theo tokenizer Qwen, tính cả instruction; vượt thì báo lỗi, không cắt âm thầm |
 | Batch | CPU 16, GPU của author 4; đọc PostgreSQL/upsert tối đa 64 |
@@ -19,13 +19,20 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 - Index bỏ qua chunk có hash/embedding_id không đổi, ngắt giữa chừng thì chạy lại để tiếp tục. Vector lỗi thời (văn bản đã đổi) bị bỏ qua khi tìm. Chưa có đồng bộ xóa point hay transaction chung PostgreSQL–Qdrant.
 - **CPU mặc định, GPU tùy chọn** (`docker-compose.gpu.yml`, lệnh `-gpu`): máy không có NVIDIA vẫn chạy được. Đổi thiết bị không đổi embedding_id nên không phải index lại.
 
+### Làm sạch dữ liệu
+
+Dựng `categories_vs2` bên cạnh v1 bằng bộ tách dữ liệu gốc để giữ ID và kiểm tra được từng trường lore bằng SHA-256. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data-format.md).
+
+V2 bổ sung bốn dòng sát thương sau khi [đối chiếu](data-format.md#dữ-liệu-v2-và-kiểm-tra-lore) dữ liệu Regulation 1.35 với SoulsPlanner. Validator kiểm năm loại sát thương, hash bảng nguồn, báo cáo đối chiếu và liên kết Two-handing tới Strength. Giữ cảnh báo nguồn Two-handing để tránh tạo liên kết tự trỏ.
+
 ## Tra cứu `GET /api/search`
 
 Pipeline quy tắc ở `retriever.py`, không gọi LLM; chat không dùng pipeline này.
 
 - Câu có cấp +N/infusion rõ ràng lấy đúng biến thể từ PostgreSQL; không có biến thể đó thì trả rỗng kèm cảnh báo, **không thay bằng biến thể khác**. Câu khác gộp khớp tên SQL và vector bằng RRF.
 - Từ "dark"/"fire"… chỉ là infusion khi đối tượng có biến thể nâng cấp (`drop_infusion_word`), để "Karla dark sorceries" không bị coi là hỏi bản Dark.
-- Tên gõ sai: `pg_trgm` `strict_word_similarity` ≥ 0,65, chỉ khi câu có cấp/infusion hoặc hỏi chỉ số; hai tên hòa điểm thì không đoán. `word_similarity` chọn sai tên ngắn hơn; index GIN không giúp vì đây là tìm tên bên trong câu.
+- Khi tra chỉ số hoặc nâng cấp, ưu tiên một tên duy nhất khớp sau khi đảo hai chữ liền nhau trong nhóm ứng viên `pg_trgm`. Trường hợp khác dùng `strict_word_similarity` ≥ 0,65, bỏ qua nếu hòa điểm.
+- Chỉ dùng chung bộ lọc nâng cấp khi từng tên đều ghi rõ cùng infusion và cấp. Câu hỏi dịch vụ giữ cả tên đầy đủ và tên gọi tắt của NPC khác. Khi hỏi linh hồn boss để đổi vật phẩm, lấy công thức từ `soul_transposition`, đối chiếu nguyên cụm với `bosses.item_drops` và trả kèm vị trí.
 - Vector loại `weapons_upgrades`/`shields_upgrades` ngay trong filter Qdrant: trước đây 191/200 kết quả là dòng nâng cấp của một vũ khí rồi bị lọc sau top K. Vì vậy không làm BM25 hay reranker.
 - Mốc đo: bộ 40 câu 40/40 ([retrieval-evaluation.json](retrieval-evaluation.json)); bộ mở rộng 46 câu, baseline 31/40 trước các sửa trên ([retrieval-evaluation-extended.json](retrieval-evaluation-extended.json)). `make evaluate SEARCH_TOOL=1` đo công cụ `search` của agent (mức sàn 24/40 và 37/46, không phải tỷ lệ đúng của chat).
 
@@ -93,7 +100,7 @@ Chi tiết ở [frontend.md](frontend.md).
 
 Cập nhật 17/12/2026.
 
-- Đã đẩy `develop` lên GitHub với thay đổi souls/chỉ số boss, sửa backup/restore trên Windows và rút gọn tài liệu. Sau khi pull request sang `main` được gộp, cập nhật VPS bằng `git pull` + `make prod-up`.
-- Chưa chạy lại bộ `make evaluate-chat` đầy đủ (44 câu, có phí) cho thay đổi `get_entity`.
+- Local dùng v2, VPS giữ v1. Tra cứu top 5 đạt 40/40 và 46/46 trên local.
+- Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.
 - Không tự gọi model trả phí; báo chi phí dự kiến trước khi chạy nhiều.

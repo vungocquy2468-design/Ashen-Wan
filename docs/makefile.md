@@ -10,6 +10,21 @@ Báo cáo make evaluate-chat ghi results, steps, requests và agent_requests.by_
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
+<a id="data-quality"></a>
+
+## Kiểm tra dữ liệu local
+
+Nhóm lệnh này dùng môi trường Python của `Scraping-ds3` có gói `ds3_rag`, mặc định tại `../Scraping/Scraping-ds3/.venv`. Có thể truyền `SCRAPER_DIR` hoặc `QUALITY_PYTHON`. Đầu vào gồm `data/categories_vs1` và `data/media/entity_images.csv`. Bộ nhớ đệm HTML nằm ở `data/quality_sources`.
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `make data-audit` | Đếm đoạn trùng, nhiễu, trang lỗi, chỉ số trống và quan hệ chưa nối trong v1 và v2 nếu có. Khi có `Scraping-ds3/data/raw`, đối chiếu ô HP, Poise, Souls trống của bản mới nhất theo URL, biến thể và NG. |
+| `make data-clean` | Dùng curl tải trang còn thiếu và bảng sát thương Regulation 1.35 đã ghim SHA-256 vào `quality_sources`, tạo bảng, quan hệ và chunk trong thư mục tạm rồi công bố `categories_vs2`. Khi v2 đã tồn tại, lệnh kiểm tra lại bản đó. |
+| `make data-validate` | Kiểm SHA-256 đầu vào và lore, thứ tự phần tiếp nối, token, chủ sở hữu ảnh, bốn dòng sát thương đã đối chiếu và liên kết Two-handing với Strength, rồi chạy validator nhập liệu bằng Docker. |
+| `make validate-data DATASET=categories_vs2` | Kiểm tra cấu trúc và hash bằng Docker. |
+
+`make ingest` mặc định đọc v1. Với database trống, chọn `make ingest DATASET=categories_vs2`, đặt collection riêng `QDRANT_COLLECTION=ashen_chunks_qwen3_v2` rồi chạy `make index`. Khi đã có v1, cần kiểm tra v2 trong database và collection riêng trước khi chuyển. Ingest từ chối khi còn ID cũ dư. Sao lưu trước khi thay bốn bảng kiến thức, bảo toàn tài khoản và ảnh, đồng bộ collection, tăng `CHAT_CACHE_VERSION` và tạo lại backend. Khi khôi phục bản v1, chọn lại `ashen_chunks_qwen3_v1`.
+
 ## Mở giao diện chat
 
 Đã có dữ liệu và vector, chạy tại gốc dự án:

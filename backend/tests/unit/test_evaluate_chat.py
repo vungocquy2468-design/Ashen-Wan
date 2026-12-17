@@ -48,6 +48,14 @@ def test_clarify_and_insufficient_expectations():
     assert check_case({"expect": "insufficient"}, response())
 
 
+def test_fixed_refusal_after_restart_is_not_a_model_clarification():
+    refusal = response(answer=evaluate_chat.INSUFFICIENT, clarify=True, insufficient=True, names=())
+    assert check_case({"expect": "insufficient"}, refusal) == []
+    assert check_case({"expect": "clarify"}, refusal)
+    assert check_case({"expect": "insufficient"}, {**refusal, "answer": "Which weapon?"})
+    assert check_case({"expect": "insufficient"}, {**refusal, "unverified": True})
+
+
 def test_provider_failure_is_reported_without_restarting_the_whole_question(monkeypatch):
     calls = []
 

@@ -106,6 +106,9 @@ Ví dụ nhập query trong Swagger:
 - `Lothric Knight Sword Heavy +10 có sát thương vật lý bao nhiêu?`
 - `Lothric Knight Sword Sharp +10`
 - `Lothric Knight Sword Heavy +99` → không tìm thấy biến thể, không thay bằng +10.
+- `Claymore Heavy +10 vs Lothric Knight Sword Heavy +10` → lấy cùng biến thể được ghi rõ sau từng tên. Nếu cấp hoặc infusion khác nhau, cần tra riêng.
+- `Karla và Cornyx dạy phép gì?` → kết hợp tên đầy đủ và tên gọi tắt của hai NPC.
+- `Linh hồn boss nào dùng để tạo Moonlight Greatsword và boss đó ở đâu?` → đối chiếu công thức với danh sách vật phẩm boss để lại và trả kèm vị trí khi không giới hạn bảng.
 
 ## Ảnh thực thể đã duyệt
 

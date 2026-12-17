@@ -1,15 +1,15 @@
 # Dữ liệu PostgreSQL
 
-Nguồn chỉ đọc: `data/categories_vs1/`. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
+Nguồn chỉ đọc ở `data/categories_vs1/`. Máy local dùng `data/categories_vs2/` và collection `ashen_chunks_qwen3_v2`. VPS dùng v1. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
 **Ảnh:** [data/media](../data/media/README.md) có manifest 16 cột; migration `c6f2b9a4d831` tạo `entity_images`. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB; ChatResponse/cache chỉ giữ metadata.
 
-| Bảng | Khóa chính | Nội dung | Số dòng snapshot |
+| Bảng | Khóa chính | Nội dung | Số dòng v1 / v2 |
 | --- | --- | --- | ---: |
-| entities | table_name, entity_id | Tên, cha/canonical, số chunk, metadata | 27.253 |
-| chunks | chunk_id | Văn bản, section, nhóm ngữ cảnh, URL, token_count, metadata | 34.676 |
-| relations | relation_id | Cạnh có hướng, đầu/đích, loại quan hệ, nhóm nguyên liệu, metadata | 26.197 |
-| facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 |
+| entities | table_name, entity_id | Tên, cha/canonical, số chunk, metadata | 27.253 / 27.314 |
+| chunks | chunk_id | Văn bản, section, nhóm ngữ cảnh, URL, token_count, metadata | 34.676 / 34.747 |
+| relations | relation_id | Cạnh có hướng, đầu/đích, loại quan hệ, nhóm nguyên liệu, metadata | 26.197 / 26.258 |
+| facts | table_name, entity_id | Toàn bộ hàng nguồn từ 39 CSV danh mục trong cột data JSONB | 27.253 / 27.314 |
 | entity_images | image_id | Ánh xạ ảnh, hash, file, nguồn/ghi công và trạng thái duyệt; FK đến entities | 1.730 |
 | users | user_id | Tài khoản Google/Discord: mã tài khoản phía provider (duy nhất theo provider), tên hiển thị, ảnh đại diện, `chat_blocked`. Không lưu email; quyền admin lấy từ `ADMIN_DISCORD_IDS`, không có cột role | theo người dùng |
 | sessions | token_hash | Phiên đăng nhập: chỉ mã băm SHA-256 của cookie, hạn dùng; FK đến users, xóa tài khoản thì xóa phiên | theo người dùng |
@@ -36,11 +36,25 @@ Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm b
 
 ## Kiểm tra khi nhập dữ liệu
 
-### Khoảng trống dữ liệu đã xác nhận
+### Dữ liệu v2 và kiểm tra lore
 
-Kiểm tra trực tiếp CSV chính và PostgreSQL: chưa có thực thể tên chính xác `Coiled Sword`. Có `Coiled Sword Fragment` trong items với các đoạn effect, availability, lore…; hai tên không được tự coi là cùng một thực thể. Một số đoạn của địa điểm/vật phẩm khác có nhắc Coiled Sword nhưng chưa đủ bằng chứng trả lời đầy đủ câu hỏi về nơi sử dụng và công dụng.
+[Quy trình dựng v2](makefile.md#data-quality) đọc các bảng v1, bổ sung nội dung từ Wikidot rồi tạo lại các quan hệ và văn bản. V2 có [Coiled Sword](https://darksouls3.wikidot.com/key-item:coiled-sword) và [Coiled Sword Fragment](https://darksouls3.wikidot.com/tool:coiled-sword-fragment) với hai ID riêng. Các trang Evangelist Set, Cathedral Evangelist và Smouldering Ballista đã tải thành công. Bản mới có thêm bốn mảnh giáp Evangelist, Saint-tree Bellvine và Witchtree Branch.
 
-Nguồn còn thiếu để bổ sung sau: [Coiled Sword — Key Item](https://darksouls3.wikidot.com/key-item:coiled-sword), khác với [Coiled Sword Fragment](https://darksouls3.wikidot.com/tool:coiled-sword-fragment). Chưa nhập nội dung mới vào dataset hoặc database. Khi bổ sung cần cập nhật đồng bộ các CSV liên quan và manifest/hash để bộ kiểm tra ingest vẫn hợp lệ, rồi cập nhật vector cho chunk mới. Không sửa câu trả lời trong code để bù cho dữ liệu chưa có.
+Trong `categories_vs2/_reports`, `input_hashes.csv` ghi hash của bản gốc và HTML bổ sung, `lore_check.csv` so sánh từng trường lore cũ theo bảng và ID, `excluded_chunks.csv` ghi lý do lọc sau khi chia đoạn. Có 1.678 trường lore khớp SHA-256. Ba giá trị kỹ thuật gồm mẫu `armor:_template` bị loại và hai bản ghi Young Grass Dew chứa lệnh chuyển trang được thay bằng nội dung trang đích. Các ký hiệu liên kết trống chỉ được làm sạch trong `text`. Trường lore và `source_text` giữ văn bản gốc. Các phần tiếp nối được kiểm tra đủ và đúng thứ tự.
+
+Ba trường `physical_damage` lấy từ số đầu của `raw_damage` khớp với bản xuất SoulsPlanner `base_stats.csv` cho Caestus Dark +10, Lothric Knight Sword Hollow +3 và Ringed Knight Paired Greatswords Unique +1. Các ô trống HP, Poise, Souls của NPC và enemy trùng với ô trống trong bảng NG của 50 trang nguồn đã lưu. Giữ nguyên trạng thái thiếu.
+Bốn dòng Wikidot có bộ số thiếu hoặc sai định dạng. V2 đối chiếu [ds3-frame-dps cho App 1.15.2, Regulation 1.35](https://github.com/heyobi/ds3-frame-dps/tree/cfd6fc7c878bad86b5d1af40e21d5f6ef1ee693f) với bản xuất SoulsPlanner ngày 06/11/2026 (`new-weapons/entities.csv` nối `base_stats.csv` theo `weapon_id`). [Bộ xuất dữ liệu](https://github.com/heyobi/ds3-frame-dps/blob/cfd6fc7c878bad86b5d1af40e21d5f6ef1ee693f/tools/export_web.py) lấy chỉ số vũ khí từ DS3InventoryBuilder. Năm giá trị đầu của `lv[cấp]` là sát thương cơ bản trước cộng chỉ số, theo thứ tự vật lý, phép, lửa, sét, bóng tối. Chỉ cập nhật khi phần nguyên của cả năm số khớp SoulsPlanner.
+
+V2 ghi bộ số đã đối chiếu vào năm cột và `raw_damage`. Bản gốc vẫn có trong v1 và `_reports/damage_check.csv`. URL gốc trên dòng nâng cấp giữ liên kết với vũ khí, `source_pages` lưu cả hai nguồn và URL trích dẫn của chunk dẫn tới [bảng thông số đã cố định phiên bản](https://raw.githubusercontent.com/heyobi/ds3-frame-dps/cfd6fc7c878bad86b5d1af40e21d5f6ef1ee693f/docs/data.json).
+
+| Vũ khí | Wikidot gốc | SoulsPlanner |
+| --- | --- | --- |
+| Brigand Axe Lightning +9 | `01060/0/141/0` | `148/0/0/148/0` |
+| Ricard's Rapier Deep +10 | `160/0/0/160` | `188/0/0/0/188` |
+| Ricard's Rapier Fire +10 | `160/0/160/0` | `188/0/188/0/0` |
+| Scimitar Raw +10 | `?/0/0/0/0` | `299/0/0/0/0` |
+
+[Strength](https://darksouls3.wikidot.com/strength) là nguồn của hiệu ứng Two-handing ×1,5. Quan hệ `modifies_stat` đã trỏ tới Strength. Chỉ `modifier_source` thiếu đích vì v2 không có thực thể riêng cho thao tác cầm hai tay.
 
 ### Quy trình kiểm tra nguồn
 

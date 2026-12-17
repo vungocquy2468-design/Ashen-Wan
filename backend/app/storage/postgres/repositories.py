@@ -6,7 +6,7 @@ from sqlalchemy import Integer, Numeric, Text, and_, case, cast, func, literal, 
 from sqlalchemy.dialects.postgresql import TSQUERY, insert
 
 from app.storage.postgres.models import chunks, entities, facts, relations
-from app.text import normalize
+from app.text import contains_name, normalize
 
 # ~22.000 dòng nâng cấp (+0…+15 mỗi infusion) gần như trùng chữ; tìm kiếm chung loại chúng ra.
 UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")
@@ -61,6 +61,14 @@ def find_query_names(connection, query, table_name=None):
     return connection.execute(statement.order_by(entities.c.name)).scalars().all()
 
 
+def _swapped_letters(name: str, text: str) -> bool:
+    # pg_trgm có thể xếp tên ngắn hơn lên trước khi hai chữ liền nhau bị đảo.
+    for i, (a, b) in enumerate(zip(name, name[1:])):
+        if a != b and a.isalpha() and b.isalpha() and contains_name(text, name[:i] + b + a + name[i+2:]):
+            return True
+    return False
+
+
 def find_similar_name(connection, query, table_name=None, min_score=0.65):
     """Tên thực thể gần đúng nhất với câu gõ sai chính tả, ví dụ 'Claymor' -> 'Claymore'.
 
@@ -78,7 +86,10 @@ def find_similar_name(connection, query, table_name=None, min_score=0.65):
     )
     if table_name:
         statement = statement.where(entities.c.table_name == table_name)
-    rows = connection.execute(statement.group_by(entities.c.name).order_by(score.desc()).limit(2)).all()
+    rows = connection.execute(statement.group_by(entities.c.name).order_by(score.desc())).all()
+    swapped = [row.name for row in rows if _swapped_letters(normalize(row.name), text)]
+    if swapped:
+        return swapped[0] if len(swapped) == 1 else None
     if not rows or rows[0].score < min_score or (len(rows) > 1 and rows[1].score == rows[0].score):
         return None
     return rows[0].name
@@ -134,6 +145,16 @@ def find_named_chunks(connection, names, sections, limit, table_name=None, level
     return [dict(row) for row in connection.execute(statement.order_by(
         priority, chunks.c.table_name, chunks.c.chunk_id,
     ).limit(limit)).mappings()]
+
+
+def find_bosses_dropping(connection, soul: str) -> list[str]:
+    """Chỉ nối công thức với boss khi tên linh hồn khớp nguyên cụm trong vật phẩm rơi."""
+    if not soul:
+        return []
+    statement = select(facts.c.data["name"].astext, facts.c.data["item_drops"].astext).where(
+        facts.c.table_name == "bosses").order_by(facts.c.entity_id)
+    return [name for name, drops in connection.execute(statement)
+            if name and drops and contains_name(normalize(drops), normalize(soul))]
 
 
 def get_facts(connection, keys):

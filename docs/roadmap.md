@@ -4,17 +4,21 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 
 | Hiện tại — 17/12/2026 | Trạng thái | Kết quả |
 | --- | --- | --- |
-| Máy local sau cài lại Windows | ☑ | GNU Make 4.4.1 (winget `ezwinports.make`), Git `usr/bin` cuối PATH; dữ liệu khôi phục từ `backups/20261206-103453`: 34.676 chunk + 34.676 vector; `make dev` chạy |
+| Dữ liệu local v2 | ☑ | `codex/data-quality-v2` chạy trên local, 27.314 bản ghi, 34.747 chunk và vector, 26.258 quan hệ. 1.678 trường lore giữ nguyên SHA-256. Bản sao lưu v1 ở `backups/20261217-225119` |
+| Kiểm tra v2 | ☑ | Tra cứu top 5 đạt 40/40 cơ bản và 46/46 mở rộng sau khi sửa bốn ca. 654 test đơn vị và 107 test tích hợp đạt, gồm PostgreSQL, Qdrant và Redis. |
+| Sát thương v2 | ☑ | Bổ sung bốn dòng theo Regulation 1.35 và SoulsPlanner. Python và Docker đều kiểm tra thành công. Bản trước khi bổ sung ở `backups/categories_vs2_before_damage`. |
+| Chat OpenAI | ◐ | 36/44 đạt, 0 lỗi API, 99 lượt model, không dùng judge. [Tám ca chưa đạt](chat-evaluation.md#tám-ca-cần-xem-lại) được ghi nhận trước khi sửa công cụ và bộ chấm. |
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
-| Souls/chỉ số boss trong `get_entity` | ☑ | Nhánh `codex/entity-stats`: chia đều chunk theo bảng khi không/một section, sắp dòng chỉ số theo NG/variant, mô tả `sections` nêu nhóm `stats`. Unit 648, integration 92 passed (10 skip Qdrant); "Pontiff Sulyvahn rơi ra bao nhiêu souls" trả 28.000 souls ở NG, 3 request. Chưa chạy `make evaluate-chat` |
+| Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |
 | Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md`; bỏ đoạn nhật ký có ngày trong các tài liệu chủ đề (chỉ giữ hành vi hiện tại) |
 | GitHub | ☑ | Đã gộp `codex/entity-stats` và `codex/docs-cleanup` vào `develop` và đẩy `develop` lên GitHub |
+| Bản chạy trên VPS | ☑ | `main` tại `462b484`, đã chạy `make prod-up`; 5 container healthy, trang chủ và tra cứu Pontiff Sulyvahn trả HTTP 200, kết nối PostgreSQL/Qdrant/Redis đều `ok` |
 
 ## Đã hoàn thành
 
 | Mảng | Kết quả | Tài liệu |
 | --- | --- | --- |
-| Dữ liệu và vector | 27.253 thực thể, 34.676 chunk, 26.197 quan hệ; Qwen3-Embedding-0.6B, CPU mặc định, GPU tùy chọn | [data-format.md](data-format.md), [makefile.md](makefile.md) |
+| Dữ liệu và vector | Local v2 có 27.314 bản ghi, 34.747 chunk, 26.258 quan hệ; Qwen3-Embedding-0.6B, CPU mặc định, GPU tùy chọn | [data-format.md](data-format.md), [makefile.md](makefile.md) |
 | Tra cứu `/api/search` | Pipeline quy tắc: đúng biến thể, khớp tên gõ sai, lọc dòng nâng cấp khỏi vector; bộ 40 câu 40/40 | [retrieval-evaluation.json](retrieval-evaluation.json) |
 | Chat agent | Một agent tự chọn 6 công cụ + `final_answer`, hybrid search (full-text + vector, RRF), tối đa 3 lượt/lần chạy, bắt đầu lại một lần, kiểm trích dẫn nguyên văn, bảng chỉ số từ `facts`, dịch nguồn sang tiếng Việt | [architecture.md](architecture.md), [agent-turns-and-tools.md](agent-turns-and-tools.md), [chat-restart.md](chat-restart.md) |
 | OpenAI | Responses API qua SDK `openai`, `gpt-6-luna` low, một retry/lượt | [openai-migration.md](openai-migration.md) |
@@ -29,8 +33,8 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 
 | Mục | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Triển khai bản cập nhật | ☐ | Sau khi pull request từ `develop` sang `main` được gộp, chạy `git pull` + `make prod-up` trên VPS |
-| Đánh giá chat đầy đủ | ◐ | `make evaluate-chat` 44 câu (tốn phí), thêm `JUDGE=1` khi đo độ trung thực. Chưa chạy đủ bộ sau khi chuyển OpenAI |
+| Dữ liệu còn thiếu | ◐ | Quan hệ Two-handing, 40 dòng chỉ số enemy thiếu nội dung. Giữ 17 đoạn trùng liên quan đến phần tiếp nối. |
+| Đánh giá lại chat | ◐ | Chưa chạy lại tám ca sau khi sửa. Cần tách lỗi chọn nguồn, thiếu bằng chứng và thiếu bảng chỉ số. |
 | Lời bình ngoài nguồn | ◐ | Kiểm quote chứng minh nguồn của trích dẫn, chưa chặn câu chữ thêm nhận xét không có trong nguồn |
 | Ảnh còn thiếu | ☐ | Ảnh vị trí/bản đồ chưa có nguồn đối chiếu được; 7 đối tượng tám nhóm chính và 125 đối tượng nhóm khác chưa có ảnh nhận diện |
 | Kiến trúc K2 | ☐ | `storage/qdrant` import `embedding_config`/`embedding_id` từ `rag/embeddings.py`: tách cấu hình embedding xuống tầng thấp hơn |

@@ -53,8 +53,10 @@ def test_get_variant_exact_and_missing(ctx):
     result = run_tool(ctx, "get_variant", {"name": "Claymore", "level": "+10", "infusion": "Heavy"})
     assert result["found"] and result["evidence"][0]["stats"]["Physical"] == "255"
     assert result["available_levels"]["Heavy"] == "+0..+10"
-    missing = run_tool(ctx, "get_variant", {"name": "Claymore", "level": "+99"})
-    assert missing["found"] is False and missing["evidence"] == []
+    for level in ("+99", "+100"):
+        missing = run_tool(ctx, "get_variant", {"name": "Claymore", "level": level, "infusion": "Heavy"})
+        assert missing["found"] is False and missing["evidence"] == []
+        assert "status=insufficient" in missing["hint"]
 
 
 def test_get_entity_reads_one_section_group(ctx):

@@ -43,7 +43,7 @@ Dự án khai báo **7 công cụ cho model: 6 công cụ tra cứu và 1 công 
 | --- | --- |
 | `find_entity` | Tìm đối tượng theo tên, kể cả tên gần đúng; trả các ứng viên cùng bằng chứng và chỉ số |
 | `get_entity` | Đọc nội dung và chỉ số cơ bản của đối tượng |
-| `get_variant` | Lấy chỉ số theo cấp nâng và infusion |
+| `get_variant` | Lấy chỉ số theo cấp nâng và infusion. Truyền đúng cấp người dùng ghi, kể cả +100. Nếu không có dòng khớp, công cụ trả bằng chứng rỗng và các cấp có trong dữ liệu. |
 | `search` | Tìm theo từ khóa, theo nghĩa hoặc kết hợp |
 | `rank` | Xếp hạng theo một chỉ số |
 | `related` | Tìm quan hệ giữa các đối tượng |
