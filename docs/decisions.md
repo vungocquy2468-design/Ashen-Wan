@@ -91,9 +91,9 @@ Chi tiết ở [frontend.md](frontend.md).
 
 ## Bước tiếp theo
 
-Cập nhật 07/12/2026.
+Cập nhật 17/12/2026.
 
-- Nhánh `codex/entity-stats` (souls/chỉ số boss trong `get_entity`, sửa `make backup`/`restore` trên Windows) và `codex/docs-cleanup` (rút gọn tài liệu) chờ người dùng xem rồi gộp vào develop. Nên chạy `make evaluate-chat` (44 câu, tốn phí) trước khi gộp phần `get_entity`.
-- Máy mới chưa đăng nhập GitHub: cần `gh auth login` trước khi push. Sau khi gộp, `git pull` + `make prod-up` trên VPS.
+- Đã đẩy `develop` lên GitHub với thay đổi souls/chỉ số boss, sửa backup/restore trên Windows và rút gọn tài liệu. Sau khi pull request sang `main` được gộp, cập nhật VPS bằng `git pull` + `make prod-up`.
+- Chưa chạy lại bộ `make evaluate-chat` đầy đủ (44 câu, có phí) cho thay đổi `get_entity`.
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.
 - Không tự gọi model trả phí; báo chi phí dự kiến trước khi chạy nhiều.
