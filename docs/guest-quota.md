@@ -1,6 +1,6 @@
-# Hạn mức khách — thiết kế
+# Hạn mức khách
 
-05/12/2026, nhánh `codex/guest-quota`. **Trạng thái: đã làm** (kiểm chứng ở cuối). Dùng cho cả máy local (Wi-Fi/Radmin) lẫn VPS sau này.
+Đang chạy ở cả máy local (Wi-Fi/Radmin) lẫn VPS.
 
 ## Vấn đề
 
@@ -115,10 +115,8 @@ Cấu hình và lệnh triển khai: [deploy.md](deploy.md). Caddy ghi lại `X-
 - Không publish cổng backend ra ngoài; chỉ reverse proxy mở 80/443.
 - Đặt budget limit ở OpenAI Platform.
 
-## Kiểm chứng — 05/12/2026
+## Kiểm thử
 
-- Unit: 648 đạt (thêm 20 ở `test_guest_quota.py`: nhận diện khách, ba giới hạn, 00:00 giờ Việt Nam, chặn không tăng đếm, route 429/503 không gọi model, tài khoản không bị đếm). Integration Postgres + Redis: 99 đạt, 1 bỏ qua (cần Qdrant), gồm script Lua thật, TTL và 30 request song song chỉ 5 lọt với giới hạn 5. Web: 32 test, typecheck và build đạt.
-- Docker (`GUEST_CLIENT_KEY=visitor`): đặt sẵn bộ đếm ngày của một mã trình duyệt bằng 10 trong Redis, gửi câu hợp lệ qua `localhost`, IP Wi-Fi và IP Radmin → cả ba 429 `guest_daily_limit`, `Retry-After` tới 00:00, `requests=?` (không chạy agent). Log cột `ip` đều là `172.20.0.1`, xác nhận Docker Desktop che IP.
-- Browser qua IP Wi-Fi, chế độ khách, bộ đếm đã chạm giới hạn: khung chat hiện "Hôm nay bạn đã dùng hết lượt hỏi của khách…". Bộ đếm thử đã xóa.
-- Chưa kiểm bằng câu trả lời thật (dòng "còn N lượt" sau câu trả lời) vì sẽ gọi OpenAI; phần này có unit/web test.
-- Không gọi OpenAI.
+- Unit `tests/unit/test_guest_quota.py`: nhận diện khách, ba giới hạn, mốc 00:00 giờ Việt Nam, bị chặn thì không tăng đếm, route 429/503 không gọi model, tài khoản không bị đếm.
+- Integration Redis: script Lua thật, TTL, 30 request song song chỉ 5 lọt với giới hạn 5.
+- Docker Desktop che IP thật (log cột `ip` đều là `172.20.0.1`), nên máy local dùng `GUEST_CLIENT_KEY=visitor`.

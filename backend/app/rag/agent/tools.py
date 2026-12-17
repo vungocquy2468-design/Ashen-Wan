@@ -88,6 +88,11 @@ class ToolContext:
     evidence: Evidence = field(default_factory=Evidence)
 
 
+# Số souls nhận khi hạ boss nằm ở bảng *_stats; "rơi ra" dễ khiến model chỉ đọc item_drops (vật phẩm).
+STATS_HINT = ("Souls awarded, HP, poise and absorption of bosses, enemies and NPCs per NG cycle are in group "
+              "'stats'; item_drops lists dropped items only.")
+
+
 class ToolError(ValueError):
     """Tham số hợp lệ về kiểu nhưng không dùng được; trả {"error": ...} để agent tự sửa ở lượt sau."""
 
@@ -118,7 +123,7 @@ class FindEntityParams(Params):
         "Only look in this table. Use the known category (e.g. npcs for a character's services) "
         "to avoid similarly named items or covenants."))
     sections: list[str] = Field(default_factory=list, max_length=6, description=(
-        "Section groups to read for up to 3 name candidates (see catalog). Empty: all sections."))
+        f"Section groups to read for up to 3 name candidates (see catalog). Empty: all sections. {STATS_HINT}"))
     limit: int = Field(5, ge=1, le=MAX_RESULTS, description="Maximum evidence chunks per candidate.")
 
 
@@ -128,7 +133,8 @@ class GetEntityParams(Params):
         "best candidates; check which one fits before using it."))
     table: str | None = Field(None, description="Table of the entity when the name exists in several tables.")
     sections: list[str] = Field(default_factory=list, max_length=6, description=(
-        "Section groups to read (see catalog), for example location, dialogue, lore. Empty: all sections."))
+        "Section groups to read (see catalog), for example location, dialogue, lore. Empty: all sections. "
+        f"{STATS_HINT}"))
     limit: int = Field(5, ge=1, le=MAX_RESULTS)
 
 

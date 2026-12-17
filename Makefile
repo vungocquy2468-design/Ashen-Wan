@@ -232,11 +232,19 @@ prod-logs:
 prod-down:
 	$(COMPOSE_PROD) --profile app down
 
+# Windows: "bash" trong PATH có thể là bash của WSL (System32/WindowsApps), không thấy Docker/curl của máy.
+# Recipe chạy trong sh của Git nên /usr/bin/bash là bash của Git for Windows.
+ifeq ($(OS),Windows_NT)
+BASH_CMD := /usr/bin/bash
+else
+BASH_CMD := bash
+endif
+
 # Sao lưu PostgreSQL + Qdrant vào backups/<thời điểm>, giữ 7 bản mới nhất.
 backup:
-	bash scripts/backup.sh
+	$(BASH_CMD) scripts/backup.sh
 
 # GHI ĐÈ dữ liệu: make restore BACKUP=backups/<thời điểm>.
 restore:
 	@test -n "$(BACKUP)" || (echo "Usage: make restore BACKUP=backups/<timestamp>" && exit 1)
-	bash scripts/restore.sh "$(BACKUP)"
+	$(BASH_CMD) scripts/restore.sh "$(BACKUP)"

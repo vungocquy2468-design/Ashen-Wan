@@ -1,12 +1,6 @@
 # Ashen Wan
 
-**Google và Discord login (05/12/2026):** cookie HttpOnly giữ token ngẫu nhiên, DB chỉ giữ SHA-256; không lưu email. Người dùng đã xác nhận Google và Discord thật/reload/logout trên localhost. [Bổ sung Discord](docs/discord-login.md), [cấu hình/API đăng nhập](docs/google-login.md). Đã gộp vào develop, chưa push. Backend cấp admin theo Discord User ID trong `ADMIN_DISCORD_IDS`, kiểm lại trên mỗi request; [cấu hình, thu hồi quyền và kiểm chứng](docs/discord-admin.md). Trên nhánh `codex/admin-account-access`, đã bỏ dùng thử và bắt buộc đăng nhập để chat; admin chỉ xem danh sách tài khoản và khóa/mở quyền chat. [Hợp đồng và kiểm chứng](docs/admin-account-access.md). Nhánh develop giữ nguyên; chưa gộp/push, chưa có quota tự động.
-
-**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](docs/chat-restart.md).
-
-**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](docs/openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
-
-Ảnh có nguồn (03/12/2026): nhánh `codex/answer-images` đã khảo sát toàn bộ **1.582 thực thể gốc thuộc 24 bảng**, gồm các nhóm ngoài tám ô Khám phá. **1.450 thực thể có ảnh đã duyệt**; đợt bổ sung có 391 ánh xạ cho 246/371 thực thể ngoài tám ô, còn 125 chưa có ảnh phù hợp. PostgreSQL giữ 1.729 ánh xạ approved và một rejected; file ảnh nằm trong data/media. Gallery hiện toàn bộ ảnh ngay từ đầu, không còn Xem thêm/Thu gọn; có chú thích/nguồn/phóng to, dòng ghi công đã ẩn và metadata vẫn được giữ. Ảnh khu vực là phong cảnh, ảnh vị trí nhặt chưa có nguồn xác minh. [Danh mục và ngoại lệ](docs/image-catalog.md), [kiểm chứng mới](docs/extra-image-catalog-evaluation.json), [tiến độ](tasks/todo.md). **Danh mục ảnh và UI hiện toàn bộ ảnh đã commit/gộp vào develop; ở thời điểm đó chỉ còn hai nhánh local main và develop. Chưa push remote.**
+Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low) tự chọn công cụ tra cứu, tối đa ba lượt mỗi lần chạy và bắt đầu lại một lần khi thiếu bằng chứng ([openai-migration](docs/openai-migration.md), [chat-restart](docs/chat-restart.md)). Đăng nhập Google/Discord (cookie HttpOnly, DB chỉ giữ SHA-256, không lưu email; [Google](docs/google-login.md), [Discord](docs/discord-login.md)); admin theo Discord User ID trong `ADMIN_DISCORD_IDS` khóa/mở chat và xem log ([quản lý tài khoản](docs/admin-account-access.md)); chế độ khách tùy chọn có [hạn mức](docs/guest-quota.md). Câu trả lời kèm ảnh nhận diện đã duyệt cho 1.450/1.582 thực thể gốc ([hợp đồng ảnh](docs/answer-images.md)). Đang chạy tại https://ashenwan.io.vn ([deploy](docs/deploy.md)).
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
@@ -51,21 +45,21 @@ routes/chat.py          ← Nhận request, đổi lỗi thành mã HTTP
 
 Agent quyết định mọi bước: tra gì, viết chuỗi tìm kiếm nào, khi nào trả lời. Server không có router, planner hay regex đoán ý câu hỏi. Mục tiêu: **lượt 1 lấy bằng chứng, lượt 2 trả lời**, lượt 3 chỉ dự phòng khi thiếu thông tin. **Trần cứng ba lượt mỗi lần chạy**, tối đa hai lần chạy nếu thiếu bằng chứng; cấu hình `AGENT_MAX_ROUNDS` chỉ nhận 1–3. Chào hỏi có thể kết thúc ở lượt 1. Luồng dạng chữ: [architecture.md — mục 0](docs/architecture.md#0-luồng-một-câu-hỏi--đọc-nhanh). Response có `stats` (bảng chỉ số agent chọn, số đọc thẳng từ database), `requests` (số lượt agent, chưa cộng riêng HTTP request do retry) và `steps` (công cụ agent đã gọi).
 
-Đo chọn lọc 8 câu ngày 01/12/2026: 7/8 câu kết thúc ở lượt 2 (trước sửa 1/8), tổng lượt 23 → 17; 8/8 đạt bộ kiểm tra nguồn/chỉ số hiện có. Đây là mẫu nhỏ, chưa chấm toàn bộ câu chữ hoặc bộ 42 câu. Chi tiết và các vòng trung gian: [kết quả C9](docs/roadmap.md#01122026--c9-ưu-tiên-kết-thúc-ở-lượt-2), [báo cáo JSON](docs/chat-two-turn-evaluation.json).
+Đo chất lượng chat: [chat-evaluation.md](docs/chat-evaluation.md); lý do thiết kế: [decisions.md](docs/decisions.md#chat-agentic-rag-một-agent).
 
-Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP OpenAI kể cả retry; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md). Lỗi đầu ra 502 có thêm `agent_output_error` để biết thiếu lời gọi công cụ hay sai cấu trúc trả lời, kèm trường lỗi đã lọc; [hướng dẫn chẩn đoán](docs/chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502--bước-1-02122026).
+Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_requests=M cache=... trace_id=...` trên dòng câu hỏi. `requests` đếm lượt agent, `http_requests` đếm lần thử HTTP OpenAI kể cả retry; lỗi chưa có kết quả đếm có thể hiện `requests=?`. Log JSON đo từng lượt model/công cụ/cache và tổng thời gian. Cache Redis mặc định 10 phút, chỉ lưu đáp án đã kiểm nguồn và có bản dịch; hit trả `cache_hit=true`, hai bộ đếm bằng 0. Khóa xét cả history; `use_cache=false` bỏ qua cache. Sau khi thay dữ liệu cần tăng `CHAT_CACHE_VERSION`. Xem [đo hiệu năng và cache](docs/chat-performance.md). Lỗi đầu ra 502 có thêm `agent_output_error` để biết thiếu lời gọi công cụ hay sai cấu trúc trả lời, kèm trường lỗi đã lọc; [hướng dẫn chẩn đoán](docs/chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502).
 
 Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi OpenAI chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
 
 Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. OpenAI dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
 
-**Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm OpenAI/API. [Kiểm chứng](docs/citation-outside-evaluation.json).
+**Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm OpenAI/API.
 
 Tin nhắn người hỏi mang nhãn **Ashen One**; trợ lý vẫn là **Ashen Wan**. Câu hỏi chỉ xác định nhân vật chính/Ashen One được trả lời từ quy ước vai của ứng dụng: đó là nhân vật người chơi điều khiển, “chính là bạn”. Câu hỏi về cốt truyện, nhiệm vụ, chỉ số… vẫn tra và trích nguồn.
 
 Khi dịch lời thoại Fire Keeper, cô tự xưng **“tôi”** (của tôi), gọi người chơi là **“người”** (của người); không dùng “ta”/“ngươi”. Áp dụng cho câu trả lời và Trích nội dung mới. Văn bản nguồn và quote dùng để kiểm chứng giữ nguyên. Quy ước nằm trong prompt/mô tả công cụ; chưa đo lại mọi lời thoại bằng OpenAI thật.
 
-Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#kiến-trúc--sửa-dần). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi OpenAI; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
+Code chia thành các tầng: **API** (`app/api`, nhận/trả HTTP) → **service** (`app/services`, điều phối) → **RAG** (`app/rag`, tìm bằng chứng và sinh câu trả lời) → **storage** (`app/storage`, PostgreSQL/Qdrant). Mỗi tầng chỉ gọi tầng bên dưới; [test_architecture.py](backend/tests/unit/test_architecture.py) kiểm tra chiều import, nợ còn lại ghi trong [roadmap](docs/roadmap.md#việc-còn-mở). `GET /api/search` dùng pipeline tra cứu theo quy tắc (`retriever.py`), không gọi OpenAI; luồng chat không dùng pipeline này. Sơ đồ chi tiết từng file nằm trong [code-guide.md](docs/code-guide.md); sơ đồ trực quan bằng Mermaid (hệ thống, tầng, luồng chat, dữ liệu) nằm trong [architecture.md](docs/architecture.md).
 
 Chạy mọi lệnh tại **gốc dự án**, nơi có `Makefile` và `docker-compose.yml`.
 
@@ -110,7 +104,7 @@ Sau khi bật thành công, `make backend` và `make backend-gpu` in địa ch�
 
 ## 2. Chuẩn bị cho máy mới
 
-Cần Docker đang chạy Linux containers và GNU Make. Python **3.13.5**, PyTorch CPU và các thư viện được cài trong image; không cần tạo `.venv` hoặc cài chúng trên máy.
+Cần Docker đang chạy Linux containers và GNU Make. Windows: `winget install --id ezwinports.make -e`, thêm `C:\Program Files\Git\usr\bin` (có `sh.exe`) vào cuối PATH người dùng rồi mở lại terminal; xem [lỗi thường gặp](docs/makefile.md#7-lỗi-thường-gặp). Python **3.13.5**, PyTorch CPU và các thư viện được cài trong image; không cần tạo `.venv` hoặc cài chúng trên máy.
 
 Dataset và model cache được bỏ qua trong Git. Người clone cần nhận riêng bộ CSV, đặt đúng cấu trúc:
 
@@ -366,7 +360,6 @@ Tên volume thường có tiền tố `ashen-wan_`. Dừng hoặc tạo lại co
 | Cần đọc | File |
 | --- | --- |
 | Giải thích từ 5 ảnh: 3 lượt OpenAI, 7 công cụ, nhiều lời gọi trong một lượt và cách đếm request | [docs/agent-turns-and-tools.md](docs/agent-turns-and-tools.md) |
-| Lịch sử các phiên làm việc và mẫu ghi chép session | [docs/history-session/README.md](docs/history-session/README.md) |
 | Tổng hợp kiến thức đã học: Docker, volume, Python, database, embedding và CPU/GPU | [docs/learning-notes.md](docs/learning-notes.md) |
 | Lệnh Make, thứ tự gọi Docker, lỗi thường gặp | [docs/makefile.md](docs/makefile.md) |
 | Sơ đồ Mermaid toàn dự án: hệ thống, tầng, nạp dữ liệu, luồng chat, vòng lặp agent, dữ liệu, web, kiểm thử | [docs/architecture.md](docs/architecture.md) |

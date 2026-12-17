@@ -1,16 +1,12 @@
 # Vận hành Docker
 
-**Bắt đầu lại khi thiếu bằng chứng (04/12/2026):** service cho chạy lại từ lượt 1 đúng một lần khi không có thông tin hoặc nguồn hợp lệ. Mỗi lần tối đa ba lượt; tổng tối đa sáu lượt/câu hỏi. Hai lần vẫn thiếu thì trả thông báo cố định và đề nghị làm rõ, không hiển thị đáp án model chưa kiểm. Direct/clarify và lỗi API không kích hoạt bắt đầu lại. Prompt giữ nguyên. [Hợp đồng và kiểm thử](chat-restart.md).
-
-**Chuyển OpenAI ngày 04/12/2026:** backend hiện gọi Responses API với gpt-6-luna/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy và một retry HTTP trong lượt; không model dự phòng. Prompt giữ nguyên. Xem [cấu hình, retry, usage và kiểm chứng](openai-migration.md). Các báo cáo/số đo trước ngày chuyển là lịch sử nhà cung cấp cũ, không phải kết quả OpenAI mới.
-
 Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](../README.md). Tra lệnh trong [makefile.md](makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
 
 ## Phạm vi hiện tại
 
-**Ảnh (02/12/2026, bước 4):** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. MEDIA_DIR=/media với mount ./data/media:/media:ro. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng CHAT_CACHE_VERSION và tạo lại backend; đổi code tự tách khóa cache bằng source_revision. Đã build/nạp lại riêng backend có images trong chat, giữ web/storage và chưa làm gallery. [Lệnh](../data/media/README.md), [kiểm bước 4](chat-images-evaluation.json).
+**Ảnh:** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. `MEDIA_DIR=/media` với mount `./data/media:/media:ro`. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng `CHAT_CACHE_VERSION` và tạo lại backend; đổi code tự tách khóa cache bằng `source_revision`. [Lệnh](../data/media/README.md).
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (agent tự chọn công cụ tra cứu, tối đa 3 request mỗi câu). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn; chưa có lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (tự chọn công cụ tra cứu, tối đa 3 lượt mỗi lần chạy, bắt đầu lại một lần khi thiếu bằng chứng; [openai-migration.md](openai-migration.md), [chat-restart.md](chat-restart.md)). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn; chưa có lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
 Mở chat: `make dev` → **http://localhost:25173**. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
@@ -88,7 +84,7 @@ Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knigh
 
 Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `SEARCH_TOOL=1` để chấm riêng công cụ `search` của agent; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
 
-**Từ 30/11/2026 (A3) cần chạy `make migrate` một lần trên database đã có**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`. Bước A4 (tìm vector bỏ bảng nâng cấp) chỉ đổi code: chạy `make backend`, không cần migrate hoặc index lại.
+**Database tạo trước migration `pg_trgm` cần chạy `make migrate` một lần**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`. Bước A4 (tìm vector bỏ bảng nâng cấp) chỉ đổi code: chạy `make backend`, không cần migrate hoặc index lại.
 
 ## Nơi lưu dữ liệu
 
@@ -126,10 +122,10 @@ Lệnh này dừng các container và giữ dữ liệu. `make down` gỡ contai
 
 **`make reset` xóa cả dữ liệu PostgreSQL, vector/snapshot Qdrant**, container/network và image của các service. CSV và cache model trên máy được giữ lại. Muốn dùng lại đầy đủ phải tạo bảng, nhập CSV và tạo vector theo [hướng dẫn reset](makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
 
-## Lỗi WSL đã xử lý — 26/11/2026
+## Lỗi WSL: `ERROR_SHARING_VIOLATION`
 
 Docker không khởi động vì `ERROR_SHARING_VIOLATION`: file `docker_data.vhdx` vẫn bị gắn ở Windows sau khi Docker/WSL đã dừng, khiến WSL không gắn lại được ổ dữ liệu. Đây là lỗi khởi động Docker, không phải lỗi code backend hoặc cấu hình CPU.
 
 Đã dừng Docker và WSL, dùng quyền Administrator tạm dừng dịch vụ WSL để giải phóng khóa, tháo gắn đúng file VHDX rồi khởi động lại dịch vụ WSL và Docker. Không reset Docker, xóa volume hoặc tạo lại ổ dữ liệu. Không tự mở/gắn file VHDX qua Windows để xem dữ liệu; dùng Docker Desktop hoặc công cụ database khi Engine đã hoạt động.
 
-Kiểm tra sau sửa: Docker Engine Linux 29.8.2; backend, PostgreSQL, Qdrant và Redis đều healthy; `/api/health/connections` trả tất cả `ok`. PostgreSQL còn entities/facts 27.253 hàng mỗi bảng, chunks 34.676, relations 26.197; Qdrant còn 34.676 vector. Backend chạy với `embedding_device=cpu`, PyTorch `2.15.0+cpu`. Đã dùng lại image hiện có để kiểm tra, không build lại hoặc nạp lại dữ liệu trong lần xử lý này.
+Sau khi sửa, kiểm `/api/health/connections` trả tất cả `ok`, `make ps` thấy các service healthy và dữ liệu PostgreSQL/Qdrant còn nguyên (không reset volume).

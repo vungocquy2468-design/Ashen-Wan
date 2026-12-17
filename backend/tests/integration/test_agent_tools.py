@@ -134,6 +134,20 @@ def test_balanced_sections_keep_original_chunk_order_inside_each_group(ctx):
     assert len(mixed["evidence"]) == 4 and any(item["section"] == "facts" for item in mixed["evidence"])
 
 
+def test_get_entity_without_sections_reads_every_table_before_a_second_chunk(ctx):
+    # bosses có 11 section; trước đây limit 5 chỉ lấy bosses nên mất bosses_stats (souls/HP).
+    result = run_tool(ctx, "get_entity", {"name": "Pontiff Sulyvahn"})
+    tables = [item["table"] for item in result["evidence"]]
+    assert len(tables) == 5 and tables[:2] == ["bosses", "bosses_stats"]
+    assert any("souls: 28,000" in item["text"] for item in result["evidence"])
+
+
+def test_stats_rows_start_from_the_first_ng_cycle(ctx):
+    result = run_tool(ctx, "get_entity", {"name": "Pontiff Sulyvahn", "sections": ["stats"], "limit": 2})
+    assert all("| ng: 0 |" in item["text"] for item in result["evidence"])
+    assert {item["text"].split("| variant: ")[1].split(" |")[0] for item in result["evidence"]} == {"Clone", "Main"}
+
+
 def test_a_limit_smaller_than_section_count_is_still_respected(ctx):
     result = run_tool(ctx, "get_entity", {"name": "Yoel of Londor", "table": "npcs",
                                          "sections": ["facts", "dialogue"], "limit": 1})
