@@ -154,7 +154,7 @@ Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; 
 | `get_variant` | Chỉ số đúng cấp/infusion; thiếu cấp thì trả cấp thấp nhất và cao nhất; không có thì rỗng kèm các cấp có thật, không thay biến thể khác |
 | `rank` | Top biến thể theo một chỉ số ở cấp/infusion cho trước |
 | `related` | Đối tượng liên quan qua bảng `relations` |
-| `final_answer` | `status` (`answer`, `direct`, `clarify`, `insufficient`), `answer`, `citations` [{chunk_id, quote}], `stat_ids`, `source_translations` [{chunk_id, text_vi}] |
+| `final_answer` | `status` (`answer`, `direct`, `clarify`, `insufficient`), `answer`, `citations` [{chunk_id, quote, text_vi}], `stat_ids` |
 
 `search` nhận thêm `read_sections` (tối đa 3 nhóm section). Nhóm đầu xác định ngữ cảnh bắt buộc, ví dụ `location`; công cụ tìm trong pool rộng hơn (tối đa 4 × `limit`, không quá 32), bỏ qua đối tượng thiếu nhóm đầu, đọc một chunk mỗi nhóm cho tối đa 3 đối tượng có ngữ cảnh và bỏ trùng chunk. Phần này bổ sung tối đa 9 chunk ngoài kết quả tìm kiếm. Nếu không lọc bảng, nhóm `stats` có thể đọc một dòng NG 0 của NPC, boss hoặc enemy bằng khóa cha, ưu tiên biến thể Main hoặc Default. Khi hai bảng NPC và enemy cùng ghi một đoạn trùng tên, mục, nội dung và URL, công cụ giữ ID đầu tiên. Chỉ số gốc trong `get_entity`/`find_entity` xuất hiện một lần mỗi đối tượng trong từng kết quả; khi trích từ bảng chỉ số, dùng đúng nhãn nhận được như `STR req: 11`, không tự đổi thành tên trường khác.
 
@@ -201,7 +201,7 @@ Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạn
 
 Gửi câu hỏi, khai báo công cụ và kết quả công cụ tới OpenAI bằng HTTPS, timeout ban đầu 120 giây và thêm 30 giây dự phòng chung cho retry như trên; `store=false` nên mỗi request gửi lại hội thoại của câu hỏi này (kể cả các step suy luận của OpenAI, như API yêu cầu). Mỗi chunk có preview `text` 400 ký tự và toàn văn `source_text` tối đa 8.000 ký tự; toàn văn chỉ được bổ sung một lần/chunk vào lịch sử. Prompt yêu cầu dịch toàn bộ `source_text` của mọi chunk được trích trong cùng `final_answer`, không dùng thêm lượt. Trần đầu ra agent là 16.384 token, bộ chấm offline vẫn 2.048 token và timeout ban đầu 30 giây. Nguồn dài/retry làm tăng chi phí và thời gian; web chờ tối đa 500 giây, có thể hủy.
 
-source_translations gắn theo chunk_id sau khi kiểm quote; server chưa tự chứng minh mọi ý/bản dịch đúng bằng một model khác. Giữ text gốc để đối chiếu. store=false là chế độ stateless, không phải khẳng định mọi chính sách lưu/xử lý dữ liệu đều tắt. Xem [Responses](https://developers.openai.com/api/docs/guides/function-calling) và [chính sách dữ liệu](https://developers.openai.com/api/docs/guides/your-data).
+Mỗi phần tử `citations` có bản dịch `text_vi` cùng mã nguồn và đoạn trích. Sau khi kiểm đoạn trích, server gắn bản dịch vào `sources[].text_vi` và bỏ bản sao y nguyên toàn văn gốc. Phép kiểm này chưa chứng minh bản dịch đúng nghĩa. Giữ text gốc để đối chiếu. store=false là chế độ stateless, không phải khẳng định mọi chính sách lưu/xử lý dữ liệu đều tắt. Xem [Responses](https://developers.openai.com/api/docs/guides/function-calling) và [chính sách dữ liệu](https://developers.openai.com/api/docs/guides/your-data).
 
 ### Khi API hỏi lại
 

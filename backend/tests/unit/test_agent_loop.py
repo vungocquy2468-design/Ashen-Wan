@@ -22,7 +22,7 @@ def call(name, arguments, call_id="c1"):
 @pytest.fixture
 def agent(monkeypatch):
     """Model giả: mỗi lượt trả danh sách step kế tiếp; ghi lại allowed và input của từng request."""
-    monkeypatch.setattr(loop, "system_prompt", lambda connection, rounds: "System")
+    monkeypatch.setattr(loop, "agent_setup", lambda connection, rounds: ("System", loop.DECLARATIONS))
     requests = []
 
     def install(*turns):

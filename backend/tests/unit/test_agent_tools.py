@@ -18,7 +18,9 @@ def row(chunk_id="a", text="physical_damage: 255", level="+10", infusion="Heavy"
 
 
 @pytest.fixture
-def ctx():
+def ctx(monkeypatch):
+    monkeypatch.setattr(tools, "evidence_tables", lambda _: (("items", "npcs", "spells"), {"miracles": "spells"}))
+    monkeypatch.setattr(tools, "list_section_groups", lambda _: ["facts", "effect"])
     connection = Mock()
     connection.begin_nested.return_value = nullcontext()
     return ToolContext(connection=connection)
@@ -28,7 +30,9 @@ def test_declarations_keep_refs_and_nullable_fields_in_strict_json_schema():
     declarations = [tool.declaration() for tool in TOOLS]
     assert all(item["strict"] for item in declarations)
     final = next(tool for tool in TOOLS if tool.name == "final_answer").declaration()["parameters"]
-    assert final["$defs"]["Citation"]["required"] == ["chunk_id", "quote"]
+    assert final["$defs"]["Citation"]["required"] == ["chunk_id", "quote", "text_vi"]
+    assert "source_translations" not in final["properties"]
+    assert final["$defs"]["Citation"]["properties"]["text_vi"]["minLength"] == 1
     level = next(tool for tool in TOOLS if tool.name == "get_variant").declaration()["parameters"]["properties"]["level"]
     assert {"type": "null"} in level["anyOf"]
     assert '"default":' not in json.dumps(declarations)
@@ -159,6 +163,32 @@ def test_related_returns_the_other_side_and_skips_copies(ctx, monkeypatch):
 def test_catalog_lists_tables_sections_and_rank_stats():
     text = tools.catalog(["npcs", "weapons"], ["location", "lore"])
     assert "npcs, weapons" in text and "location, lore" in text and "physical_damage" in text
+
+
+def test_catalog_scopes_table_enums_to_searchable_tables_without_mutating_rank(ctx):
+    catalog = tools.tool_catalog(ctx.connection)
+    assert tools.tool_catalog(ctx.connection) is catalog
+    assert "miracles" not in catalog.prompt
+    fields = {item["name"]: item["parameters"]["properties"] for item in catalog.declarations}
+    for name in ("get_entity", "find_entity", "search"):
+        assert fields[name]["table"]["anyOf"] == [
+            {"type": "string", "enum": ["items", "npcs", "spells"]}, {"type": "null"}]
+    assert fields["rank"]["table"]["enum"] == ["weapons_upgrades", "shields_upgrades"]
+
+
+def test_unknown_filter_does_not_silently_widen_the_query(ctx, monkeypatch):
+    read = Mock()
+    monkeypatch.setattr(tools, "search_chunks_text", read)
+    result = run_tool(ctx, "search", {"query": "test", "table": "invented", "mode": "keyword"})
+    assert "Unknown table" in result["error"]
+    read.assert_not_called()
+
+
+def test_short_quote_hint_is_verbatim_and_sent_once():
+    item = tools.format_item(row("effect-123", text="Entity: Ring | Content: Restores 10 HP."))
+    first, second = Evidence().add([item, item])
+    assert first["quote_hint"] == "Restores 10 HP."
+    assert "quote_hint" not in second
 
 
 def test_get_variant_without_level_returns_lowest_and_highest_per_infusion(ctx, monkeypatch):

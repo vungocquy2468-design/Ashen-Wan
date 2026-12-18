@@ -148,6 +148,20 @@ Trước khi chạy, dự toán 0,10–0,15 USD dựa trên khoảng 718 nghìn 
 
 Bộ chấm tự động xét hành vi, đối tượng và đoạn nguồn, không đánh giá đầy đủ mọi phát biểu hay chất lượng bản dịch. Giữ nguyên bộ F để kiểm tra hồi quy. Mỗi lần chạy lại bằng model thật đều cần được phép và sẽ có chi phí mới.
 
+## Giai đoạn 6
+
+Phát lại 64 lời gọi tra cứu ở lần chạy đầu của F001–F045 theo nhật ký giai đoạn 5, dùng PostgreSQL và Qdrant local với khóa OpenAI tắt. Mỗi câu có vùng lưu bằng chứng mới. Dừng trước `final_answer`, đối chiếu tất cả đối tượng và điều kiện `source_terms` với các đoạn công cụ trả về. Đây là phép kiểm tra công cụ với các tham số cũ. Nó khác phép tìm nguyên câu trong top 5 và khác điểm chat thật 42/50.
+
+| Phép đo | Trước | Sau |
+| --- | ---: | ---: |
+| Đủ nguồn từ các lệnh tra cứu đã ghi | 38/45 | 44/45 |
+| Nguyên câu, đúng đối tượng trong top 5 | 41/45 | 41/45 |
+| Nguyên câu, đủ đoạn khớp trong top 5 | 37/45 | 37/45 |
+
+Bản trước gửi cho model 39 tên bảng từ `entities`. Mười bảng phụ không có đoạn trong `chunks`. Danh mục mới có 29 bảng có nội dung. Khi phát lại lệnh cũ, F006, F007, F010, F028, F032 và F034 đã có đúng đoạn cần tìm sau khi chuyển bảng và nhóm mục. F043 vẫn thiếu trang Abyss Watchers theo tiêu chí cố định. Kiểm thử riêng xác nhận đoạn của Sirris có cả địa điểm gặp và điều kiện triệu hồi. Giữ nguyên tiêu chí của bộ F.
+
+Kiểm thử tích hợp dùng nguồn PostgreSQL thật và nội dung dịch mẫu cho F014. Mô phỏng F033 ghép được hai trích dẫn và hai bản dịch tương ứng trong hai lượt. Các bộ tìm kiếm khác của agent đạt 10/10, 24/40 và 40/46. Pipeline `/api/search` đạt 40/40 và 46/46. Chưa chạy lại model thật để đo khả năng chọn lệnh, trích dẫn và dịch theo schema mới.
+
 ## Cách chạy chat trả phí
 
 Chỉ chạy khi đã được phép dùng OpenAI. Mặc định giữ bộ 44 câu. Để chấm câu người chơi, chọn `CHAT_CASES=player_cases.json` và giới hạn bằng `ONLY="P041 P311"` khi gọi `make evaluate-chat`. Bỏ `ONLY` sẽ chạy cả bộ đã chọn. Lịch sử `history` được truyền trực tiếp vào service, không gọi model để tạo hội thoại trước.

@@ -57,6 +57,8 @@ Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả 
 
 Trong một lần chạy, nếu cùng công cụ và cùng bộ tham số đã trả bằng chứng, vòng lặp trả `previous_call_id` để dùng lại kết quả trong lịch sử. Mỗi lời gọi vẫn có một phản hồi. Bắt đầu lại sẽ xóa các tham chiếu đó. Lượt 2 nhận số đoạn và số bản ghi chỉ số riêng biệt để đối chiếu từng yêu cầu trước khi tra thêm.
 
+`tool_catalog()` đọc `entities.chunk_count` và `canonical_table` theo từng engine PostgreSQL. Ba công cụ `search`, `get_entity`, `find_entity` dùng chung danh sách bảng có đoạn nguồn trong prompt và schema. Với bảng phụ không có đoạn riêng, backend chỉ chuyển khi mọi dòng trỏ về cùng một bảng có nội dung. Tên bảng lạ gây lỗi tham số trong công cụ, không tự mở rộng tìm kiếm.
+
 Khi dựng đáp án, `agent/answer.py` đổi ký hiệu chứa mã chunk SHA-256 sang số nguồn ngắn `[1]`, `[2]` sau khi kiểm trích dẫn; mã không được xác minh bị bỏ. Vì vậy web nhận phần chữ đã chuẩn hóa và tiếp tục dùng danh sách nguồn hiện có, không cần một lượt OpenAI sửa định dạng.
 
 ```text
@@ -326,7 +328,7 @@ sequenceDiagram
     rect rgb(252, 231, 243)
         L->>G: Lượt 2: gửi lại các step + kết quả công cụ — request 2
         Note over G: AGENT quyết: đủ bằng chứng, gọi final_answer
-        G-->>L: final_answer: câu trả lời, trích dẫn, stat_ids, source_translations
+        G-->>L: final_answer: câu trả lời, trích dẫn kèm bản dịch, stat_ids
     end
     L-->>S: Câu trả lời cuối, bằng chứng, số request, các bước
     S->>S: Đối chiếu đoạn trích, đánh số lại [n], dựng bảng chỉ số
@@ -396,7 +398,7 @@ flowchart TD
 | `get_variant` | Chỉ số vũ khí/khiên theo cấp, infusion | Đúng biến thể (không có thì rỗng) + các cấp có thật |
 | `rank` | Xếp hạng vũ khí hoặc khiên cùng cấp, cùng infusion | Top biến thể theo một chỉ số |
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
-| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids, source_translations (toàn văn dịch tiếng Việt) |
+| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn kèm text_vi (toàn văn dịch tiếng Việt), stat_ids |
 
 Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](decisions.md#chat-agentic-rag-một-agent).
 
@@ -404,7 +406,7 @@ Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc t�
 
 ## 7. Kiểm trích dẫn
 
-Server kiểm nguồn và nội dung sau mỗi lần chạy; agent vẫn tự chọn công cụ/chuỗi tìm kiếm. Nếu thiếu thông tin hoặc nguồn hợp lệ, service khởi động một agent run mới từ lượt 1 đúng một lần, cùng câu hỏi/history gốc và context bằng chứng mới. Hai lần vẫn thiếu thì chỉ trả thông báo cố định và đề nghị làm rõ; không hiển thị đáp án model chưa kiểm. Mỗi lần tối đa ba lượt, tổng tối đa sáu lượt; prompt giữ nguyên.
+Server kiểm nguồn và nội dung sau mỗi lần chạy; agent vẫn tự chọn công cụ/chuỗi tìm kiếm. Nếu thiếu thông tin hoặc nguồn hợp lệ, service khởi động một agent run mới từ lượt 1 đúng một lần, cùng câu hỏi/history gốc và context bằng chứng mới. Hai lần vẫn thiếu thì chỉ trả thông báo cố định và đề nghị làm rõ; không hiển thị đáp án model chưa kiểm. Mỗi lần tối đa ba lượt, tổng tối đa sáu lượt. Lần hai thêm hướng dẫn theo loại lỗi thiếu nguồn hoặc trích dẫn sai, giữ nguyên giới hạn và lịch sử người chơi.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 60, "rankSpacing": 55, "curve": "basis"}}}%%

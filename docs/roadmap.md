@@ -2,10 +2,10 @@
 
 Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decisions.md](decisions.md). Bảng trạng thái từng phiên (28/11–07/12/2026) đã rút gọn ngày 07/12/2026; bản đầy đủ: `git show 96a7556:docs/roadmap.md`.
 
-| Hiện tại — 18/12/2026 | Trạng thái | Kết quả |
+| Hiện tại — 19/12/2026 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Dữ liệu mặc định | ☑ | Local và VPS dùng `categories_vs2` cùng `ashen_chunks_qwen3_v2`. Cả 52 tệp khớp giữa hai máy. V1 lưu ở `data/archive/categories_vs1.zip` trên cả hai máy, đã đối chiếu 50/50 tệp trước khi gỡ thư mục cũ. |
-| Kiểm tra v2 | ☑ | Dựng lại từ ZIP và nguồn bổ sung cho ba CSV RAG giống từng byte, giữ nguyên 1.678 trường lore. Tra cứu top 5 đạt 40/40 và 46/46. Đạt 689 kiểm thử đơn vị và 123 kiểm thử tích hợp PostgreSQL, Qdrant và Redis. |
+| Kiểm tra v2 | ☑ | Dựng lại từ ZIP và nguồn bổ sung cho ba CSV RAG giống từng byte, giữ nguyên 1.678 trường lore. Tra cứu top 5 đạt 40/40 và 46/46. Đạt 694 kiểm thử đơn vị và 135 kiểm thử tích hợp PostgreSQL, Qdrant và Redis. |
 | Sát thương v2 | ☑ | Bổ sung bốn dòng theo Regulation 1.35 và SoulsPlanner. Python và Docker đều kiểm tra thành công. Bản trước khi bổ sung ở `backups/categories_vs2_before_damage`. |
 | Tìm kiếm và tổng hợp giai đoạn 1 | ◐ | Chỉ local trên `codex/agent-search-synthesis`. Công cụ `search` tìm đúng đối tượng trong top 5 ở 10/10 truy vấn gameplay (trước 6/10), 24/40 cơ bản và 38/46 mở rộng. Ca farm souls mô phỏng model dùng 4 trích dẫn hợp lệ trong 2 lượt. Chưa đo chat OpenAI thật. |
 | Bộ câu hỏi người chơi giai đoạn 2 | ☑ | Chỉ local trên `codex/player-question-suite`. [340 câu thuộc 19 nhóm](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local), gồm 320 câu đã đối chiếu nguồn VS2, 10 câu cần hỏi lại và 10 câu thiếu dữ liệu. Tìm nguyên 310 câu độc lập bằng `search` cho 235/310 đủ đối tượng và 154/310 khớp đoạn nguồn trong top 5. Chưa chạy chat trả phí trên bộ này. |
@@ -13,6 +13,7 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 | Giai đoạn 4, bước 1–3 | ☑ | Local trên `codex/vietnamese-retrieval`. Khóa 100 câu ở `47a42be`. Trên 310 câu cũ, đủ đối tượng 247 → 287, đủ đoạn khớp 191 → 270. Trên 90 câu độc lập, đủ đối tượng 52 → 61, đủ đoạn khớp 49 → 54. [Bốn câu mất đoạn nguồn](chat-evaluation.md#kết-quả-độc-lập-trên-vs2-local). Chưa đo chat OpenAI thật hoặc hành vi hỏi lại và từ chối của bộ độc lập. |
 | Giai đoạn 5, bước 1–2 | ☑ | Local trên `codex/reverse-search`. Đoạn nguồn khớp trong top 5 tăng 270 → 271/310 câu P, 54 → 78/90 câu H đã dùng để chỉnh và 34 → 37/45 câu F khóa ở `ecc0f97`. So sánh nhẫn hồi HP và FP dùng 2 lượt với model mô phỏng và 2 trích dẫn hợp lệ. Giữ tối đa 3 lượt mỗi lần chạy, bắt đầu lại tối đa một lần. [Đo tìm kiếm trên local](chat-evaluation.md#giai-đoạn-5). |
 | Giai đoạn 5, bước 3 | ☑ | GPT-6 Luna trên local ở `b36455e` đạt 42/50, gồm 37/45 câu có đáp án và 5/5 câu hỏi lại hoặc thiếu dữ liệu. 59 lần chạy, 128 lượt, 128 HTTP, 0 lỗi API. Chi phí theo usage 0,04427264 USD. [Kết quả và tám câu cần xem lại](chat-evaluation.md#chat-thật-trên-50-câu). |
+| Giai đoạn 6, kiểm tra local | ☑ | Phát lại 64 lệnh tra cứu của 45 câu có đáp án, đủ đoạn nguồn 38 → 44/45. Chỉ cho chọn bảng có nội dung, ghép bản dịch với trích dẫn và hướng dẫn tìm lại theo loại lỗi. [Kết quả và giới hạn](chat-evaluation.md#giai-đoạn-6). Chưa đo lại với model trả phí. |
 | Chat OpenAI, bộ C | ◐ | 36/44 đạt, 0 lỗi API, 99 lượt model, không dùng judge. [Tám ca chưa đạt](chat-evaluation.md#tám-ca-cần-xem-lại) được ghi nhận trước khi sửa công cụ và bộ chấm. Chưa chạy lại bộ C trên v2. |
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
 | Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |

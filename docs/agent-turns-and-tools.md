@@ -54,6 +54,10 @@ Model tự chọn trong bộ này. **Mặc định backend thực thi tối đa 
 
 Danh sách nằm trong `TOOLS` của [tools.py](../backend/app/rag/agent/tools.py).
 
+Ba công cụ tra cứu có bộ lọc bảng chỉ cho chọn tên có đoạn nguồn hoặc `null`. Backend chuyển tên bảng phụ cũ sang bảng chính nếu liên kết trong PostgreSQL là duy nhất. Chẳng hạn, `miracles` trỏ về `spells`, còn `consumables` trỏ về `items`. Khi tra phép, yêu cầu `stats` và `requirements` cùng đọc `facts` để lấy FP và điều kiện sử dụng.
+
+Đoạn ngắn có thể kèm `quote_hint` trích từ văn bản gốc. Model ghép mã nguồn, đoạn trích và bản dịch vào cùng phần tử `citations`. Backend vẫn kiểm nguyên văn trước khi hiển thị. Khi bắt đầu lại, chỉ có loại lỗi được dùng để hướng dẫn lần mới, không tái sử dụng các lời gọi hoặc nguồn cũ.
+
 ### Chọn bằng chứng cho câu hỏi có nhiều phần
 
 Ở bước đầu, với hybrid trả ít nhất bốn kết quả thuộc nhiều mục, [passages.py](../backend/app/rag/agent/passages.py) giữ hai kết quả đầu và có thể thay tối đa hai kết quả phía sau. Công cụ ưu tiên thay đoạn lặp để lấy công dụng, thông số, vị trí hoặc công thức của tối đa hai đối tượng. Tên đầy đủ được ưu tiên hơn tên nằm bên trong. Nếu đoạn đầu là ghi chú ngắn, công cụ cũng tìm nội dung chính của đối tượng đó. Bộ lọc bảng vẫn áp dụng. Khi có `read_sections`, bước này được bỏ qua.

@@ -331,7 +331,7 @@ app/api/routes/chat.py [chat]                          ← Nhận ChatRequest, c
 └── app/services/chat_service.py [answer_question]      ← Giao câu hỏi cho agent, dựng ChatResponse
     ├── recent_history()                                ← Tối đa 2 lượt trước, cắt đáp án dài
     ├── app/rag/agent/loop.py [run_agent]               ← Vòng lặp agent, ngân sách AGENT_MAX_ROUNDS
-    │   ├── system_prompt()                             ← prompts/agent.md + danh mục đọc từ DB một lần
+    │   ├── agent_setup()                               ← prompts/agent.md + danh mục và schema theo engine
     │   ├── app/rag/generator.py [call_agent]           ← 1 request/lượt, tool_choice required/forced function, một retry HTTP
     │   └── app/rag/agent/tools.py [run_tool]           ← Chạy công cụ agent gọi, trong savepoint
     │       └── app/storage/postgres/repositories.py, app/storage/qdrant/vector_store.py
@@ -399,7 +399,7 @@ Cấu hình đi theo `.env` gốc → Compose (`OPENAI_*`, `AGENT_MAX_ROUNDS`, `
 | [backend/app/middleware.py](../backend/app/middleware.py) | setup_access_log() cấu hình logger; log_requests() in mỗi lượt gọi một dòng (địa chỉ khách đã mở qua X-Forwarded-Host/Host, mã khách X-Visitor-Id đã lọc ký tự, request, mã trả về, thời gian); note_query() để route chat thêm câu hỏi. Có cột IP khách (masked_ip): Docker Desktop chỉ thấy gateway, production che bớt. |
 | [backend/app/storage/postgres/connection.py](../backend/app/storage/postgres/connection.py) | get_engine() tạo SQLAlchemy Engine; check_connection() gọi _check_connection() trong thread để chạy SELECT 1 bằng Psycopg; cả hai đọc settings. |
 | [backend/app/storage/postgres/models.py](../backend/app/storage/postgres/models.py) | Khai báo metadata và 4 Table: entities, chunks, relations, facts; khóa, ràng buộc và index. |
-| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập CSV; chunk_batches/get_chunks_by_ids phục vụ vector; search_entities/get_entity_details/page phục vụ thực thể; find_query_names/find_alias_candidates/find_named_chunks/find_similar_name/find_teaching_chunks/find_phrase_chunks/get_upgrade_variants phục vụ pipeline /api/search; công cụ agent dùng find_query_names và find_search_overviews (đoạn theo tên, bảng và mục có URL), search_chunks_text (full-text, các từ OR, cụm liền nhau rồi đủ từ xếp trước), search_entity_names (word_similarity, hòa điểm thì đối tượng nhiều chunk trước), find_entity_chunks, find_variant_chunks, rank_upgrade_facts, find_related_entities (loại quan hệ trong exclude), list_entity_tables/list_section_groups (danh mục); get_facts lấy facts theo khóa. Connection do bên gọi truyền vào |
+| [backend/app/storage/postgres/repositories.py](../backend/app/storage/postgres/repositories.py) | upsert_rows/get_counts phục vụ nhập CSV; chunk_batches/get_chunks_by_ids phục vụ vector; search_entities/get_entity_details/page phục vụ thực thể; find_query_names/find_alias_candidates/find_named_chunks/find_similar_name/find_teaching_chunks/find_phrase_chunks/get_upgrade_variants phục vụ pipeline /api/search; công cụ agent dùng find_query_names và find_search_overviews (đoạn theo tên, bảng và mục có URL), search_chunks_text (full-text, các từ OR, cụm liền nhau rồi đủ từ xếp trước), search_entity_names (word_similarity, hòa điểm thì đối tượng nhiều chunk trước), find_entity_chunks, find_variant_chunks, rank_upgrade_facts, find_related_entities (loại quan hệ trong exclude), evidence_tables/list_section_groups (danh mục có đoạn nguồn); get_facts lấy facts theo khóa. Connection do bên gọi truyền vào |
 | [backend/app/storage/qdrant/client.py](../backend/app/storage/qdrant/client.py) | get_client() cache QdrantClient; close_client() đóng client và xóa cache; check_connection() dùng HTTPX gọi /readyz theo settings. |
 | [backend/app/storage/redis/client.py](../backend/app/storage/redis/client.py) | check_connection() dùng Redis client PING theo settings; thao tác cache nằm riêng trong cache.py. |
 | [backend/app/storage/redis/cache.py](../backend/app/storage/redis/cache.py) | read/write chuỗi JSON với TTL, timeout ngắn và không retry; không phụ thuộc schema API. |
@@ -422,7 +422,7 @@ Cấu hình đi theo `.env` gốc → Compose (`OPENAI_*`, `AGENT_MAX_ROUNDS`, `
 | [backend/app/rag/search_query.py](../backend/app/rag/search_query.py) | Import lại normalize/intent_text/contains_name/term_pattern từ app/text.py; parse_query(query, candidates) trả SearchQuery gồm names/level/infusion/warnings; không gọi database hoặc model. |
 | [backend/app/rag/entity_resolution.py](../backend/app/rag/entity_resolution.py) | alias_tokens() lấy từ tên; is_service_query() nhận dấu hiệu ý định (dùng intent_text() của app/text.py); resolve_entities() trả các EntityMatch; expand_query() mở rộng tên cho parser. Xử lý trong bộ nhớ, không gọi database hoặc LLM. |
 | [backend/app/rag/query_intent.py](../backend/app/rag/query_intent.py) | LearningTopic mô tả nhóm phép; learning_topic(query) nhận ý học/dạy và một nhóm Pyromancy/Sorcery/Miracles bằng thuật ngữ, không chứa tên NPC; section_priority(query, level, infusion) chọn thứ tự section (dịch vụ/lore/chỉ số/chung) cho find_named_chunks; LOCATION_SECTIONS dùng cho aspect location của tool. |
-| [backend/app/rag/agent/loop.py](../backend/app/rag/agent/loop.py) | run_agent(ctx, question, history, max_rounds, max_calls) chạy vòng lặp: call_agent mỗi lượt, run_tool cho từng lời gọi, ép final_answer ở lượt cuối, trả AgentRun(final, evidence, requests, steps); system_prompt() ghép prompts/agent.md với danh mục DB. Xem mục 7 |
+| [backend/app/rag/agent/loop.py](../backend/app/rag/agent/loop.py) | run_agent(ctx, question, history, max_rounds, max_calls) chạy vòng lặp: call_agent mỗi lượt, run_tool cho từng lời gọi, ép final_answer ở lượt cuối, trả AgentRun(final, evidence, requests, steps); agent_setup() ghép prompts/agent.md với danh mục từ tool_catalog() và trả schema có bộ lọc bảng tương ứng. Xem mục 7 |
 | [backend/app/rag/agent/answer.py](../backend/app/rag/agent/answer.py) | check_answer(final, evidence) đối chiếu từng trích dẫn (chunk_id có trong Evidence, đoạn trích có nguyên văn), bỏ ký hiệu sai và đánh số lại, xóa URL, chọn dòng chỉ số theo stat_ids; trả Checked. Không gọi LLM |
 | [backend/app/rag/prompts/agent.md](../backend/app/rag/prompts/agent.md) | System prompt của agent: ngân sách, cách chọn công cụ, cách trả lời và trích dẫn; `{max_rounds}`, `{catalog}` được điền khi chạy |
 | [backend/scripts/judge_prompt.md](../backend/scripts/judge_prompt.md) | Prompt của bộ chấm offline (`make evaluate-chat JUDGE=1`) |
@@ -479,7 +479,7 @@ Cấu hình đi theo `.env` gốc → Compose (`OPENAI_*`, `AGENT_MAX_ROUNDS`, `
 
 ## 6. Giao diện chat React
 
-`MessageList` giữ câu trả lời AI ở đầu, sau đó render `AnswerImages`, `StatTable` và `SourceContent`. `SourceContent.tsx` ghép `sources[].text_vi` vào khung Trích nội dung; text gốc xem qua [n]/SourceDialog. SourceList không còn được MessageList import/render theo yêu cầu bỏ mục nguồn lặp. Bản dịch toàn văn được OpenAI tạo trong cùng `final_answer.source_translations`; `check_answer` chỉ gắn vào nguồn đã kiểm quote, service trả thêm `text_vi`. Không gọi lượt dịch riêng; thiếu bản dịch thì UI báo rõ. Cây import và quy tắc hiển thị nằm trong [frontend.md](frontend.md).
+`MessageList` giữ câu trả lời AI ở đầu, sau đó render `AnswerImages`, `StatTable` và `SourceContent`. `SourceContent.tsx` ghép `sources[].text_vi` vào khung Trích nội dung; text gốc xem qua [n]/SourceDialog. SourceList không còn được MessageList import/render theo yêu cầu bỏ mục nguồn lặp. Bản dịch toàn văn được OpenAI tạo trong cùng `final_answer.citations[].text_vi`; `check_answer` chỉ gắn vào nguồn đã kiểm quote, service trả thêm `text_vi`. Không gọi lượt dịch riêng; thiếu bản dịch thì UI báo rõ. Cây import và quy tắc hiển thị nằm trong [frontend.md](frontend.md).
 
 `SourceContent` có details.source-disclosure mặc định đóng; summary.source-section-toggle mở/đóng bản dịch mà không request. AnswerBody.CitedText mở SourceDialog theo Source.id của chính lượt, có text gốc/link nguồn, bấm ngoài/Escape để đóng, vòng Tab và trả focus; không có × và không gọi API/model. MarkdownAnswer memo giữ nguyên nút đang focus khi mở/đóng, dialog nằm ngoài wrapper Markdown. [Component](../web/src/components/SourceDialog.tsx).
 
@@ -511,7 +511,7 @@ app/rag/agent/tools.py
 └── catalog(tables, sections)   ← danh mục từ DB ghép vào system prompt
 
 app/rag/agent/loop.py: run_agent(ctx, question, history, max_rounds, max_calls)
-├── system_prompt()             ← prompts/agent.md.format(max_rounds, catalog)
+├── agent_setup()               ← prompt và khai báo công cụ có danh mục bảng
 ├── generator.call_agent(...)   ← mỗi lượt 1 request; lượt cuối chỉ cho final_answer
 ├── run_tool(...)               ← tối đa max_calls công cụ mỗi lượt, còn lại trả "Skipped"
 └── AgentRun(final, evidence, requests, steps)

@@ -21,9 +21,8 @@ from pydantic import ValidationError
 from sqlalchemy.engine import Connection
 
 from app.rag.agent.tools import (FINAL_ANSWER, TOOLS, Citation, Evidence, FinalAnswer,
-                                 SourceTranslation, ToolContext, catalog, run_tool)
+                                 SourceTranslation, ToolContext, run_tool, tool_catalog)
 from app.rag.generator import ModelError, Step, call_agent
-from app.storage.postgres.repositories import list_entity_tables, list_section_groups
 from app.telemetry import current_metrics, event, measure
 
 logger = logging.getLogger(__name__)
@@ -46,15 +45,9 @@ def _prompt_template() -> str:
     return PROMPT_PATH.read_text(encoding="utf-8")
 
 
-_catalog: str | None = None
-
-
-def system_prompt(connection: Connection, max_rounds: int) -> str:
-    """Prompt cố định + danh mục đọc từ database một lần mỗi tiến trình (giữ phần đầu prompt ổn định)."""
-    global _catalog
-    if _catalog is None:
-        _catalog = catalog(list_entity_tables(connection), list_section_groups(connection))
-    return _prompt_template().format(max_rounds=max_rounds, catalog=_catalog)
+def agent_setup(connection: Connection, max_rounds: int) -> tuple[str, list[dict]]:
+    available = tool_catalog(connection)
+    return _prompt_template().format(max_rounds=max_rounds, catalog=available.prompt), available.declarations
 
 
 def user_input(question: str, history: Sequence[Mapping[str, str]]) -> Step:
@@ -87,7 +80,14 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
     if metrics := current_metrics():
         metrics.agent_attempts += 1
     started, steps = perf_counter(), []
-    prompt = system_prompt(ctx.connection, max_rounds)
+    prompt, declarations = agent_setup(ctx.connection, max_rounds)
+    if ctx.restart_reason == "no_sources":
+        prompt += ("\nFresh attempt after insufficient evidence. Change lookup strategy. For a named target "
+                   "start with the name alone and omit uncertain filters. For a description use different "
+                   "action or effect terms. Verify each requested part in the new results.")
+    elif ctx.restart_reason == "invalid_citation":
+        prompt += ("\nFresh attempt after citation validation failed. Retrieve each entity's own passage. "
+                   "Copy the exact identifier and a short contiguous quote from that same passage.")
     inputs: list[Step] = [user_input(question, history)]
     # Scope references to this run. A restart has its own history and evidence.
     previous: dict[tuple[str, str], str] = {}
@@ -103,7 +103,7 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
         if metrics := current_metrics():
             metrics.agent_rounds += 1
         with measure("llm_turn", round=round_no):
-            reply = call_agent(turn_prompt, inputs, DECLARATIONS, [FINAL_ANSWER] if last else TOOL_NAMES)
+            reply = call_agent(turn_prompt, inputs, declarations, [FINAL_ANSWER] if last else TOOL_NAMES)
         inputs.extend(reply)
         calls = [step for step in reply if step.get("type") == "function_call"]
         if final := next((call for call in calls if call.get("name") == FINAL_ANSWER), None):

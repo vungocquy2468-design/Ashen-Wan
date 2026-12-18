@@ -6,7 +6,7 @@ Service bắt đầu lại từ lượt 1 đúng một lần khi chưa có thôn
 
 1. Service chạy agent với câu hỏi/history/bộ lọc gốc và một `ToolContext` mới.
 2. Agent kết thúc ngay khi gọi `final_answer`; service kiểm kết quả như trước.
-3. Nếu `status=insufficient`, không còn nguồn qua kiểm quote, hoặc phần chữ trống sau chuẩn hóa, service bỏ nội dung đó và bắt đầu lại từ lượt 1 một lần. Lần mới không nhận bằng chứng, tool history hoặc đáp án thất bại của lần đầu. Prompt và mô tả công cụ giữ nguyên.
+3. Nếu `status=insufficient`, không còn nguồn qua kiểm quote, hoặc phần chữ trống sau chuẩn hóa, service bỏ nội dung đó và bắt đầu lại từ lượt 1 một lần. Lần mới không nhận bằng chứng, tool history hoặc đáp án thất bại của lần đầu. Chỉ chuyển loại lỗi. Nếu thiếu dữ liệu, prompt yêu cầu đổi cách tìm và bỏ bộ lọc chưa chắc chắn. Nếu trích dẫn không hợp lệ, prompt yêu cầu lấy đúng đoạn của từng đối tượng và chép nguyên văn. Agent vẫn tự chọn công cụ, có thể chọn lại cách tìm trước đó.
 4. Lần thứ hai có đáp án/nguồn hợp lệ: chỉ trả kết quả lần hai; giữ nguồn, bản dịch, bảng chỉ số và ảnh theo nguồn. Cảnh báo của lần đầu không gắn vào đáp án đã kiểm của lần hai.
 5. Lần thứ hai vẫn thiếu: trả thông báo cố định, `insufficient_evidence=true`, `needs_clarification=true`; `sources`, `stats`, `images` rỗng. Nếu không xác minh được trích dẫn thì giữ `unverified=true`. Không hiển thị nguyên văn đáp án model bị chặn. Giao diện có sẵn phần yêu cầu người dùng viết rõ tên đối tượng và điều kiện.
 

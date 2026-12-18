@@ -32,6 +32,22 @@ def test_quote_from_the_stat_row_is_accepted():
     assert check_answer(final("255 [1].", ("chunk-claymore", "Physical: 255")), evidence()).dropped == 0
 
 
+def test_inline_translation_stays_with_its_own_verified_quote():
+    result = FinalAnswer(status="answer", answer="A [1]. B [2].", citations=[
+        {"chunk_id": "chunk-claymore", "quote": "physical_damage: 190", "text_vi": "Sai nguồn"},
+        {"chunk_id": "chunk-lks", "quote": "physical_damage: 190", "text_vi": "Sát thương vật lý 190."}])
+    checked = check_answer(result, evidence())
+    assert checked.dropped == 1 and len(checked.sources) == 1
+    assert checked.sources[0]["text_vi"] == "Sát thương vật lý 190."
+
+
+def test_copying_the_whole_source_is_not_a_translation():
+    result = FinalAnswer(status="answer", answer="B [1].", citations=[
+        {"chunk_id": "chunk-lks", "quote": "physical_damage: 190", "text_vi": LKS["text"]}])
+    checked = check_answer(result, evidence())
+    assert checked.sources[0]["text"] == LKS["text"] and "text_vi" not in checked.sources[0]
+
+
 def test_translations_follow_validated_sources_without_mutating_original_evidence():
     original = evidence()
     result = FinalAnswer.model_validate({

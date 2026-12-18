@@ -54,8 +54,7 @@ def check_answer(final: FinalAnswer, evidence: Evidence) -> Checked:
     renumber: dict[str, int] = {}
     sources: list[dict[str, Any]] = []
     # Model đôi khi escape dấu nháy thêm một lần bên trong chuỗi JSON đã được giải mã.
-    translations = {translation.chunk_id: re.sub(r'\\+"', '"', translation.text_vi)
-                    for translation in final.source_translations}
+    translations = {translation.chunk_id: translation.text_vi for translation in final.source_translations}
     for index, citation in enumerate(final.citations, 1):
         item = evidence.items.get(citation.chunk_id)
         stats = evidence.stats.get(f"{item['table_name']}:{item['entity_id']}") if item else None
@@ -64,8 +63,9 @@ def check_answer(final: FinalAnswer, evidence: Evidence) -> Checked:
             continue
         if citation.chunk_id not in (source["chunk_id"] for source in sources):
             source = dict(item)
-            if citation.chunk_id in translations:
-                source["text_vi"] = translations[citation.chunk_id]
+            translation = citation.text_vi or translations.get(citation.chunk_id)
+            if translation and normalize(translation) != normalize(item["text"]):
+                source["text_vi"] = re.sub(r'\\+"', '"', translation)
             sources.append(source)
         renumber[str(index)] = next(number for number, source in enumerate(sources, 1)
                                     if source["chunk_id"] == citation.chunk_id)

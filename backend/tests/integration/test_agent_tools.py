@@ -105,6 +105,89 @@ def test_catalog_comes_from_the_database(ctx):
     assert "npcs" in list_entity_tables(ctx.connection)
     sections = list_section_groups(ctx.connection)
     assert {"location", "lore", "dialogue"} <= set(sections) and "dialogue > When first met" not in sections
+    prompt, declarations = loop.agent_setup(ctx.connection, 3)
+    names = ctx.connection.execute(text("SELECT DISTINCT table_name FROM chunks ORDER BY table_name")).scalars().all()
+    assert f"Tables: {', '.join(names)}" in prompt
+    for tool in declarations:
+        if tool["name"] in {"search", "get_entity", "find_entity"}:
+            assert tool["parameters"]["properties"]["table"]["anyOf"][0]["enum"] == names
+
+
+@pytest.mark.parametrize("tool,name,view,section,expected", [
+    ("get_entity", "Great Heal", "miracles", "requirements", "faith_requirement: 25"),
+    ("find_entity", "Atonement", "miracles", "stats", "fp_cost: 15"),
+    ("find_entity", "Crystal Magic Weapon", "sorceries", "effect", "Magic damage"),
+    ("get_entity", "Spook", "sorceries", "effect", "Silences"),
+    ("find_entity", "Green Blossom", "consumables", "effect", "Stamina Regen"),
+    ("get_entity", "Carthus Rouge", "consumables", "effect", "bleed"),
+    ("get_entity", "Charcoal Pine Resin", "consumables", "effect", "fire damage"),
+    ("get_entity", "Rapport", "pyromancies", "effect", "ally"),
+])
+def test_view_filters_reach_the_canonical_passage(ctx, tool, name, view, section, expected):
+    result = run_tool(ctx, tool, {"name": name, "table": view, "sections": [section], "limit": 3})
+    table = "items" if view == "consumables" else "spells"
+    assert result["requested_table"] == view and result["resolved_table"] == table
+    assert any(x["entity"] == name and expected in x["text"] for x in result["evidence"])
+    assert all(x["table"] == table for x in result["evidence"])
+    if section != "effect":
+        assert result["resolved_sections"] == ["facts"]
+
+
+def test_search_alias_honors_requested_context_on_the_canonical_table(ctx):
+    ctx.table_name = "miracles"
+    result = run_tool(ctx, "search", {"query": "Atonement", "mode": "keyword",
+                                      "read_sections": ["stats", "requirements"]})
+    assert result["resolved_table"] == "spells" and result["resolved_sections"] == ["facts"]
+    assert all(item["table"] == "spells" for item in result["evidence"])
+    assert any("fp_cost: 15" in item["text"] for item in result["evidence"])
+
+
+def test_npc_source_can_establish_the_summoning_condition(ctx):
+    # Keep the frozen pilot score separate from this check of the alternative source.
+    result = run_tool(ctx, "get_entity", {"name": "Sirris of the Sunless Realms", "table": "npcs",
+                                          "sections": ["general_information"]})
+    assert any("Speak with Sirris once more in Firelink Shrine" in item["source_text"] and
+               "she can be summoned for the Abyss Watchers" in item["source_text"]
+               for item in result["evidence"])
+
+
+def test_single_short_effect_carries_its_own_vietnamese_translation(ctx):
+    result = run_tool(ctx, "get_entity", {"name": "Purging Stone", "table": "items", "sections": ["effect"]})
+    item = result["evidence"][0]
+    assert item["quote_hint"] == "Cures hollowing."
+    final = tools.FinalAnswer(status="answer", answer="Dùng Purging Stone [1].", citations=[
+        {"chunk_id": item["chunk_id"], "quote": item["quote_hint"],
+         "text_vi": "Đối tượng: Purging Stone | Bảng: items | Mục: Hiệu ứng | Nội dung: Chữa hollowing."}])
+    checked = check_answer(final, ctx.evidence)
+    assert checked.dropped == 0 and checked.sources[0]["text_vi"].endswith("Chữa hollowing.")
+
+
+def test_two_ring_effects_keep_separate_quotes_and_translations(ctx, monkeypatch):
+    def call(name, args, key):
+        return {"type": "function_call", "name": name, "call_id": key, "arguments": json.dumps(args)}
+
+    names = ["Estus Ring", "Ashen Estus Ring"]
+
+    def model(prompt, inputs, declarations, allowed):
+        if len(inputs) == 1:
+            return [call("get_entity", {"name": n, "table": "rings", "sections": ["effect"]}, str(i))
+                    for i, n in enumerate(names)]
+        citations = []
+        outputs = [json.loads(step["output"]) for step in inputs if step.get("type") == "function_call_output"]
+        for result, resource in zip(outputs, ["HP", "FP"], strict=True):
+            item = next(item for item in result["evidence"] if resource in item["text"])
+            assert resource in item["quote_hint"] and item["quote_hint"] in item["source_text"]
+            citations.append({"chunk_id": item["chunk_id"], "quote": item["quote_hint"],
+                              "text_vi": f"{item['entity']} tăng 20% lượng {resource} hồi từ bình."})
+        return [call("final_answer", {"status": "answer", "answer": "Estus Ring tăng HP [1], Ashen Estus Ring tăng FP [2].",
+                                      "citations": citations}, "end")]
+
+    monkeypatch.setattr(loop, "call_agent", model)
+    run = loop.run_agent(ctx, "So hai nhẫn Estus", [], max_rounds=3, max_calls=4)
+    checked = check_answer(run.final, run.evidence)
+    assert run.requests == 2 and checked.dropped == 0
+    assert [x["entity_name"] for x in checked.sources] == names
+    assert all(resource in item["text_vi"] for item, resource in zip(checked.sources, ["HP", "FP"], strict=True))
 
 
 def test_keyword_search_prefers_the_exact_phrase(ctx):

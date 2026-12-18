@@ -4,6 +4,7 @@ import re
 
 from sqlalchemy import Integer, Numeric, Text, and_, case, cast, func, literal, literal_column, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import TSQUERY, distinct_on, insert
+from sqlalchemy.engine import Connection
 
 from app.storage.postgres.models import chunks, entities, facts, relations
 from app.text import contains_name, normalize
@@ -327,6 +328,21 @@ def list_section_groups(connection, min_chunks=20):
 def list_entity_tables(connection):
     """Các bảng (loại đối tượng) đang có trong database."""
     return list(connection.execute(select(entities.c.table_name).distinct().order_by(entities.c.table_name)).scalars())
+
+
+def evidence_tables(connection: Connection) -> tuple[tuple[str, ...], dict[str, str]]:
+    """A view can be redirected only if all its rows share a searchable canonical table."""
+    statement = select(entities.c.table_name, entities.c.canonical_table,
+                       func.max(entities.c.chunk_count)).group_by(entities.c.table_name, entities.c.canonical_table)
+    targets: dict[str, set[str | None]] = {}
+    searchable = set()
+    for table, canonical, count in connection.execute(statement):
+        targets.setdefault(table, set()).add(canonical)
+        if count:
+            searchable.add(table)
+    aliases = {table: target for table, names in targets.items() if table not in searchable and len(names) == 1
+               for target in names if target in searchable}
+    return tuple(sorted(searchable)), aliases
 
 
 def find_related_entities(connection, name, limit, exclude=()):

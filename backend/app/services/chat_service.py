@@ -52,8 +52,9 @@ def _generate_answer(connection: Connection, client: QdrantClient | None, query:
     """table_name: bộ lọc mặc định cho công cụ search. limit giữ cho tương thích API cũ: số nguồn do
     agent tự chọn (tối đa 10 trích dẫn)."""
     requests, steps = 0, []
+    ctx = ToolContext(connection, client, table_name)
     for attempt in range(MAX_ANSWER_ATTEMPTS):
-        run = run_agent(ToolContext(connection, client, table_name), query, recent_history(history),
+        run = run_agent(ctx, query, recent_history(history),
                         max_rounds=settings.agent_max_rounds, max_calls=settings.agent_max_tool_calls)
         requests += run.requests
         steps.extend(run.steps)
@@ -63,6 +64,8 @@ def _generate_answer(connection: Connection, client: QdrantClient | None, query:
             break
         if attempt + 1 < MAX_ANSWER_ATTEMPTS:
             event("agent_restart", reason="missing_information_or_sources", attempt=attempt + 2)
+            ctx = ToolContext(connection, client, table_name,
+                              restart_reason="invalid_citation" if answer.unverified else "no_sources")
     return answer.model_copy(update={"requests": requests, "steps": steps,
                                      "needs_clarification": answer.needs_clarification or answer.insufficient_evidence})
 

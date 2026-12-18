@@ -199,7 +199,7 @@ def test_transport_retries_do_not_restart_tools_or_increase_agent_rounds(openai,
     from app.rag.agent import loop
     from app.rag.agent.tools import ToolContext
     install, requests = openai
-    monkeypatch.setattr(loop, "system_prompt", lambda connection, count: "System")
+    monkeypatch.setattr(loop, "agent_setup", lambda connection, count: ("System", loop.DECLARATIONS))
     runner = Mock(return_value={"found": True})
     monkeypatch.setattr(loop, "run_tool", runner)
     def respond(request):
