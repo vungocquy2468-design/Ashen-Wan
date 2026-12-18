@@ -114,8 +114,8 @@ class SearchParams(Params):
         "Keep the action and target (e.g. 'farm souls'), "
         "drop generic superlatives. Search independent effects separately in the same turn."))
     mode: Literal["hybrid", "semantic", "keyword"] = Field("hybrid", description=(
-        "hybrid: keyword + meaning, fused by RRF (default). keyword: exact words, best for rare names. "
-        "semantic: meaning only, best for descriptions without names."))
+        "hybrid: default for unnamed targets, matches descriptions in passage bodies with limit >= 4, "
+        "plus keyword and vector search. keyword: exact words. semantic: vector only."))
     table: str | None = Field(None, description="Only search this table (see catalog in the system prompt).")
     include_upgrades: bool = Field(False, description="Also search per-level weapon/shield upgrade rows.")
     limit: int = Field(6, ge=1, le=MAX_RESULTS)
@@ -265,7 +265,7 @@ def search(ctx: ToolContext, params: SearchParams) -> Result:
     ranked = merge_results(keyword, semantic, pool)
     _diversify_effects(ranked, {row["chunk_id"] for row in rows if row.get("all_terms")})
     items = list(islice(_unique_evidence(ranked), params.limit))
-    # Explicit section requests already add context below. Preserve focused single-section lists.
+    # Explicit section requests already add context below.
     if (params.mode == "hybrid" and not params.read_sections and exclude and len(items) >= 4
             and len({item["section"] for item in items}) > 1):
         names = context_names(params.query, find_query_names(ctx.connection, params.query, table), items)
@@ -280,7 +280,9 @@ def search(ctx: ToolContext, params: SearchParams) -> Result:
         if extra:
             items = blend(items, [format_item(row) for row in extra], params.limit)
             if params.read_sections:
-                ranked = [*items, *ranked]
+                # Read requested sections for the descriptive match before the context cap.
+                kept = {row["chunk_id"] for row in extra}
+                ranked = [*(item for item in items if item["chunk_id"] in kept), *items, *ranked]
     if params.read_sections:
         candidates = {}
         for item in ranked:

@@ -9,6 +9,7 @@ from weakref import WeakKeyDictionary
 
 from sqlalchemy.engine import Connection
 
+from app.rag.agent.descriptions import CLUES, DescriptionIndex, concepts, has_clues
 from app.rag.agent.vocabulary import ALIASES, HEADINGS, TERMS
 from app.storage.postgres.repositories import get_chunks_by_ids, search_documents
 from app.storage.qdrant.vector_store import content_hash
@@ -51,6 +52,8 @@ class Document:
 class PassageIndex:
     def __init__(self, rows: Iterable[tuple[str, str, str, str, str]]) -> None:
         self.docs: list[Document] = []
+        self.descriptions = DescriptionIndex()
+        self.by_name: dict[tuple[str, str, str], list[Document]] = defaultdict(list)
         self.postings: dict[str, list[int]] = defaultdict(list)
         for key, table, name, section, text in rows:
             title = frozenset(words(name)) - _SKIP
@@ -60,7 +63,10 @@ class PassageIndex:
             recipe = text.partition("boss_soul: ")[2].partition(" ;")[0] if table == "soul_transposition" else ""
             doc = Document(key, table, name, section.split(" > ")[0], content_hash(text), title, base_stats, recipe)
             body = text.partition("Content: ")[2] or text
-            for token in title.union(words(body)):
+            body_terms = set(words(body)) - _SKIP
+            self.descriptions.add(len(self.docs), doc.section, body_terms)
+            self.by_name[table, name, doc.section].append(doc)
+            for token in title.union(body_terms):
                 if len(token) >= 3 and token not in _SKIP:
                     self.postings[token].append(len(self.docs))
             self.docs.append(doc)
@@ -115,16 +121,37 @@ class PassageIndex:
             chosen.append(doc)
             if len(chosen) == 2:
                 break
+        uniform = len(hits) >= 4 and len({item["section"] for item in hits}) == 1
+        fallback = [] if uniform else chosen
         # A transposition recipe has sibling rewards linked by the same boss soul.
         if chosen and chosen[0].recipe and "soul" in expanded:
             related = [doc for doc in self.docs if doc.recipe == chosen[0].recipe and doc.name != chosen[0].name]
             if len(related) == 1:
-                return [chosen[0], related[0]]
+                return [] if uniform else [chosen[0], related[0]]
         if len(aliases) > 1:
             distinct = {doc.name: doc for _, _, doc in reversed(ranked) if doc.name in aliases}
             if len(distinct) > 1:
-                return list(distinct.values())
-        return chosen
+                return [] if uniform else list(distinct.values())
+        # Preserve a named target in the requested section, even for partial names.
+        # A location nickname can qualify a description of a different entity.
+        if not hints.clues or any((doc.name in aliases and doc.table != "locations")
+                                  or (doc.section in headings and doc.title & literal)
+                                  or (doc.title and doc.title <= literal) for doc in chosen):
+            return fallback
+        ranked_ids = self.descriptions.rank(hints.clues, table, self.docs)
+        if not ranked_ids:
+            return fallback
+        lead = self.docs[ranked_ids[0]]
+        # Pair identifying text with supporting evidence from the same entity.
+        if "availability" in headings:
+            sections = ("availability",)
+        else:
+            sections = ("usage", "effect") if "unlock" in hints.clues else ("effect", "usage")
+        if lead.section not in sections:
+            for section in sections:
+                if sources := self.by_name.get((lead.table, lead.name, section)):
+                    return [lead, min(sources, key=lambda doc: doc.key)]
+        return [lead, *[doc for doc in fallback if doc.key != lead.key]][:2]
 
 
 @dataclass
@@ -133,6 +160,7 @@ class Hints:
     aliases: list[str]
     expanded: set[str]
     headings: set[str]
+    clues: set[str]
 
 
 def expand(query: str) -> Hints | None:
@@ -143,9 +171,14 @@ def expand(query: str) -> Hints | None:
         aliases = [n for n in aliases if n not in ("Dexterity", "Strength", "Faith", "Intelligence")]
     translations = _expand(tokens, TERMS)
     headings = set(" ".join(_expand(tokens, HEADINGS)).split())
-    if not (translations or aliases or headings):
+    literal = set(tokens) - _SKIP
+    descriptions = _expand(tokens, CLUES)
+    clues = concepts(literal | set(words(" ".join(translations + descriptions))))
+    if not (descriptions or has_clues(literal) or clues & {"hp", "fp", "critical"}):
+        clues = set()
+    if not (translations or aliases or headings or clues):
         return None
-    return Hints(set(tokens) - _SKIP, aliases, set(words(" ".join(aliases + translations))), headings)
+    return Hints(literal, aliases, set(words(" ".join(aliases + translations))), headings, clues)
 
 
 _indexes = WeakKeyDictionary()
@@ -185,8 +218,6 @@ def blend(hits: list[dict], extra: list[dict], limit: int) -> list[dict]:
             protected = True
         return (not repeat and key(item) in covered, protected, not repeat, useful or section == "notes", i < 2, -i)
 
-    if len({item["section"] for item in hits}) == 1 and len(hits) >= limit:
-        return hits
     result = hits.copy()
     slots = sorted(range(len(hits)), key=cost)
     for item in extra[:2]:

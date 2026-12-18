@@ -43,6 +43,8 @@ Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/pas
 
 Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/localized.py) trong cùng lời gọi. Chỉ mục từ vựng tạo trong RAM khi gặp truy vấn có từ gợi ý, dùng chung theo engine PostgreSQL. Chỉ mục giữ mã đoạn, siêu dữ liệu và mã băm. Mỗi lần dùng, hệ thống đọc lại đoạn thật từ PostgreSQL và kiểm tra nguồn, tên, bảng và nội dung. Sau khi nhập lại dữ liệu, tạo lại backend để nạp chỉ mục mới. Không cần ghi thêm vào VS2 hoặc Qdrant.
 
+[Chỉ mục mô tả](../backend/app/rag/agent/descriptions.py) so khớp các dấu hiệu trong cùng đoạn, gồm HP, FP và điều kiện kích hoạt. Có thể ghép đoạn nhận diện với công dụng hoặc nơi lấy của cùng đối tượng trong cùng bảng. Agent vẫn chọn công cụ và phải kiểm chứng bằng văn bản nguồn.
+
 `GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
 ---
@@ -52,6 +54,8 @@ Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/lo
 Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 lần điều phối OpenAI**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`). Retry/fallback có thể gửi nhiều HTTP trong cùng lượt.
 
 Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả lời; lượt 3 dự phòng. Cấu hình và vòng lặp đều chặn quá 3 lượt. `requests` đếm lượt điều phối, chưa cộng riêng HTTP request khi retry. `find_entity` kèm bằng chứng tối đa 3 ứng viên, ưu tiên tên chính xác; `get_entity` kèm chỉ số gốc và xử lý tên gần đúng khi cần; `search(read_sections=[...])` đọc thêm ngữ cảnh ngay trong cùng công cụ (một chunk mỗi nhóm, tối đa 3 nhóm × 3 đối tượng).
+
+Trong một lần chạy, nếu cùng công cụ và cùng bộ tham số đã trả bằng chứng, vòng lặp trả `previous_call_id` để dùng lại kết quả trong lịch sử. Mỗi lời gọi vẫn có một phản hồi. Bắt đầu lại sẽ xóa các tham chiếu đó. Lượt 2 nhận số đoạn và số bản ghi chỉ số riêng biệt để đối chiếu từng yêu cầu trước khi tra thêm.
 
 Khi dựng đáp án, `agent/answer.py` đổi ký hiệu chứa mã chunk SHA-256 sang số nguồn ngắn `[1]`, `[2]` sau khi kiểm trích dẫn; mã không được xác minh bị bỏ. Vì vậy web nhận phần chữ đã chuẩn hóa và tiếp tục dùng danh sách nguồn hiện có, không cần một lượt OpenAI sửa định dạng.
 

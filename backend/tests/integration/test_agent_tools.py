@@ -46,6 +46,32 @@ def test_base_requirements_are_available_without_another_tool_call(ctx):
     assert stats["STR req"] == "11" and stats["DEX req"] == "16"
 
 
+def test_two_turn_descriptive_comparison_from_real_passages(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "_vector_items", lambda *args: [])
+
+    def call(name, args, key):
+        return {"type": "function_call", "name": name, "call_id": key, "arguments": json.dumps(args)}
+
+    def model(prompt, inputs, declarations, allowed):
+        if len(inputs) == 1:
+            return [call("search", {"query": query, "table": "rings", "read_sections": ["effect"]}, key)
+                    for query, key in [("hồi máu khi chí mạng", "hp"), ("restore FP on critical attacks", "fp")]]
+        results = [json.loads(step["output"]) for step in inputs if step.get("type") == "function_call_output"]
+        citations = []
+        for result, name, quote in zip(results, ["Aldrich's Ruby", "Aldrich's Sapphire"],
+                                       ["Recover 85 HP", "Recover 15 FP"], strict=True):
+            item = next(row for row in result["evidence"] if row["entity"] == name and quote in row["text"])
+            assert item["table"] == "rings"
+            citations.append({"chunk_id": item["chunk_id"], "quote": quote})
+        return [call("final_answer", {"status": "answer", "citations": citations,
+                     "answer": "Chí mạng hồi 85 HP với Aldrich's Ruby [1] và 15 FP với Aldrich's Sapphire [2]."}, "end")]
+
+    monkeypatch.setattr(loop, "call_agent", model)
+    run = loop.run_agent(ctx, "Nhẫn nào hồi máu, nhẫn nào hồi FP khi chí mạng?", [], max_rounds=3, max_calls=4)
+    checked = check_answer(run.final, run.evidence)
+    assert run.requests == 2 and checked.dropped == 0 and len(checked.sources) == 2
+
+
 def test_keyword_search_finds_rare_word_in_text(ctx):
     result = run_tool(ctx, "search", {"query": "halberd Velka", "mode": "keyword"})
     assert "Red Hilted Halberd" in {item["entity"] for item in result["evidence"]}

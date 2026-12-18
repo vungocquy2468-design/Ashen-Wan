@@ -68,11 +68,11 @@ Giữ nguyên câu và tiêu chí chấm. Trong 119 câu thiếu bằng chứng 
 | So sánh | 12 → 18/20 | 11 → 18/20 |
 | Farm | 17 → 19/20 | 14 → 19/20 |
 
-Điểm 92,6% đủ đối tượng và 87,1% khớp bằng chứng thuộc bộ đã tinh chỉnh. Dùng kết quả độc lập bên dưới để đánh giá mức khái quát. Các phép đo này không chấm lời giải của model.
+Điểm 92,6% đủ đối tượng và 87,1% khớp bằng chứng thuộc bộ đã tinh chỉnh. Xem thêm [bộ F](#giai-đoạn-5) để đánh giá trên câu mới. Các phép đo này không chấm lời giải của model.
 
-## Bộ kiểm tra độc lập
+## Bộ H dùng để kiểm tra hồi quy
 
-[holdout_cases.json](../backend/tests/fixtures/holdout_cases.json) chứa 100 câu tự soạn, khóa tại commit `47a42be`. Bộ này có 73 đối tượng chưa từng là mục tiêu của bộ 340 câu. Các câu độc lập về cách hỏi, một số vẫn có chung đối tượng với bộ cũ. Không dùng kết quả của bộ độc lập để chỉnh trọng số. Đây là mẫu tình huống chơi, chưa đo được tần suất câu hỏi ngoài thực tế.
+[holdout_cases.json](../backend/tests/fixtures/holdout_cases.json) chứa 100 câu tự soạn, khóa tại commit `47a42be`. Bộ này có 73 đối tượng chưa từng là mục tiêu của bộ 340 câu. Các câu độc lập về cách hỏi, một số vẫn có chung đối tượng với bộ cũ. Bộ H dùng để kiểm tra độc lập ở giai đoạn 4 và gỡ lỗi ở giai đoạn 5. Đây là mẫu tình huống chơi, chưa đo được tần suất câu hỏi ngoài thực tế.
 
 | Mã | Nhóm | Số câu |
 | --- | --- | ---: |
@@ -99,7 +99,36 @@ Kiểm tra cấu trúc cả 100 câu và đối chiếu nguồn của 90 câu. T
 | Tư vấn và so sánh | 13 → 13/15 | 12 → 12/15 |
 | Tổng | 52 → 61/90 | 49 → 54/90 |
 
-Chín câu mới khớp bằng chứng. Bốn câu từng khớp bị mất đoạn nguồn, gồm H024 (giấu vũ khí), H039 và H040 (công dụng chìa khóa), H042 (phản ứng của Fire Keeper). H024 cũng mất đối tượng đích. Điểm khớp đoạn nguồn tăng từ 54,4% lên 60,0%, thấp hơn mức 87,1% trên bộ đã tinh chỉnh. Nhóm mô tả không nêu tên giảm hai câu, cần ưu tiên kiểm tra độ liên quan của các đoạn được thay thế. Không thay đổi thuật toán sau khi xem kết quả này.
+Chín câu mới khớp bằng chứng. Bốn câu từng khớp bị mất đoạn nguồn, gồm H024 (giấu vũ khí), H039 và H040 (công dụng chìa khóa), H042 (phản ứng của Fire Keeper). H024 cũng mất đối tượng đích. Điểm khớp đoạn nguồn tăng từ 54,4% lên 60,0%, thấp hơn mức 87,1% trên bộ đã tinh chỉnh. Nhóm mô tả không nêu tên giảm hai câu, cần ưu tiên kiểm tra độ liên quan của các đoạn được thay thế. Đây là mốc trước giai đoạn 5.
+
+## Giai đoạn 5
+
+Đã dùng bộ H để gỡ lỗi nên kết quả trên H là hồi quy. [Bộ F gồm 50 câu](../backend/tests/fixtures/pilot_cases.json) được khóa trước khi chỉnh tìm kiếm ở `ecc0f97`. Các câu có thể dùng lại đối tượng ở P và H. Điểm bên dưới chỉ đo 5 kết quả đầu khi gửi nguyên câu hỏi vào `search`. Đủ đối tượng yêu cầu tìm thấy tất cả các bên cần so sánh. Khớp đoạn nguồn còn yêu cầu văn bản đúng tiêu chí của từng bên.
+
+| Bộ | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
+| --- | ---: | ---: |
+| P001–P310 | 287 → 288/310 | 270 → 271/310 |
+| H001–H090 | 61 → 82/90 | 54 → 78/90 |
+| Riêng H001–H040 mô tả | 19 → 40/40 | 16 → 40/40 |
+| F001–F045 | 38 → 41/45 | 34 → 37/45 |
+| Riêng F011–F020 mô tả | 5 → 8/10 | 5 → 8/10 |
+
+Trên 310 câu P, giữ toàn bộ kết quả từng đạt ở cả hai tiêu chí, thêm một câu khớp nguồn là P221. Trong bộ F, số câu khớp nguồn gồm 9/10 câu thường, 8/10 mô tả, 4/5 biệt danh, 7/10 so sánh và 9/10 nhiệm vụ hoặc chiến thuật. Còn thiếu đối tượng ở F019, F020, F023, F033 và thiếu đoạn khớp ở F002, F027, F031, F043. F046–F048 cần hỏi lại, F049–F050 cần báo thiếu dữ liệu. Chưa chấm năm câu này bằng chat.
+
+```powershell
+make check-player PLAYER_CASES=pilot_cases.json
+make evaluate-player PLAYER_CASES=pilot_cases.json
+```
+
+Mô phỏng model với PostgreSQL thật và tắt nhánh vector trong kiểm thử tích hợp, hai lượt đủ để so sánh nhẫn hồi HP và FP khi chí mạng với hai trích dẫn hợp lệ. Chưa đo số lượt trung bình hoặc độ đúng của câu trả lời bằng OpenAI thật. Các bộ hồi quy khác của `search` đạt 10/10 gameplay, 24/40 cơ bản và 40/46 mở rộng. Pipeline của `/api/search` đạt 40/40 và 46/46.
+
+### Dự toán cho 50 câu
+
+Chỉ khi được phép chạy bước 3 mới dùng `make evaluate-chat CHAT_CASES=pilot_cases.json`, để trống `JUDGE`. Với [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ở mức Standard, tạm tính 0,10 USD mỗi triệu token đầu vào và 0,50 USD mỗi triệu token đầu ra. Không tính ưu đãi đọc cache, chi phí ghi cache riêng hoặc phí phát sinh do lỗi mạng.
+
+Mô phỏng local dùng prompt, khai báo công cụ và văn bản nguồn thực. Giả định tra một lần cho mỗi đối tượng có tên, tìm hybrid cho mô tả, gộp các bên so sánh vào lượt đầu. Ba câu hỏi lại dùng một lượt, hai câu thiếu thông tin dùng hai lần chạy, mỗi lần hai lượt. Tổng cộng 101 lượt mô phỏng với khoảng 718 nghìn token đầu vào tính gần đúng bằng `cl100k_base`. Đây là kịch bản ước lượng với tên mục tiêu có sẵn, chưa đo cách model tự chọn công cụ. Số lượt khác với số HTTP thực tế khi có retry.
+
+Giả định đầu ra trung bình 1.000–3.000 token mỗi câu cộng cả suy luận, gọi công cụ và dịch nguồn, chi phí dự kiến 0,10–0,15 USD. Nếu tổng đầu vào tăng lên 1,5 triệu và đầu ra lên 250 nghìn token, chi phí khoảng 0,28 USD. Dự trù 0,30 USD, kiểm tra lại giá và số token thực trước khi mở rộng.
 
 ## Cách chạy chat trả phí
 

@@ -94,6 +94,40 @@ def test_calls_beyond_the_per_turn_limit_are_answered_but_not_run(agent, monkeyp
     assert len(results) == 3 and "Skipped" in results[2]["output"]
 
 
+def test_reuse_exact_evidence_within_one_run_keeps_slots_for_new_lookups(agent, monkeypatch):
+    install, requests, ctx = agent
+    runner = Mock(return_value={"evidence": [{"chunk_id": "x", "source_text": "proof"}]})
+    monkeypatch.setattr(loop, "run_tool", runner)
+    query = {"query": "critical attacks", "table": "rings"}
+    install([call("search", query, "a"), call("search", dict(reversed(query.items())), "b"),
+             call("search", {**query, "table": "weapons"}, "c")],
+            [call("search", query, "d"), call("get_entity", {"name": "Quartz"}, "e")],
+            [call("final_answer", FINAL, "f")])
+    with chat_measurement() as metrics:
+        run = loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=2)
+    assert run.requests == 3 and runner.call_count == metrics.tool_calls == 3
+    assert requests[-1]["allowed"] == ["final_answer"]
+    outputs = {s["call_id"]: json.loads(s["output"]) for s in requests[-1]["inputs"]
+               if s.get("type") == "function_call_output"}
+    assert list(outputs) == list("abcde")
+    assert all(outputs[key]["previous_call_id"] == "a" for key in "bd")
+    assert all(outputs[key]["evidence"][0]["source_text"] == "proof" for key in "ace")
+    install([call("search", query, "g")], [call("final_answer", FINAL)])
+    loop.run_agent(ToolContext(ctx.connection), "?", [], max_rounds=3, max_calls=2)
+    assert runner.call_count == 4
+
+
+@pytest.mark.parametrize("first", [{"error": "temporary"}, {"found": False, "evidence": []}])
+def test_no_reference_for_failed_or_empty_tool_call(agent, monkeypatch, first):
+    install, _, ctx = agent
+    runner = Mock(side_effect=[first, {"evidence": [{"chunk_id": "x"}]}])
+    monkeypatch.setattr(loop, "run_tool", runner)
+    install([call("search", {"query": "abc"})], [call("search", {"query": "abc"}, "b")],
+            [call("final_answer", FINAL)])
+    assert loop.run_agent(ctx, "?", [], max_rounds=3, max_calls=2).requests == 3
+    assert runner.call_count == 2
+
+
 @pytest.mark.parametrize("turn", [[{"type": "model_output", "content": []}],
                                   [call("final_answer", {"status": "answer"})]])
 def test_missing_or_invalid_final_answer_is_an_error(agent, turn):

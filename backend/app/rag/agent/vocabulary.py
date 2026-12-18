@@ -78,6 +78,7 @@ TERMS = {
 
 # Section headings use a separate vocabulary so an English name like "Fire" remains searchable.
 HEADINGS = {
+    "ghép": "availability",
     "kiểu đánh": "moveset", "nhận ra": "moveset", "tác động": "effect",
     "trao đổi": "facts", "đổi từ": "facts", "lấy gì": "availability", "bị khóa": "availability",
     "kết hôn": "steps", "hành trình": "steps", "kết thúc": "requirements",

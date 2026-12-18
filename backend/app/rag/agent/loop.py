@@ -89,13 +89,17 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
     started, steps = perf_counter(), []
     prompt = system_prompt(ctx.connection, max_rounds)
     inputs: list[Step] = [user_input(question, history)]
+    # Scope references to this run. A restart has its own history and evidence.
+    previous: dict[tuple[str, str], str] = {}
     for round_no in range(1, max_rounds + 1):
         last = round_no == max_rounds
         turn_prompt = prompt
         if round_no == 2 and not last:
-            turn_prompt += ("\nThis is turn 2. Review the evidence and stats already returned. Call final_answer "
-                            "now if they cover the question. Use another tool only for a specific missing fact, "
-                            "not to confirm information already present. The third turn remains a reserve.")
+            turn_prompt += (f"\nThis is turn 2. You have {len(ctx.evidence.items)} distinct passages and "
+                            f"{len(ctx.evidence.stats)} stat records. Check each requested part against the "
+                            "actual text, including conditions and both sides of any comparison. Call final_answer "
+                            "now if covered. Otherwise look up only missing facts together now. "
+                            "The next turn allows only final_answer.")
         if metrics := current_metrics():
             metrics.agent_rounds += 1
         with measure("llm_turn", round=round_no):
@@ -114,15 +118,23 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
             _output_error("missing_final_answer", round_no)
             raise ModelError("Last turn must call final_answer")
         rounds_left = max_rounds - round_no
-        for index, call in enumerate(calls):
+        executed = 0
+        for call in calls:
             steps.append(_trace(call))
-            if index < max_calls:
+            arguments = _arguments(call)
+            key = (call["name"], json.dumps(arguments, sort_keys=True))
+            if key in previous:
+                result = {"previous_call_id": previous[key], "hint": "Reuse the earlier evidence for this exact call."}
+            elif executed < max_calls:
+                executed += 1
                 if metrics := current_metrics():
                     metrics.tool_calls += 1
                 # Log only known tool names, never model-supplied arguments.
                 tool_name = call["name"] if call["name"] in TOOL_NAMES else "unknown"
                 with measure("tool", tool=tool_name, round=round_no):
-                    result = run_tool(ctx, call["name"], _arguments(call))
+                    result = run_tool(ctx, call["name"], arguments)
+                if result.get("evidence") and "error" not in result:
+                    previous[key] = call["call_id"]
             else:
                 result = {"error": f"Skipped: at most {max_calls} tool calls per turn"}
             inputs.append(function_result(call, {**result, "turns_left": rounds_left}))

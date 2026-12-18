@@ -28,6 +28,7 @@ LƯỢT 3:
 
 - Mỗi lần chạy agent có tối đa **3 lượt điều phối model** và kết thúc ngay khi gọi `final_answer`. Khi thiếu thông tin hoặc nguồn hợp lệ, service có thể bắt đầu lại đúng một lần với bằng chứng và lịch sử công cụ mới. Chào hỏi, câu cần làm rõ và lỗi API không kích hoạt cơ chế này. Xem [giới hạn và cách tính lượt](chat-restart.md).
 - Mục tiêu là lấy đủ bằng chứng ở lượt 1 và trả lời ở lượt 2. Lượt 3 là dự phòng.
+- Trước lượt 2, agent biết số đoạn và dòng chỉ số đã thu được. Cần kiểm tra từng yêu cầu, điều kiện và nguồn, chỉ tra phần còn thiếu. Nếu gọi lại cùng công cụ với cùng tham số đã trả bằng chứng, `previous_call_id` trỏ về kết quả cũ trong cùng lần chạy. Lỗi và kết quả rỗng có thể được tra lại trong ngân sách hiện có. `tool_calls` chỉ đếm lần thực thi.
 - Lượt 1 hoặc 2 có thể yêu cầu công cụ tra cứu hoặc gọi `final_answer`. Chào hỏi có thể kết thúc ngay lượt 1.
 - Trong cấu hình 3 lượt hiện tại, lượt 3 chỉ cho phép `final_answer`, không tra cứu nữa. Nếu bằng chứng vẫn thiếu thì phải nói rõ phần thiếu, không tự đoán.
 - model tự đánh giá bằng chứng theo hướng dẫn trong prompt. Backend không có workflow phân nhánh cố định tự chọn công cụ thay model.
@@ -58,6 +59,8 @@ Danh sách nằm trong `TOOLS` của [tools.py](../backend/app/rag/agent/tools.p
 Ở bước đầu, với hybrid trả ít nhất bốn kết quả thuộc nhiều mục, [passages.py](../backend/app/rag/agent/passages.py) giữ hai kết quả đầu và có thể thay tối đa hai kết quả phía sau. Công cụ ưu tiên thay đoạn lặp để lấy công dụng, thông số, vị trí hoặc công thức của tối đa hai đối tượng. Tên đầy đủ được ưu tiên hơn tên nằm bên trong. Nếu đoạn đầu là ghi chú ngắn, công cụ cũng tìm nội dung chính của đối tượng đó. Bộ lọc bảng vẫn áp dụng. Khi có `read_sections`, bước này được bỏ qua.
 
 Tiếp theo, hybrid với `limit` từ 4 trở lên và không tìm trong bảng nâng cấp có thể dùng từ vựng Việt–Anh. Tên, nội dung, độ hiếm của từ và nhóm mục giúp lựa chọn tối đa hai đoạn bổ sung. Công cụ ưu tiên thay đoạn lặp, tôn trọng bộ lọc bảng và sau đó đọc các mục do `read_sections` yêu cầu. Tìm riêng từ khóa hoặc vector giữ nguyên. Từ gợi ý và biệt danh chỉ giúp tìm nguồn. Với tên được mở rộng ở `find_entity`, `get_entity` hoặc `get_variant`, agent nhận cả `requested_name` và `candidate_name` để kiểm tra lại với ngữ cảnh trước khi kết luận.
+
+Với mô tả không nêu tên, [descriptions.py](../backend/app/rag/agent/descriptions.py) ưu tiên các dấu hiệu xuất hiện cùng đoạn. Chẳng hạn, hồi HP khi chí mạng khác hồi FP hoặc hồi khi hạ địch. Đoạn khớp mô tả có thể bổ sung vào cả danh sách cùng loại mục. Khi hỏi nơi lấy, công cụ có thể trả kèm `availability` của chính đối tượng đó. Các ứng viên bổ sung còn trong kết quả được ưu tiên khi đọc `read_sections`.
 
 Khi so sánh, agent tra từng bên trong cùng lượt đầu, kiểm tra cả hai nguồn và điều kiện áp dụng trước khi tổng hợp. Với trang bị cần so cùng hệ và cấp nếu người chơi yêu cầu như vậy. Với hai món đổi từ cùng linh hồn, đối chiếu `boss_soul` và phí `cost_souls` của từng món. Giá trị `consumption_souls` cho biết lượng souls khi tiêu thụ linh hồn.
 

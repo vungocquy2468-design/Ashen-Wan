@@ -111,6 +111,7 @@ def test_hybrid_complements_only_within_limit_and_table(ctx, monkeypatch):
     monkeypatch.setattr(tools, "search_chunks_text", lambda *_: rows)
     monkeypatch.setattr(tools, "_vector_items", lambda *_: [])
     monkeypatch.setattr(tools, "find_query_names", lambda *_: ["Knight", "Black Knight Sword"])
+    monkeypatch.setattr(tools, "localized_rows", lambda *_: [])
     read = Mock(return_value=[passage("extra", "effect", "Black Knight Sword")])
     monkeypatch.setattr(tools, "find_search_overviews", read)
     ctx.table_name = "items"
