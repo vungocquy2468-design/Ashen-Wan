@@ -52,6 +52,7 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 - **Vai và xưng hô:** người hỏi là Ashen One (nhân vật người chơi), trợ lý tên Ashen Wan. Fire Keeper tự xưng "tôi", gọi người chơi là "người" (không "ngươi").
 - **Cache đáp án Redis** chỉ lưu đáp án đã kiểm nguồn, có `CHAT_CACHE_VERSION`; thay dữ liệu bằng ingest/index thì tăng version. Telemetry theo trace_id đếm cả HTTP retry. [chat-performance.md](chat-performance.md).
 - Câu bị từ chối thì phân loại: log có citation bị bỏ → lỗi trích dẫn; không có → xem `steps` và PostgreSQL: dữ liệu có mà agent tra sai thì sửa công cụ/prompt, dữ liệu không có thì từ chối là đúng. Thêm câu vào `chat_cases.json` rồi đo.
+- **Đánh giá giai đoạn 2 trên local.** Tách [340 câu người chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) khỏi 44 ca chat mặc định để tránh phát sinh lượt model ngoài dự kiến. Kiểm nguồn bằng CSV trước, sau đó đo riêng đối tượng và đoạn khớp trên 310 truy vấn độc lập. Giữ 30 ca cần ngữ cảnh hoặc quyết định hỏi lại, từ chối cho bước đánh giá chat.
 
 ## OpenAI
 
@@ -102,7 +103,7 @@ Chi tiết ở [frontend.md](frontend.md).
 
 Cập nhật 18/12/2026.
 
-- Chỉ thử giai đoạn 1 trên local đến khi dự án hoàn chỉnh. Kiểm tra câu farm souls bằng model thật sau khi được phép, đối chiếu điều kiện, nguồn và việc tránh khẳng định tốc độ khi thiếu số đo.
+- Tiếp tục chỉ trên local đến khi dự án hoàn chỉnh. Phân tích 75 câu thiếu đối tượng và 81 câu có đối tượng nhưng thiếu đoạn khớp. Ưu tiên so sánh, vũ khí và P041. Khi được phép dùng model thật, kiểm tra riêng cách chọn công cụ, điều kiện áp dụng và căn cứ so sánh tốc độ farm.
 - Khi phát hành v2 qua `develop` và `main`, kiểm tra danh sách tệp trước khi đẩy và giữ đúng collection v2. Việc xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).

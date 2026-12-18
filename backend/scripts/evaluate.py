@@ -1,5 +1,6 @@
 import argparse
 import json
+from math import ceil
 import re
 from pathlib import Path
 from statistics import median
@@ -12,6 +13,7 @@ from app.rag.agent.tools import SearchParams, ToolContext, search
 from app.rag.retriever import retrieve
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
+from scripts.evidence_checks import supports
 
 
 def check_case(case, items):
@@ -44,7 +46,13 @@ def check_case(case, items):
         hit = bool(items) and all(matches(item) for item in items)
     else:
         hit = any(matches(item) for item in items)
-    return {"query": case["query"], "group": case.get("group", "semantic"), "hit": hit,
+    extra = {}
+    if case.get("source_terms"):
+        extra["evidence_hit"] = all(
+            any(supports(item, name, terms) for item in items)
+            for name, terms in case["source_terms"].items()
+        )
+    return {"query": case["query"], "group": case.get("group", "semantic"), "hit": hit, **extra,
             "top_entities": [item["entity_name"] for item in items],
             "top_variants": [{key: item.get(key) for key in ("table_name", "level", "infusion")} for item in items]}
 
@@ -62,6 +70,10 @@ def search_tool_items(connection, query):
 def evaluate(cases_path, *, semantic_only=False, search_tool=False):
     """search_tool=True: chấm công cụ search của agent thay cho pipeline retrieve() (dùng cho /api/search)."""
     cases = json.loads(Path(cases_path).read_text(encoding="utf-8"))
+    return evaluate_cases(cases, semantic_only=semantic_only, search_tool=search_tool)
+
+
+def evaluate_cases(cases: list[dict], *, semantic_only: bool = False, search_tool: bool = False) -> dict:
     if not cases:
         raise ValueError("Evaluation cases must not be empty")
     started = perf_counter()
@@ -89,7 +101,7 @@ def evaluate(cases_path, *, semantic_only=False, search_tool=False):
         return {"mode": "semantic" if semantic_only else "search_tool" if search_tool else "hybrid", "groups": groups,
                 "cases": len(cases), "hits_at_5": hits, "hit_rate_at_5": hits / len(cases),
                 "model_load_seconds": round(load_seconds, 3), "median_query_seconds": round(median(timings), 3),
-                "p95_query_seconds": round(sorted(timings)[int(len(timings) * 0.95) - 1], 3),
+                "p95_query_seconds": round(sorted(timings)[ceil(len(timings) * 0.95) - 1], 3),
                 "results": results}
     finally:
         engine.dispose()

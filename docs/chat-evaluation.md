@@ -4,7 +4,55 @@ Cách đo chất lượng `POST /api/chat` và kết quả còn dùng làm mốc
 
 Ca C26 yêu cầu nguồn đúng thực thể Coiled Sword đã bổ sung ở v2. Bộ tra cứu mở rộng dùng cùng tiêu chí và yêu cầu URL nguồn. Trước khi sửa tra cứu, cùng tiêu chí này cho kết quả v1 đạt 41/46 và v2 đạt 42/46. Sau khi sửa, local v2 đạt 46/46 câu mở rộng và 40/40 câu cơ bản ở top 5. Điểm chat được đo riêng ở cuối trang.
 
-## Cách chạy
+## Bộ câu hỏi người chơi trên local
+
+[player_cases.json](../backend/tests/fixtures/player_cases.json) gồm 340 câu tự soạn theo tình huống chơi Dark Souls III, có cả câu tiếng Anh, tên viết tắt, lỗi gõ và cách gọi theo ngoại hình. P041 giữ nguyên câu farm soul người dùng đã đưa. Bộ này tách riêng khỏi 44 ca hồi quy chat. Các câu mô phỏng không cho biết tần suất người chơi thực sự hỏi từng chủ đề.
+
+| Mã | Nhóm theo thứ tự | Số câu |
+| --- | --- | ---: |
+| P001–P060 | `starter`, `attributes`, `farming` | 60 |
+| P061–P120 | `bosses`, `dlc`, `navigation` | 60 |
+| P121–P180 | `quests`, `npcs`, `weapons` | 60 |
+| P181–P240 | `infusion`, `equipment`, `spells` | 60 |
+| P241–P300 | `multiplayer`, `lore`, `comparison` | 60 |
+| P301–P310 | `variants` yêu cầu đúng hệ, cấp và bảng chỉ số | 10 |
+| P311–P320 | `followup` cần ngữ cảnh từ câu trước | 10 |
+| P321–P330 | `clarify` cần hỏi rõ đối tượng hoặc điều kiện | 10 |
+| P331–P340 | `insufficient` thiếu dữ liệu hoặc biến thể không tồn tại | 10 |
+
+Sau `make build`, hai lệnh sau chỉ dùng tài nguyên local. Có thể chọn một nhóm bằng `GROUP` hoặc danh sách mã bằng `ONLY`.
+
+```powershell
+make check-player
+make check-player GROUP=followup
+make evaluate-player
+make evaluate-player GROUP=farming
+make evaluate-player ONLY="P041 P281"
+```
+
+- `check-player` kiểm tra trùng mã và câu, cấu trúc kỳ vọng, đối chiếu 320 câu cần trả lời với `rag_chunks.csv`. Mỗi đối tượng phải có ít nhất một đoạn có URL chứa đủ cụm từ trong `source_terms` của nó. 21 câu yêu cầu nhiều đối tượng. Với 37 câu có `contains`, các giá trị phải xuất hiện trong những đoạn khớp và sẽ được kiểm lại trong câu trả lời khi chấm chat.
+- `evaluate-player` chạy thêm công cụ `search` với nguyên câu hỏi, dùng PostgreSQL, Qdrant và Qwen local. Chỉ 310 câu độc lập có đáp án phù hợp với phép đo này. 10 câu nối tiếp cần lịch sử và 20 câu hỏi lại hoặc thiếu nguồn cần quyết định của agent.
+- `hits_at_5` đếm số câu tìm đủ đối tượng có URL trong 5 kết quả đầu. `evidence_hits_at_5` đòi thêm các cụm từ quy định cho từng đối tượng. `misses` liệt kê mã thiếu đối tượng, `entity_only` liệt kê mã đủ đối tượng nhưng thiếu đoạn khớp. Báo cáo theo nhóm dùng hai cột `passed` và `evidence_hits`.
+
+Kết quả khớp nguồn chỉ là chỉ báo. Ví dụ, P041 dùng đoạn mô tả triệu hồi Drakeblood Knight liên tục. Một phương án farm khác có thể hợp lệ dù trượt tiêu chí này. Tìm thấy đoạn nguồn cũng chưa chứng minh phương án nhanh nhất. Cần kiểm riêng điều kiện áp dụng, căn cứ so sánh và chất lượng tổng hợp. Các câu nâng cấp cần lưu ý rằng `search` mặc định loại bảng nâng cấp, còn agent có thể gọi `get_variant`.
+
+### Mốc đo với VS2 local
+
+Trong 310 câu độc lập, 235 câu tìm đủ đối tượng (75,8%) và 154 câu khớp cả đoạn nguồn (49,7%). Có 75 câu thiếu đối tượng và 81 câu chỉ đạt mức tìm đúng đối tượng. Chưa chạy chat trả phí trên bộ này.
+
+| Nhóm | Đủ đối tượng | Khớp đoạn nguồn |
+| --- | ---: | ---: |
+| Nhiệm vụ | 18/20 | 16/20 |
+| Farm | 17/20 | 12/20 |
+| Vũ khí | 11/20 | 6/20 |
+| So sánh | 9/20 | 4/20 |
+| Biến thể nâng cấp | 9/10 | 0/10 |
+
+P041 có Drakeblood Knight trong top 5 nhưng thiếu đoạn mô tả triệu hồi liên tục. Khi gọi riêng `get_variant` với tên, hệ và cấp đã biết từ bộ kiểm thử, cả 10 câu P301–P310 và hai vũ khí của P281 đều có nguồn khớp. Phép kiểm này xác nhận dữ liệu tra cứu được khi có tham số đúng. Khả năng model suy ra các tham số đó từ câu hỏi vẫn cần đo riêng.
+
+## Cách chạy chat trả phí
+
+Chỉ chạy khi đã được phép dùng OpenAI. Mặc định giữ bộ 44 câu. Để chấm câu người chơi, chọn `CHAT_CASES=player_cases.json` và giới hạn bằng `ONLY="P041 P311"` khi gọi `make evaluate-chat`. Bỏ `ONLY` sẽ chạy cả bộ đã chọn. Lịch sử `history` được truyền trực tiếp vào service, không gọi model để tạo hội thoại trước.
 
 ```powershell
 make evaluate-chat

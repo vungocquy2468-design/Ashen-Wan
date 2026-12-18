@@ -268,7 +268,9 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
-**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat.** Bộ chat_cases.json hiện có 44 ca: thông thường, biến thể, từ chối, hỏi lại, mơ hồ, tự nhiên, nhiều bước và citation. make evaluate-chat gọi OpenAI thật, tính phí theo token; ưu tiên ONLY khi kiểm một phần. Mỗi câu tối đa ba lượt, HTTP retry có thể tăng số request; không tự chạy lại toàn câu. Chạy make build trước nếu vừa sửa code.
+**Đo tìm kiếm trên local.** [Bộ 340 câu hỏi người chơi](docs/chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) bao phủ 19 nhóm. Sau `make build`, dùng `make check-player` để đối chiếu nguồn trong CSV và `make evaluate-player` để đo top 5 trên 310 câu độc lập. Thêm `GROUP=farming` để chỉ đo 20 câu về farm. Hai lệnh này không gọi OpenAI.
+
+**Hồi quy chat trả phí.** Bộ mặc định `chat_cases.json` có 44 ca. `make evaluate-chat` gọi OpenAI thật, tính phí theo token. Chỉ chạy khi được phép, ưu tiên `ONLY` khi kiểm một phần. Mỗi lần chạy agent tối đa ba lượt, có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP có thể tăng số request. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
 make evaluate-chat

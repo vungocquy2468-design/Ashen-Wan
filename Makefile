@@ -19,6 +19,10 @@ QUALITY = TIKTOKEN_CACHE_DIR="$(SCRAPER_DIR)/.cache/tiktoken" "$(QUALITY_PYTHON)
 CASES_DIR ?= $(CURDIR)/backend/tests/fixtures
 # Bộ câu cho make evaluate; RETRIEVAL_CASES=retrieval_queries_extended.json để chạy bộ mở rộng.
 RETRIEVAL_CASES ?= retrieval_queries.json
+CHAT_CASES ?= chat_cases.json
+PLAYER_RUN = MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T --no-deps \
+    -v "$(CASES_DIR):/cases:ro" -v "$(DATA_DIR)/$(DATASET):/dataset:ro" backend python -m scripts.player_cases \
+    --cases /cases/player_cases.json --chunks /dataset/rag_chunks.csv $(if $(GROUP),--group "$(GROUP)") $(if $(ONLY),--only $(ONLY))
 
 # Không truyền LIMIT: index toàn bộ.
 # INDEX_ARGS sinh --limit khi LIMIT có giá trị; script kiểm tra số nguyên dương.
@@ -52,6 +56,8 @@ help:
 	@echo "make ingest           - Import CSV into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
 	@echo "make evaluate         - Evaluate names, variants, facts and semantic retrieval using CPU"
+	@echo "make check-player     - Validate player questions against local CSV sources (no chat)"
+	@echo "make evaluate-player  - Measure local top-5 search on standalone player questions (no chat)"
 	@echo "make evaluate-chat    - Regression-test /api/chat answers with real OpenAI (uses paid tokens)"
 	@echo "make build-gpu        - Build optional NVIDIA GPU image"
 	@echo "make check-gpu        - Check CUDA and cached model without database writes"
@@ -197,13 +203,20 @@ SEARCH_TOOL ?=
 evaluate: up
 	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(SEARCH_TOOL),--search-tool)
 
+.PHONY: check-player evaluate-player
+check-player:
+	$(PLAYER_RUN)
+
+evaluate-player: up
+	$(PLAYER_RUN) --search
+
 # Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi OpenAI nên tốn hạn mức.
 # Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.
 # JUDGE=1: thêm 1 request mỗi câu để OpenAI chấm độ trung thực so với nguồn.
 ONLY ?=
 JUDGE ?=
 evaluate-chat: up
-	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/chat_cases.json $(if $(ONLY),--only $(ONLY)) $(if $(JUDGE),--judge)
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/$(CHAT_CASES) $(if $(ONLY),--only $(ONLY)) $(if $(JUDGE),--judge)
 
 # Hai image riêng, cùng code/cache/collection; không đổi image CPU khi build GPU.
 build-gpu:

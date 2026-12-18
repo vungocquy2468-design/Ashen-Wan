@@ -6,13 +6,14 @@ mode (ví dụ "agentic"), expect_stats (phải có bảng chỉ số). Lỗi d�
 OpenAI (429/5xx) được báo riêng; evaluator không tự retry lỗi hoặc chạy lại case.
 Service có thể bắt đầu lại agent một lần khi thiếu thông tin/nguồn; số lượt và usage tính cả hai lần.
 
-Báo cáo ghi số request OpenAI agent đã dùng cho từng câu. --judge: thêm một request mỗi câu đã trả lời
+Báo cáo ghi số lượt agent đã dùng cho từng câu. --judge: thêm một request mỗi câu đã trả lời
 để OpenAI chấm độ trung thực/đầy đủ so với nguồn (LLM-as-judge, chỉ chạy offline, không chạy trong API).
 """
 import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 from time import perf_counter, sleep
 
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ from app.services.chat_service import INSUFFICIENT, answer_question
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
 from app.telemetry import chat_measurement
+from scripts.evidence_checks import contains, supports
 
 JUDGE_PROMPT = Path(__file__).with_name("judge_prompt.md")
 
@@ -39,6 +41,8 @@ def judge(case, response):
     payload = {"question": case["query"], "answer": response["answer"],
                "sources": [{"id": source["id"], "entity": source["entity_name"], "text": source["text"][:1500]}
                            for source in response["sources"]]}
+    if case.get("history"):
+        payload["history"] = case["history"]
     with chat_measurement():
         return request_json(JUDGE_PROMPT.read_text(encoding="utf-8"), payload, Verdict).model_dump()
 
@@ -70,18 +74,24 @@ def check_case(case, response):
                 problems.append(f"sources {sorted(names)} miss {missing}")
         elif case.get("entities") and not names & set(case["entities"]):
             problems.append(f"sources {sorted(names)} miss {case['entities']}")
+        for name, terms in case.get("source_terms", {}).items():
+            if name in names and not any(supports(source, name, terms) for source in response["sources"]):
+                problems.append(f"missing matched evidence for {name}")
         if case.get("mode") and response["mode"] != case["mode"]:
             problems.append(f"mode {response['mode']} instead of {case['mode']}")
         if case.get("expect_stats") and not response.get("stats"):
             problems.append("no stat table")
-        answer = response["answer"].lower()
-        problems += [f"answer lacks {value!r}" for value in case.get("contains", []) if value.lower() not in answer]
+        # A citation such as [2] is not an answer about the number of spell slots.
+        answer = re.sub(r"\[\d+\]", "", response["answer"])
+        problems += [f"answer lacks {value!r}" for value in case.get("contains", []) if not contains(answer, value)]
     return problems
 
 
 def run_case(connection, case):
     try:
-        response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"), use_cache=False)
+        context = {"history": case["history"]} if case.get("history") else {}
+        response = answer_question(connection, get_client(), case["query"], 5, case.get("table_name"),
+                                   use_cache=False, **context)
         return response.model_dump(), None
     except ModelError as error:
         # Transport already retries inside its turn; never restart the whole question.

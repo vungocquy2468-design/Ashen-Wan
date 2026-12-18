@@ -6,7 +6,7 @@ Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
-Báo cáo make evaluate-chat ghi results, steps, requests và agent_requests.by_rounds. Hiện có 44 ca; mỗi ca chỉ chạy một lần, retry HTTP nằm trong lượt lỗi (một lần tối đa), không có model dự phòng. JUDGE=1 thêm một lượt chấm offline có usage riêng; cần tính phí token cả phần chấm. Không suy HTTP thực từ số lượt agent.
+Báo cáo `make evaluate-chat` ghi `results`, `steps`, `requests` và `agent_requests.by_rounds`. Bộ mặc định có 44 ca. Mỗi ca gọi service một lần, agent có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP nằm trong lượt lỗi. `JUDGE=1` thêm một lượt chấm có usage riêng cho từng đáp án có nguồn. Không suy số HTTP request thực từ số lượt agent.
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
@@ -121,7 +121,9 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
 | `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm. Dùng `make evaluate SEARCH_TOOL=1 RETRIEVAL_CASES=agent_search_queries.json` cho 10 truy vấn gameplay | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với OpenAI thật, 42 câu, mỗi câu 1–3 request (báo cáo ghi số request và công cụ agent đã gọi); `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức; `JUDGE=1` thêm 1 request mỗi câu để OpenAI chấm độ trung thực so với nguồn; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức OpenAI |
+| `make check-player` | Kiểm [340 câu mô phỏng tình huống chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) và nguồn trong `rag_chunks.csv`. Có thể lọc `GROUP=followup` hoặc `ONLY="P041 P311"` | Đọc CSV local, không gọi OpenAI |
+| `make evaluate-player` | Kiểm CSV rồi đo top 5 của `search` trên 310 câu độc lập. Hỗ trợ `GROUP=farming` hoặc `ONLY="P041 P281"` | Chỉ đọc PostgreSQL và Qdrant local, dùng Qwen, không gọi OpenAI |
+| `make evaluate-chat` | Mặc định chạy [44 câu hồi quy](../backend/tests/fixtures/chat_cases.json). `ONLY="C26 C33"` chọn vài ca. `CHAT_CASES=player_cases.json` đổi sang bộ 340 câu, nên giới hạn bằng `ONLY`. `JUDGE=1` chấm thêm từng đáp án có nguồn | Gọi OpenAI thật, tốn hạn mức |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |
