@@ -37,7 +37,7 @@ def test_catalog_report_covers_all_targets_and_matches_published_images():
     snapshot = json.loads((Path(__file__).parents[1] / 'fixtures/image_catalog_roots.json').read_text(encoding='utf-8'))
     roots = {tuple(key) for key in snapshot['roots']}
     assert len(roots) == len(snapshot['roots'])
-    dataset = MEDIA.parent / 'categories_vs1/rag_entities.csv'
+    dataset = MEDIA.parent / 'categories_vs2/rag_entities.csv'
     if dataset.exists():
         # The game CSV is local-only; pin the published root set for clean checkouts as well.
         assert sha256(dataset.read_bytes()).hexdigest() == snapshot['source_sha256']

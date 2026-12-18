@@ -5,7 +5,7 @@ export const icon = (name: string) => `${base}/${name}.png`;
 
 /**
  * Danh mục ở thanh bên; bấm một ô sẽ mở các câu hỏi mẫu, bấm câu hỏi thì gửi luôn.
- * Tên đối tượng trong câu hỏi đã đối chiếu có trong data/categories_vs1/*.csv.
+ * Tên đối tượng trong câu hỏi đã đối chiếu có trong data/categories_vs2/*.csv.
  */
 export const categories = [
   { label: 'Vũ khí', icon: 'claymore', questions: [
@@ -76,7 +76,7 @@ export const categories = [
   ] },
 ] as const;
 
-/** Chọn icon nguồn theo tên bảng dữ liệu (data/categories_vs1/*.csv). */
+/** Chọn icon nguồn theo tên bảng dữ liệu (data/categories_vs2/*.csv). */
 export function sourceIcon(tableName: string): string {
   const table = tableName.toLowerCase();
   const rules: [RegExp, string][] = [

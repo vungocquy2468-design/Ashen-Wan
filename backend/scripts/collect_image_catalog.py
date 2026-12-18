@@ -11,7 +11,7 @@ from app.ingest.media_catalog import TABLES, collect_catalog, targets, write_rep
 def main() -> None:
     repository = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', type=Path, default=repository / 'data/categories_vs1')
+    parser.add_argument('--data-dir', type=Path, default=repository / 'data/categories_vs2')
     parser.add_argument('--media-dir', type=Path, default=repository / 'data/media')
     parser.add_argument('--tables', nargs='+', choices=TABLES, default=TABLES)
     parser.add_argument('--limit', type=int)

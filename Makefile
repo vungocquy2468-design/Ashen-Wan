@@ -10,9 +10,9 @@ COMPOSE := docker compose -f docker-compose.yml
 COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 
 # CURDIR là thư mục đang chạy make. ?= cho phép ghi đè từ dòng lệnh.
-# DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa retrieval_queries.json.
+# DATA_DIR phải chứa categories_vs2/; CASES_DIR chứa retrieval_queries.json.
 DATA_DIR ?= $(CURDIR)/data
-DATASET ?= categories_vs1
+DATASET ?= categories_vs2
 SCRAPER_DIR ?= $(abspath $(CURDIR)/../Scraping/Scraping-ds3)
 QUALITY_PYTHON ?= $(SCRAPER_DIR)/.venv/$(if $(filter Windows_NT,$(OS)),Scripts/python.exe,bin/python)
 QUALITY = TIKTOKEN_CACHE_DIR="$(SCRAPER_DIR)/.cache/tiktoken" "$(QUALITY_PYTHON)" scripts/data_quality.py --data-dir "$(DATA_DIR)"
@@ -35,8 +35,8 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
 	@echo "Run from project root. The data-* tasks use the Scraping-ds3 Python environment."
-	@echo "make data-audit       - Compare local dataset quality metrics"
-	@echo "make data-clean       - Build categories_vs2 beside categories_vs1"
+	@echo "make data-audit       - Audit v2 and compare with archived v1 if available"
+	@echo "make data-clean       - Build categories_vs2 from the archived v1 source"
 	@echo "make data-validate    - Verify lore, sources and ingest checks for v2"
 	@echo "make config           - Validate Compose configuration"
 	@echo "make up               - Start PostgreSQL, Qdrant and Redis"

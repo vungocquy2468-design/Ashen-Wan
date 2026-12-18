@@ -13,6 +13,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 from urllib.robotparser import RobotFileParser
+from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 from ds3_rag import preprocess_csv as prep
@@ -23,6 +24,7 @@ from ds3_rag.config import BASE, Config
 from ds3_rag.extract import extract_document
 
 Row = dict[str, str]
+V1_ARCHIVE_SHA256 = "f26f30bafe3b1a27479996ef1c161cdbd0d47638c945cf7ea3eada6e85bfbdb9"
 # Slug in the cache, final page after redirects, expected title, destination table.
 PAGES = [
     ("evangelist-set", "armorsetgroup:evangelist-set", "Evangelist Set", "armor_sets"),
@@ -243,7 +245,7 @@ def clean_chunks(folder: Path) -> None:
                     ({"table_name": t, "section": s, "chunks": n} for (t, s), n in sorted(sections.items())),
                     ["table_name", "section", "chunks"])
     metrics = {r["metric"]: r["value"] for r in read(reports / "preprocessing_report.csv")}
-    metrics.update(version="categories-vs2-1", chunks=total, source_directory="../categories_vs1 + ../quality_sources")
+    metrics.update(version="categories-vs2-1", chunks=total, source_directory="../archive/categories_vs1.zip + ../quality_sources")
     prep.write_flat(reports / "preprocessing_report.csv",
                     ({"metric": k, "value": v} for k, v in metrics.items()), ["metric", "value"])
 
@@ -371,9 +373,9 @@ def check_v2_exceptions(folder: Path) -> None:
         raise ValueError("Expected Two-handing to modify Strength only")
 
 
-def validate(source: Path, output: Path, report: list[Row] | None = None) -> None:
+def validate(root: Path, source: Path, output: Path, report: list[Row] | None = None) -> None:
     check_v2_exceptions(output)
-    if list(read(output / "_reports/damage_check.csv")) != damage_evidence(source.parent / "quality_sources"):
+    if list(read(output / "_reports/damage_check.csv")) != damage_evidence(root / "quality_sources"):
         raise ValueError("Damage report mismatch")
     if report is None:
         report = check_lore(source, output)
@@ -384,7 +386,7 @@ def validate(source: Path, output: Path, report: list[Row] | None = None) -> Non
         raise ValueError("Unexpected noise or missing page in output")
     chunker = Chunker(Config())
     owners = {(r["table_name"], r["entity_id"]): r for r in read(output / "rag_entities.csv")}
-    for image in read(source.parent / "media/entity_images.csv"):
+    for image in read(root / "media/entity_images.csv"):
         if owners[image["table_name"], image["entity_id"]]["source_url"] != image["source_page_url"]:
             raise ValueError(f"Image owner changed: {image['image_id']}")
     parts = defaultdict(list)
@@ -443,7 +445,7 @@ def build(root: Path, source: Path, output: Path) -> None:
                         ({"path": f"{folder.name}/{path}", "sha256": value}
                          for folder in (source, cache) for path, value in sorted(inventory(folder).items())),
                         ["path", "sha256"])
-        validate(source, stage, report)
+        validate(root, source, stage, report)
         if inventory(source) != before:
             raise ValueError("Input snapshot changed during build")
         if output.exists():
@@ -459,22 +461,36 @@ def main() -> None:
     args = parser.parse_args()
     csv.field_size_limit(10_000_000)
     root = args.data_dir.resolve()
-    source, output = root / "categories_vs1", root / "categories_vs2"
-    if args.action == "audit":
-        audit(source)
-        if output.exists():
-            audit(output)
-        if args.raw_dir and args.raw_dir.is_dir():
-            audit_missing_stats(output if output.exists() else source, args.raw_dir)
-    elif args.action == "validate" or output.exists():
+    output = root / "categories_vs2"
+    archive = root / "archive/categories_vs1.zip"
+    with TemporaryDirectory() as tmp:
+        source = Path(tmp) / "categories_vs1"
+        if archive.is_file():
+            if prep.file_hash(archive) != V1_ARCHIVE_SHA256:
+                raise ValueError(f"Original archive SHA-256 mismatch: {archive}")
+            with ZipFile(archive) as snapshot:
+                snapshot.extractall(source)
+        elif args.action != "audit" or not output.is_dir():
+            parser.error(f"Original dataset required for {args.action}: {archive}")
+
+        if args.action == "audit":
+            if source.exists():
+                audit(source)
+            if output.exists():
+                audit(output)
+            if args.raw_dir and args.raw_dir.is_dir():
+                audit_missing_stats(output if output.exists() else source, args.raw_dir)
+            return
+        if args.action == "clean" and not output.exists():
+            build(root, source, output)
+            return
+
         expected = {row["path"]: row["sha256"] for row in read(output / "_reports/input_hashes.csv")}
         actual = {f"{folder.name}/{path}": value for folder in (source, root / "quality_sources")
                   for path, value in inventory(folder).items()}
         if expected != actual:
             raise ValueError("Source inventory changed since build")
-        validate(source, output)
-    else:
-        build(root, source, output)
+        validate(root, source, output)
 
 
 if __name__ == "__main__":

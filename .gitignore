@@ -10,6 +10,7 @@
 
 # Dữ liệu nguồn chỉ lưu trên máy local.
 /data/*/
+/data.tgz
 /models/
 /suu-tap/
 
