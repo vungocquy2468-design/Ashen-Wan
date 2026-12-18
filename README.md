@@ -298,6 +298,8 @@ Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `
 
 Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví dụ `Rosaria ở đâu?` → agent gọi `find_entity(name="Rosaria", table="npcs", sections=["location"])`, nhận tên và bằng chứng ngay trong cùng kết quả. `get_entity` cũng tìm tên gần đúng nếu tên chính xác không có. Câu hỏi tìm người/vật và vị trí dùng `search(read_sections=["location"])` để lấy cả ngữ cảnh trong lần tra đầu. Yêu cầu STR/DEX lấy từ chỉ số gốc của `get_entity`; sát thương/scaling phụ thuộc cấp dùng `get_variant`. Cấp không tồn tại (`+99`) trả `insufficient_evidence` kèm các cấp có thật, không thay bằng cấp khác.
 
+Tìm kiếm hybrid của agent có thể bổ sung đoạn giải thích cho ghi chú ngắn hoặc công dụng của món đồ ngay trong giới hạn kết quả. Khi tra nâng cấp, `get_variant` có thể trả tên gần đúng kèm chỉ số đúng hệ và cấp để agent đối chiếu. Với câu so sánh, agent được hướng dẫn lấy nguồn của từng bên trong cùng lượt. Xem [cách chọn bằng chứng](docs/agent-turns-and-tools.md#chọn-bằng-chứng-cho-câu-hỏi-có-nhiều-phần).
+
 ### Agent và ngân sách request
 
 POST /api/chat chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Model bắt buộc gọi công cụ, tối đa bốn công cụ được thực thi mỗi lượt mặc định; lượt cuối chỉ final_answer. final_answer kết thúc ngay, kể cả khi response còn tool khác. Không chuyển model dự phòng.

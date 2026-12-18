@@ -3,7 +3,7 @@ from itertools import islice, pairwise
 import re
 
 from sqlalchemy import Integer, Numeric, Text, and_, case, cast, func, literal, literal_column, or_, select, tuple_
-from sqlalchemy.dialects.postgresql import TSQUERY, insert
+from sqlalchemy.dialects.postgresql import TSQUERY, distinct_on, insert
 
 from app.storage.postgres.models import chunks, entities, facts, relations
 from app.text import contains_name, normalize
@@ -215,6 +215,28 @@ def search_chunks_text(connection, query, limit, table_name=None, exclude_tables
         statement = statement.where(chunks.c.table_name.not_in(exclude_tables))
     return [dict(row) for row in connection.execute(
         statement.order_by(*order, rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def find_search_overviews(connection, names: list[str], sections: tuple[str, ...],
+                          table_name: str | None = None) -> list[dict]:
+    """One original passage per title, table and section, excluding upgrade variants."""
+    if not names:
+        return []
+    key = (entities.c.name, chunks.c.table_name, chunks.c.section)
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(func.lower(entities.c.name).in_([name.lower() for name in names]),
+             chunks.c.table_name.not_in(UPGRADE_TABLES), chunks.c.section.in_(sections),
+             chunks.c.source_url != "")
+    if table_name:
+        statement = statement.where(chunks.c.table_name == table_name)
+    # Stable first part of each passage, even if the same title has multiple views.
+    order = [func.coalesce(func.nullif(chunks.c.metadata[field].astext, "").cast(Integer), 0)
+             for field in ("unit_index", "unit_part", "chunk_index")]
+    statement = statement.ext(distinct_on(*key)).order_by(*key, MAIN_ROLE.desc(), *order, chunks.c.chunk_id)
+    return [dict(row) for row in connection.execute(statement).mappings()]
 
 
 def find_base_stats(connection, table_name: str, entity_id: str) -> list[dict]:

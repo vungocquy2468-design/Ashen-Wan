@@ -39,6 +39,8 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 | 5 | Đối chiếu trích dẫn với bằng chứng, bỏ trích dẫn sai, dựng bảng chỉ số từ `facts` | `agent/answer.py` | Code — kiểm, không viết thêm |
 | 6 | Gọi OpenAI (function calling, một retry HTTP) | `generator.py` | Code |
 
+Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
+
 `GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
 ---

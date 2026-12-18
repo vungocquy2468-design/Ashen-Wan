@@ -85,6 +85,44 @@ def test_get_variant_never_substitutes_a_missing_level(ctx, monkeypatch):
     assert result["found"] is False and result["evidence"] == [] and result["available_levels"]
 
 
+@pytest.mark.parametrize("matches", [
+    [("Long Sword", "weapons", 0.86), ("Short Sword", "weapons", 0.85)],
+    [("Long Sword", "weapons", 0.61)],
+    [("Sword", "items", 2.0), ("Long Sword", "weapons", 1.0)],
+    [],
+])
+def test_variant_keeps_uncertain_or_nonweapon_matches_out_of_evidence(ctx, monkeypatch, matches):
+    names = [{"name": name, "table_name": table, "score": score} for name, table, score in matches]
+    monkeypatch.setattr(tools, "search_entity_names", lambda *_: names)
+    variants = Mock(return_value=[])
+    monkeypatch.setattr(tools, "get_upgrade_variants", variants)
+    result = run_tool(ctx, "get_variant", {"name": "Sword", "level": "+10", "infusion": "Raw"})
+    assert not result["found"] and result["matches"] == names and not result["evidence"]
+    assert not ctx.evidence.items and variants.call_count == 1
+
+
+def test_hybrid_complements_only_within_limit_and_table(ctx, monkeypatch):
+    def passage(key, section, name):
+        return {**row(key, level="", facts=None), "table_name": "items", "section": section,
+                "metadata": {"entity_name": name}, "rank": 1}
+
+    rows = [passage("first", "notes", "Black Knight Sword"), passage("second", "lore", "Other"),
+            passage("third", "lore", "Other"), passage("fourth", "location", "Another")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *_: rows)
+    monkeypatch.setattr(tools, "_vector_items", lambda *_: [])
+    monkeypatch.setattr(tools, "find_query_names", lambda *_: ["Knight", "Black Knight Sword"])
+    read = Mock(return_value=[passage("extra", "effect", "Black Knight Sword")])
+    monkeypatch.setattr(tools, "find_search_overviews", read)
+    ctx.table_name = "items"
+    result = run_tool(ctx, "search", {"query": "black knight sword", "limit": 4})
+    assert read.call_args.args[1:] == (["Black Knight Sword"], tools.SECTIONS, "items")
+    assert [item["chunk_id"] for item in result["evidence"]] == ["first", "second", "extra", "fourth"]
+    assert set(ctx.evidence.items) == {"first", "second", "extra", "fourth"}
+    for args in ({"mode": "keyword"}, {"include_upgrades": True}, {"limit": 2}):
+        run_tool(ctx, "search", {"query": "black knight sword", **args})
+    assert read.call_count == 1
+
+
 def test_rank_only_accepts_declared_stat_keys(ctx, monkeypatch):
     ranked = Mock(return_value=[row()])
     monkeypatch.setattr(tools, "rank_upgrade_facts", ranked)

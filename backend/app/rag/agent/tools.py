@@ -17,15 +17,18 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
+from app.rag.agent.passages import SECTIONS, complement, context_names
 from app.rag.embeddings import encode
 from app.rag.schemas import strict_schema
 from app.rag.retriever import format_item, merge_results
 from app.rag.stats import ATTRIBUTES, StatRow, stat_row
 from app.storage.postgres.repositories import (UPGRADE_TABLES, find_base_stats, find_entity_chunks, find_related_entities,
-                                               find_variant_chunks, get_chunks_by_ids, get_upgrade_variants,
+                                               find_query_names, find_search_overviews, find_variant_chunks,
+                                               get_chunks_by_ids, get_upgrade_variants,
                                                rank_upgrade_facts, search_chunks_text, search_entity_names)
 from app.storage.qdrant.collections import ensure_collection
 from app.storage.qdrant.vector_store import content_hash, search_vectors
+from app.text import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +145,8 @@ class GetEntityParams(Params):
 
 
 class GetVariantParams(Params):
-    name: str = Field(min_length=1, max_length=120, description="Exact weapon or shield name.")
+    name: str = Field(min_length=1, max_length=120, description=(
+        "Weapon or shield name. A clear spelling match can return a labeled candidate. Check its identity."))
     level: str | None = Field(None, pattern=LEVEL, description=(
         "Copy the requested level exactly, even if it looks impossible. Omit only if no level was specified."))
     infusion: str | None = Field(None, max_length=40, description="Infusion such as Heavy, Sharp, Physical.")
@@ -258,6 +262,16 @@ def search(ctx: ToolContext, params: SearchParams) -> Result:
     ranked = merge_results(keyword, semantic, pool)
     _diversify_effects(ranked, {row["chunk_id"] for row in rows if row.get("all_terms")})
     items = list(islice(_unique_evidence(ranked), params.limit))
+    # Explicit section requests already add context below. Preserve focused single-section lists.
+    if (params.mode == "hybrid" and not params.read_sections and exclude and len(items) >= 4
+            and len({item["section"] for item in items}) > 1):
+        names = context_names(params.query, find_query_names(ctx.connection, params.query, table), items)
+        excerpts = find_search_overviews(ctx.connection, names, SECTIONS, table)
+        # The same page can have both an enemy and an NPC record. Spend one slot on it.
+        passages = list(_unique_evidence([format_item(row) for row in excerpts]))
+        combined = complement(items, names, passages)
+        unique = {item["chunk_id"]: item for item in _unique_evidence([*combined, *items])}
+        items = list(islice(unique.values(), params.limit))
     if params.read_sections:
         candidates = {}
         for item in ranked:
@@ -322,18 +336,32 @@ def _entity_evidence(ctx: ToolContext, name: str, table: str | None, sections: S
 
 
 def get_variant(ctx: ToolContext, params: GetVariantParams) -> Result:
+    name = params.name
+    variants = get_upgrade_variants(ctx.connection, [name])
+    match = {}
+    if not variants:
+        matches = search_entity_names(ctx.connection, name) if len(name) >= 3 else []
+        # Never reinterpret a known item, an ambiguous fragment or a valid name with a bad level.
+        best = matches[0] if matches else None
+        if (best and best["table_name"] in ("weapons", "shields") and best["score"] >= 0.75
+                and not any(m["name"] != best["name"] and m["score"] > best["score"] - 0.1 for m in matches)):
+            name = best["name"]
+            variants = get_upgrade_variants(ctx.connection, [name])
+            if normalize(name) != normalize(params.name):
+                match = {"candidate_name": name, "requested_name": params.name}
+        if not variants:
+            return {"found": False, "matches": matches, "evidence": [],
+                    "hint": "No unambiguous upgrade name. Check alternatives before using a stat."}
     available: dict[str, list[str]] = {}
-    for row in get_upgrade_variants(ctx.connection, [params.name]):
+    for row in variants:
         available.setdefault(row["infusion"], []).append(row["level"])
-    if not available:
-        return {"found": False, "hint": "No upgrade rows for this exact name; use find_entity"}
     ranges = {infusion: f"{min(levels, key=_number)}..{max(levels, key=_number)}"
               for infusion, levels in available.items()}
-    rows = find_variant_chunks(ctx.connection, params.name, params.level, params.infusion, MAX_VARIANT_ROWS)
+    rows = find_variant_chunks(ctx.connection, name, params.level, params.infusion, MAX_VARIANT_ROWS)
     if params.level is None:
         rows = _level_extremes(rows)
     # Không có đúng biến thể thì trả rỗng kèm danh sách có thật; không tự thay bằng biến thể khác.
-    result = {"found": bool(rows), "available_levels": ranges,
+    result = {**match, "found": bool(rows), "available_levels": ranges,
               "evidence": ctx.evidence.add((format_item(row) for row in rows[:params.limit]), with_stats=True)}
     if not rows:
         result["hint"] = "The requested variant does not exist. Use status=insufficient. Never substitute another variant."
@@ -395,7 +423,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool("get_entity", "Read an entity's chunks and base stats (including STR/DEX requirements). "
          "Call directly: inexact names also return ranked alternatives and candidate evidence.",
          GetEntityParams, get_entity),
-    Tool("get_variant", "Exact stats of a weapon/shield upgrade (level, infusion) and the levels that exist.",
+    Tool("get_variant", "Exact upgrade stats and levels. Verify any candidate_name against the user's wording.",
          GetVariantParams, get_variant),
     Tool("rank", "Only rank weapon/shield upgrades by one supported numeric stat at a given level and infusion. "
          "For gameplay advice or farming use search.", RankParams, rank),

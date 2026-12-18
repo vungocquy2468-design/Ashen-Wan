@@ -5,7 +5,7 @@ import os
 import pytest
 from sqlalchemy import text
 
-from app.rag.agent import loop
+from app.rag.agent import loop, tools
 from app.rag.agent.answer import check_answer
 from app.rag.agent.tools import ToolContext, run_tool
 from app.storage.postgres.connection import get_engine
@@ -114,6 +114,25 @@ def test_search_stats_context_prefers_the_main_boss_in_ng(ctx):
                and "souls: 28,000" in item["text"] for item in result["evidence"])
 
 
+def test_hybrid_farm_note_includes_the_actual_mechanism_inside_five_hits(ctx, monkeypatch):
+    # Use real keyword matches and SQL passages even without a local embedding model.
+    monkeypatch.setattr(tools, "_vector_items", lambda *_: [])
+    result = run_tool(ctx, "search", {"query": "cách farm soul nhanh nhất trong ds3", "limit": 5})
+    assert len(result["evidence"]) == len(ctx.evidence.items) == 5
+    knight = [r["source_text"] for r in result["evidence"] if r["entity"] == "Drakeblood Knight"]
+    assert any("farm souls" in passage for passage in knight)
+    assert any("continuously be summoned" in passage for passage in knight)
+
+
+def test_overviews_respect_table_and_support_both_rewards(ctx):
+    names = ["Gundyr's Halberd", "Prisoner's Chain"]
+    rows = tools.find_search_overviews(ctx.connection, names, tools.SECTIONS, "soul_transposition")
+    assert {r["table_name"] for r in rows} == {"soul_transposition"}
+    assert {r["metadata"]["entity_name"] for r in rows} == set(names)
+    assert len({r["facts"]["boss_soul"] for r in rows}) == 1
+    assert all(r["source_url"] and r["section"] == "facts" for r in rows)
+
+
 def test_two_turn_advice_can_cite_multiple_real_sources(ctx, monkeypatch):
     """Chỉ giả lập quyết định model. ID nguồn lấy từ kết quả công cụ thật trong lượt đầu."""
     def call(name, args, key):
@@ -143,6 +162,51 @@ def test_two_turn_advice_can_cite_multiple_real_sources(ctx, monkeypatch):
     assert run.requests == 2 and run.final.status == "answer"
     assert checked.dropped == 0 and len(checked.sources) == 4
     assert {item["entity_name"] for item in checked.sources} == {"Drakeblood Knight", "Shield of Want"}
+
+
+@pytest.mark.parametrize("name,expected,infusion,level,damage", [
+    ("claymor", "Claymore", "Raw", "+5", "262"),
+    ("Uchi", "Uchigatana", "Sharp", "+10", "212"),
+    ("Lothric Knigt Sword", "Lothric Knight Sword", "Raw", "+5", "223"),
+])
+def test_variant_returns_labeled_candidate_with_exact_upgrade(ctx, name, expected, infusion, level, damage):
+    result = run_tool(ctx, "get_variant", {"name": name, "level": level, "infusion": infusion})
+    assert result["requested_name"] == name and result["candidate_name"] == expected
+    item, = result["evidence"]
+    assert (item["entity"], item["level"], item["infusion"]) == (expected, level, infusion)
+    assert item["stats"]["Physical"] == damage
+
+
+@pytest.mark.parametrize("level,infusion", [("+99", "Heavy"), ("+10", "Boss")])
+def test_candidate_never_changes_invalid_upgrade(ctx, level, infusion):
+    result = run_tool(ctx, "get_variant", {"name": "claymor", "level": level, "infusion": infusion})
+    assert result["candidate_name"] == "Claymore" and not result["found"]
+    assert not result["evidence"] and not ctx.evidence.stats
+
+
+def test_two_turn_comparison_uses_both_exact_upgrades_and_citations(ctx, monkeypatch):
+    def call(name, args, key):
+        return {"type": "function_call", "name": name, "call_id": key, "arguments": json.dumps(args)}
+
+    def model(prompt, inputs, tools, allowed):
+        if len(inputs) == 1:
+            return [call("get_variant", {"name": name, "level": "+10", "infusion": "Heavy"}, str(index))
+                    for index, name in enumerate(("claymor", "Lothric Knight Sword"))]
+        outputs = [json.loads(step["output"]) for step in inputs if step.get("type") == "function_call_output"]
+        assert len(outputs) == 2 and outputs[0]["candidate_name"] == "Claymore"
+        rows = [result["evidence"][0] for result in outputs]
+        return [call("final_answer", {"status": "answer", "answer": (
+            "Cùng Heavy +10, sát thương vật lý gốc của Claymore là 255 [1], Lothric Knight Sword là 190 [2]."),
+            "citations": [{"chunk_id": item["chunk_id"], "quote": f"physical_damage: {item['stats']['Physical']}"}
+                          for item in rows], "stat_ids": [item["stat_id"] for item in rows]}, "end")]
+
+    monkeypatch.setattr(loop, "call_agent", model)
+    run = loop.run_agent(ctx, "So dame vật lý gốc claymor và Lothric Knight Sword cùng Heavy +10",
+                         [], max_rounds=3, max_calls=4)
+    checked = check_answer(run.final, run.evidence)
+    assert run.requests == 2 and checked.dropped == 0 and len(checked.sources) == 2
+    assert [stat["attributes"]["Physical"] for stat in checked.stats] == ["255", "190"]
+    assert all(stat["level"] == "+10" and stat["infusion"] == "Heavy" for stat in checked.stats)
 
 
 def test_get_entity_resolves_a_boss_alias_and_returns_its_location(ctx):

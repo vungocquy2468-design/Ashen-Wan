@@ -26,7 +26,7 @@ LƯỢT 3:
 
 **Model đọc kết quả công cụ ở lượt tiếp theo so với lượt đã yêu cầu công cụ đó.** Backend gửi lại lịch sử tích lũy, gồm câu hỏi, các lời gọi công cụ và kết quả trước đó; không chỉ gửi riêng kết quả mới nhất.
 
-- Mỗi câu hỏi tối đa **3 lượt điều phối model**. Kết thúc ngay khi có `final_answer`; không bắt buộc dùng hết 3 lượt.
+- Mỗi lần chạy agent có tối đa **3 lượt điều phối model** và kết thúc ngay khi gọi `final_answer`. Khi thiếu thông tin hoặc nguồn hợp lệ, service có thể bắt đầu lại đúng một lần với bằng chứng và lịch sử công cụ mới. Chào hỏi, câu cần làm rõ và lỗi API không kích hoạt cơ chế này. Xem [giới hạn và cách tính lượt](chat-restart.md).
 - Mục tiêu là lấy đủ bằng chứng ở lượt 1 và trả lời ở lượt 2. Lượt 3 là dự phòng.
 - Lượt 1 hoặc 2 có thể yêu cầu công cụ tra cứu hoặc gọi `final_answer`. Chào hỏi có thể kết thúc ngay lượt 1.
 - Trong cấu hình 3 lượt hiện tại, lượt 3 chỉ cho phép `final_answer`, không tra cứu nữa. Nếu bằng chứng vẫn thiếu thì phải nói rõ phần thiếu, không tự đoán.
@@ -43,8 +43,8 @@ Dự án khai báo **7 công cụ cho model: 6 công cụ tra cứu và 1 công 
 | --- | --- |
 | `find_entity` | Tìm đối tượng theo tên, kể cả tên gần đúng; trả các ứng viên cùng bằng chứng và chỉ số |
 | `get_entity` | Đọc nội dung và chỉ số cơ bản của đối tượng |
-| `get_variant` | Lấy chỉ số theo cấp nâng và infusion. Truyền đúng cấp người dùng ghi, kể cả +100. Nếu không có dòng khớp, công cụ trả bằng chứng rỗng và các cấp có trong dữ liệu. |
-| `search` | Tìm theo từ khóa, theo nghĩa hoặc kết hợp |
+| `get_variant` | Tra đúng cấp và hệ. Tên viết tắt hoặc sai chính tả có thể trả `requested_name` và `candidate_name` để agent kiểm tra. Tên mơ hồ chỉ trả gợi ý. Cấp hoặc hệ không hợp lệ trả bằng chứng rỗng. |
+| `search` | Tìm theo từ khóa, theo nghĩa hoặc kết hợp. Khi dùng hybrid mặc định, có thể bổ sung đoạn cùng chủ đề trong giới hạn kết quả. `read_sections` yêu cầu đọc riêng các mục chỉ định. |
 | `rank` | Xếp hạng biến thể vũ khí hoặc khiên theo một chỉ số ở cùng cấp và infusion |
 | `related` | Tìm quan hệ giữa các đối tượng |
 | `final_answer` | Gửi câu trả lời cuối cùng và kết thúc |
@@ -52,6 +52,12 @@ Dự án khai báo **7 công cụ cho model: 6 công cụ tra cứu và 1 công 
 Model tự chọn trong bộ này. **Mặc định backend thực thi tối đa 4 lời gọi công cụ trong một lượt**, không tự chạy cả 7.
 
 Danh sách nằm trong `TOOLS` của [tools.py](../backend/app/rag/agent/tools.py).
+
+### Chọn bằng chứng cho câu hỏi có nhiều phần
+
+Với hybrid trả ít nhất bốn kết quả thuộc nhiều mục, [passages.py](../backend/app/rag/agent/passages.py) giữ hai kết quả đầu và có thể thay tối đa hai kết quả phía sau. Công cụ ưu tiên thay đoạn lặp để lấy công dụng, thông số, vị trí hoặc công thức của tối đa hai đối tượng. Tên đầy đủ được ưu tiên hơn tên nằm bên trong. Nếu đoạn đầu là ghi chú ngắn, công cụ cũng tìm nội dung chính của đối tượng đó. Bộ lọc bảng vẫn áp dụng. Tìm riêng từ khóa, vector, bảng nâng cấp và yêu cầu có `read_sections` giữ cách đọc riêng.
+
+Khi so sánh, agent tra từng bên trong cùng lượt đầu, kiểm tra cả hai nguồn và điều kiện áp dụng trước khi tổng hợp. Với trang bị cần so cùng hệ và cấp nếu người chơi yêu cầu như vậy. Với hai món đổi từ cùng linh hồn, đối chiếu `boss_soul` và phí `cost_souls` của từng món. Giá trị `consumption_souls` cho biết lượng souls khi tiêu thụ linh hồn.
 
 ### Câu hỏi hướng dẫn chơi
 

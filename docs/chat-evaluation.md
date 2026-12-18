@@ -38,17 +38,20 @@ Kết quả khớp nguồn chỉ là chỉ báo. Ví dụ, P041 dùng đoạn m�
 
 ### Mốc đo với VS2 local
 
-Trong 310 câu độc lập, 235 câu tìm đủ đối tượng (75,8%) và 154 câu khớp cả đoạn nguồn (49,7%). Có 75 câu thiếu đối tượng và 81 câu chỉ đạt mức tìm đúng đối tượng. Chưa chạy chat trả phí trên bộ này.
+Trên cùng 310 câu độc lập, sau giai đoạn 3, số câu đủ đối tượng trong top 5 tăng từ 235 lên 247 (79,7%). Số câu khớp đoạn nguồn tăng từ 154 lên 191 (61,6%). Đối chiếu từng mã cho thấy các câu đã đạt trước đó vẫn đạt ở từng tiêu chí. Còn 63 câu thiếu đối tượng và 56 câu chỉ đúng đối tượng. Đây là bộ đã dùng để tinh chỉnh. Cần đo thêm trên câu hỏi mới và kiểm tra tổng hợp với model thật khi được phép.
 
-| Nhóm | Đủ đối tượng | Khớp đoạn nguồn |
+| Nhóm | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
 | --- | ---: | ---: |
-| Nhiệm vụ | 18/20 | 16/20 |
-| Farm | 17/20 | 12/20 |
-| Vũ khí | 11/20 | 6/20 |
-| So sánh | 9/20 | 4/20 |
-| Biến thể nâng cấp | 9/10 | 0/10 |
+| Nhiệm vụ | 18 → 18/20 | 16 → 16/20 |
+| Thuộc tính nhân vật | 18 → 20/20 | 11 → 19/20 |
+| Farm | 17 → 17/20 | 12 → 14/20 |
+| Vũ khí | 11 → 12/20 | 6 → 9/20 |
+| So sánh | 9 → 12/20 | 4 → 11/20 |
+| Biến thể nâng cấp | 9 → 9/10 | 0 → 0/10 |
 
-P041 có Drakeblood Knight trong top 5 nhưng thiếu đoạn mô tả triệu hồi liên tục. Khi gọi riêng `get_variant` với tên, hệ và cấp đã biết từ bộ kiểm thử, cả 10 câu P301–P310 và hai vũ khí của P281 đều có nguồn khớp. Phép kiểm này xác nhận dữ liệu tra cứu được khi có tham số đúng. Khả năng model suy ra các tham số đó từ câu hỏi vẫn cần đo riêng.
+P041 nay có cả ghi chú về farm souls và cơ chế triệu hồi liên tục của Drakeblood Knight trong 5 kết quả. Khi gọi riêng `get_variant` với cấp và hệ đã xác định, cả 10 câu P301–P310 và hai vũ khí của P281 đều có nguồn khớp, kể cả `Uchi`, `claymor` và `Lothric Knigt Sword`. Các phép đo bằng công cụ giữ riêng với điểm tìm nguyên câu.
+
+Kiểm thử tích hợp mô phỏng quyết định của model và lấy bằng chứng PostgreSQL thật. P281 hoàn thành trong hai lượt với hai trích dẫn và hai dòng Heavy +10. P041 dùng bốn trích dẫn trong hai lượt. Chưa chạy chat OpenAI thật sau khi sửa prompt.
 
 ## Cách chạy chat trả phí
 
