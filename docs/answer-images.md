@@ -1,6 +1,6 @@
 # Hợp đồng ảnh trong câu trả lời
 
-Ảnh nhận diện thực thể đi kèm câu trả lời chat. Hiện có 1.729 ánh xạ approved và một rejected; 1.450/1.582 đích (24 bảng gốc không parent) có ảnh. Chưa có ảnh vị trí nhặt/bản đồ. Phạm vi, ngoại lệ và lệnh thu ảnh: [image-catalog.md](image-catalog.md), [data/media/README.md](../data/media/README.md). Nhật ký từng bước thu/duyệt: `git show 96a7556:docs/answer-images.md`.
+Ảnh nhận diện thực thể đi kèm câu trả lời chat. Hiện có 1.729 ánh xạ approved và một rejected; 1.450/1.588 đích (24 bảng gốc không parent) có ảnh. Chưa có ảnh vị trí nhặt/bản đồ. Phạm vi, ngoại lệ và lệnh thu ảnh: [image-catalog.md](image-catalog.md), [data/media/README.md](../data/media/README.md). Nhật ký từng bước thu/duyệt: `git show 96a7556:docs/answer-images.md`.
 
 ## 1. Phạm vi
 
@@ -30,7 +30,7 @@ Quy tắc tra ảnh:
 
 ## 3. Manifest và file
 
-Đường dẫn: data/media/entity_images.csv và data/media/images/. Đây là dữ liệu bổ sung, không sửa schema CSV categories_vs1.
+Đường dẫn: data/media/entity_images.csv và data/media/images/. Đây là dữ liệu bổ sung, không sửa schema CSV categories_vs2.
 
 CSV UTF-8 BOM, quote toàn bộ ô theo quy ước dataset; một dòng mỗi ánh xạ ảnh–thực thể. Header cố định:
 

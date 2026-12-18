@@ -8,7 +8,7 @@ Ashen-Wan
 ├── backend/                 ← Python + FastAPI, xử lý dữ liệu và tra cứu chung
 ├── web/                     ← React + TypeScript + Vite, giao diện dự kiến
 ├── bot/                     ← TypeScript + discord.js, Discord bot dự kiến
-├── data/categories_vs1/     ← CSV nguồn
+├── data/categories_vs2/     ← CSV nguồn
 ├── models/huggingface/      ← Cache model và tokenizer
 ├── docs/                    ← Tài liệu
 ├── Makefile                 ← Tên lệnh ngắn để thao tác Docker
@@ -268,7 +268,7 @@ Không phải toàn bộ dự án tự được đưa vào container. Dockerfile
 
 Bộ dữ liệu có **42 CSV chính = 39 danh mục + 3 CSV RAG**, chưa tính báo cáo. Không phải 38 file không chunk và 1 file làm chunk. Chunk là đoạn văn; file rag_chunks.csv chứa nhiều chunk đã tạo sẵn.
 
-Snapshot hiện tại: entities 27.253, facts 27.253, chunks 34.676, relations 26.197. Đây là số lượng dữ liệu, không phải số lượng file hay thông số cố định của phần mềm.
+Snapshot hiện tại: entities 27.314, facts 27.314, chunks 34.747, relations 26.258. Đây là số lượng dữ liệu, không phải số lượng file hay thông số cố định của phần mềm.
 
 ## 9. Đọc code Python: file bắt đầu, import và tham số
 
@@ -303,8 +303,8 @@ backend/scripts/ingest.py                  ← Điểm chạy tác vụ
 
 ```text
 Make gắn data/ của host vào /data trong container
-└── --data-dir /data/categories_vs1
-    └── argparse → args.data_dir là Path("/data/categories_vs1")
+└── --data-dir /data/categories_vs2
+    └── argparse → args.data_dir là Path("/data/categories_vs2")
         └── ingest(args.data_dir, ...)
             └── Tham số directory nhận Path đó
                 └── Path(directory).resolve()
@@ -595,7 +595,7 @@ requirements.txt liệt kê dependency Python; cài ở host không tự cập n
 
 ### .gitignore và dữ liệu đã lên GitHub
 
-`.gitignore` giúp bỏ qua file chưa được Git theo dõi. Thêm data/categories_vs1/ vào ignore không tự xóa những file đã commit trên GitHub. Muốn ngừng theo dõi cần gỡ khỏi index Git rồi commit/push thay đổi; việc đó khác xóa file trên máy. Lịch sử commit cũ vẫn có thể chứa dữ liệu.
+`.gitignore` giúp bỏ qua file chưa được Git theo dõi. Thêm data/categories_vs2/ vào ignore không tự xóa những file đã commit trên GitHub. Muốn ngừng theo dõi cần gỡ khỏi index Git rồi commit/push thay đổi; việc đó khác xóa file trên máy. Lịch sử commit cũ vẫn có thể chứa dữ liệu.
 
 Không đưa secret thật, .env, model cache, database volume hoặc thư viện cài sẵn vào Git. Docker volume không tự nằm trong repository để được push.
 

@@ -2,6 +2,8 @@
 
 Ghi lại từng bước đã làm để đưa Ashen Wan lên https://ashenwan.io.vn: lệnh nào, chạy ở đâu, để làm gì, và các lỗi đã gặp. Bản tra cứu ngắn gọn (cấu hình, vận hành) ở [deploy.md](deploy.md); file này để đọc lại và học.
 
+> Các lệnh v1 dưới đây ghi lại lần cài đầu. Bản đang chạy dùng v2. Xem [hướng dẫn vận hành và khôi phục](deploy.md#dữ-liệu-trên-vps-đang-hoạt-động) trước khi chuyển dữ liệu.
+
 ## 0. Bức tranh chung
 
 ```

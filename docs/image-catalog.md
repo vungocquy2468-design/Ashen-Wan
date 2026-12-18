@@ -1,22 +1,22 @@
 # Danh mục ảnh thực thể
 
-Hiện có ảnh đã duyệt cho **1.450/1.582** thực thể gốc thuộc 24 bảng: **1.730 ánh xạ, 1.729 approved, một rejected, không pending**; 1.612 file approved riêng theo hash (~283,6 MiB). Không tự gán giấy phép sử dụng ảnh. Nhật ký từng đợt thu: `git show 96a7556:docs/image-catalog.md`.
+Hiện có ảnh đã duyệt cho **1.450/1.588** thực thể gốc thuộc 24 bảng: **1.730 ánh xạ, 1.729 approved, một rejected, không pending**; 1.612 file approved riêng theo hash (~283,6 MiB). Không tự gán giấy phép sử dụng ảnh. Nhật ký từng đợt thu: `git show 96a7556:docs/image-catalog.md`.
 
 ## Phạm vi và cách đếm
 
 Lấy thực thể gốc trong rag_entities.csv: canonical trỏ chính nó và không có parent. Các view, dòng chỉ số/nâng cấp dùng chung ảnh qua canonical/parent, không tạo một ảnh cho mỗi dòng dữ liệu. Tám nhóm tương ứng chín bảng vì Giáp gồm từng mảnh và bộ giáp. CLI mặc định chọn đủ 24 bảng gốc. Tám nhóm hiển thị trong Khám phá:
 
-| Nhóm | Bảng gốc | Số đích khảo sát | Có ảnh đã duyệt |
+| Nhóm | Bảng gốc | Số đích | Có ảnh đã duyệt |
 | --- | --- | ---: | ---: |
-| Vũ khí | weapons | 193 | 192 |
+| Vũ khí | weapons | 195 | 192 |
 | Khiên | shields | 45 | 45 |
-| Giáp | armor + armor_sets | 359 + 91 | 355 + 91 |
+| Giáp | armor + armor_sets | 362 + 91 | 355 + 91 |
 | Nhẫn | rings | 116 | 116 |
 | Phép | spells | 106 | 106 |
-| Vật phẩm | items | 218 | 217 |
+| Vật phẩm | items | 219 | 217 |
 | NPC | npcs | 54 | 53 |
 | Boss | bosses | 29 | 29 |
-| Tổng | | 1.211 | 1.204 |
+| Tổng | | 1.217 | 1.204 |
 
 Số thực thể được khảo sát khác số file ảnh: nhiều thực thể/biến thể có thể dùng chung byte ảnh; một bộ giáp có thể có ảnh trước/sau. Không đồng nhất “đã tải” với “đã duyệt” hoặc tỷ lệ bao phủ.
 
@@ -58,19 +58,18 @@ Các URL file cũ dạng http://darksouls3.wikidot.com/local--files/... được
 
 ## Kết quả và ngoại lệ
 
-Bảy trường hợp trong tám nhóm không gắn ảnh thay thế:
+Trong tám nhóm chính còn 13 đích chưa có ảnh. Bảy đích mới của v2 có trạng thái `not_collected` trong báo cáo, gồm Coiled Sword, Saint-tree Bellvine, Witchtree Branch và bốn mảnh giáp Evangelist. Sáu trường hợp đã kiểm tra trước đó được liệt kê dưới đây.
 
 | Đích | Tình trạng |
 | --- | --- |
 | Fist | File literally_nothing.png trắng, đã loại |
-| Armor Page Template | Trang mẫu của dữ liệu, URL ảnh chứa placeholder, không phải vật phẩm thật |
 | Fire Link Helm | Ảnh trên trang nguồn trả 404 |
 | Sellsword Gauntlets | Ảnh trên trang nguồn trả 404 |
 | Sunless Gauntlets | Ảnh trên trang nguồn trả 404 |
 | Spears of the Church Sigil | Đường dẫn ảnh nguồn chứa None, trả 404 |
 | Londor Pale Shade | HTML ảnh chính hỏng, không có candidate hợp lệ |
 
-Lỗi tạm thời (503, lock file Windows) xử lý bằng cách chạy tiếp collector. Không sửa categories_vs1 hoặc đoán URL cho các nguồn hỏng. [Coverage theo thực thể](../data/media/reports/catalog.json), [quyết định duyệt](../data/media/reports/review-decisions.json), [tóm tắt duyệt](../data/media/reports/visual-review.json).
+Lỗi tạm thời (503, lock file Windows) xử lý bằng cách chạy tiếp collector. Không sửa categories_vs2 hoặc đoán URL cho các nguồn hỏng. [Coverage theo thực thể](../data/media/reports/catalog.json), [quyết định duyệt](../data/media/reports/review-decisions.json), [tóm tắt duyệt](../data/media/reports/visual-review.json).
 
 ## Ảnh vị trí
 
@@ -119,8 +118,8 @@ Mỗi image_id được xem và duyệt tường minh, không dựa riêng vào 
 
 Bảy enemies: Havel the Rock, Londor Pale Shade, Sword Master, Unkindled Apprentice, Unkindled Brigand, Unkindled Butcher, Unkindled Watchdog. Hai locations: Painted World of Ariandel, The Ringed City. Nguồn không có candidate hợp lệ trong bố cục đã kiểm; có trang enemygroup nhúng marker vào URL ảnh hỏng. Không dựng lại tên URL theo suy đoán.
 
-116 đích còn lại thuộc infusions/prologue/quests/reinforcement/soul_transposition/stat_modifiers: trang quy tắc hoặc tổng hợp không có ảnh nhận diện riêng phù hợp trong phạm vi nguồn. Không lấy ảnh Coal của trang infusion, một cảnh Anri trên trang quests hoặc icon chỉ số để thay cho mọi bản ghi khác. Điều này không kết luận toàn bộ Wikidot không có ảnh liên quan ở nơi khác. [Báo cáo đầy đủ 371 đích](../data/media/reports/catalog-extra.json) giữ tên/ID/trang nguồn và trạng thái từng đích; [báo cáo toàn bộ 1.582 đích](../data/media/reports/catalog.json) gồm bảy ngoại lệ cũ.
+116 đích còn lại thuộc infusions/prologue/quests/reinforcement/soul_transposition/stat_modifiers: trang quy tắc hoặc tổng hợp không có ảnh nhận diện riêng phù hợp trong phạm vi nguồn. Không lấy ảnh Coal của trang infusion, một cảnh Anri trên trang quests hoặc icon chỉ số để thay cho mọi bản ghi khác. Điều này không kết luận toàn bộ Wikidot không có ảnh liên quan ở nơi khác. [Báo cáo đầy đủ 371 đích](../data/media/reports/catalog-extra.json) giữ tên/ID/trang nguồn và trạng thái từng đích; [báo cáo toàn bộ 1.588 đích](../data/media/reports/catalog.json) gồm cả bảy đích mới chưa thu ảnh.
 
 ### Kiểm thử
 
-[Snapshot 1.582 khóa gốc](../backend/tests/fixtures/image_catalog_roots.json) cho phép test coverage chạy khi checkout không có CSV local-only; khi CSV có mặt, test kiểm thêm hash và tập khóa CSV. Import chạy lại không nhân dòng và không đổi bốn bảng kiến thức. Test runtime dùng HTTP model giả, không tốn phí OpenAI.
+[Snapshot 1.588 khóa gốc](../backend/tests/fixtures/image_catalog_roots.json) cho phép test coverage chạy khi checkout không có CSV local-only; khi CSV có mặt, test kiểm thêm hash và tập khóa CSV. Dùng `data/media/reports/catalog.json` cùng phiên bản với CSV. Import chạy lại không nhân dòng và không đổi bốn bảng kiến thức. Test runtime dùng HTTP model giả, không tốn phí OpenAI.

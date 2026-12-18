@@ -115,7 +115,7 @@ flowchart LR
     subgraph data["Lưu trữ — Docker"]
         direction TB
         pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage")]
-        qd[("Qdrant 1.20 · :26333<br/>34.676 vector 1.024 chiều")]
+        qd[("Qdrant 1.20 · :26333<br/>34.747 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end
 
@@ -248,7 +248,7 @@ Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#việc-cò
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 80, "curve": "basis"}}}%%
 flowchart LR
-    subgraph src["data/categories_vs1"]
+    subgraph src["data/categories_vs2"]
         direction TB
         cat[/"39 CSV theo loại<br/>weapons.csv · armor.csv · npcs.csv …"/]
         ents[/"rag_entities.csv"/]
@@ -261,15 +261,15 @@ flowchart LR
 
     subgraph pg["PostgreSQL"]
         direction TB
-        t_ent[("entities<br/>27.253")]
-        t_fact[("facts<br/>27.253")]
-        t_chunk[("chunks<br/>34.676")]
-        t_rel[("relations<br/>26.197")]
+        t_ent[("entities<br/>27.314")]
+        t_fact[("facts<br/>27.314")]
+        t_chunk[("chunks<br/>34.747")]
+        t_rel[("relations<br/>26.258")]
     end
 
     index["Tạo vector<br/>bỏ qua đoạn văn<br/>không đổi"]
     qwen["Qwen3-Embedding-0.6B<br/>1.024 chiều"]
-    qd[("Qdrant<br/>ashen_chunks_qwen3_v1")]
+    qd[("Qdrant<br/>ashen_chunks_qwen3_v2")]
 
     src --> validate
     validate -->|"make validate-data"| validate_ok(["chỉ kiểm, không ghi"])
@@ -490,7 +490,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
+Số dòng hiện có: entities 27.314 (39 loại bảng), facts 27.314, chunks 34.747, relations 26.258; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
 
 ---
 

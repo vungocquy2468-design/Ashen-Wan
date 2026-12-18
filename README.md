@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low) tự chọn công cụ tra cứu, tối đa ba lượt mỗi lần chạy và bắt đầu lại một lần khi thiếu bằng chứng ([openai-migration](docs/openai-migration.md), [chat-restart](docs/chat-restart.md)). Đăng nhập Google/Discord (cookie HttpOnly, DB chỉ giữ SHA-256, không lưu email; [Google](docs/google-login.md), [Discord](docs/discord-login.md)); admin theo Discord User ID trong `ADMIN_DISCORD_IDS` khóa/mở chat và xem log ([quản lý tài khoản](docs/admin-account-access.md)); chế độ khách tùy chọn có [hạn mức](docs/guest-quota.md). Câu trả lời kèm ảnh nhận diện đã duyệt cho 1.450/1.582 thực thể gốc ([hợp đồng ảnh](docs/answer-images.md)). Đang chạy tại https://ashenwan.io.vn ([deploy](docs/deploy.md)).
+Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low) tự chọn công cụ tra cứu, tối đa ba lượt mỗi lần chạy và bắt đầu lại một lần khi thiếu bằng chứng ([openai-migration](docs/openai-migration.md), [chat-restart](docs/chat-restart.md)). Đăng nhập Google/Discord (cookie HttpOnly, DB chỉ giữ SHA-256, không lưu email; [Google](docs/google-login.md), [Discord](docs/discord-login.md)); admin theo Discord User ID trong `ADMIN_DISCORD_IDS` khóa/mở chat và xem log ([quản lý tài khoản](docs/admin-account-access.md)); chế độ khách tùy chọn có [hạn mức](docs/guest-quota.md). Câu trả lời kèm ảnh nhận diện đã duyệt cho 1.450/1.588 thực thể gốc ([hợp đồng ảnh](docs/answer-images.md)). Đang chạy tại https://ashenwan.io.vn ([deploy](docs/deploy.md)).
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
@@ -113,7 +113,7 @@ Ashen-Wan/
 ├── Makefile
 ├── docker-compose.yml
 └── data/
-    └── categories_vs1/
+    └── categories_vs2/
         ├── _reports/
         │   └── source_manifest.csv
         ├── rag_entities.csv
@@ -130,11 +130,11 @@ Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dat
 
 ## 3. Chạy lần đầu hoặc nạp lại sau reset
 
-Máy phát triển dùng `categories_vs2` và collection `ashen_chunks_qwen3_v2`. Khi nạp v2 vào database trống, đặt `QDRANT_COLLECTION=ashen_chunks_qwen3_v2` và dùng `make ingest DATASET=categories_vs2` ở bước nhập dưới đây. Xem [cách dựng và kiểm tra dữ liệu local](docs/makefile.md#data-quality).
+Mặc định trên máy phát triển và VPS là `categories_vs2` và collection `ashen_chunks_qwen3_v2`. Nếu nâng cấp từ v1, kiểm tra `QDRANT_COLLECTION` trong cấu hình cũ và làm theo [hướng dẫn chuyển dữ liệu](docs/makefile.md#data-quality) trước khi khởi động lại backend.
 
 ### CPU — mặc định
 
-**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs1/`.
+**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs2/`.
 
 Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Nếu một bước lỗi, xử lý trước khi sang bước tiếp theo.
 
@@ -158,18 +158,18 @@ make backend
 <a id="vectors"></a>
 
 ```text
-data/categories_vs1/
+data/categories_vs2/
 └── make ingest                             ← Nhập CSV vào PostgreSQL
     └── PostgreSQL: bảng chunks, cột text
         └── make index                      ← Qwen tạo embedding bằng CPU
             └── Qdrant                      ← Lưu vector và payload
 ```
 
-Với bộ CSV hiện có, kết quả ingest cần có **entities 27.253, facts 27.253, chunks 34.676, relations 26.197**. Đây là số lượng của snapshot này, không phải con số cố định cho mọi dataset.
+Với bộ CSV hiện có, kết quả ingest cần có **entities 27.314, facts 27.314, chunks 34.747, relations 26.258**. Đây là số lượng của snapshot này, không phải con số cố định cho mọi dataset.
 
-Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `models/huggingface/`. Vector lưu trong collection `ashen_chunks_qwen3_v1` của Qdrant; cache model và vector là hai nơi lưu riêng.
+Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `models/huggingface/`. Vector lưu trong collection `ashen_chunks_qwen3_v2` của Qdrant; cache model và vector là hai nơi lưu riêng.
 
-Index đầy đủ snapshot trên cần có `processed=34676`, `vector_count=34676`, `complete=true`. `indexed` là số vector tạo/cập nhật, `skipped` là số chunk không đổi được bỏ qua. Nếu bị ngắt, chạy lại `make index`; các batch đã ghi thành công được giữ lại.
+Index đầy đủ snapshot trên cần có `processed=34747`, `vector_count=34747`, `complete=true`. `indexed` là số vector tạo/cập nhật, `skipped` là số chunk không đổi được bỏ qua. Nếu bị ngắt, chạy lại `make index`; các batch đã ghi thành công được giữ lại.
 
 <a id="docker-gpu"></a>
 
@@ -203,7 +203,7 @@ Không cần tạo lại vector khi đổi CPU/GPU. `make backend` chuyển API 
 
 #### Tạo vector dữ liệu bằng GPU, embedding câu hỏi bằng CPU
 
-**Có thể kết hợp hai thiết bị như vậy.** Trên máy của author, bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, rồi chạy từng lệnh tại gốc dự án. Chờ mỗi lệnh hoàn thành; nếu lỗi thì xử lý trước khi sang bước tiếp theo.
+**Có thể kết hợp hai thiết bị như vậy.** Trên máy của author, bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs2/`, rồi chạy từng lệnh tại gốc dự án. Chờ mỗi lệnh hoàn thành; nếu lỗi thì xử lý trước khi sang bước tiếp theo.
 
 **Lần đầu hoặc sau khi đã reset database:**
 
@@ -339,7 +339,7 @@ Khi Docker Engine đang chạy, tại gốc dự án dùng:
 make reset
 ```
 
-CSV trong `data/categories_vs1/` và cache model trong `models/` vẫn được giữ. Sau đó phải build, tạo bảng, nhập CSV và tạo lại vector theo [hướng dẫn nạp lại](docs/makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
+CSV trong `data/categories_vs2/` và cache model trong `models/` vẫn được giữ. Sau đó phải build, tạo bảng, nhập CSV và tạo lại vector theo [hướng dẫn nạp lại](docs/makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
 
 `make clean` và `make reset` dùng Compose CPU, nên image GPU riêng có thể vẫn còn. Điều này không thay đổi việc `make reset` xóa các volume database/vector đã nêu.
 

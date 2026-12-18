@@ -1,6 +1,6 @@
 # Dữ liệu PostgreSQL
 
-Nguồn chỉ đọc ở `data/categories_vs1/`. Máy local dùng `data/categories_vs2/` và collection `ashen_chunks_qwen3_v2`. VPS dùng v1. Bốn bảng kiến thức nằm trong database `ashen_wan`; Alembic quản lý phiên bản bằng bảng `alembic_version`.
+Máy local và VPS dùng `data/categories_vs2/` và collection `ashen_chunks_qwen3_v2`. Bản gốc `data/archive/categories_vs1.zip` dùng để dựng lại và kiểm chứng v2. Bốn bảng kiến thức nằm trong database `ashen_wan`. Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
 **Ảnh:** [data/media](../data/media/README.md) có manifest 16 cột; migration `c6f2b9a4d831` tạo `entity_images`. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB; ChatResponse/cache chỉ giữ metadata.
 
@@ -26,7 +26,7 @@ Giữ cả view và no_content trong entities/facts. Chỉ dùng text của chun
 
 Index PostgreSQL hỗ trợ tìm tên không phân biệt hoa/thường, chunk theo thực thể/section/nhóm ngữ cảnh và quan hệ hai chiều. Chưa có full-text search PostgreSQL. Vector được lưu riêng trong Qdrant, không thêm cột vector vào các bảng này.
 
-Collection Qdrant mặc định `ashen_chunks_qwen3_v1` dùng Qwen 1.024 chiều/Cosine. Mỗi point có UUID5 ổn định từ chunk_id và payload gồm chunk_id, table_name, entity_id, section, source_url, content_hash, embedding_id. Metadata collection ghi cấu hình model để kiểm tra tương thích. Khi trả kết quả, backend lấy text hiện tại từ bảng chunks và bỏ vector nếu hash nguồn không còn khớp. Xem [quy trình index](../README.md#vectors).
+Collection Qdrant mặc định `ashen_chunks_qwen3_v2` dùng Qwen 1.024 chiều/Cosine. Mỗi point có UUID5 ổn định từ chunk_id và payload gồm chunk_id, table_name, entity_id, section, source_url, content_hash, embedding_id. Metadata collection ghi cấu hình model để kiểm tra tương thích. Khi trả kết quả, backend lấy text hiện tại từ bảng chunks và bỏ vector nếu hash nguồn không còn khớp. Xem [quy trình index](../README.md#vectors).
 
 Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [README](../README.md#first-run).
 

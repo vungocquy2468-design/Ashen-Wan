@@ -14,16 +14,16 @@ Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện 
 
 ## Kiểm tra dữ liệu local
 
-Nhóm lệnh này dùng môi trường Python của `Scraping-ds3` có gói `ds3_rag`, mặc định tại `../Scraping/Scraping-ds3/.venv`. Có thể truyền `SCRAPER_DIR` hoặc `QUALITY_PYTHON`. Đầu vào gồm `data/categories_vs1` và `data/media/entity_images.csv`. Bộ nhớ đệm HTML nằm ở `data/quality_sources`.
+Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `ds3_rag`, mặc định tại `../Scraping/Scraping-ds3/.venv`. Có thể truyền `SCRAPER_DIR` hoặc `QUALITY_PYTHON`. Khi dựng hoặc đối chiếu v2, cần `data/archive/categories_vs1.zip`, `data/media/entity_images.csv` và nguồn bổ sung trong `data/quality_sources`. Script kiểm SHA-256 toàn bộ ZIP trước khi giải nén vào thư mục tạm. Giữ nguyên bản ZIP gốc vì nén lại có thể làm đổi hash. Các lệnh nhập, lập chỉ mục, tra cứu và thu ảnh chỉ dùng v2.
 
 | Lệnh | Tác dụng |
 | --- | --- |
-| `make data-audit` | Đếm đoạn trùng, nhiễu, trang lỗi, chỉ số trống và quan hệ chưa nối trong v1 và v2 nếu có. Khi có `Scraping-ds3/data/raw`, đối chiếu ô HP, Poise, Souls trống của bản mới nhất theo URL, biến thể và NG. |
+| `make data-audit` | Đếm đoạn trùng, nhiễu, trang lỗi, chỉ số trống và quan hệ chưa nối trong v2 và so sánh với v1 nếu có ZIP. Khi có `Scraping-ds3/data/raw`, đối chiếu ô HP, Poise, Souls trống của bản mới nhất theo URL, biến thể và NG. |
 | `make data-clean` | Dùng curl tải trang còn thiếu và bảng sát thương Regulation 1.35 đã ghim SHA-256 vào `quality_sources`, tạo bảng, quan hệ và chunk trong thư mục tạm rồi công bố `categories_vs2`. Khi v2 đã tồn tại, lệnh kiểm tra lại bản đó. |
 | `make data-validate` | Kiểm SHA-256 đầu vào và lore, thứ tự phần tiếp nối, token, chủ sở hữu ảnh, bốn dòng sát thương đã đối chiếu và liên kết Two-handing với Strength, rồi chạy validator nhập liệu bằng Docker. |
-| `make validate-data DATASET=categories_vs2` | Kiểm tra cấu trúc và hash bằng Docker. |
+| `make validate-data` | Kiểm tra cấu trúc và hash bằng Docker. |
 
-`make ingest` mặc định đọc v1. Với database trống, chọn `make ingest DATASET=categories_vs2`, đặt collection riêng `QDRANT_COLLECTION=ashen_chunks_qwen3_v2` rồi chạy `make index`. Khi đã có v1, cần kiểm tra v2 trong database và collection riêng trước khi chuyển. Ingest từ chối khi còn ID cũ dư. Sao lưu trước khi thay bốn bảng kiến thức, bảo toàn tài khoản và ảnh, đồng bộ collection, tăng `CHAT_CACHE_VERSION` và tạo lại backend. Khi khôi phục bản v1, chọn lại `ashen_chunks_qwen3_v1`.
+`make ingest` và `make validate-data` mặc định đọc `categories_vs2`. Với database trống, dùng `make ingest` rồi `make index` với collection mặc định `ashen_chunks_qwen3_v2`. Nếu đang chạy v1, sao lưu trước, kiểm tra v2 trong database và collection riêng rồi chuyển đồng bộ bốn bảng kiến thức và collection, giữ tài khoản và ảnh. Ingest từ chối khi còn ID cũ dư. Đặt lại `QDRANT_COLLECTION` nếu cấu hình cũ ghi đè mặc định, tăng `CHAT_CACHE_VERSION` khi thay dữ liệu rồi tạo lại backend. Khi khôi phục bản v1, dùng đúng database v1 và `ashen_chunks_qwen3_v1`.
 
 ## Mở giao diện chat
 
@@ -52,7 +52,7 @@ Chạy tại **gốc dự án**, nơi có Makefile và docker-compose.yml. Máy 
 Dùng nguyên cấu trúc thư mục:
 
 ```text
-data/categories_vs1/                          ← Bộ CSV nguồn
+data/categories_vs2/                          ← Bộ CSV nguồn
 models/huggingface/                           ← Cache model được tải khi index
 ```
 
@@ -64,7 +64,7 @@ Luồng CPU: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` → `embeddin
 
 ### CPU — mặc định
 
-**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs1/`:
+**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs2/`:
 
 ```powershell
 make build
@@ -108,7 +108,7 @@ Các thành phần trong bảng:
 - **Network:** mạng nội bộ cho container liên lạc. Dự án có `storage` cho backend/database và `app` cho backend/web/bot. Compose tự tạo lại network khi bật dịch vụ.
 - **Volume:** nơi lưu bền, tách khỏi container. Dự án dùng `postgres_data`, `qdrant_data` và `qdrant_snapshots`; xóa các volume này sẽ mất dữ liệu bên trong.
 
-Cột dữ liệu chỉ nói tới PostgreSQL/Qdrant. Redis giữ dữ liệu tạm và không lưu bền khi dừng. CSV nguồn trong `data/categories_vs1/` và cache model trong `models/` vẫn được giữ với cả sáu lệnh.
+Cột dữ liệu chỉ nói tới PostgreSQL/Qdrant. Redis giữ dữ liệu tạm và không lưu bền khi dừng. CSV nguồn trong `data/categories_vs2/` và cache model trong `models/` vẫn được giữ với cả sáu lệnh.
 
 Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `make clean`, build và bật lại theo mục bên dưới. Sau `make reset`, phải tạo bảng, nhập CSV và tạo lại vector như máy mới.
 
@@ -180,7 +180,7 @@ make backend-gpu
 
 **Khả thi:** tạo vector dữ liệu bằng GPU và embedding câu hỏi bằng CPU vẫn tìm kiếm được trong cùng collection. Đây là quy trình kết hợp dành cho máy của author.
 
-**Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, chạy tại gốc dự án theo đúng thứ tự:
+**Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs2/`, chạy tại gốc dự án theo đúng thứ tự:
 
 ```powershell
 make build
@@ -369,7 +369,7 @@ make backend
 
 ### Xóa dữ liệu và nạp lại từ đầu
 
-**`make reset` xóa vĩnh viễn dữ liệu PostgreSQL, vector/snapshot Qdrant cùng container, network và image của các service.** Redis được dừng nên dữ liệu tạm cũng mất. CSV trong `data/categories_vs1/` và cache model trong `models/` được giữ lại.
+**`make reset` xóa vĩnh viễn dữ liệu PostgreSQL, vector/snapshot Qdrant cùng container, network và image của các service.** Redis được dừng nên dữ liệu tạm cũng mất. CSV trong `data/categories_vs2/` và cache model trong `models/` được giữ lại.
 
 Docker Engine phải đang chạy. Tại gốc dự án, chạy lần lượt:
 
@@ -393,7 +393,7 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | Không tìm thấy Makefile/Compose | Chạy tại gốc dự án |
 | Không kết nối Docker Engine | Bật Docker Desktop, chờ engine sẵn sàng |
 | Chưa có image | Chạy make build |
-| Không tìm thấy CSV | Kiểm tra data/categories_vs1/ và _reports/source_manifest.csv |
+| Không tìm thấy CSV | Kiểm tra data/categories_vs2/ và _reports/source_manifest.csv |
 | Chưa có bảng | Chạy make migrate trước make ingest |
 | Thiếu model/collection | Chạy make index sau khi nạp PostgreSQL |
 | `/api/chat` trả 429 | Kiểm tra Limits/credit của đúng OpenAI project. Rate limit tạm thời chỉ retry HTTP một lần theo Retry-After nếu còn deadline; hết credit không retry. Dùng ONLY khi đánh giá để kiểm soát phí, không suy quota từ số lượt agent. |

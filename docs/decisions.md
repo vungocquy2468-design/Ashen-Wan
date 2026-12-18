@@ -7,7 +7,7 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 | Thành phần | Cấu hình |
 | --- | --- |
 | Model | [Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), Apache 2.0, revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` |
-| Vector | 1.024 chiều, chuẩn hóa, Cosine, `ashen_chunks_qwen3_v2` ở local và `ashen_chunks_qwen3_v1` trên VPS |
+| Vector | 1.024 chiều, chuẩn hóa, Cosine, `ashen_chunks_qwen3_v2` ở local và trên VPS |
 | Câu hỏi | Instruction tiếng Anh về truy hồi đoạn văn Dark Souls III; văn bản tài liệu không thêm instruction |
 | Giới hạn | 2.048 token theo tokenizer Qwen, tính cả instruction; vượt thì báo lỗi, không cắt âm thầm |
 | Batch | CPU 16, GPU của author 4; đọc PostgreSQL/upsert tối đa 64 |
@@ -21,7 +21,7 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 
 ### Làm sạch dữ liệu
 
-Dựng `categories_vs2` bên cạnh v1 bằng bộ tách dữ liệu gốc để giữ ID và kiểm tra được từng trường lore bằng SHA-256. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data-format.md).
+Dùng `categories_vs2` làm mặc định cho nhập liệu, tra cứu và danh mục ảnh. Lưu bản gốc tại `data/archive/categories_vs1.zip` ngoài Git để kiểm chứng lore và dựng lại v2. Công cụ kiểm SHA-256 trước khi giải nén tạm nên không cần giữ cây CSV v1. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data-format.md).
 
 V2 bổ sung bốn dòng sát thương sau khi [đối chiếu](data-format.md#dữ-liệu-v2-và-kiểm-tra-lore) dữ liệu Regulation 1.35 với SoulsPlanner. Validator kiểm năm loại sát thương, hash bảng nguồn, báo cáo đối chiếu và liên kết Two-handing tới Strength. Giữ cảnh báo nguồn Two-handing để tránh tạo liên kết tự trỏ.
 
@@ -98,9 +98,10 @@ Chi tiết ở [frontend.md](frontend.md).
 
 ## Bước tiếp theo
 
-Cập nhật 17/12/2026.
+Cập nhật 18/12/2026.
 
-- Local dùng v2, VPS giữ v1. Tra cứu top 5 đạt 40/40 và 46/46 trên local.
+- Local và VPS dùng v2. Giữ collection v1 để khôi phục khi cần. Khi phát hành nhánh `codex/data-quality-v2` qua `develop` và `main`, giữ đúng collection v2.
+- Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.
 - Không tự gọi model trả phí; báo chi phí dự kiến trước khi chạy nhiều.
