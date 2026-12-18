@@ -16,7 +16,8 @@ CHUNK = {"chunk_id": "retry-claymore", "table_name": "weapons", "entity_id": "cl
          "entity_name": "Claymore", "source_url": "https://example.com/claymore",
          "text": "Claymore deals 255 physical damage."}
 ANSWER = {"status": "answer", "answer": "Claymore gây 255 sát thương vật lý [1].",
-          "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "255 physical damage"}]}
+          "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "255 physical damage",
+                         "text_vi": "Claymore gây 255 sát thương vật lý."}]}
 
 
 @pytest.fixture
@@ -121,6 +122,29 @@ def test_failed_second_answer_is_not_cached(setup, monkeypatch):
         response = chat_service.answer_question(None, None, "Unknown?")
         assert response.needs_clarification and response.requests == 6 and not response.cache_hit
     assert values == {} and len(calls) == 4
+
+
+def test_referenced_missing_quote_fails_closed_with_only_one_restart(setup, monkeypatch):
+    broken = {**ANSWER, "answer": "Claymore 255 [1]. private assertion [2].",
+              "citations": [*ANSWER["citations"], {"chunk_id": CHUNK["chunk_id"], "quote": "bad quote"}]}
+    contexts, calls = install(monkeypatch, iter([broken, broken]))
+    response = chat_service.answer_question(None, None, "Claymore?")
+    assert response.requests == 6 and len(calls) == 2 and contexts[1].restart_reason == "invalid_citation"
+    assert response.unverified and response.needs_clarification and not response.sources
+    assert "private" not in response.model_dump_json()
+    setup.assert_not_called()
+
+
+@pytest.mark.parametrize("answer", [
+    {**ANSWER, "answer": "Claymore 255 [1]. Cần 99 STR."},
+    {**ANSWER, "answer": "Claymore 255."},
+    {**ANSWER, "citations": [{**ANSWER["citations"][0], "text_vi": CHUNK["text"]}]},
+])
+def test_quality_warnings_disable_cache_without_extra_turns(setup, monkeypatch, answer):
+    _, calls = install(monkeypatch, iter([answer]), rounds=2)
+    response = chat_service.answer_question(None, None, "Claymore?")
+    assert response.requests == 2 and len(calls) == 1 and response.warnings
+    assert not chat_cache.cacheable(response)
 
 
 def test_real_agent_loop_keeps_three_rounds_per_attempt_and_accumulates_total_metrics(setup, monkeypatch):

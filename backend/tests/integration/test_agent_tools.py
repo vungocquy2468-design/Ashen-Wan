@@ -190,6 +190,38 @@ def test_two_ring_effects_keep_separate_quotes_and_translations(ctx, monkeypatch
     assert all(resource in item["text_vi"] for item, resource in zip(checked.sources, ["HP", "FP"], strict=True))
 
 
+def test_lloyd_comparison_uses_two_independent_effects_and_short_ids(ctx, monkeypatch):
+    names = ["Lloyd's Sword Ring", "Lloyd's Shield Ring"]
+
+    def call(name, args, key):
+        return {"type": "function_call", "name": name, "call_id": key, "arguments": json.dumps(args)}
+
+    def model(prompt, inputs, declarations, allowed):
+        if len(inputs) == 1:
+            return [call("get_entity", {"name": n, "table": "rings", "sections": ["effect"]}, str(i))
+                    for i, n in enumerate(names)]
+        outputs = [json.loads(s["output"])["evidence"] for s in inputs if s.get("type") == "function_call_output"]
+        citations = []
+        for items, value, label in zip(outputs, ["10%", "20%"], ["AR", "hấp thụ"], strict=True):
+            item = next(i for i in items if value in i.get("quote_hint", ""))
+            assert item["chunk_id"].startswith("source-")
+            citations.append({"chunk_id": item["chunk_id"], "quote": item["quote_hint"],
+                              "text_vi": f"Tăng {value} {label} khi HP trên 99%."})
+        return [call("final_answer", {"status": "answer", "comparison_entities": names,
+                                     "answer": "Khi HP trên 99%, Sword tăng 10% AR [1], Shield tăng hấp thụ 20% [2].",
+                                     "citations": citations}, "end")]
+
+    monkeypatch.setattr(loop, "call_agent", model)
+    run = loop.run_agent(ctx, "So hai nhẫn Lloyd", [], max_rounds=3, max_calls=4)
+    checked = check_answer(run.final, run.evidence)
+    assert run.requests == 2 and not checked.dropped and not checked.missing_reference
+    assert not checked.missing_numbers and not checked.unmarked
+    assert [s["entity_name"] for s in checked.sources] == names
+    assert all(len(s["chunk_id"]) == 64 and s["text_vi"] for s in checked.sources)
+    run.final.citations[1].quote = run.final.citations[0].quote
+    assert check_answer(run.final, run.evidence).missing_reference
+
+
 def test_keyword_search_prefers_the_exact_phrase(ctx):
     result = run_tool(ctx, "search", {"query": "Coiled Sword", "mode": "keyword"})
     assert all("coiled sword" in item["text"].lower() for item in result["evidence"])

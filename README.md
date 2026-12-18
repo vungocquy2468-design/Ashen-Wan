@@ -272,6 +272,8 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 Dùng `make check-holdout` để kiểm tra [100 câu tiếng Việt](backend/tests/fixtures/holdout_cases.json) đã dùng để chỉnh tìm kiếm và `make evaluate-holdout` để đo 90 câu có nguồn. Hybrid có thể tìm theo tác dụng, ngoại hình và hành động dù người chơi chưa biết tên. Với [50 câu giai đoạn 5](backend/tests/fixtures/pilot_cases.json), dùng `make check-player PLAYER_CASES=pilot_cases.json` hoặc `make evaluate-player PLAYER_CASES=pilot_cases.json`. Các lệnh này chỉ chạy local, không gọi OpenAI. [Cách đọc kết quả](docs/chat-evaluation.md#giai-đoạn-5).
 
+Bộ [200 câu giai đoạn 7](backend/tests/fixtures/challenge_cases.json) có 175 truy vấn độc lập, 15 câu nối tiếp và 10 câu cần hỏi lại hoặc thiếu dữ liệu. Dùng `make check-player PLAYER_CASES=challenge_cases.json` để kiểm nguồn. [Cách chấm lại bằng dữ liệu đã lưu](docs/chat-evaluation.md#giai-đoạn-7) không gọi OpenAI.
+
 **Hồi quy chat trả phí.** Bộ mặc định `chat_cases.json` có 44 ca. `make evaluate-chat` gọi OpenAI thật, tính phí theo token. Chỉ chạy khi được phép, ưu tiên `ONLY` khi kiểm một phần. Mỗi lần chạy agent tối đa ba lượt, có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP có thể tăng số request. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
@@ -310,7 +312,7 @@ Compose truyền OPENAI_API_KEY, OPENAI_MODEL, OPENAI_REASONING_EFFORT, OPENAI_M
 
 Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry tối đa một lần trong lượt; không dự phòng hoặc chạy lại câu. Không retry auth/quyền/config, hết credit hoặc incomplete/đầu ra sai schema. Agent timeout đầu 120 giây, cửa sổ tổng 150 giây; judge 30/60 giây. Số lượt vẫn tối đa ba, HTTP tối đa hai/lượt. Xem [hợp đồng chuyển provider](docs/openai-migration.md).
 
-Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ nguồn có đoạn trích không khớp bằng chứng công cụ đã trả (ghi chú trong `warnings`), lấy URL từ PostgreSQL. Điều này chưa chứng minh mọi câu chữ của LLM đều đúng; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
+Agent trích nguyên văn từng nguồn và dịch sang tiếng Việt. Khi mất nguồn được dẫn hoặc thiếu nguồn riêng cho một bên so sánh đã khai báo, backend chặn đáp án và áp dụng [giới hạn bắt đầu lại](docs/chat-restart.md). Các số chưa khớp, nguồn chưa đánh dấu và bản dịch thiếu được báo trong `warnings`. Các kiểm tra tự động chưa đánh giá hết ý nghĩa của câu trả lời.
 
 ## 5. Theo dõi và dừng
 

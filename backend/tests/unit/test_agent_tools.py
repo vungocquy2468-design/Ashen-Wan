@@ -191,6 +191,21 @@ def test_short_quote_hint_is_verbatim_and_sent_once():
     assert "quote_hint" not in second
 
 
+def test_long_source_offers_a_verbatim_short_sentence_and_stable_alias():
+    text = "Entity: Ring | Content: Restores 10 HP. " + "More details. " * 12
+    item = tools.format_item(row("a" * 64, text=text))
+    evidence = Evidence()
+    first = {"evidence": evidence.add([item])}
+    evidence.shorten_ids(first)
+    second = {"evidence": evidence.add([tools.format_item(row("b" * 64, text=text)), item])}
+    evidence.shorten_ids(second)
+    assert first["evidence"][0]["quote_hint"] == "Restores 10 HP."
+    assert [i["chunk_id"] for i in second["evidence"]] == ["source-2", "source-1"]
+    assert first["evidence"][0]["chunk_id"] == "source-1"
+    assert evidence.aliases["source-1"] == item["chunk_id"] == "a" * 64
+    assert Evidence().aliases == {}
+
+
 def test_get_variant_without_level_returns_lowest_and_highest_per_infusion(ctx, monkeypatch):
     monkeypatch.setattr(tools, "get_upgrade_variants", lambda connection, names: [{"level": "+0", "infusion": "Heavy"}])
     rows = [row(f"h{level}", level=f"+{level}") for level in range(11)] + [row("s0", level="+0", infusion="Sharp")]

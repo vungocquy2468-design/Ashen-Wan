@@ -162,7 +162,7 @@ Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… N�
 
 Nếu tên chính xác tồn tại nhưng `get_entity` không tìm thấy nhóm section được yêu cầu, công cụ trả overview của đúng tên đó, kèm `requested_sections_missing` và lời nhắc không suy ra các thông tin còn thiếu từ overview. Việc này giúp agent đọc nguồn gốc trước khi tìm đối tượng liên quan, thay vì nhầm section không có với tên không tồn tại.
 
-**Kiểm trích dẫn.** Với `status=answer`, mỗi trích dẫn phải trỏ tới chunk công cụ đã trả trong câu hỏi này, và mỗi phần của đoạn trích (tách theo `;`, `,`, `…`) phải có nguyên văn trong chunk đó hoặc dòng chỉ số của nó (không phân biệt hoa thường, bỏ qua dấu câu). Trích dẫn sai bị bỏ cùng ký hiệu `[n]`, các ký hiệu còn lại được đánh số lại, `warnings` ghi số trích dẫn bị bỏ; không còn nguồn nào thì trả `insufficient_evidence=true`. URL trong chữ của model bị xóa, URL nguồn lấy từ PostgreSQL. Kiểm tra này bảo đảm nguồn có thật, chưa chứng minh mọi câu chữ được nguồn hỗ trợ; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
+**Kiểm trích dẫn.** Với `status=answer`, server đổi mã ngắn của lần chạy về mã chunk thật và kiểm nguyên văn từng phần trích trong nội dung nguồn có URL hoặc dòng chỉ số. Dấu âm, phần thập phân và phần trăm có ý nghĩa. Nếu mất nguồn được đánh dấu, mất nguồn của đối tượng đã trích sai mà vẫn nêu tên hoặc thiếu nguồn riêng của một bên trong `comparison_entities`, đáp án bị chặn theo [quy tắc bắt đầu lại](chat-restart.md). URL nguồn lấy từ PostgreSQL. Đối chiếu chữ và số chưa chứng minh mọi nhận định đúng về ngữ nghĩa.
 
 **Thử lại trong lượt.** OpenAI Responses dùng một model, không fallback. Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry một lần trong deadline; tôn trọng Retry-After/retry-after-ms hợp lệ, mặc định một giây. Không retry auth/config, hết credit, incomplete hoặc final sai. Tối đa hai HTTP/lượt, agent tối đa ba lượt/lần chạy. Service bắt đầu lại tối đa một lần chỉ khi thiếu thông tin/nguồn; không vì lỗi API. Tổng tối đa sáu lượt agent và mười hai lần thử HTTP/câu (không gồm judge offline). Xem [hợp đồng hiện tại](openai-migration.md).
 
@@ -189,12 +189,12 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `sources` | Chỉ những chunk được trích dẫn hợp lệ: id, chunk_id, table_name, entity_id, entity_name, source_url, text (gốc, tối đa 8.000 ký tự), text_vi (bản dịch toàn bộ text sang tiếng Việt; chuỗi rỗng nếu agent bỏ sót) |
 | `insufficient_evidence` | `true` khi agent báo không đủ bằng chứng, hỏi lại, hoặc không còn trích dẫn hợp lệ; khi đó sources rỗng |
 | `mode` | Luôn `agentic` với luồng agent (`structured`/`hybrid`/`semantic` giữ cho client cũ) |
-| `warnings` | Ghi chú khi có trích dẫn bị bỏ |
+| `warnings` | Cảnh báo trích dẫn bị bỏ, mất nguồn, số liệu cần kiểm tra, nguồn chưa đánh dấu hoặc thiếu bản dịch. Phản hồi có cảnh báo không được lưu cache. |
 | `stats` | Dòng chỉ số agent chọn (`stat_ids`), số đọc thẳng từ bảng `facts`: `[{entity, table, level, infusion, attributes, source_url}]` |
 | `requests` | Số lượt agent đã dùng; cũng hiện dưới dạng `requests=N` trên dòng log terminal của câu hỏi, chưa cộng riêng HTTP request do retry |
 | `steps` | Công cụ agent đã gọi theo thứ tự, ví dụ `get_variant(name='Claymore', level='+10', …)` |
 | `needs_clarification` | `true` khi agent hỏi lại (câu không nêu gì và lịch sử không rõ) |
-| `unverified` | `true` khi agent có trả lời nhưng không trích dẫn nào khớp nguyên văn bằng chứng (lỗi trích dẫn, không phải thiếu dữ liệu); `answer` là thông báo "Không xác minh được nguồn…", `insufficient_evidence` cũng `true` |
+| `unverified` | `true` khi không xác minh đủ nguồn bắt buộc. Khi đó `insufficient_evidence=true` và chỉ trả thông báo cố định đề nghị làm rõ. |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
 
 Ví dụ: `Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?` → agent gọi song song `get_variant` cho hai vũ khí rồi `final_answer`: `requests=2`, `stats` có hai dòng (Physical 255 và 190), mỗi dòng có `source_url`.

@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import islice
 import logging
+import re
 from threading import Lock
 from typing import Any, Literal
 from weakref import WeakKeyDictionary
@@ -61,6 +62,16 @@ class Evidence:
     """Mọi chunk và dòng chỉ số công cụ đã trả trong một câu hỏi, theo id."""
     items: dict[str, Item] = field(default_factory=dict)
     stats: dict[str, StatRow] = field(default_factory=dict)
+    aliases: dict[str, str] = field(default_factory=dict)
+
+    def shorten_ids(self, result: Result) -> None:
+        """Chỉ rút gọn mã trong bản gửi model. Mỗi lần chạy có bảng ánh xạ riêng."""
+        short = {key: f"source-{i}" for i, key in enumerate(self.items, 1)}
+        for summary in result.get("evidence", []):
+            key = summary["chunk_id"]
+            if key in short and len(key) == 64:
+                self.aliases[short[key]] = key
+                summary["chunk_id"] = short[key]
 
     def add(self, items: Iterable[Item], *, with_stats: bool = False) -> list[Result]:
         """Lưu bằng chứng, gửi preview và toàn văn để dịch. with_stats: kèm chỉ số biến thể/xếp hạng."""
@@ -74,8 +85,9 @@ class Evidence:
             if first:
                 summary["source_text"] = item["text"][:SOURCE_TEXT_CHARS]
                 body = summary["source_text"].partition("Content: ")[2].strip()
-                if 2 <= len(body) <= 300 and len(body.split()) < 20:
-                    summary["quote_hint"] = body
+                hint = body if len(body.split()) < 20 else re.split(r"(?<=[.!?])\s+|\s+\|\s+", body, maxsplit=1)[0]
+                if 2 <= len(hint) <= 300 and len(hint.split()) < 20:
+                    summary["quote_hint"] = hint
             if item.get("level"):
                 summary |= {"level": item["level"], "infusion": item["infusion"]}
             if item.get("facts") and (row := stat_row(item["table_name"], item["facts"])):
@@ -219,6 +231,9 @@ class FinalAnswer(Params):
         "Reply in the user's language. Mark claims with [1], [2]… matching the order of citations. "
         "Natural wording only: no raw field names such as strength_requirement and no quotes in parentheses."))
     citations: list[Citation] = Field(default_factory=list, max_length=10)
+    comparison_entities: list[str] = Field(default_factory=list, max_length=10, description=(
+        "When comparing distinct entities, list EACH exact entity from tool evidence. Each must have "
+        "its own marked citation. Otherwise return []."))
     source_translations: SkipJsonSchema[list[SourceTranslation]] = Field(default_factory=list, max_length=10)
     stat_ids: list[str] = Field(default_factory=list, max_length=10, description=(
         "stat_id values from tool results to show as a stats table under the answer."))

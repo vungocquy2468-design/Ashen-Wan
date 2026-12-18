@@ -7,12 +7,12 @@ from pathlib import Path
 from typing import Any
 import unicodedata
 
-from scripts.evidence_checks import contains, supports
+from scripts.evidence_checks import contains, load_alternatives, supports, supports_alternative
 
 Case = dict[str, Any]
 
 
-def validate(cases: list[Case], chunks: Path | None = None) -> None:
+def validate(cases: list[Case], chunks: Path | None = None, *, alternatives: dict | None = None) -> None:
     if not cases:
         raise ValueError("Empty suite")
     seen_ids, seen_queries = set(), set()
@@ -49,10 +49,15 @@ def validate(cases: list[Case], chunks: Path | None = None) -> None:
     if chunks is None:
         return
     pending = {(key, name) for name, checks in required.items() for key, _ in checks}
+    pending_alts = {(case["id"], name, i): rule for case in cases
+                    for name, rules in (alternatives or {}).get(case["id"], {}).items()
+                    for i, rule in enumerate(rules)}
     values = {case["id"]: set(case.get("contains", [])) for case in cases}
     with chunks.open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             name = row["entity_name"]
+            if pending_alts:
+                pending_alts = {k: r for k, r in pending_alts.items() if not supports_alternative(row, r)}
             for key, terms in required.get(name, ()):
                 if (key, name) not in pending and not values[key]:
                     continue
@@ -60,6 +65,8 @@ def validate(cases: list[Case], chunks: Path | None = None) -> None:
                     pending.discard((key, name))
                     values[key] = {v for v in values[key] if not contains(row["text"], v)}
     missing = {key: sorted(v) for key, v in values.items() if v}
+    if pending_alts:
+        raise ValueError(f"Missing alternative sources {sorted(pending_alts)}")
     if pending or missing:
         raise ValueError(f"Missing sources {sorted(pending)}, missing values {missing}")
 
@@ -98,13 +105,14 @@ def main() -> None:
     parser.add_argument("--only", nargs="+")
     args = parser.parse_args()
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    alternatives = load_alternatives(args.cases, cases)
     if args.group:
         cases = [c for c in cases if c["group"] == args.group]
     if args.only:
         if unknown := set(args.only) - {c["id"] for c in cases}:
             parser.error(f"Unknown IDs in selection: {sorted(unknown)}")
         cases = [c for c in cases if c["id"] in args.only]
-    validate(cases, args.chunks)
+    validate(cases, args.chunks, alternatives=alternatives)
     print(json.dumps({"validated": len(cases), "groups": Counter(c["group"] for c in cases),
                       "expect": Counter(c["expect"] for c in cases)}, indent=2), flush=True)
     if args.search:

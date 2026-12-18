@@ -36,7 +36,7 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 | 2 | Khi nào trả lời, trả lời thế nào, trích nguồn nào, hiện dòng chỉ số nào | OpenAI (công cụ `final_answer`) | **Agent** |
 | 3 | Vòng lặp: gửi lượt, chạy công cụ, gửi kết quả lại, giữ ngân sách 3 lượt | `agent/loop.py` | Code — không chọn thay agent |
 | 4 | Công cụ: search, find_entity, get_entity, get_variant, rank, related | `agent/tools.py` → `storage/` | Code — chỉ chạy khi agent gọi |
-| 5 | Đối chiếu trích dẫn với bằng chứng, bỏ trích dẫn sai, dựng bảng chỉ số từ `facts` | `agent/answer.py` | Code — kiểm, không viết thêm |
+| 5 | Khôi phục mã nguồn, kiểm đoạn trích và nguồn từng bên, cảnh báo số liệu chưa khớp, lấy chỉ số từ `facts` | `agent/answer.py`, `agent/numbers.py` | Code |
 | 6 | Gọi OpenAI (function calling, một retry HTTP) | `generator.py` | Code |
 
 Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
@@ -85,7 +85,7 @@ Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
    ▼
 Kiểm trích dẫn (code, 0 request)
    đoạn trích phải có nguyên văn trong chunk được trích ─ sai thì bỏ, đánh số lại [n]
-   không còn nguồn nào ─► "Không xác minh được nguồn" (unverified=true)
+   thiếu nguồn bắt buộc ─► "Không xác minh được nguồn" (unverified=true)
    bảng chỉ số: chỉ các stat_id agent chọn, số đọc từ facts
    │
    ▼
@@ -417,7 +417,7 @@ flowchart TD
     status -- "clarify" --> ask["Trả câu hỏi lại"]:::warn
     status -- "insufficient" --> retry{"Đã bắt đầu lại<br/>một lần chưa?"}
     status -- "answer" --> each["Từng trích dẫn: chunk_id có trong bằng chứng<br/>công cụ đã trả, mỗi phần của đoạn trích có<br/>nguyên văn trong chunk hoặc dòng chỉ số"]
-    each --> any{"Còn trích dẫn<br/>hợp lệ?"}
+    each --> any{"Đủ nguồn hợp lệ cho các dấu trích<br/>và từng bên so sánh đã khai báo?"}
     any -- "Không" --> refuse2["Không xác minh được nguồn<br/>unverified=true<br/>+ cảnh báo số trích dẫn bị bỏ"]:::warn
     refuse2 --> retry
     any -- "Có" --> fmt["Bỏ ký hiệu của trích dẫn sai, đánh số lại<br/>xóa URL trong chữ, URL nguồn lấy từ DB<br/>bảng chỉ số: stat_ids agent chọn, số từ facts"]

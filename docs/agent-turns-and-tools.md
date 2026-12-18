@@ -56,7 +56,7 @@ Danh sách nằm trong `TOOLS` của [tools.py](../backend/app/rag/agent/tools.p
 
 Ba công cụ tra cứu có bộ lọc bảng chỉ cho chọn tên có đoạn nguồn hoặc `null`. Backend chuyển tên bảng phụ cũ sang bảng chính nếu liên kết trong PostgreSQL là duy nhất. Chẳng hạn, `miracles` trỏ về `spells`, còn `consumables` trỏ về `items`. Khi tra phép, yêu cầu `stats` và `requirements` cùng đọc `facts` để lấy FP và điều kiện sử dụng.
 
-Đoạn ngắn có thể kèm `quote_hint` trích từ văn bản gốc. Model ghép mã nguồn, đoạn trích và bản dịch vào cùng phần tử `citations`. Backend vẫn kiểm nguyên văn trước khi hiển thị. Khi bắt đầu lại, chỉ có loại lỗi được dùng để hướng dẫn lần mới, không tái sử dụng các lời gọi hoặc nguồn cũ.
+Công cụ gửi mã ngắn như `source-7` theo thứ tự từng lần chạy. Mỗi trích dẫn ghép mã, đoạn nguyên văn và bản dịch vào cùng phần tử. `[1]` trỏ tới phần tử đầu của `citations`, độc lập với số trong mã. Backend khôi phục SHA-256 trước khi trả nguồn. `quote_hint` lấy từ nội dung ngắn hoặc câu đầu ngắn. Khi so sánh đối tượng khác nhau, model điền tên từng bên vào `comparison_entities` và đánh dấu nguồn của từng bên. Bảng mã và lịch sử công cụ không chuyển sang lần chạy mới.
 
 ### Chọn bằng chứng cho câu hỏi có nhiều phần
 

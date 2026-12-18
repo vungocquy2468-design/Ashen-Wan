@@ -133,6 +133,7 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
                 tool_name = call["name"] if call["name"] in TOOL_NAMES else "unknown"
                 with measure("tool", tool=tool_name, round=round_no):
                     result = run_tool(ctx, call["name"], arguments)
+                ctx.evidence.shorten_ids(result)
                 if result.get("evidence") and "error" not in result:
                     previous[key] = call["call_id"]
             else:

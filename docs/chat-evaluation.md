@@ -192,6 +192,54 @@ Có 53 lần chạy, không lần nào dùng quá 2 lượt trong giới hạn 3
 
 Theo [giá GPT-6 Luna Standard](https://developers.openai.com/api/docs/models/gpt-6-luna) và [quy tắc cache](https://developers.openai.com/api/docs/guides/prompt-caching), tổng tăng 0,000673655 USD (1,52%) vì lượng ghi cache tăng. Mức 0,044946295 USD đã cộng 0,003152825 USD của các lần bắt đầu lại. Bình quân 0,000898926 USD/câu, chưa đối soát hóa đơn hoặc ưu đãi tài khoản.
 
+## Giai đoạn 7
+
+### Bộ G gồm 200 câu mới
+
+Khóa [G001–G200](../backend/tests/fixtures/challenge_cases.json) tại `6b7b4bc` trước khi sửa trích dẫn. Các câu mô phỏng cách người chơi hỏi bằng tiếng Việt, có thể dùng lại đối tượng từ các bộ cũ. Đối chiếu 650 truy vấn trước đó không có câu trùng sau chuẩn hóa chữ và dấu câu. Phép kiểm này không loại trừ mọi ý tương tự. Kiểm thử giữ cố định nội dung bộ G bằng SHA-256.
+
+Đã kiểm 190 câu có đáp án với CSV VS2. Mỗi mục tiêu cần đoạn có URL và đủ cụm từ yêu cầu. Có 55 câu kiểm thêm giá trị trong đáp án. Cả 20 câu so sánh đều yêu cầu nguồn từng bên. Đo tìm kiếm trực tiếp trên 175 câu độc lập, để riêng 15 câu nối tiếp có lịch sử, 5 câu mơ hồ và 5 câu ngoài phạm vi dữ liệu.
+
+| Nhóm | Câu | Đủ đối tượng trong top 5 | Đủ đoạn nguồn trong top 5 |
+| --- | ---: | ---: | ---: |
+| Cơ bản | 20 | 19 | 19 |
+| Mô tả không tên | 25 | 15 | 14 |
+| Tiếng lóng, viết tắt, gõ sai | 20 | 15 | 15 |
+| Build | 20 | 19 | 18 |
+| So sánh | 20 | 15 | 13 |
+| Chiến thuật boss | 20 | 20 | 11 |
+| Nhiệm vụ NPC nhiều điều kiện | 20 | 18 | 17 |
+| Farm và tài nguyên | 15 | 10 | 8 |
+| Lore | 15 | 12 | 10 |
+| **Tổng** | **175** | **143** | **125** |
+
+Đây là mốc đầu của `search` khi tìm nguyên câu. Agent còn có thể chọn công cụ khác hoặc tách truy vấn. Chưa đo chất lượng trả lời trên bộ G với model thật. Các bộ hồi quy của `search` đạt 10/10 gameplay, 24/40 cơ bản và 40/46 mở rộng. Pipeline `/api/search` đạt 40/40 và 46/46.
+
+```sh
+make check-player PLAYER_CASES=challenge_cases.json
+make evaluate-player PLAYER_CASES=challenge_cases.json
+make check-player PLAYER_CASES=pilot_cases.json
+```
+
+### Chấm lại bộ F tại local
+
+Giữ `pass` và `fail` gốc. `pass_with_alternatives` tính thêm các ca trong `equivalent_only`. [Danh sách duyệt riêng](../backend/tests/fixtures/pilot_cases.alternatives.json) yêu cầu khớp tên, bảng, URL, đủ cụm từ trong cùng đoạn có ký hiệu dẫn và từ khóa trong đáp án. Với F043, đoạn về Sirris phải nói cả việc gặp lại ở Firelink Shrine và khả năng triệu hồi cho trận Abyss Watchers. Từ chối, thiếu giá trị bắt buộc hoặc thiếu bên còn lại vẫn trượt.
+
+| Phản hồi đã lưu | Điểm gốc | Tính nguồn tương đương | Ca được tính thêm |
+| --- | ---: | ---: | --- |
+| Giai đoạn 5 | 42/50 | 43/50 | F043 |
+| Giai đoạn 6 | 48/50 | 49/50 | F043 |
+
+Chấm lại phản hồi cũ chỉ thay cách đánh giá. Không suy ra điểm chat giai đoạn 7. Khi kiểm phần chữ với các nguồn hiển thị của giai đoạn 6, F007 thiếu căn cứ cho 30 INT và 45 FP, F016 cho +2 và 40%, F035 cho 20% và F042 cho −27%. F038 có một nguồn chưa đánh dấu. F037 từng bị loại một trích dẫn nhưng phép kiểm số không báo thiếu. Bản dịch F014 bị thiếu ở giai đoạn 5.
+
+Với PostgreSQL local và model mô phỏng, F035 dùng hai lượt, hai nguồn và hai bản dịch riêng. Thay trích dẫn nhẫn thứ hai bằng đoạn của nhẫn thứ nhất khiến kiểm tra thất bại. Dấu dẫn bị mất hoặc thiếu nguồn một bên so sánh đã khai báo áp dụng giới hạn bắt đầu lại sẵn có. Phần chữ trước mỗi cụm dấu dẫn được đối chiếu số với các nguồn tương ứng. Phần cuối sau dấu dẫn cuối được đối chiếu với toàn bộ nguồn đã dẫn. Cảnh báo không tự chứng minh sai, vì có thể có phép tính hoặc khác cách viết đơn vị. Kiểm tra bản dịch phát hiện thiếu nội dung hay sao chép nguyên văn, chưa đánh giá đầy đủ ý nghĩa.
+
+Chạy từ `backend` với tệp NDJSON cục bộ có đủ các trường `id`, `query`, `response` cho mỗi ca. Báo cáo rút gọn chỉ có 300 ký tự đầu không đủ để chấm lại. Lệnh sau không gọi OpenAI.
+
+```sh
+python -m scripts.rescore_chat --cases tests/fixtures/pilot_cases.json --responses results.ndjson
+```
+
 ## Cách chạy chat trả phí
 
 Chỉ chạy khi đã được phép dùng OpenAI. Mặc định giữ bộ 44 câu. Để chấm câu người chơi, chọn `CHAT_CASES=player_cases.json` và giới hạn bằng `ONLY="P041 P311"` khi gọi `make evaluate-chat`. Bỏ `ONLY` sẽ chạy cả bộ đã chọn. Lịch sử `history` được truyền trực tiếp vào service, không gọi model để tạo hội thoại trước.

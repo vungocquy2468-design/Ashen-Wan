@@ -4,8 +4,10 @@ from app.rag.agent.answer import check_answer
 from app.rag.agent.tools import Evidence, FinalAnswer
 
 CLAYMORE = {"chunk_id": "chunk-claymore", "table_name": "weapons_upgrades", "entity_id": "claymore",
+            "entity_name": "Claymore", "source_url": "https://example.com/claymore",
             "text": "Entity: Claymore | level: +10 | Content: physical_damage: 255 ; strength_scaling: A"}
 LKS = {"chunk_id": "chunk-lks", "table_name": "weapons_upgrades", "entity_id": "lks",
+       "entity_name": "Lothric Knight Sword", "source_url": "https://example.com/lks",
        "text": "Entity: Lothric Knight Sword | Content: physical_damage: 190"}
 STAT = {"entity": "Claymore", "table": "weapons_upgrades", "level": "+10", "infusion": "Heavy",
         "attributes": {"Physical": "255"}, "source_url": "https://example.com"}
@@ -157,3 +159,53 @@ def test_normal_bracketed_text_is_preserved():
     checked = check_answer(final(f"Tên [Claymore], 255 [{chunk_id}].", (chunk_id, "physical_damage: 255")),
                            Evidence(items={chunk_id: item}))
     assert checked.answer == "Tên [Claymore], 255 [1]."
+
+
+def test_each_declared_side_needs_its_own_verified_marker():
+    answer = final("Claymore 255 [1]. Kiếm còn lại 190 [2].",
+                   ("chunk-claymore", "physical_damage: 255"), ("chunk-lks", "physical_damage: 190"))
+    answer.comparison_entities = ["Claymore", "Lothric Knight Sword"]
+    assert not check_answer(answer, evidence()).missing_reference
+    answer.answer = "Claymore 255 [1]. Kiếm còn lại 190 [1]."
+    checked = check_answer(answer, evidence())
+    assert checked.missing_reference and checked.unmarked == 1 and checked.missing_numbers == {"190"}
+    answer.answer = "Claymore 255 [1]. Kiếm còn lại 190 [2]."
+    answer.citations[1] = answer.citations[0]
+    assert check_answer(answer, evidence()).missing_reference
+
+
+def test_dropped_named_source_cannot_hide_behind_a_different_marker():
+    answer = final("Claymore và Lothric Knight Sword [1].",
+                   ("chunk-claymore", "physical_damage: 255"), ("chunk-lks", "physical_damage: 255"))
+    assert check_answer(answer, evidence()).missing_reference
+    answer.answer = "Claymore [1]."
+    assert not check_answer(answer, evidence()).missing_reference
+
+
+@pytest.mark.parametrize("quote", ["Dark: 27%", "Dark: -27", "bonus 0", "bonus 0.9", "Entity: Claymore"])
+def test_header_or_changed_numeric_quote_is_not_evidence(quote):
+    item = {**CLAYMORE, "text": "Entity: Claymore | Content: Dark: −27% | bonus 0.95"}
+    checked = check_answer(final("Test [1]", ("chunk-claymore", quote)),
+                           Evidence(items={"chunk-claymore": item}))
+    assert checked.dropped and checked.missing_reference
+
+
+def test_copied_english_body_with_translated_header_is_not_a_translation():
+    answer = final("190 [1].", ("chunk-lks", "physical_damage: 190"))
+    answer.citations[0].text_vi = "Nội dung: physical_damage: 190"
+    assert "text_vi" not in check_answer(answer, evidence()).sources[0]
+
+
+def test_empty_source_url_cannot_prove_a_fact():
+    data = Evidence(items={"chunk-lks": {**LKS, "source_url": ""}})
+    assert check_answer(final("190 [1].", ("chunk-lks", "physical_damage: 190")), data).missing_reference
+
+
+def test_hidden_facts_do_not_justify_extra_numbers_in_an_effect():
+    data = evidence()
+    key = "weapons_upgrades:claymore"
+    data.stats[key] = {**STAT, "attributes": {"STR": "30"}}
+    answer = final("255 sát thương, cần 30 STR [1].", ("chunk-claymore", "physical_damage: 255"))
+    assert check_answer(answer, data).missing_numbers == {"30"}
+    answer.stat_ids = [key]
+    assert not check_answer(answer, data).missing_numbers

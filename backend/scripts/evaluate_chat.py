@@ -25,7 +25,7 @@ from app.services.chat_service import INSUFFICIENT, answer_question
 from app.storage.postgres.connection import get_engine
 from app.storage.qdrant.client import close_client, get_client
 from app.telemetry import chat_measurement
-from scripts.evidence_checks import contains, supports
+from scripts.evidence_checks import contains, equivalent_targets, load_alternatives, supports
 
 JUDGE_PROMPT = Path(__file__).with_name("judge_prompt.md")
 
@@ -47,7 +47,7 @@ def judge(case, response):
         return request_json(JUDGE_PROMPT.read_text(encoding="utf-8"), payload, Verdict).model_dump()
 
 
-def check_case(case, response):
+def check_case(case: dict, response: dict, *, alternatives: dict | None = None) -> list[str]:
     """Trả danh sách lý do sai; rỗng nghĩa là đạt."""
     expect, problems = case["expect"], []
     clarified, insufficient = response["needs_clarification"], response["insufficient_evidence"]
@@ -68,21 +68,22 @@ def check_case(case, response):
         if insufficient or not response["sources"]:
             problems.append("refused although evidence exists")
         names = {source["entity_name"] for source in response["sources"]}
+        answer = re.sub(r"\[\d+\]", "", response["answer"])
+        equivalent = equivalent_targets(response, answer, alternatives or {})
         if case.get("expect_all_entities"):
             # Câu so sánh/nhiều bước: phải trích nguồn của TỪNG đối tượng, không chỉ một.
-            if missing := sorted(set(case["entities"]) - names):
+            if missing := sorted(set(case["entities"]) - names - equivalent):
                 problems.append(f"sources {sorted(names)} miss {missing}")
-        elif case.get("entities") and not names & set(case["entities"]):
+        elif case.get("entities") and not (names | equivalent) & set(case["entities"]):
             problems.append(f"sources {sorted(names)} miss {case['entities']}")
         for name, terms in case.get("source_terms", {}).items():
-            if name in names and not any(supports(source, name, terms) for source in response["sources"]):
+            if name in names - equivalent and not any(supports(source, name, terms) for source in response["sources"]):
                 problems.append(f"missing matched evidence for {name}")
         if case.get("mode") and response["mode"] != case["mode"]:
             problems.append(f"mode {response['mode']} instead of {case['mode']}")
         if case.get("expect_stats") and not response.get("stats"):
             problems.append("no stat table")
         # A citation such as [2] is not an answer about the number of spell slots.
-        answer = re.sub(r"\[\d+\]", "", response["answer"])
         problems += [f"answer lacks {value!r}" for value in case.get("contains", []) if not contains(answer, value)]
     return problems
 
@@ -100,6 +101,7 @@ def run_case(connection, case):
 
 def evaluate(cases_path, *, only=None, delay=4.0, use_judge=False):
     cases = json.loads(Path(cases_path).read_text(encoding="utf-8"))
+    alternatives = load_alternatives(Path(cases_path), cases)
     if only:
         cases = [case for case in cases if case["id"] in only]
     if not cases:
@@ -116,6 +118,7 @@ def evaluate(cases_path, *, only=None, delay=4.0, use_judge=False):
                 started = perf_counter()
                 response, error = run_case(connection, case)
                 problems = check_case(case, response) if response else []
+                reviewed = check_case(case, response, alternatives=alternatives.get(case["id"])) if response else []
                 verdict = None
                 if use_judge and response and response["sources"]:
                     try:
@@ -124,10 +127,12 @@ def evaluate(cases_path, *, only=None, delay=4.0, use_judge=False):
                         verdict = {"error": str(judge_error)}
                     if verdict.get("faithful") is False:
                         problems.append(f"judge: unfaithful ({verdict.get('note', '')})")
+                        reviewed.append(problems[-1])
                 status = "error" if error else "fail" if problems else "pass"
                 group = groups.setdefault(case["group"], {"pass": 0, "fail": 0, "error": 0})
                 group[status] += 1
                 results.append({"id": case["id"], "status": status, "problems": problems or ([error] if error else []),
+                                "pass_with_alternatives": bool(response) and not error and not reviewed,
                                 "seconds": round(perf_counter() - started, 2),
                                 "requests": (response or {}).get("requests", 0), "steps": (response or {}).get("steps", []),
                                 "judge": verdict, "answer": (response or {}).get("answer", "")[:300]})
@@ -137,6 +142,9 @@ def evaluate(cases_path, *, only=None, delay=4.0, use_judge=False):
     totals = {status: sum(group[status] for group in groups.values()) for status in ("pass", "fail", "error")}
     requests = [result["requests"] for result in results if result["status"] != "error"]
     return {"cases": len(cases), **totals, "groups": groups,
+            "pass_with_alternatives": sum(item["pass_with_alternatives"] for item in results),
+            "equivalent_only": [item["id"] for item in results
+                                if item["status"] == "fail" and item["pass_with_alternatives"]],
             "agent_requests": {"total": sum(requests), "average": round(sum(requests) / max(len(requests), 1), 2),
                                "max": max(requests, default=0), "by_rounds": dict(sorted(Counter(requests).items()))},
             "results": results,

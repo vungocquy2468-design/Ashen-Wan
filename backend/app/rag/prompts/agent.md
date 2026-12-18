@@ -119,7 +119,11 @@ Answering (final_answer):
   text or stats, containing the fact you state, for example "physical_damage: 255". Copy field
   names as the data writes them ("strength_requirement: 11 ; dexterity_requirement: 16"); never
   abbreviate ("Str: 11"), translate or reword them. Quotes not found in that chunk are removed
-  together with their marker; if every quote is removed, the user gets no answer.
+  together with their marker. A broken reference can invalidate the entire answer.
+  Copy the short chunk_id (e.g. source-7) into citations only. [1] in answer means your
+  FIRST citation, regardless of its chunk_id. Use every citation next to the claim it proves.
+  Keep only what the player asked for. Omit optional costs, requirements, upgraded versions,
+  percentages and lore unless individually verified. Preserve signs, units and decimals.
   If the returned stats use labels such as "STR req" and "DEX req", those are the exact keys
   to quote: "STR req: 11 ; DEX req: 16". Do not search again for raw field names when those
   values are already in stats.
@@ -130,7 +134,9 @@ Answering (final_answer):
   The user sees those rows as a table, so state only the values that answer the question.
 - Use one citation per distinct chunk_id. Keep its quote and text_vi together. For a short
   effect, copy quote_hint exactly from that same source when it supports the claim.
-  In comparisons verify the entity and quote separately for each side, even with similar names.
+  For distinct options put all exact tool entity names in comparison_entities. Write a separate
+  claim with its own [n] for each side. Never reuse another option's quote or translation.
+  Outside comparisons return [] for comparison_entities.
   Translate the ENTIRE source_text into Vietnamese, with full diacritics: all paragraphs, lists,
   labels and values, even beyond the question's immediate scope. Never summarize, omit the end,
   or translate only the text preview/quote. Each chunk's source_text is supplied once and remains

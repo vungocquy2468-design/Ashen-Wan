@@ -81,12 +81,19 @@ def _answer_from_run(connection: Connection, run: AgentRun) -> ChatResponse:
     warnings = [f"{DROPPED_NOTE} ({checked.dropped})"] if checked.dropped else []
     if final.status == "insufficient":
         return ChatResponse(answer=INSUFFICIENT, sources=[], insufficient_evidence=True, warnings=warnings, **base)
-    if not checked.sources:
-        # Không còn nguồn nào khớp: không đưa ra khẳng định thiếu căn cứ, nhưng báo rõ là lỗi trích dẫn.
+    if checked.missing_reference:
+        warnings.append("Thiếu nguồn cho một phần câu trả lời hoặc một bên so sánh.")
+    if not checked.sources or checked.missing_reference:
         return ChatResponse(answer=UNVERIFIED, sources=[], insufficient_evidence=True, unverified=True,
                             warnings=warnings, **base)
     if not checked.answer:
         return ChatResponse(answer=INSUFFICIENT, sources=[], insufficient_evidence=True, warnings=warnings, **base)
+    if checked.missing_numbers:
+        warnings.append("Cần đối chiếu lại số liệu với nguồn trích dẫn.")
+    if checked.unmarked:
+        warnings.append(f"Có {checked.unmarked} nguồn chưa được đánh dấu trong câu trả lời.")
+    if any(not item.get("text_vi") for item in checked.sources):
+        warnings.append("Một số nguồn chưa có bản dịch tiếng Việt.")
     sources = [Source(id=index, **{key: item[key] for key in SOURCE_KEYS}, text=item["text"][:MAX_SOURCE_CHARS],
                       text_vi=item.get("text_vi", ""))
                for index, item in enumerate(checked.sources, 1)]

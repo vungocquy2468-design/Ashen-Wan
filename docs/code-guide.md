@@ -346,7 +346,7 @@ Luồng gọi và tham số:
 3. `run_agent()` gửi `user_input` (JSON gồm `question`, `history` nếu có). Mỗi lượt gọi `call_agent(prompt, inputs, DECLARATIONS, allowed)`; lượt cuối `allowed=["final_answer"]`. Step OpenAI trả về (thought, function_call) được nối nguyên văn vào `inputs`.
 4. Mỗi `function_call` (tối đa `max_calls` mỗi lượt) đi qua `run_tool(ctx, name, arguments)`: Pydantic kiểm tham số, công cụ chạy trong `connection.begin_nested()`; lỗi trả `{"error": ...}`. Kết quả gửi lại dạng `function_result` kèm `turns_left`. Bằng chứng lưu trong `ctx.evidence`; OpenAI thấy preview 400 ký tự và `source_text` tối đa 8.000 ký tự để dịch toàn văn (mỗi chunk chỉ thêm toàn văn một lần vào lịch sử).
 5. Gặp `final_answer` thì dừng, trả `AgentRun(final, evidence, requests, steps)`. Không có lời gọi nào, hoặc `final_answer` sai schema → `OpenAIError` (502). Hai nhánh này ghi agent_output_error với reason/trace/lượt/model; lỗi schema chỉ ghi tối đa 20 field/type đã lọc và tổng số lỗi. generator._post giữ last_model trong ChatMetrics để nhận đúng model fallback; event không giữ nguyên đầu ra. [Cách đọc](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502).
-6. Service xử lý theo `final.status`: `direct` trả nguyên câu; `clarify` trả câu hỏi lại; `insufficient` trả câu của agent với `insufficient_evidence=true`; `answer` gọi `check_answer(final, evidence)` rồi dựng `Source` (id từ 1, text tối đa 8.000 ký tự) và `stats`. Không còn nguồn hợp lệ thì trả `UNVERIFIED` ("Không xác minh được nguồn…") với `unverified=true`, để phân biệt lỗi trích dẫn với dữ liệu thật sự thiếu.
+6. Service xử lý theo `final.status`. `direct` và `clarify` kết thúc ngay. Với `answer`, `check_answer` khôi phục mã nguồn, kiểm trích dẫn và các bên so sánh đã khai báo, ghép bản dịch và đối chiếu số. Nếu thiếu nguồn bắt buộc hoặc `insufficient`, service chỉ bắt đầu lại một lần. Khi không đủ nguồn lần hai, service trả thông báo cố định. [Chi tiết](chat-restart.md).
 7. Service trả `ChatResponse` (kèm `stats`, `requests`, `steps`, `http_requests`, `cache_hit`), lưu cache đáp án đủ điều kiện bằng `storage/redis/cache.py`. Cache hit đặt bộ đếm về 0 và `steps=[]`. Không lưu lịch sử hội thoại như một kho memory; không sửa dữ liệu game.
 8. Route chat lưu `answer.requests` vào `http_request.state.agent_requests`. `log_requests()` trong [middleware.py](../backend/app/middleware.py) in `requests=N` ngay trên dòng HTTP/câu hỏi của terminal (`make dev`, `make logs-api`); khi có câu hỏi nhưng lỗi trước kết quả đếm thì hiện `requests=?`. Trạng thái này thuộc từng request, không dùng bộ đếm chung. `loop.py` vẫn ghi `Agent finished requests=… steps=…` ở mức INFO và trích dẫn bị bỏ ở mức WARNING.
 
@@ -519,7 +519,8 @@ app/rag/agent/loop.py: run_agent(ctx, question, history, max_rounds, max_calls)
 app/rag/agent/answer.py: check_answer(final, evidence)
 ├── _supports(quote, chunk, stats)   ← mỗi phần đoạn trích (tách ; , | …) có nguyên văn trong chunk/dòng chỉ số
 ├── đánh số lại [n], bỏ ký hiệu của trích dẫn sai, xóa URL trong chữ
-└── Checked(answer, sources, stats, dropped)
+├── numbers.py đối chiếu chữ số với nguồn gắn dấu, không dùng bản dịch làm bằng chứng
+└── Checked(answer, sources, stats, dropped, missing_reference, missing_numbers, unmarked)
 ```
 
 **Thêm một công cụ mới:** viết model tham số kế thừa `Params` (mỗi trường có `description` để agent hiểu), viết hàm `fn(ctx, params) -> dict`, thêm `Tool(...)` vào `TOOLS`. Khai báo gửi OpenAI tự sinh; không cần sửa vòng lặp. Mô tả công cụ và prompt là chỗ "dạy" agent, không thêm quy tắc đoán ý ở server.
