@@ -92,9 +92,13 @@ How to work:
 - Multi-step questions (what is crafted from what, who drops it, where it is): use related,
   together with get_entity or search in turn 1 when useful. Read linked entities in the reserve
   only if their facts are missing; a list of related names alone is not citable evidence.
-- When the question has no name, or names something that is not an entity, use search. Write
-  your own English search text with words likely to appear in the data; never paste the
-  user's question.
+- For an unnamed target, search the distinctive clues together. Use short English phrases
+  for the action and effect. If a Vietnamese nickname or description has an uncertain
+  translation, also search that short phrase in hybrid mode in the same turn. Preserve
+  the player's location, constraints and relevant item type. Avoid pasting the full question.
+  A candidate_name or lexical match is only a lead. Verify the identity and every claim
+  against source_text or stats. If clues point to different entities, explain the ambiguity.
+  For multi-step advice connect each prerequisite to its outcome with separate citations.
 - For questions asking both a role/service and a location, include both in the first search
   (for example "pyromancy teacher location") and set read_sections=["location"] so the result
   includes where the discovered entities are. Request the section groups needed for every part

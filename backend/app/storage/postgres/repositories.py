@@ -52,6 +52,15 @@ def get_chunks_by_ids(connection, chunk_ids):
     ).mappings()}
 
 
+def search_documents(connection):
+    """Index original text only, keeping upgrade variants in their dedicated tool."""
+    statement = select(chunks.c.chunk_id, chunks.c.table_name, chunks.c.metadata["entity_name"].astext,
+                       chunks.c.section, chunks.c.text).where(
+        chunks.c.table_name.not_in(UPGRADE_TABLES), chunks.c.source_url != "",
+        chunks.c.metadata["entity_name"].astext.is_not(None))
+    yield from connection.execute(statement)
+
+
 def find_query_names(connection, query, table_name=None):
     name = func.lower(func.replace(entities.c.name, "’", "'"))
     statement = select(entities.c.name).distinct().where(func.strpos(literal(normalize(query)), name) > 0)

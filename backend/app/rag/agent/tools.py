@@ -17,7 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection
 
+from app.rag.agent.localized import blend, localized_rows
 from app.rag.agent.passages import SECTIONS, complement, context_names
+from app.rag.agent.vocabulary import ALIASES
 from app.rag.embeddings import encode
 from app.rag.schemas import strict_schema
 from app.rag.retriever import format_item, merge_results
@@ -108,7 +110,8 @@ class Params(BaseModel):
 
 class SearchParams(Params):
     query: str = Field(min_length=2, max_length=300, description=(
-        "Short English phrase from the game data. Keep the action and target (e.g. 'farm souls'), "
+        "Short English phrase from the game data or Vietnamese clues in hybrid mode. "
+        "Keep the action and target (e.g. 'farm souls'), "
         "drop generic superlatives. Search independent effects separately in the same turn."))
     mode: Literal["hybrid", "semantic", "keyword"] = Field("hybrid", description=(
         "hybrid: keyword + meaning, fused by RRF (default). keyword: exact words, best for rare names. "
@@ -272,6 +275,12 @@ def search(ctx: ToolContext, params: SearchParams) -> Result:
         combined = complement(items, names, passages)
         unique = {item["chunk_id"]: item for item in _unique_evidence([*combined, *items])}
         items = list(islice(unique.values(), params.limit))
+    if params.mode == "hybrid" and exclude and params.limit >= 4:
+        extra = localized_rows(ctx.connection, params.query, table, items)
+        if extra:
+            items = blend(items, [format_item(row) for row in extra], params.limit)
+            if params.read_sections:
+                ranked = [*items, *ranked]
     if params.read_sections:
         candidates = {}
         for item in ranked:
@@ -441,9 +450,16 @@ def run_tool(ctx: ToolContext, name: str, arguments: Mapping[str, Any]) -> Resul
         return {"error": f"Unknown tool {name!r}"}
     try:
         params = tool.params.model_validate(arguments)
+        # Expand only the name argument of a model-selected tool. Preserve all filters.
+        alias = {}
+        if isinstance(params, (FindEntityParams, GetEntityParams, GetVariantParams)):
+            candidate = ALIASES.get(normalize(params.name))
+            if candidate:
+                alias = {"requested_name": params.name, "candidate_name": candidate}
+                params = params.model_copy(update={"name": candidate})
         # Savepoint: lỗi SQL của một công cụ không làm hỏng transaction của cả request.
         with ctx.connection.begin_nested():
-            return tool.run(ctx, params)
+            return {**alias, **tool.run(ctx, params)}
     except ValidationError as error:
         return {"error": "; ".join(f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors())}
     except ToolError as error:

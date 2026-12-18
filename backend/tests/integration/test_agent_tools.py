@@ -133,6 +133,23 @@ def test_overviews_respect_table_and_support_both_rewards(ctx):
     assert all(r["source_url"] and r["section"] == "facts" for r in rows)
 
 
+def test_vietnamese_alias_honors_explicit_tool_filters(ctx):
+    result = run_tool(ctx, "get_entity", {"name": "ông hành", "table": "npcs", "sections": ["location"]})
+    assert result["candidate_name"] == "Siegward of Catarina"
+    assert result["requested_name"] == "ông hành"
+    assert result["evidence"] and all(i["table"] == "npcs" for i in result["evidence"])
+    missing = run_tool(ctx, "get_variant", {"name": "FUGS", "level": "+99", "infusion": "Unique"})
+    assert missing["candidate_name"] == "Fume Ultra Greatsword" and not missing["evidence"]
+
+
+def test_vietnamese_search_uses_only_real_evidence(ctx, monkeypatch):
+    monkeypatch.setattr(tools, "_vector_items", lambda *_: [])
+    result = run_tool(ctx, "search", {"query": "khiên cỏ hồi thể lực", "table": "shields", "limit": 5})
+    assert 0 < len(result["evidence"]) <= 5
+    assert any(i["entity"] == "Grass Crest Shield" for i in result["evidence"])
+    assert all(i["table_name"] == "shields" and i["source_url"] for i in ctx.evidence.items.values())
+
+
 def test_two_turn_advice_can_cite_multiple_real_sources(ctx, monkeypatch):
     """Chỉ giả lập quyết định model. ID nguồn lấy từ kết quả công cụ thật trong lượt đầu."""
     def call(name, args, key):

@@ -41,6 +41,8 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 
 Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
 
+Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/localized.py) trong cùng lời gọi. Chỉ mục từ vựng tạo trong RAM khi gặp truy vấn có từ gợi ý, dùng chung theo engine PostgreSQL. Chỉ mục giữ mã đoạn, siêu dữ liệu và mã băm. Mỗi lần dùng, hệ thống đọc lại đoạn thật từ PostgreSQL và kiểm tra nguồn, tên, bảng và nội dung. Sau khi nhập lại dữ liệu, tạo lại backend để nạp chỉ mục mới. Không cần ghi thêm vào VS2 hoặc Qdrant.
+
 `GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
 ---

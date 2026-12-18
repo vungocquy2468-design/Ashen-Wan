@@ -38,6 +38,8 @@ Kết quả khớp nguồn chỉ là chỉ báo. Ví dụ, P041 dùng đoạn m�
 
 ### Mốc đo với VS2 local
 
+**Giai đoạn 3**
+
 Trên cùng 310 câu độc lập, sau giai đoạn 3, số câu đủ đối tượng trong top 5 tăng từ 235 lên 247 (79,7%). Số câu khớp đoạn nguồn tăng từ 154 lên 191 (61,6%). Đối chiếu từng mã cho thấy các câu đã đạt trước đó vẫn đạt ở từng tiêu chí. Còn 63 câu thiếu đối tượng và 56 câu chỉ đúng đối tượng. Đây là bộ đã dùng để tinh chỉnh. Cần đo thêm trên câu hỏi mới và kiểm tra tổng hợp với model thật khi được phép.
 
 | Nhóm | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
@@ -52,6 +54,52 @@ Trên cùng 310 câu độc lập, sau giai đoạn 3, số câu đủ đối t�
 P041 nay có cả ghi chú về farm souls và cơ chế triệu hồi liên tục của Drakeblood Knight trong 5 kết quả. Khi gọi riêng `get_variant` với cấp và hệ đã xác định, cả 10 câu P301–P310 và hai vũ khí của P281 đều có nguồn khớp, kể cả `Uchi`, `claymor` và `Lothric Knigt Sword`. Các phép đo bằng công cụ giữ riêng với điểm tìm nguyên câu.
 
 Kiểm thử tích hợp mô phỏng quyết định của model và lấy bằng chứng PostgreSQL thật. P281 hoàn thành trong hai lượt với hai trích dẫn và hai dòng Heavy +10. P041 dùng bốn trích dẫn trong hai lượt. Chưa chạy chat OpenAI thật sau khi sửa prompt.
+
+**Giai đoạn 4**
+
+Giữ nguyên câu và tiêu chí chấm. Trong 119 câu thiếu bằng chứng ở giai đoạn 3, có 79 câu chuyển sang khớp đủ nguồn, gồm 37 câu từng thiếu đối tượng và 42 câu từng thiếu đoạn khớp. Không có mã nào mất điểm đã đạt ở cả hai tiêu chí. Còn 23 câu thiếu đối tượng và 17 câu chỉ đúng đối tượng. Trong số đó, 10 câu P301–P310 cần bảng nâng cấp vốn được tra riêng bằng `get_variant`.
+
+| Nhóm | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
+| --- | ---: | ---: |
+| Cả bộ 310 câu | 247 → 287 | 191 → 270 |
+| NPC | 15 → 17/20 | 7 → 16/20 |
+| Tìm đường | 14 → 18/20 | 11 → 17/20 |
+| Vũ khí | 12 → 17/20 | 9 → 15/20 |
+| So sánh | 12 → 18/20 | 11 → 18/20 |
+| Farm | 17 → 19/20 | 14 → 19/20 |
+
+Điểm 92,6% đủ đối tượng và 87,1% khớp bằng chứng thuộc bộ đã tinh chỉnh. Dùng kết quả độc lập bên dưới để đánh giá mức khái quát. Các phép đo này không chấm lời giải của model.
+
+## Bộ kiểm tra độc lập
+
+[holdout_cases.json](../backend/tests/fixtures/holdout_cases.json) chứa 100 câu tự soạn, khóa tại commit `47a42be`. Bộ này có 73 đối tượng chưa từng là mục tiêu của bộ 340 câu. Các câu độc lập về cách hỏi, một số vẫn có chung đối tượng với bộ cũ. Không dùng kết quả của bộ độc lập để chỉnh trọng số. Đây là mẫu tình huống chơi, chưa đo được tần suất câu hỏi ngoài thực tế.
+
+| Mã | Nhóm | Số câu |
+| --- | --- | ---: |
+| H001–H040 | Mô tả không nêu tên đối tượng cần tìm | 40 |
+| H041–H060 | Biệt danh, tiếng lóng, viết tắt | 20 |
+| H061–H075 | Nhiều điều kiện | 15 |
+| H076–H090 | Tư vấn, so sánh, chiến thuật | 15 |
+| H091–H100 | Hỏi lại hoặc thiếu dữ liệu | 10 |
+
+```powershell
+make check-holdout
+make evaluate-holdout
+```
+
+Kiểm tra cấu trúc cả 100 câu và đối chiếu nguồn của 90 câu. Tìm kiếm dùng nguyên văn câu hỏi với cùng giới hạn 5 đoạn như bộ cũ. H091–H095 cần hỏi lại, H096–H100 thiếu dữ liệu và không thuộc mẫu số của phép đo. Chưa chạy OpenAI để đánh giá hành vi chat.
+
+### Kết quả độc lập trên VS2 local
+
+| Nhóm | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
+| --- | ---: | ---: |
+| Mô tả không nêu tên | 19 → 19/40 | 18 → 16/40 |
+| Biệt danh và viết tắt | 6 → 14/20 | 6 → 11/20 |
+| Nhiều điều kiện | 14 → 15/15 | 13 → 15/15 |
+| Tư vấn và so sánh | 13 → 13/15 | 12 → 12/15 |
+| Tổng | 52 → 61/90 | 49 → 54/90 |
+
+Chín câu mới khớp bằng chứng. Bốn câu từng khớp bị mất đoạn nguồn, gồm H024 (giấu vũ khí), H039 và H040 (công dụng chìa khóa), H042 (phản ứng của Fire Keeper). H024 cũng mất đối tượng đích. Điểm khớp đoạn nguồn tăng từ 54,4% lên 60,0%, thấp hơn mức 87,1% trên bộ đã tinh chỉnh. Nhóm mô tả không nêu tên giảm hai câu, cần ưu tiên kiểm tra độ liên quan của các đoạn được thay thế. Không thay đổi thuật toán sau khi xem kết quả này.
 
 ## Cách chạy chat trả phí
 

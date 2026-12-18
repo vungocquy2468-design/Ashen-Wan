@@ -55,6 +55,8 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 - **Cache đáp án Redis** chỉ lưu đáp án đã kiểm nguồn, có `CHAT_CACHE_VERSION`; thay dữ liệu bằng ingest/index thì tăng version. Telemetry theo trace_id đếm cả HTTP retry. [chat-performance.md](chat-performance.md).
 - Câu bị từ chối thì phân loại: log có citation bị bỏ → lỗi trích dẫn; không có → xem `steps` và PostgreSQL: dữ liệu có mà agent tra sai thì sửa công cụ/prompt, dữ liệu không có thì từ chối là đúng. Thêm câu vào `chat_cases.json` rồi đo.
 - **Đánh giá giai đoạn 2 trên local.** Tách [340 câu người chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) khỏi 44 ca chat mặc định để tránh phát sinh lượt model ngoài dự kiến. Kiểm nguồn bằng CSV trước, sau đó đo riêng đối tượng và đoạn khớp trên 310 truy vấn độc lập. Giữ 30 ca cần ngữ cảnh hoặc quyết định hỏi lại, từ chối cho bước đánh giá chat.
+- **Đánh giá độc lập.** Khóa [100 câu tiếng Việt](../backend/tests/fixtures/holdout_cases.json) ở `47a42be` trước khi chỉnh tìm kiếm. Mốc trước và sau dùng cùng 90 câu có đáp án. Mười câu cần hỏi lại hoặc thiếu dữ liệu dành cho kiểm tra hành vi chat. Khi đã dùng kết quả để điều chỉnh, cần một bộ khác để ước lượng khả năng xử lý câu mới.
+- **Tìm theo cách gọi tiếng Việt.** Dùng từ vựng, biệt danh, độ hiếm từ và nhóm mục để bổ sung tối đa hai đoạn cho hybrid trong giới hạn có sẵn. Nạp chỉ mục theo engine, đọc lại nguồn và so mã băm trước khi đưa vào bằng chứng để tránh dùng đoạn cũ. Hai công thức đổi chung linh hồn có thể được lấy cùng nhau. Các thay đổi này nằm trong công cụ agent đã chọn, không thêm lượt.
 
 ## OpenAI
 
@@ -105,7 +107,7 @@ Chi tiết ở [frontend.md](frontend.md).
 
 Cập nhật 18/12/2026.
 
-- Tiếp tục trên local. Ưu tiên các câu chỉ mô tả bằng tiếng Việt, tên gọi tắt của NPC, câu tìm đường và mẹo chơi. Đánh giá thêm bằng câu mới chưa dùng để tinh chỉnh. Khi được phép dùng model thật, đo khả năng chọn công cụ, đối chiếu hai nguồn và nêu giới hạn so sánh tốc độ ở P041.
+- Giữ triển khai trên local. Ưu tiên câu mô tả không nêu tên, đặc biệt khi một đoạn bổ sung thay thế bằng chứng đúng. Trước khi tinh chỉnh tiếp, tách một bộ kiểm tra mới nếu dùng H001–H100 để gỡ lỗi. Khi được phép, dự toán chi phí rồi đo riêng cách agent chọn công cụ, đối chiếu nguồn, hỏi lại và từ chối bằng model thật.
 - Khi phát hành v2 qua `develop` và `main`, kiểm tra danh sách tệp trước khi đẩy và giữ đúng collection v2. Việc xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).

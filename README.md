@@ -270,6 +270,8 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 **Đo tìm kiếm trên local.** [Bộ 340 câu hỏi người chơi](docs/chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) bao phủ 19 nhóm. Sau `make build`, dùng `make check-player` để đối chiếu nguồn trong CSV và `make evaluate-player` để đo top 5 trên 310 câu độc lập. Thêm `GROUP=farming` để chỉ đo 20 câu về farm. Hai lệnh này không gọi OpenAI.
 
+Dùng `make check-holdout` để kiểm tra [100 câu tiếng Việt độc lập](backend/tests/fixtures/holdout_cases.json) và `make evaluate-holdout` để đo 90 câu có nguồn. Tìm kiếm hybrid có thêm từ vựng Việt–Anh và biệt danh. Cả hai lệnh đều chạy local, không gọi OpenAI. [Cách đọc kết quả](docs/chat-evaluation.md#bộ-kiểm-tra-độc-lập).
+
 **Hồi quy chat trả phí.** Bộ mặc định `chat_cases.json` có 44 ca. `make evaluate-chat` gọi OpenAI thật, tính phí theo token. Chỉ chạy khi được phép, ưu tiên `ONLY` khi kiểm một phần. Mỗi lần chạy agent tối đa ba lượt, có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP có thể tăng số request. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
