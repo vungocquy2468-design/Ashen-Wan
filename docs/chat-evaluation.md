@@ -113,22 +113,40 @@ Chín câu mới khớp bằng chứng. Bốn câu từng khớp bị mất đo�
 | F001–F045 | 38 → 41/45 | 34 → 37/45 |
 | Riêng F011–F020 mô tả | 5 → 8/10 | 5 → 8/10 |
 
-Trên 310 câu P, giữ toàn bộ kết quả từng đạt ở cả hai tiêu chí, thêm một câu khớp nguồn là P221. Trong bộ F, số câu khớp nguồn gồm 9/10 câu thường, 8/10 mô tả, 4/5 biệt danh, 7/10 so sánh và 9/10 nhiệm vụ hoặc chiến thuật. Còn thiếu đối tượng ở F019, F020, F023, F033 và thiếu đoạn khớp ở F002, F027, F031, F043. F046–F048 cần hỏi lại, F049–F050 cần báo thiếu dữ liệu. Chưa chấm năm câu này bằng chat.
+Trên 310 câu P, giữ toàn bộ kết quả từng đạt ở cả hai tiêu chí, thêm một câu khớp nguồn là P221. Trong bộ F, số câu khớp nguồn gồm 9/10 câu thường, 8/10 mô tả, 4/5 biệt danh, 7/10 so sánh và 9/10 nhiệm vụ hoặc chiến thuật. Còn thiếu đối tượng ở F019, F020, F023, F033 và thiếu đoạn khớp ở F002, F027, F031, F043. F046–F048 cần hỏi lại, F049–F050 cần báo thiếu dữ liệu. Kết quả chat trên cả 50 câu được tách riêng bên dưới.
 
 ```powershell
 make check-player PLAYER_CASES=pilot_cases.json
 make evaluate-player PLAYER_CASES=pilot_cases.json
 ```
 
-Mô phỏng model với PostgreSQL thật và tắt nhánh vector trong kiểm thử tích hợp, hai lượt đủ để so sánh nhẫn hồi HP và FP khi chí mạng với hai trích dẫn hợp lệ. Chưa đo số lượt trung bình hoặc độ đúng của câu trả lời bằng OpenAI thật. Các bộ hồi quy khác của `search` đạt 10/10 gameplay, 24/40 cơ bản và 40/46 mở rộng. Pipeline của `/api/search` đạt 40/40 và 46/46.
+Mô phỏng model với PostgreSQL thật và tắt nhánh vector trong kiểm thử tích hợp, hai lượt đủ để so sánh nhẫn hồi HP và FP khi chí mạng với hai trích dẫn hợp lệ. Các bộ hồi quy khác của `search` đạt 10/10 gameplay, 24/40 cơ bản và 40/46 mở rộng. Pipeline của `/api/search` đạt 40/40 và 46/46.
 
-### Dự toán cho 50 câu
+### Chat thật trên 50 câu
 
-Chỉ khi được phép chạy bước 3 mới dùng `make evaluate-chat CHAT_CASES=pilot_cases.json`, để trống `JUDGE`. Với [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ở mức Standard, tạm tính 0,10 USD mỗi triệu token đầu vào và 0,50 USD mỗi triệu token đầu ra. Không tính ưu đãi đọc cache, chi phí ghi cache riêng hoặc phí phát sinh do lỗi mạng.
+Chạy tuần tự F001–F050 trên local ở `b36455e` bằng `evaluate_chat.run_case` và `check_case`, GPT-6 Luna mức low, tắt cache câu trả lời và judge. Dùng số liệu `usage` của từng phản hồi để tính cả lần bắt đầu lại. Không sửa các câu, tiêu chí hoặc hành vi agent trong khi đo.
 
-Mô phỏng local dùng prompt, khai báo công cụ và văn bản nguồn thực. Giả định tra một lần cho mỗi đối tượng có tên, tìm hybrid cho mô tả, gộp các bên so sánh vào lượt đầu. Ba câu hỏi lại dùng một lượt, hai câu thiếu thông tin dùng hai lần chạy, mỗi lần hai lượt. Tổng cộng 101 lượt mô phỏng với khoảng 718 nghìn token đầu vào tính gần đúng bằng `cl100k_base`. Đây là kịch bản ước lượng với tên mục tiêu có sẵn, chưa đo cách model tự chọn công cụ. Số lượt khác với số HTTP thực tế khi có retry.
+| Nhóm | Đạt | Lượt model | HTTP | USD |
+| --- | ---: | ---: | ---: | ---: |
+| Câu thường | 7/10 | 32 | 32 | 0,007672 |
+| Mô tả | 10/10 | 23 | 23 | 0,009974 |
+| Biệt danh | 5/5 | 12 | 12 | 0,004113 |
+| So sánh | 6/10 | 33 | 33 | 0,008828 |
+| Nhiệm vụ và chiến thuật | 9/10 | 20 | 20 | 0,011796 |
+| Hỏi lại hoặc thiếu dữ liệu | 5/5 | 8 | 8 | 0,001890 |
+| **Tổng** | **42/50** | **128** | **128** | **0,044273** |
 
-Giả định đầu ra trung bình 1.000–3.000 token mỗi câu cộng cả suy luận, gọi công cụ và dịch nguồn, chi phí dự kiến 0,10–0,15 USD. Nếu tổng đầu vào tăng lên 1,5 triệu và đầu ra lên 250 nghìn token, chi phí khoảng 0,28 USD. Dự trù 0,30 USD, kiểm tra lại giá và số token thực trước khi mở rộng.
+Đạt 37/45 câu có đáp án, cả 3 câu cần hỏi lại và 2 câu cần báo thiếu dữ liệu. Có 59 lần chạy cho 50 câu, không lần nào vượt 3 lượt. Chín câu bắt đầu lại đúng một lần, gồm F022 dùng 2 + 2 lượt, F049 và F050 dùng 1 + 1 lượt, sáu câu còn lại dùng 3 + 3 lượt. Trung bình 2,56 lượt mỗi câu. Đếm riêng 128 lần gửi HTTP, không lỗi API, không có HTTP phát sinh do retry. Tổng 81 lần thực thi công cụ. Thời gian trung vị 6,40 giây mỗi câu, phân vị 95 là 14,04 giây, loại thời gian nghỉ giữa các câu.
+
+- F006, F007, F010 và F028 dùng `miracles` hoặc `sorceries` thay cho `spells`. F032 và F034 dùng `consumables` thay cho `items`. Cả hai lần chạy đều lặp bộ lọc sai ở sáu câu này.
+- F033 đúng hai mức 20% khi đối chiếu VS2 nhưng một trích dẫn bị loại do không khớp nguyên văn, thiếu nguồn cho Estus Ring. F043 có căn cứ về điều kiện triệu hồi từ trang Sirris, trong khi tiêu chí chỉ nhận trang Abyss Watchers. Giữ điểm chấm ban đầu.
+- Cả 56 đoạn nguồn giữ lại đều khớp VS2 về văn bản, tên, bảng và URL. Có 55 đoạn kèm bản dịch. F014 thiếu bản dịch dù đạt tiêu chí nguồn.
+
+Theo [giá GPT-6 Luna Standard](https://developers.openai.com/api/docs/models/gpt-6-luna) và [cách tính cache](https://developers.openai.com/api/docs/guides/prompt-caching), trong 741.663 token đầu vào có 19.024 token thông thường, 512.249 đọc cache và 210.390 ghi cache 30 phút. Cộng 21.898 token đầu ra. Đơn giá tương ứng là 0,10, 0,01, 0,125 và 0,50 USD mỗi triệu token. Tổng tính từ usage là **0,04427264 USD**, gồm 0,003644705 USD cho các lần chạy lại. Bình quân 0,00088545 USD mỗi câu. Chưa đối soát hóa đơn, thuế hoặc ưu đãi tài khoản.
+
+Trước khi chạy, dự toán 0,10–0,15 USD dựa trên khoảng 718 nghìn token đầu vào và 1.000–3.000 token đầu ra mỗi câu, chưa tính lợi ích đọc cache. Mức dự trù là 0,30 USD. Lần chạy thật có ít token đầu ra hơn và được giảm giá cho phần đọc cache.
+
+Bộ chấm tự động xét hành vi, đối tượng và đoạn nguồn, không đánh giá đầy đủ mọi phát biểu hay chất lượng bản dịch. Giữ nguyên bộ F để kiểm tra hồi quy. Mỗi lần chạy lại bằng model thật đều cần được phép và sẽ có chi phí mới.
 
 ## Cách chạy chat trả phí
 
