@@ -110,7 +110,8 @@ Chi tiết ở [frontend.md](frontend.md).
 Cập nhật 19/12/2026.
 
 - Giai đoạn 7 bước 4 dự kiến đo chat trên local sau khi báo dự toán và được phép gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042 và F043, đo riêng khả năng tổng hợp trên bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại. Chưa chỉnh tìm kiếm theo các ca G trước khi đo chat.
-- Khi phát hành v2 qua `develop` và `main`, kiểm tra danh sách tệp trước khi đẩy và giữ đúng collection v2. Việc xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
+- [PR #2](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2) từ `develop` sang `main` đang chờ duyệt. Sau khi gộp, đồng bộ VPS theo `main`, giữ collection v2. Xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
+- Kiểm tra thêm cách tìm theo hiệu ứng bằng tiếng Việt. Trên VPS, cả `/api/search` và công cụ `search` chưa đưa Chloranthy Ring vào top 5 khi tìm “nhẫn tăng tốc độ hồi thể lực”.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.

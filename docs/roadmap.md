@@ -20,8 +20,8 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
 | Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |
 | Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md`; bỏ đoạn nhật ký có ngày trong các tài liệu chủ đề (chỉ giữ hành vi hiện tại) |
-| GitHub | ☑ | Mã v2 trên `codex/data-quality-v2` chưa gộp vào `develop` hoặc `main`. Hai commit `914c00c` và `dcdde4e` không chứa bộ CSV, dump hay snapshot vector. Lịch sử cũ còn 49 CSV v1 ở `3b8bc77`, đã gỡ tại `816e66e`. |
-| Bản chạy trên VPS | ☑ | Backend `914c00c` trên `codex/data-quality-v2`, năm container healthy. PostgreSQL, Qdrant, Redis đều `ok`. Coiled Sword, Saint-tree Bellvine và Witchtree Branch đứng đầu kết quả tìm kiếm tương ứng. Sao lưu PostgreSQL và hai collection tại `backups/20261218-100907` trên VPS. |
+| GitHub | ◐ | Đã đẩy mã qua giai đoạn 7 lên `develop`, mở [PR #2 sang main](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2). Đã kiểm từng commit, không thêm CSV, dump hoặc tệp nén vector. Lịch sử cũ còn 49 CSV v1 ở `3b8bc77`, đã gỡ tại `816e66e`. |
+| Bản chạy trên VPS | ☑ | Mã ứng dụng `b2df4f9` từ `develop`. Đã đối chiếu SHA-256 trong container. Cả 5 dịch vụ healthy, Qdrant v2 có 34.747 vector. HTTPS và hai truy vấn Coiled Sword, Lloyd's Shield Ring đạt. Tìm “nhẫn tăng tốc độ hồi thể lực” chưa ra Chloranthy Ring trong top 5. Đã sao lưu PostgreSQL và hai collection tại `backups/20261219-023731` trên VPS. Chưa gọi chat trả phí sau triển khai. |
 
 ## Đã hoàn thành
 
