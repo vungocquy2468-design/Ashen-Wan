@@ -93,6 +93,7 @@ Chi tiết ở [frontend.md](frontend.md).
 - Caddy phục vụ web tĩnh và chuyển `/api` tới backend, tự lấy chứng chỉ Let's Encrypt; chỉ một lớp proxy nên `TRUSTED_PROXY_HOPS=1`. `deploy/Caddyfile` là file riêng chép vào image (dễ đọc, không phải viết `$$` như khi nhúng vào Compose).
 - `docker-compose.prod.yml` ghép lên file gốc thay vì viết file mới, để không lặp cấu hình. Backend CPU đỉnh ~3,5 GB RAM nên giới hạn 4 GB, cần VPS 8 GB.
 - **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Cách này cũng dùng để dựng lại máy local sau khi cài lại Windows.
+- Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
 - `make dev` build rồi chạy `alembic upgrade head` trước khi bật API, để chỉ cần một lệnh.
 
@@ -100,7 +101,7 @@ Chi tiết ở [frontend.md](frontend.md).
 
 Cập nhật 18/12/2026.
 
-- Local và VPS dùng v2. Giữ collection v1 để khôi phục khi cần. Khi phát hành nhánh `codex/data-quality-v2` qua `develop` và `main`, giữ đúng collection v2.
+- Khi phát hành v2 qua `develop` và `main`, kiểm tra danh sách tệp trước khi đẩy và giữ đúng collection v2. Việc xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.

@@ -8,11 +8,32 @@
 /AGENTS.md
 /CLAUDE.md
 
-# Dữ liệu nguồn chỉ lưu trên máy local.
-/data/*/
-/data.tgz
+# Dữ liệu và bản xuất chỉ chuyển trực tiếp giữa máy local và VPS.
+/data/
 /models/
 /suu-tap/
+/vectors/
+/qdrant_storage/
+*.csv
+*.parquet
+*.jsonl
+*.npy
+*.npz
+*.safetensors
+*.faiss
+*.snapshot
+*.dump
+
+# Bản nén có thể nằm ngoài data/ và backups/ khi chuẩn bị triển khai.
+*.zip
+*.7z
+*.rar
+*.tar
+*.tgz
+*.gz
+*.xz
+*.bz2
+*.zst
 
 **/node_modules/
 **/.venv/

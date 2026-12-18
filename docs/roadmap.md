@@ -11,7 +11,7 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
 | Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |
 | Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md`; bỏ đoạn nhật ký có ngày trong các tài liệu chủ đề (chỉ giữ hành vi hiện tại) |
-| GitHub | ☑ | Mã v2 đã đẩy lên `codex/data-quality-v2`. Chưa gộp vào `develop` hoặc `main`. |
+| GitHub | ☑ | Mã v2 trên `codex/data-quality-v2` chưa gộp vào `develop` hoặc `main`. Hai commit `914c00c` và `dcdde4e` không chứa bộ CSV, dump hay snapshot vector. Lịch sử cũ còn 49 CSV v1 ở `3b8bc77`, đã gỡ tại `816e66e`. |
 | Bản chạy trên VPS | ☑ | Backend `914c00c` trên `codex/data-quality-v2`, năm container healthy. PostgreSQL, Qdrant, Redis đều `ok`. Coiled Sword, Saint-tree Bellvine và Witchtree Branch đứng đầu kết quả tìm kiếm tương ứng. Sao lưu PostgreSQL và hai collection tại `backups/20261218-100907` trên VPS. |
 
 ## Đã hoàn thành
