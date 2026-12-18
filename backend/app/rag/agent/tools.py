@@ -9,6 +9,7 @@ câu trả lời cuối chỉ được trích các chunk có ở đây.
 """
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import islice
 import logging
 from typing import Any, Literal
 
@@ -20,7 +21,7 @@ from app.rag.embeddings import encode
 from app.rag.schemas import strict_schema
 from app.rag.retriever import format_item, merge_results
 from app.rag.stats import ATTRIBUTES, StatRow, stat_row
-from app.storage.postgres.repositories import (UPGRADE_TABLES, find_entity_chunks, find_related_entities,
+from app.storage.postgres.repositories import (UPGRADE_TABLES, find_base_stats, find_entity_chunks, find_related_entities,
                                                find_variant_chunks, get_chunks_by_ids, get_upgrade_variants,
                                                rank_upgrade_facts, search_chunks_text, search_entity_names)
 from app.storage.qdrant.collections import ensure_collection
@@ -104,8 +105,8 @@ class Params(BaseModel):
 
 class SearchParams(Params):
     query: str = Field(min_length=2, max_length=300, description=(
-        "Search text you write yourself, in English, with the words most likely to appear in the game "
-        "data (names, places, effects). Do not paste the user's question verbatim."))
+        "Short English phrase from the game data. Keep the action and target (e.g. 'farm souls'), "
+        "drop generic superlatives. Search independent effects separately in the same turn."))
     mode: Literal["hybrid", "semantic", "keyword"] = Field("hybrid", description=(
         "hybrid: keyword + meaning, fused by RRF (default). keyword: exact words, best for rare names. "
         "semantic: meaning only, best for descriptions without names."))
@@ -115,7 +116,8 @@ class SearchParams(Params):
     read_sections: list[str] = Field(default_factory=list, max_length=3, description=(
         "Also read one chunk per requested section group for up to 3 best-matching entities. "
         "The first group selects entities with that context; later groups add optional context. "
-        "Use ['location'] when discovering who/what something is AND where it is, to avoid another turn."))
+        "Use ['location','general_information','stats'] for a repeatable encounter. With no table filter, "
+        "stats can include the linked NG 0 row. Check its variant before comparing."))
 
 
 class FindEntityParams(Params):
@@ -192,7 +194,8 @@ class SourceTranslation(Params):
 
 class FinalAnswer(Params):
     status: Literal["answer", "direct", "clarify", "insufficient"] = Field(description=(
-        "answer: game facts backed by citations. direct: greeting, thanks, assistant identity or ONLY "
+        "answer: cited facts or a supported method with explicit limits on what can be concluded. "
+        "direct: greeting, thanks, assistant identity or ONLY "
         "identifying the user's Ashen One player role from application context; no citations or extra lore. "
         "clarify: answer is one short question asking what the user means. insufficient: evidence does not "
         "answer it."))
@@ -208,33 +211,70 @@ class FinalAnswer(Params):
         "stat_id values from tool results to show as a stats table under the answer."))
 
 
+def _search_context(ctx: ToolContext, item: Item, section: str, table_filter: str | None) -> list[Item]:
+    table = item["table_name"]
+    if section == "stats" and not table_filter and table in ("bosses", "enemies", "npcs"):
+        return find_base_stats(ctx.connection, table, item["entity_id"])
+    return find_entity_chunks(ctx.connection, item["entity_name"], table, (section,), CONTEXT_CHUNKS_PER_SECTION)
+
+
+def _unique_evidence(items: Sequence[Item]) -> Iterable[Item]:
+    """Một trang có thể xuất hiện ở cả NPC và enemy. Giữ ID thật của đoạn đầu để trích dẫn."""
+    pages: dict[tuple[str, str, str, str], str] = {}
+    for item in items:
+        table = item["table_name"]
+        if table in ("npcs", "enemies") and item["source_url"]:
+            text = item["text"].replace(f" | Table: {table} | ", " | ", 1)
+            key = (item["source_url"], item["entity_name"], item["section"], text)
+            if pages.setdefault(key, table) != table:
+                continue
+        yield item
+
+
+def _diversify_effects(ranked: list[Item], complete: set[str]) -> None:
+    """Trong các hiệu ứng khớp đủ từ, ưu tiên mỗi trang một lần trước các biến thể."""
+    positions = [i for i, item in enumerate(ranked) if item["section"] == "effect"
+                 and item["chunk_id"] in complete and item["source_url"]]
+    first: dict[str, Item] = {}
+    repeats = []
+    for i in positions:
+        item = ranked[i]
+        if item["source_url"] in first:
+            repeats.append(item)
+        else:
+            first[item["source_url"]] = item
+    for i, item in zip(positions, [*first.values(), *repeats], strict=True):
+        ranked[i] = item
+
+
 def search(ctx: ToolContext, params: SearchParams) -> Result:
     table = params.table or ctx.table_name
     exclude = () if params.include_upgrades or table in UPGRADE_TABLES else UPGRADE_TABLES
     # Đọc ngữ cảnh cần pool rộng hơn để các chunk lặp của một đối tượng không che tên khác.
     pool = params.limit * (4 if params.read_sections else 2)
-    keyword = [] if params.mode == "semantic" else [
-        format_item(row, float(row["rank"]), "keyword")
-        for row in search_chunks_text(ctx.connection, params.query, pool, table, exclude)]
+    rows = [] if params.mode == "semantic" else search_chunks_text(ctx.connection, params.query, pool, table, exclude)
+    keyword = [format_item(row, float(row["rank"]), "keyword") for row in rows]
     semantic = [] if params.mode == "keyword" else _vector_items(ctx, params.query, pool, table, exclude)
-    items = merge_results(keyword, semantic, params.limit)
+    ranked = merge_results(keyword, semantic, pool)
+    _diversify_effects(ranked, {row["chunk_id"] for row in rows if row.get("all_terms")})
+    items = list(islice(_unique_evidence(ranked), params.limit))
     if params.read_sections:
-        ranked = merge_results(keyword, semantic, pool)
-        candidates = dict.fromkeys((item["entity_name"], item["table_name"]) for item in ranked)
+        candidates = {}
+        for item in ranked:
+            candidates.setdefault((item["entity_name"], item["table_name"], item["entity_id"]), item)
         sections = list(dict.fromkeys(params.read_sections))
         contextual = 0
-        for name, table in candidates:
-            rows = find_entity_chunks(ctx.connection, name, table, (sections[0],), CONTEXT_CHUNKS_PER_SECTION)
+        for candidate in candidates.values():
+            rows = _search_context(ctx, candidate, sections[0], table)
             if not rows:
                 continue
             items.extend(format_item(row) for row in rows)
             for section in sections[1:]:
-                items.extend(format_item(row) for row in find_entity_chunks(
-                    ctx.connection, name, table, (section,), CONTEXT_CHUNKS_PER_SECTION))
+                items.extend(format_item(row) for row in _search_context(ctx, candidate, section, table))
             contextual += 1
             if contextual == MAX_CONTEXT_ENTITIES:
                 break
-    unique = {item["chunk_id"]: item for item in items}
+    unique = {item["chunk_id"]: item for item in _unique_evidence(items)}
     return {"found": bool(unique), "evidence": ctx.evidence.add(unique.values())}
 
 
@@ -346,8 +386,8 @@ class Tool:
 
 FINAL_ANSWER = "final_answer"
 TOOLS: tuple[Tool, ...] = (
-    Tool("search", "Search text (keyword, semantic or hybrid with RRF). Optional read_sections reads "
-         "context such as location for the best matches in the same call.",
+    Tool("search", "Discover methods, strategies, effects or unnamed entities by keyword, semantic or hybrid "
+         "search. Use read_sections to get supporting details for the best matches in the same call.",
          SearchParams, search),
     Tool("find_entity", "Find names and read evidence/stats for up to 3 candidates (exact names preferred). "
          "Choose the candidate that fits the question; other matches remain alternatives.",
@@ -357,7 +397,8 @@ TOOLS: tuple[Tool, ...] = (
          GetEntityParams, get_entity),
     Tool("get_variant", "Exact stats of a weapon/shield upgrade (level, infusion) and the levels that exist.",
          GetVariantParams, get_variant),
-    Tool("rank", "Top weapon/shield upgrades by one numeric stat at a given level and infusion.", RankParams, rank),
+    Tool("rank", "Only rank weapon/shield upgrades by one supported numeric stat at a given level and infusion. "
+         "For gameplay advice or farming use search.", RankParams, rank),
     Tool("related", "Entities linked to an entity (crafted from, drops, part of set, gifts…).", RelatedParams, related),
     Tool(FINAL_ANSWER, "Finish: give the final reply to the user. Must be called once, as the last step.",
          FinalAnswer),

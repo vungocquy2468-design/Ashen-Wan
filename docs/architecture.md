@@ -338,11 +338,12 @@ Agent tự viết chuỗi `query` (tiếng Anh, từ nên có trong dữ liệu)
 %%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 60, "curve": "basis"}}}%%
 flowchart TD
     call(["search: query, mode, table, include_upgrades, limit<br/>do agent gọi"]):::agent --> m{"mode"}
-    m -- "keyword / hybrid" --> fts["Full-text PostgreSQL<br/>to_tsvector english + index GIN<br/>các từ nối OR, chunk đủ mọi từ đứng trước"]
+    m -- "keyword / hybrid" --> fts["Full-text PostgreSQL<br/>to_tsvector english + index GIN<br/>OR, ưu tiên cụm đầy đủ, đủ từ rồi cặp từ"]
     m -- "semantic / hybrid" --> vec["Qdrant: nhúng chuỗi agent viết<br/>Qwen3-Embedding"]
     fts --> rrf["Gộp thứ hạng RRF, k = 60"]
     vec --> rrf
-    rrf --> out(["≤ 8 chunk: preview 400 ký tự<br/>source_text ≤ 8.000 ký tự, một lần/chunk<br/>chunk_id · stat_id"])
+    rrf --> effects["effect khớp đủ từ: ưu tiên các URL khác nhau"]
+    effects --> out(["≤ 8 chunk chính + ≤ 9 chunk ngữ cảnh<br/>preview 400 ký tự<br/>source_text ≤ 8.000 ký tự, một lần/chunk<br/>chunk_id · stat_id"])
     note["Mặc định bỏ ~22.000 dòng nâng cấp<br/>include_upgrades=true để lấy"]:::muted -.-> fts
     note -.-> vec
 
@@ -351,7 +352,7 @@ flowchart TD
     classDef muted fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
 ```
 
-Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể không đo ở đây vì agent dùng `get_variant` cho chúng.
+Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể có trong bộ kiểm, nhưng khi chat agent có thể chọn `get_variant`. Xem thêm [kiểm tra câu hỏi gameplay](chat-evaluation.md#kiểm-tra-tìm-kiếm-gameplay).
 
 ---
 
@@ -385,7 +386,7 @@ flowchart TD
 | `find_entity` | Không chắc tên: tên ngắn ("Cornyx"), gõ sai ("Claymor") | Tên + bảng + điểm (pg_trgm), bằng chứng/chỉ số của tối đa 3 ứng viên; agent lựa chọn |
 | `get_entity` | Đọc thông tin một đối tượng, lọc nhóm section (location, lore, dialogue…) | Chunk của đối tượng |
 | `get_variant` | Chỉ số vũ khí/khiên theo cấp, infusion | Đúng biến thể (không có thì rỗng) + các cấp có thật |
-| `rank` | "Mạnh nhất", "top N" | Top biến thể theo một chỉ số |
+| `rank` | Xếp hạng vũ khí hoặc khiên cùng cấp, cùng infusion | Top biến thể theo một chỉ số |
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
 | `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids, source_translations (toàn văn dịch tiếng Việt) |
 

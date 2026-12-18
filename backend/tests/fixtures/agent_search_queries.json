@@ -1,0 +1,12 @@
+[
+  {"query": "cách farm soul nhanh nhất trong ds3", "group": "gameplay", "expected_entities": ["Drakeblood Knight"], "require_source": true},
+  {"query": "fastest way to farm souls", "group": "gameplay", "expected_entities": ["Drakeblood Knight"], "require_source": true},
+  {"query": "farm souls", "group": "gameplay", "expected_entities": ["Drakeblood Knight"], "require_source": true},
+  {"query": "soul farming", "group": "gameplay", "expected_entities": ["Drakeblood Knight"], "require_source": true},
+  {"query": "increases souls gained", "group": "gameplay", "expected_entities": ["Shield of Want"], "require_source": true},
+  {"query": "best way to farm pale tongues offline", "group": "gameplay", "expected_entities": ["Pale Tongue"], "require_source": true},
+  {"query": "where to farm vertebra shackles", "group": "gameplay", "expected_entities": ["Mound Makers"], "require_source": true},
+  {"query": "increase Estus Flask uses", "group": "gameplay", "expected_entities": ["Estus Shard"], "require_source": true},
+  {"query": "poise ring Artorias", "group": "gameplay", "expected_entities": ["Wolf Ring"], "require_source": true},
+  {"query": "increase item discovery", "group": "gameplay", "expected_entities": ["Symbol of Avarice"], "require_source": true}
+]

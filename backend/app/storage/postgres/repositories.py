@@ -1,4 +1,4 @@
-from itertools import islice
+from itertools import islice, pairwise
 
 import re
 
@@ -190,8 +190,8 @@ def search_entity_names(connection, name, table_name=None, limit=5, min_score=0.
 def search_chunks_text(connection, query, limit, table_name=None, exclude_tables=()):
     """Tìm từ khóa bằng full-text PostgreSQL trên chunks.text (kèm facts).
 
-    Các từ nối bằng OR để câu dài vẫn có kết quả. Thứ tự: chunk chứa đúng cụm từ liền nhau, rồi chunk
-    chứa đủ mọi từ, rồi theo ts_rank_cd; để chunk lặp một từ phổ biến không lấn chunk khớp cả từ hiếm.
+    Ưu tiên đúng cụm từ, đủ mọi từ, rồi cụm hai từ. Giữ thứ tự cũ cho các từ đơn
+    để không làm mất ngữ cảnh của tên riêng trong câu có nhiều từ ngoài từ điển.
     """
     all_terms = func.plainto_tsquery(FTS_CONFIG, query)
     tsquery = cast(func.replace(all_terms.cast(Text), "&", "|"), TSQUERY)
@@ -199,7 +199,14 @@ def search_chunks_text(connection, query, limit, table_name=None, exclude_tables
     phrase = document.op("@@")(func.phraseto_tsquery(FTS_CONFIG, query))  # các từ đứng liền nhau
     complete = document.op("@@")(all_terms)
     rank = func.ts_rank_cd(document, tsquery).label("rank")
-    statement = select(chunks, facts.c.data.label("facts"), rank).outerjoin(facts, and_(
+    order = [phrase.desc(), complete.desc()]
+    words = query.split()
+    if 2 < len(words) <= 12:
+        # Loại cụm chỉ còn một từ sau khi PostgreSQL bỏ stopword (ví dụ "to farm").
+        pairs = [func.phraseto_tsquery(FTS_CONFIG, f"{a} {b}") for a, b in pairwise(words)]
+        adjacent = or_(*(and_(func.numnode(pair) > 1, document.op("@@")(pair)) for pair in pairs))
+        order.append(adjacent.desc())
+    statement = select(chunks, facts.c.data.label("facts"), rank, complete.label("all_terms")).outerjoin(facts, and_(
         chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
     )).where(document.op("@@")(tsquery))
     if table_name:
@@ -207,7 +214,21 @@ def search_chunks_text(connection, query, limit, table_name=None, exclude_tables
     if exclude_tables:
         statement = statement.where(chunks.c.table_name.not_in(exclude_tables))
     return [dict(row) for row in connection.execute(
-        statement.order_by(phrase.desc(), complete.desc(), rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+        statement.order_by(*order, rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def find_base_stats(connection, table_name: str, entity_id: str) -> list[dict]:
+    """Một dòng NG đầu cho đúng đối tượng cha. Giữ tên biến thể trong văn bản nguồn."""
+    variant = chunks.c.metadata["variant"].astext
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(entities.c.parent_table == table_name, entities.c.parent_entity_id == entity_id,
+             chunks.c.table_name == f"{table_name}_stats", chunks.c.section == "stats",
+             chunks.c.metadata["ng"].astext == "0").order_by(
+        case((variant.in_(("Main", "Default")), 0), else_=1), variant, chunks.c.chunk_id)
+    return [dict(row) for row in connection.execute(statement.limit(1)).mappings()]
 
 
 def find_entity_chunks(connection, name, table_name=None, section_groups=(), limit=5):

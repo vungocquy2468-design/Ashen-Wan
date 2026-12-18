@@ -16,6 +16,12 @@ make evaluate-chat
 - Báo cáo ghi kết quả từng ca, `steps`, số request và `agent_requests.by_rounds`. Lỗi OpenAI (429/5xx) được báo riêng; evaluator không tự retry hoặc chạy lại ca.
 - `make evaluate` (miễn phí) đo pipeline `/api/search`, không đo chat; `SEARCH_TOOL=1` đo riêng công cụ `search` của agent.
 
+## Kiểm tra tìm kiếm gameplay
+
+Chạy `make evaluate SEARCH_TOOL=1 RETRIEVAL_CASES=agent_search_queries.json` trên local. Bộ này đo đối tượng mục tiêu có URL nguồn trong 5 kết quả đầu với truy vấn cố định. Kết quả tăng từ 6/10 lên 10/10. Với `increase item discovery`, Symbol of Avarice đứng thứ tư sau khi ưu tiên các nguồn khác nhau cho hiệu ứng khớp đủ từ. Bộ nhỏ này có bốn cách hỏi về farm souls và một số câu có nhiều đáp án phù hợp. Điểm chỉ đo khả năng tìm đúng đối tượng trong bộ thử.
+
+Kiểm thử tích hợp dùng PostgreSQL thật và mô phỏng lời gọi model để kiểm đường đi của trích dẫn từ nhiều nguồn. Khi đánh giá chat thật, kiểm tra thêm việc chọn đúng công cụ, nêu điều kiện áp dụng và không suy ra souls/phút từ souls/lần hạ địch. Chưa đo lại chất lượng hoặc số lượt của OpenAI thật cho giai đoạn này.
+
 ## Phân loại câu sai
 
 1. Log có citation bị bỏ hoặc `unverified=true` → lỗi trích dẫn: agent không chép đúng nguyên văn. Sửa mô tả `quote` hoặc prompt.

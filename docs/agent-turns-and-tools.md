@@ -45,13 +45,19 @@ Dự án khai báo **7 công cụ cho model: 6 công cụ tra cứu và 1 công 
 | `get_entity` | Đọc nội dung và chỉ số cơ bản của đối tượng |
 | `get_variant` | Lấy chỉ số theo cấp nâng và infusion. Truyền đúng cấp người dùng ghi, kể cả +100. Nếu không có dòng khớp, công cụ trả bằng chứng rỗng và các cấp có trong dữ liệu. |
 | `search` | Tìm theo từ khóa, theo nghĩa hoặc kết hợp |
-| `rank` | Xếp hạng theo một chỉ số |
+| `rank` | Xếp hạng biến thể vũ khí hoặc khiên theo một chỉ số ở cùng cấp và infusion |
 | `related` | Tìm quan hệ giữa các đối tượng |
 | `final_answer` | Gửi câu trả lời cuối cùng và kết thúc |
 
 Model tự chọn trong bộ này. **Mặc định backend thực thi tối đa 4 lời gọi công cụ trong một lượt**, không tự chạy cả 7.
 
 Danh sách nằm trong `TOOLS` của [tools.py](../backend/app/rag/agent/tools.py).
+
+### Câu hỏi hướng dẫn chơi
+
+Với câu “cách farm soul nhanh nhất trong DS3”, agent có thể gọi `search("farm souls")` kèm `read_sections=["location","general_information","stats"]` và tìm riêng `increases souls gained` trong cùng lượt. Không lọc bảng khi cần đọc cả chỉ số liên kết. Dùng lượt hai để tổng hợp vị trí, điều kiện lặp và phần thưởng từ các nguồn đã tìm thấy. Chỉ số souls mỗi lần hạ địch chưa đủ để kết luận tốc độ. Có thể đưa một cách phù hợp và nói rõ thiếu số đo so sánh.
+
+Khi người chơi hỏi một con số cụ thể hoặc yêu cầu một điều kiện bắt buộc, không dùng thông tin gần đúng để thay thế. Chỉ hỏi làm rõ khi chưa hiểu mục tiêu hoặc đối tượng sau khi xét lịch sử. Giới hạn lượt và quy tắc bắt đầu lại vẫn áp dụng.
 
 ## 3. Có gọi cả 7 công cụ một lần không?
 

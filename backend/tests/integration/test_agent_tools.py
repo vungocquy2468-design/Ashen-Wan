@@ -1,9 +1,12 @@
 """Công cụ agent trên PostgreSQL thật, không gọi model; search dùng mode=keyword, không cần Qdrant."""
+import json
 import os
 
 import pytest
 from sqlalchemy import text
 
+from app.rag.agent import loop
+from app.rag.agent.answer import check_answer
 from app.rag.agent.tools import ToolContext, run_tool
 from app.storage.postgres.connection import get_engine
 from app.storage.postgres.repositories import list_entity_tables, list_section_groups
@@ -89,6 +92,57 @@ def test_search_reads_location_in_the_same_call(ctx):
     locations = [item for item in result["evidence"] if item["section"] == "location"]
     assert locations and any("Undead Settlement" in item["text"] for item in locations)
     assert all(item["chunk_id"] in ctx.evidence.items for item in result["evidence"])
+
+
+@pytest.mark.parametrize("query", ["farm souls", "fastest way to farm souls", "cách farm soul nhanh nhất trong ds3"])
+def test_search_connects_a_method_to_location_mechanism_and_reward(ctx, query):
+    result = run_tool(ctx, "search", {"query": query, "mode": "keyword", "limit": 5,
+                                      "read_sections": ["location", "general_information", "stats"]})
+    knight = [item for item in result["evidence"] if item["entity"] == "Drakeblood Knight"]
+    assert any("farm souls" in item["text"] for item in knight)
+    assert any("Dragon-Kin Mausoleum" in item["text"] for item in knight)
+    assert any("continuously be summoned" in item["source_text"] for item in knight)
+    assert any("ng: 0" in item["text"] and "souls: 4,000" in item["text"] for item in knight)
+    assert all(ctx.evidence.items[item["chunk_id"]]["source_url"] for item in knight)
+    assert len(result["evidence"]) <= 5 + 3 * 3
+
+
+def test_search_stats_context_prefers_the_main_boss_in_ng(ctx):
+    result = run_tool(ctx, "search", {"query": "Pontiff Sulyvahn", "mode": "keyword",
+                                      "read_sections": ["stats"]})
+    assert any(item["entity"] == "Pontiff Sulyvahn" and "variant: Main | ng: 0" in item["text"]
+               and "souls: 28,000" in item["text"] for item in result["evidence"])
+
+
+def test_two_turn_advice_can_cite_multiple_real_sources(ctx, monkeypatch):
+    """Chỉ giả lập quyết định model. ID nguồn lấy từ kết quả công cụ thật trong lượt đầu."""
+    def call(name, args, key):
+        return {"type": "function_call", "name": name, "call_id": key, "arguments": json.dumps(args)}
+
+    def model(prompt, inputs, tools, allowed):
+        if len(inputs) == 1:
+            return [call("search", {"query": "farm souls", "mode": "keyword",
+                                    "read_sections": ["location", "general_information", "stats"]}, "method"),
+                    call("get_entity", {"name": "Shield of Want", "sections": ["effect"]}, "bonus")]
+        results = [json.loads(step["output"]) for step in inputs if step.get("type") == "function_call_output"]
+        assert len(results) == 2 and all(r["turns_left"] == 2 for r in results)
+        sources = {(item["entity"], item["section"]): item["chunk_id"]
+                   for result in results for item in result["evidence"]}
+        citations = [{"chunk_id": sources[(name, section)], "quote": quote} for name, section, quote in [
+            ("Drakeblood Knight", "location", "Dragon-Kin Mausoleum Bonfire"),
+            ("Drakeblood Knight", "general_information", "continuously be summoned"),
+            ("Drakeblood Knight", "stats", "souls: 4,000"),
+            ("Shield of Want", "effect", "+20% Souls gained while held")]]
+        return [call("final_answer", {"status": "answer", "citations": citations, "answer": (
+            "Gần Dragon-Kin Mausoleum [1], Drakeblood Knight được triệu hồi lại [2], cho 4.000 souls ở NG [3]. "
+            "Cầm Shield of Want tăng 20% souls [4]. Chưa đủ số liệu để xác nhận đây là cách nhanh nhất.")}, "end")]
+
+    monkeypatch.setattr(loop, "call_agent", model)
+    run = loop.run_agent(ctx, "cách farm soul nhanh nhất trong ds3", [], max_rounds=3, max_calls=4)
+    checked = check_answer(run.final, run.evidence)
+    assert run.requests == 2 and run.final.status == "answer"
+    assert checked.dropped == 0 and len(checked.sources) == 4
+    assert {item["entity_name"] for item in checked.sources} == {"Drakeblood Knight", "Shield of Want"}
 
 
 def test_get_entity_resolves_a_boss_alias_and_returns_its_location(ctx):

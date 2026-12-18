@@ -212,6 +212,48 @@ def test_search_context_does_not_repeat_a_chunk_already_found(ctx, monkeypatch):
     assert [item["chunk_id"] for item in result["evidence"]] == ["same"]
 
 
+def test_search_diversifies_complete_effects_only_and_keeps_variant_evidence(ctx, monkeypatch):
+    def effect(key, url, *, complete=True, section="effect"):
+        return {**row(key, facts=None), "table_name": "rings", "section": section,
+                "source_url": url, "rank": 1.0, "all_terms": complete}
+
+    rows = [effect("first", "page1"), effect("variant", "page1"), effect("note", "page3", section="notes"),
+            effect("partial", "page4", complete=False), effect("other", "page2")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: rows)
+    result = run_tool(ctx, "search", {"query": "boost", "mode": "keyword", "limit": 5})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["first", "other", "note", "partial", "variant"]
+
+
+def test_search_merges_only_identical_npc_enemy_passages_and_refills_limit(ctx, monkeypatch):
+    def passage(key, table, body, url):
+        return {**row(key, text=f"Entity: Knight | Table: {table} | Section: notes | Content: {body}",
+                      facts=None), "section": "notes", "table_name": table, "source_url": url,
+                "rank": 1.0, "metadata": {"entity_name": "Knight"}}
+
+    rows = [passage("npc", "npcs", "same", "page1"), passage("copy", "enemies", "same", "page1"),
+            passage("other", "enemies", "different", "page1"), passage("new", "enemies", "same", "page2")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: rows)
+    result = run_tool(ctx, "search", {"query": "knight", "mode": "keyword", "limit": 3})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["npc", "other", "new"]
+    assert "copy" not in ctx.evidence.items
+
+
+@pytest.mark.parametrize("filter_source", ["request", "tool", None])
+def test_search_context_respects_table_filters_and_uses_parent_identity(ctx, monkeypatch, filter_source):
+    item = {**row("npc", facts=None), "table_name": "npcs", "entity_id": "npc-id", "rank": 1.0}
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: [item])
+    monkeypatch.setattr(tools, "find_entity_chunks", Mock(return_value=[]))
+    linked = Mock(return_value=[])
+    monkeypatch.setattr(tools, "find_base_stats", linked)
+    ctx.table_name = "npcs" if filter_source == "request" else None
+    run_tool(ctx, "search", {"query": "knight", "mode": "keyword", "read_sections": ["stats"],
+                             "table": "npcs" if filter_source == "tool" else None})
+    if filter_source:
+        linked.assert_not_called()
+    else:
+        linked.assert_called_once_with(ctx.connection, "npcs", "npc-id")
+
+
 def test_get_entity_resolves_an_inexact_name_without_another_model_turn(ctx, monkeypatch):
     reader = Mock(side_effect=lambda connection, name, *args: [row()] if name == "Claymore" else [])
     monkeypatch.setattr(tools, "find_entity_chunks", reader)

@@ -5,8 +5,9 @@ Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decis
 | Hiện tại — 18/12/2026 | Trạng thái | Kết quả |
 | --- | --- | --- |
 | Dữ liệu mặc định | ☑ | Local và VPS dùng `categories_vs2` cùng `ashen_chunks_qwen3_v2`. Cả 52 tệp khớp giữa hai máy. V1 lưu ở `data/archive/categories_vs1.zip` trên cả hai máy, đã đối chiếu 50/50 tệp trước khi gỡ thư mục cũ. |
-| Kiểm tra v2 | ☑ | Dựng lại từ ZIP và nguồn bổ sung cho ba CSV RAG giống từng byte, giữ nguyên 1.678 trường lore. Tra cứu top 5 đạt 40/40 và 46/46. Đạt 654 kiểm thử đơn vị và 107 kiểm thử tích hợp PostgreSQL, Qdrant và Redis. |
+| Kiểm tra v2 | ☑ | Dựng lại từ ZIP và nguồn bổ sung cho ba CSV RAG giống từng byte, giữ nguyên 1.678 trường lore. Tra cứu top 5 đạt 40/40 và 46/46. Đạt 659 kiểm thử đơn vị và 112 kiểm thử tích hợp PostgreSQL, Qdrant và Redis. |
 | Sát thương v2 | ☑ | Bổ sung bốn dòng theo Regulation 1.35 và SoulsPlanner. Python và Docker đều kiểm tra thành công. Bản trước khi bổ sung ở `backups/categories_vs2_before_damage`. |
+| Tìm kiếm và tổng hợp giai đoạn 1 | ◐ | Chỉ local trên `codex/agent-search-synthesis`. Công cụ `search` tìm đúng đối tượng trong top 5 ở 10/10 truy vấn gameplay (trước 6/10), 24/40 cơ bản và 38/46 mở rộng. Ca farm souls mô phỏng model dùng 4 trích dẫn hợp lệ trong 2 lượt. Chưa đo chat OpenAI thật. |
 | Chat OpenAI | ◐ | 36/44 đạt, 0 lỗi API, 99 lượt model, không dùng judge. [Tám ca chưa đạt](chat-evaluation.md#tám-ca-cần-xem-lại) được ghi nhận trước khi sửa công cụ và bộ chấm. Chưa chạy lại chat trả phí khi chuyển mặc định sang v2. |
 | `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
 | Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |

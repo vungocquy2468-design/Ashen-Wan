@@ -34,7 +34,7 @@ Pipeline quy tắc ở `retriever.py`, không gọi LLM; chat không dùng pipel
 - Khi tra chỉ số hoặc nâng cấp, ưu tiên một tên duy nhất khớp sau khi đảo hai chữ liền nhau trong nhóm ứng viên `pg_trgm`. Trường hợp khác dùng `strict_word_similarity` ≥ 0,65, bỏ qua nếu hòa điểm.
 - Chỉ dùng chung bộ lọc nâng cấp khi từng tên đều ghi rõ cùng infusion và cấp. Câu hỏi dịch vụ giữ cả tên đầy đủ và tên gọi tắt của NPC khác. Khi hỏi linh hồn boss để đổi vật phẩm, lấy công thức từ `soul_transposition`, đối chiếu nguyên cụm với `bosses.item_drops` và trả kèm vị trí.
 - Vector loại `weapons_upgrades`/`shields_upgrades` ngay trong filter Qdrant: trước đây 191/200 kết quả là dòng nâng cấp của một vũ khí rồi bị lọc sau top K. Vì vậy không làm BM25 hay reranker.
-- Mốc đo: bộ 40 câu 40/40 ([retrieval-evaluation.json](retrieval-evaluation.json)); bộ mở rộng 46 câu, baseline 31/40 trước các sửa trên ([retrieval-evaluation-extended.json](retrieval-evaluation-extended.json)). `make evaluate SEARCH_TOOL=1` đo công cụ `search` của agent (mức sàn 24/40 và 37/46, không phải tỷ lệ đúng của chat).
+- Mốc đo: bộ 40 câu 40/40 ([retrieval-evaluation.json](retrieval-evaluation.json)); bộ mở rộng 46 câu, baseline 31/40 trước các sửa trên ([retrieval-evaluation-extended.json](retrieval-evaluation-extended.json)). `make evaluate SEARCH_TOOL=1` đo công cụ `search` của agent (24/40 và 38/46 trên local, trước đó 24/40 và 37/46).
 
 ## Chat: agentic RAG một agent
 
@@ -43,7 +43,8 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 - **Agent tự chọn công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`); server không có router, planner hay regex đoán ý. Bản 1 request/câu với router + planner (30/11) đã bỏ vì phải viết quy tắc cho từng dạng câu. Agent sai thì sửa mô tả/hành vi công cụ hoặc `prompts/agent.md`.
 - **Ngân sách:** tối đa 3 lượt mỗi lần chạy, lượt cuối chỉ được gọi `final_answer`. Mục tiêu: lấy bằng chứng ở lượt 1, trả lời ở lượt 2 — nên công cụ trả nhiều bằng chứng một lần (`find_entity` đọc tối đa 3 ứng viên, `search` có `read_sections`).
 - **Bắt đầu lại đúng một lần** (04/12) khi thiếu thông tin hoặc không còn nguồn hợp lệ, tối đa 6 lượt/câu; lần hai vẫn thiếu thì trả thông báo cố định đề nghị làm rõ, không hiện đáp án chưa kiểm. Direct/clarify/lỗi API không bắt đầu lại. [Hợp đồng](chat-restart.md).
-- **Hybrid search thật:** full-text PostgreSQL (`ix_chunks_text_fts`) + vector trên chuỗi agent tự viết, gộp RRF; cụm từ liền nhau xếp trước. Không nhúng nguyên câu hỏi người dùng.
+- **Hybrid search thật:** full-text PostgreSQL (`ix_chunks_text_fts`) + vector trên chuỗi agent tự viết, gộp RRF. Sau cụm chính xác và đủ từ, ưu tiên cặp từ liền nhau với truy vấn 3–12 từ để cụm ngắn như `farm souls` vẫn nổi bật trong câu dài. Trong các đoạn `effect` khớp đủ từ, ưu tiên mỗi URL một lần để các phiên bản cùng món đồ không chiếm hết kết quả. Khi cần chỉ số, `search` không lọc bảng có thể đọc dòng NG 0 theo khóa cha.
+- **Tư vấn có nguồn** dùng `search` để lấy phương pháp và điều kiện, chỉ dùng `rank` cho chỉ số vũ khí hoặc khiên đã nâng cấp. Có thể đưa phương án phù hợp kèm giới hạn so sánh. Nếu thiếu giá trị cụ thể hoặc không có phương án đúng điều kiện, giữ cơ chế thiếu nguồn.
 - **`find_entity_chunks` chia đều theo nhóm trước khi cắt `limit`:** nhiều section thì nhóm theo section (theo thứ tự agent yêu cầu); không hoặc một section thì nhóm theo bảng, để `bosses_stats` (souls/HP) không bị 11 section của `bosses` che mất (07/12, câu "Pontiff Sulyvahn rơi ra bao nhiêu souls"). Dòng chỉ số xếp theo NG rồi variant.
 - **Kiểm trích dẫn nguyên văn:** mỗi citation có `chunk_id` + `quote`, code kiểm quote có trong chunk hoặc dòng chỉ số. Không chấm bằng LLM trong API (tốn thêm request, model tự chấm mình kém tin cậy). Không thêm bảng viết tắt (`Str` → `strength_requirement`) vì đó là đoán ý; prompt yêu cầu chép đúng tên trường. Còn `status=answer` mà không quote nào hợp lệ thì trả "Không xác minh được nguồn" (`unverified=true`).
 - **Số liệu không đi qua LLM:** bảng chỉ số do agent chọn (`stat_ids`) nhưng giá trị đọc từ `facts`. Mã chunk SHA-256 lọt vào câu chữ được đổi thành `[1]`, `[2]`.
@@ -101,6 +102,7 @@ Chi tiết ở [frontend.md](frontend.md).
 
 Cập nhật 18/12/2026.
 
+- Chỉ thử giai đoạn 1 trên local đến khi dự án hoàn chỉnh. Kiểm tra câu farm souls bằng model thật sau khi được phép, đối chiếu điều kiện, nguồn và việc tránh khẳng định tốc độ khi thiếu số đo.
 - Khi phát hành v2 qua `develop` và `main`, kiểm tra danh sách tệp trước khi đẩy và giữ đúng collection v2. Việc xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
