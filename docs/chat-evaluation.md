@@ -160,7 +160,37 @@ Phát lại 64 lời gọi tra cứu ở lần chạy đầu của F001–F045 t
 
 Bản trước gửi cho model 39 tên bảng từ `entities`. Mười bảng phụ không có đoạn trong `chunks`. Danh mục mới có 29 bảng có nội dung. Khi phát lại lệnh cũ, F006, F007, F010, F028, F032 và F034 đã có đúng đoạn cần tìm sau khi chuyển bảng và nhóm mục. F043 vẫn thiếu trang Abyss Watchers theo tiêu chí cố định. Kiểm thử riêng xác nhận đoạn của Sirris có cả địa điểm gặp và điều kiện triệu hồi. Giữ nguyên tiêu chí của bộ F.
 
-Kiểm thử tích hợp dùng nguồn PostgreSQL thật và nội dung dịch mẫu cho F014. Mô phỏng F033 ghép được hai trích dẫn và hai bản dịch tương ứng trong hai lượt. Các bộ tìm kiếm khác của agent đạt 10/10, 24/40 và 40/46. Pipeline `/api/search` đạt 40/40 và 46/46. Chưa chạy lại model thật để đo khả năng chọn lệnh, trích dẫn và dịch theo schema mới.
+Kiểm thử tích hợp dùng nguồn PostgreSQL thật và nội dung dịch mẫu cho F014. Mô phỏng F033 ghép được hai trích dẫn và hai bản dịch tương ứng trong hai lượt. Các bộ tìm kiếm khác của agent đạt 10/10, 24/40 và 40/46. Pipeline `/api/search` đạt 40/40 và 46/46.
+
+### So sánh hai lần chạy model thật
+
+Giai đoạn 6 dùng `2fa32af`, đối chiếu với `b36455e` của giai đoạn 5. Giữ nguyên F001–F050, chạy tuần tự trên local với GPT-6 Luna mức low, không dùng cache câu trả lời hoặc model chấm điểm phụ. Chấm lại cả hai bộ phản hồi bằng cùng hàm `check_case`. Bộ F đã được dùng để phân tích lỗi nên kết quả này đo hồi quy, chưa đo khả năng trả lời câu mới.
+
+| Nhóm | Đạt trước | Đạt lần này | Lượt trước → sau | USD lần này |
+| --- | ---: | ---: | ---: | ---: |
+| Câu thường | 7/10 | 10/10 | 32 → 20 | 0,006497275 |
+| Mô tả | 10/10 | 10/10 | 23 → 20 | 0,012450825 |
+| Biệt danh | 5/5 | 5/5 | 12 → 10 | 0,003294230 |
+| So sánh | 6/10 | 9/10 | 33 → 20 | 0,006263615 |
+| Nhiệm vụ và chiến thuật | 9/10 | 9/10 | 20 → 22 | 0,015122250 |
+| Hỏi lại hoặc thiếu dữ liệu | 5/5 | 5/5 | 8 → 7 | 0,001318100 |
+| **Tổng** | **42/50** | **48/50** | **128 → 99** | **0,044946295** |
+
+Đạt 43/45 câu có đáp án và 5/5 câu cần hỏi lại hoặc báo thiếu dữ liệu. Sáu câu gặp lỗi bộ lọc trước đây (F006, F007, F010, F028, F032, F034) và F033 đã đạt. F035 chuyển sang chưa đạt vì thiếu trích dẫn hợp lệ cho Lloyd’s Shield Ring dù số liệu khớp VS2. F043 vẫn trượt do chỉ chấp nhận trang Abyss Watchers trong khi hai nguồn Sirris có thông tin cần thiết.
+
+Có 62/62 đoạn được giữ lại khớp văn bản, tên, bảng và URL trong VS2, tất cả có trường bản dịch không rỗng, gồm F014. Bốn câu F016, F035, F037, F042 bị bỏ một trích dẫn mỗi câu, so với chỉ F033 lần trước. F038 có hai nguồn nhưng chỉ đánh dấu một nguồn trong câu trả lời. F007, F016 và F042 còn chi tiết phụ thiếu nguồn trực tiếp. Điểm tự động chưa phản ánh hết những vấn đề này.
+
+Có 53 lần chạy, không lần nào dùng quá 2 lượt trong giới hạn 3. Số câu bắt đầu lại giảm từ 9 xuống 3, gồm F040 dùng 2 + 2 lượt, F049 và F050 mỗi câu 1 + 1 lượt. Ghi nhận 99 lượt model, 99 lần gửi HTTP, 0 lỗi API và 57 lần thực thi công cụ. Trung bình 1,98 lượt mỗi câu. Trung vị giảm từ 6,40 xuống 3,62 giây và phân vị 95 từ 14,04 xuống 7,22 giây. Mỗi phiên bản được đo một lần.
+
+| Token theo usage | Giai đoạn 5 | Giai đoạn 6 | Chi phí giai đoạn 6 (USD) |
+| --- | ---: | ---: | ---: |
+| Đầu vào thông thường | 19.024 | 14.949 | 0,001494900 |
+| Đọc cache | 512.249 | 378.427 | 0,003784270 |
+| Ghi cache 30 phút | 210.390 | 242.789 | 0,030348625 |
+| Đầu ra | 21.898 | 18.637 | 0,009318500 |
+| Tổng | 763.561 | 654.802 | 0,044946295 |
+
+Theo [giá GPT-6 Luna Standard](https://developers.openai.com/api/docs/models/gpt-6-luna) và [quy tắc cache](https://developers.openai.com/api/docs/guides/prompt-caching), tổng tăng 0,000673655 USD (1,52%) vì lượng ghi cache tăng. Mức 0,044946295 USD đã cộng 0,003152825 USD của các lần bắt đầu lại. Bình quân 0,000898926 USD/câu, chưa đối soát hóa đơn hoặc ưu đãi tài khoản.
 
 ## Cách chạy chat trả phí
 
