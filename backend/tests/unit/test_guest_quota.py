@@ -57,6 +57,19 @@ def limits(monkeypatch):
     return set_limits
 
 
+def test_discord_quota_is_separate_from_website(redis, limits, monkeypatch):
+    limits(per_minute=1, daily=1, total=1)
+    monkeypatch.setattr(settings, "discord_bot_per_minute", 1)
+    monkeypatch.setattr(settings, "discord_bot_daily_limit", 2)
+    monkeypatch.setattr(settings, "discord_bot_daily_total", 3)
+    now = datetime(2026, 12, 19, 10, tzinfo=VN)
+    assert guest_quota.consume("user", now).allowed
+    assert guest_quota.consume_discord("user", now).allowed
+    assert guest_quota.consume_discord("user", now).reason == "discord_rate_limit"
+    assert guest_quota.consume("other_user", now).reason == "guest_total_limit"
+    assert guest_quota.consume_discord("other_user", now).allowed
+
+
 # --- Nhận diện khách ---
 
 @pytest.mark.parametrize("hops,forwarded,expected", [

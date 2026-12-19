@@ -29,6 +29,11 @@ class ChatRequest(BaseModel):
     use_cache: bool = True  # False: evaluate fresh answers without reading or populating cache.
 
 
+class DiscordChatRequest(ChatRequest):
+    guild_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    discord_user_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+
+
 class ClarificationOption(BaseModel):
     name: str
     table_name: str
@@ -77,3 +82,7 @@ class ChatResponse(BaseModel):
             if image.source_ids != [value for value in source_ids if value in image.source_ids]:
                 raise ValueError('Image source IDs must reference sources in response order')
         return self
+
+
+class DiscordChatResponse(ChatResponse):
+    discord_remaining: int | None = None

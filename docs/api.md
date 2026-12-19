@@ -123,6 +123,8 @@ Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/m
 
 ## Hỏi đáp có nguồn (agent)
 
+**Discord bot:** `POST /api/chat/discord` dùng schema ChatRequest với `guild_id` và `discord_user_id` dạng chuỗi. Yêu cầu `Authorization: Bearer <DISCORD_BOT_API_KEY>`, đúng guild đã cấu hình và đúng quyền admin nếu đang ở chế độ thử. Giữ quyền khóa chat của tài khoản Discord đã đăng ký trên web; quota theo user và tổng ngày riêng với khách website. Response là ChatResponse kèm `discord_remaining`. Khóa hoặc quyền sai trả 401/403, hết quota trả 429, bot bị tắt hoặc Redis không khả dụng trả 503 trước khi gọi model. [Cấu hình bot](discord-bot.md).
+
 **Ảnh:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm; web hiện toàn bộ ngay từ đầu và cho phóng to. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
 
 Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. Credit vẫn bắt buộc trong response/validation/cache; gallery/dialog không render dòng credit, chỉ hiện caption và link nguồn. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.

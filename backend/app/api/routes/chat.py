@@ -3,15 +3,17 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
 from qdrant_client import QdrantClient
 from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.client_ip import guest_key
-from app.api.dependencies import get_auth_engine, get_connection, require_chat_user
+from app.api.dependencies import get_auth_engine, get_connection, require_chat_user, require_discord_bot
 from app.api.errors import RETRIEVAL_ERRORS
-from app.api.schemas.chat import ChatRequest, ChatResponse
+from app.api.schemas.chat import ChatRequest, ChatResponse, DiscordChatRequest, DiscordChatResponse
+from app.config import settings
 from app.middleware import note_query
 from app.rag.generator import ModelError
 from app.services.admin_accounts import count_question
-from app.services import guest_quota
+from app.services import auth_service, guest_quota
 from app.services.chat_service import answer_question
 from app.storage.qdrant.client import get_client
 from app.telemetry import chat_measurement
@@ -37,6 +39,36 @@ def chat(request: ChatRequest, http_request: Request, user: dict | None = Depend
         answer = _chat(request, http_request, connection, client)
     answer.guest_remaining = remaining
     return answer
+
+
+@router.post("/chat/discord", response_model=DiscordChatResponse, dependencies=[Depends(require_discord_bot)])
+def discord_chat(request: DiscordChatRequest, http_request: Request,
+                 auth_db: Engine = Depends(get_auth_engine), connection: Connection = Depends(get_connection),
+                 client: QdrantClient = Depends(get_client)) -> DiscordChatResponse:
+    if request.guild_id != settings.discord_guild_id:
+        raise HTTPException(status_code=403, detail="Discord server access denied")
+    if settings.discord_bot_admin_only and auth_service.account_role("discord", request.discord_user_id) != "admin":
+        raise HTTPException(status_code=403, detail="Discord bot is limited to configured administrators")
+    try:
+        account = auth_service.discord_chat_account(auth_db, request.discord_user_id)
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Account lookup unavailable") from None
+    if account and account["chat_blocked"]:
+        raise HTTPException(status_code=403, detail="Chat access blocked")
+    try:
+        quota = guest_quota.consume_discord(request.discord_user_id)
+    except guest_quota.RateLimitUnavailable:
+        raise HTTPException(status_code=503, detail="Discord quota unavailable") from None
+    if not quota.allowed:
+        raise HTTPException(status_code=429, detail=quota.reason,
+                            headers={"Retry-After": str(quota.retry_after)})
+    if account:
+        count_question(auth_db, int(account["user_id"]))
+    note_query(http_request, request.query)
+    with chat_measurement() as metrics:
+        http_request.state.chat_metrics = metrics
+        answer = _chat(request, http_request, connection, client)
+    return DiscordChatResponse(**answer.model_dump(), discord_remaining=quota.remaining)
 
 
 def _consume_guest_quota(http_request: Request) -> int | None:
