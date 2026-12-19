@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ask, BackendError } from "../src/api/client.js";
+import { ask, BackendError, controlAsk } from "../src/api/client.js";
 import type { ChatResponse } from "../src/api/types.js";
 import { loadConfig } from "../src/config.js";
 import { formatAnswer, imageEmbeds, messageParts } from "../src/utils/format.js";
@@ -42,6 +42,18 @@ test("a rejected backend request is not retried", async () => {
     return new Response("", { status: 429 });
   }), (error) => error instanceof BackendError && error.status === 429);
   assert.equal(calls, 1);
+});
+
+test("ask control changes state through the authenticated control endpoint", async () => {
+  const fake: typeof fetch = async (input, init) => {
+    assert.equal(String(input), "http://backend:18000/api/chat/discord/control");
+    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer " + config.apiKey);
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      guild_id: config.guildId, discord_user_id: "333", action: "off",
+    });
+    return Response.json({ ask_enabled: false });
+  };
+  assert.equal(await controlAsk(config, "333", "off", fake), false);
 });
 
 test("formats answer sources stats warnings and approved image URLs", () => {

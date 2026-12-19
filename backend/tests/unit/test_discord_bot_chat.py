@@ -38,6 +38,7 @@ def bot(monkeypatch):
     monkeypatch.setattr(chat, "answer_question", answer)
     monkeypatch.setattr(chat.guest_quota, "consume_discord", quota)
     monkeypatch.setattr(chat.auth_service, "discord_chat_account", account)
+    monkeypatch.setattr(chat.discord_control, "ask_enabled", Mock(return_value=True))
     monkeypatch.setattr(chat, "count_question", counted)
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
@@ -105,3 +106,44 @@ def test_discord_route_disabled_without_secret(bot, monkeypatch):
     assert client.post("/api/chat/discord", json=payload(), headers=HEADERS).status_code == 503
     answer.assert_not_called()
     quota.assert_not_called()
+
+
+def test_disabled_ask_rejects_before_account_quota_or_model(bot, monkeypatch):
+    client, answer, quota, account, counted = bot
+    monkeypatch.setattr(chat.discord_control, "ask_enabled", Mock(return_value=False))
+    response = client.post("/api/chat/discord", json=payload(), headers=HEADERS)
+    assert response.status_code == 423
+    account.assert_not_called()
+    quota.assert_not_called()
+    counted.assert_not_called()
+    answer.assert_not_called()
+
+
+def test_ask_control_is_admin_only_and_does_not_call_model(bot, monkeypatch):
+    client, answer, quota, _, _ = bot
+    monkeypatch.setattr(settings, "discord_bot_admin_only", False)
+    control = Mock(return_value=False)
+    monkeypatch.setattr(chat.discord_control, "control_ask", control)
+    body = {"guild_id": GUILD, "discord_user_id": ADMIN, "action": "off"}
+    assert client.post("/api/chat/discord/control", json=body).status_code == 401
+    assert client.post("/api/chat/discord/control", json={**body, "guild_id": MEMBER}, headers=HEADERS).status_code == 403
+    assert client.post("/api/chat/discord/control", json={**body, "discord_user_id": MEMBER}, headers=HEADERS).status_code == 403
+    control.assert_not_called()
+    response = client.post("/api/chat/discord/control", json=body, headers=HEADERS)
+    assert response.status_code == 200 and response.json() == {"ask_enabled": False}
+    assert control.call_args.args[1:] == (GUILD, "off")
+    quota.assert_not_called()
+    answer.assert_not_called()
+
+
+def test_ask_control_on_and_status_use_only_control_service(bot, monkeypatch):
+    client, answer, quota, _, _ = bot
+    control = Mock(return_value=True)
+    monkeypatch.setattr(chat.discord_control, "control_ask", control)
+    for action in ("on", "status"):
+        response = client.post("/api/chat/discord/control",
+                               json={"guild_id": GUILD, "discord_user_id": ADMIN, "action": action}, headers=HEADERS)
+        assert response.status_code == 200 and response.json() == {"ask_enabled": True}
+        assert control.call_args.args[1:] == (GUILD, action)
+    quota.assert_not_called()
+    answer.assert_not_called()

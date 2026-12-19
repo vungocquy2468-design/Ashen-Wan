@@ -31,3 +31,24 @@ export async function ask(
   }
   return result;
 }
+
+export async function controlAsk(
+  config: BotConfig,
+  userId: string,
+  action: "on" | "off" | "status",
+  request: typeof fetch = fetch,
+): Promise<boolean> {
+  const response = await request(new URL("/api/chat/discord/control", config.backendUrl), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({ guild_id: config.guildId, discord_user_id: userId, action }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new BackendError(response.status);
+  const result = await response.json() as { ask_enabled: boolean };
+  if (typeof result.ask_enabled !== "boolean") throw new Error("Invalid ask control response");
+  return result.ask_enabled;
+}

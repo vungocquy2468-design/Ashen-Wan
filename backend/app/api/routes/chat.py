@@ -8,12 +8,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.client_ip import guest_key
 from app.api.dependencies import get_auth_engine, get_connection, require_chat_user, require_discord_bot
 from app.api.errors import RETRIEVAL_ERRORS
-from app.api.schemas.chat import ChatRequest, ChatResponse, DiscordChatRequest, DiscordChatResponse
+from app.api.schemas.chat import (
+    ChatRequest, ChatResponse, DiscordChatRequest, DiscordChatResponse,
+    DiscordControlRequest, DiscordControlResponse,
+)
 from app.config import settings
 from app.middleware import note_query
 from app.rag.generator import ModelError
 from app.services.admin_accounts import count_question
-from app.services import auth_service, guest_quota
+from app.services import auth_service, discord_control, guest_quota
 from app.services.chat_service import answer_question
 from app.storage.qdrant.client import get_client
 from app.telemetry import chat_measurement
@@ -50,9 +53,11 @@ def discord_chat(request: DiscordChatRequest, http_request: Request,
     if settings.discord_bot_admin_only and auth_service.account_role("discord", request.discord_user_id) != "admin":
         raise HTTPException(status_code=403, detail="Discord bot is limited to configured administrators")
     try:
+        if not discord_control.ask_enabled(auth_db, request.guild_id):
+            raise HTTPException(status_code=423, detail="Discord ask is disabled")
         account = auth_service.discord_chat_account(auth_db, request.discord_user_id)
     except SQLAlchemyError:
-        raise HTTPException(status_code=503, detail="Account lookup unavailable") from None
+        raise HTTPException(status_code=503, detail="Discord chat access unavailable") from None
     if account and account["chat_blocked"]:
         raise HTTPException(status_code=403, detail="Chat access blocked")
     try:
@@ -69,6 +74,21 @@ def discord_chat(request: DiscordChatRequest, http_request: Request,
         http_request.state.chat_metrics = metrics
         answer = _chat(request, http_request, connection, client)
     return DiscordChatResponse(**answer.model_dump(), discord_remaining=quota.remaining)
+
+
+@router.post("/chat/discord/control", response_model=DiscordControlResponse,
+             dependencies=[Depends(require_discord_bot)])
+def discord_ask_control(request: DiscordControlRequest,
+                        auth_db: Engine = Depends(get_auth_engine)) -> DiscordControlResponse:
+    if request.guild_id != settings.discord_guild_id:
+        raise HTTPException(status_code=403, detail="Discord server access denied")
+    if auth_service.account_role("discord", request.discord_user_id) != "admin":
+        raise HTTPException(status_code=403, detail="Discord bot administrator required")
+    try:
+        enabled = discord_control.control_ask(auth_db, request.guild_id, request.action)
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Discord ask control unavailable") from None
+    return DiscordControlResponse(ask_enabled=enabled)
 
 
 def _consume_guest_quota(http_request: Request) -> int | None:

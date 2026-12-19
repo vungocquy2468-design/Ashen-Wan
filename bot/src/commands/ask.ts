@@ -20,7 +20,8 @@ export const askCommand: Command = {
         interaction.options.getString("question", true));
     } catch (error) {
       const status = error instanceof BackendError ? error.status : 0;
-      const message = status === 403 ? "Bạn chưa có quyền sử dụng /ask trong giai đoạn thử nghiệm."
+      const message = status === 423 ? "Lệnh /ask đang tắt. Vui lòng chờ quản trị viên bật lại."
+        : status === 403 ? "Bạn chưa có quyền sử dụng /ask trong giai đoạn thử nghiệm."
         : status === 429 ? "Bạn đã chạm hạn mức hỏi. Hãy thử lại sau."
           : "Ashen Wan chưa thể trả lời lúc này. Hãy thử lại sau.";
       await interaction.editReply({ content: message, allowedMentions });

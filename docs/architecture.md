@@ -124,7 +124,7 @@ flowchart LR
 
     subgraph data["Lưu trữ — Docker"]
         direction TB
-        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage")]
+        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage · discord_bot_settings")]
         qd[("Qdrant 1.20 · :26333<br/>34.747 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end

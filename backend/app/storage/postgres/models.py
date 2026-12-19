@@ -147,3 +147,10 @@ chat_usage = Table(
     Column("questions", Integer, nullable=False),
     CheckConstraint("questions > 0", name="ck_chat_usage_questions"),
 )
+
+discord_bot_settings = Table(
+    "discord_bot_settings", metadata,
+    Column("guild_id", Text, primary_key=True),
+    Column("ask_enabled", Boolean, nullable=False),
+    CheckConstraint("guild_id ~ '^[1-9][0-9]{0,19}$'", name="ck_discord_bot_guild_id"),
+)

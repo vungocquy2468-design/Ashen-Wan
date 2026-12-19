@@ -35,7 +35,7 @@ make bot
 make bot-logs
 ```
 
-Lệnh register tạo/cập nhật bốn slash command trong đúng server `DISCORD_GUILD_ID`, giữ các command khác. [Discord application commands](https://docs.discord.com/developers/interactions/application-commands).
+Lệnh register tạo/cập nhật năm slash command trong đúng server `DISCORD_GUILD_ID`, giữ các command khác. [Discord application commands](https://docs.discord.com/developers/interactions/application-commands).
 
 | Lệnh | Công dụng |
 | --- | --- |
@@ -43,14 +43,19 @@ Lệnh register tạo/cập nhật bốn slash command trong đúng server `DISC
 | /help | Hướng dẫn |
 | /about | Thông tin dự án |
 | /ask question | Gọi API có xác thực, trả câu trả lời, chỉ số, nguồn, cảnh báo và ảnh đã duyệt |
+| /ask-control action | Quản trị viên chọn Bật (on), Tắt (off), hoặc Trạng thái (status) của /ask |
 
 /ask gửi defer trước khi gọi backend để đáp ứng thời hạn phản hồi ban đầu của Discord. Sau đó cập nhật câu trả lời và chia văn bản dài thành các tin nhắn nhỏ. [Giới hạn interaction](https://docs.discord.com/developers/interactions/receiving-and-responding). Bot dùng Guilds intent, không cần bật Message Content intent cho slash command.
+
+`/ask-control` chỉ dành cho Discord ID trong `ADMIN_DISCORD_IDS`, kể cả khi đã mở /ask cho mọi thành viên. Trạng thái lưu theo server trong PostgreSQL, mặc định bật nếu chưa có bản ghi. Khi tắt, /ask trả thông báo tắt và backend chặn câu mới trước quota/model. Câu đã bắt đầu vẫn có thể hoàn thành. Bật/tắt không làm bot offline và không ảnh hưởng chat website.
 
 `make stop-bot` dừng riêng bot. Khi sửa mã bot, chạy lại `make bot`; khi đổi command, chạy `make bot-register` trước. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
 
 ## Backend
 
 `POST /api/chat/discord` nhận Bearer key, `guild_id`, `discord_user_id` và `query` theo hợp đồng [API](api.md). Chỉ nhận đúng server, kiểm quyền admin nếu đang bật, giữ trạng thái khóa chat của tài khoản Discord đã có trong database. Mọi câu hỏi được phép đều đếm quota riêng trước khi gọi agent; tài khoản tồn tại còn được tính số lượt hỏi như web. Bot không tạo tài khoản website cho thành viên mới và không lưu lịch sử Discord.
+
+`POST /api/chat/discord/control` nhận cùng Bearer key, server, Discord ID và action, trả `ask_enabled`; chỉ admin thay đổi hoặc xem trạng thái. Migration tạo bảng `discord_bot_settings` nên cần `make migrate` khi cập nhật phiên bản có công tắc.
 
 Ảnh dùng URL HTTPS từ `DISCORD_BOT_PUBLIC_URL` và ID approved do backend trả. Bot không tự tạo ảnh hoặc URL từ nội dung model. Trình bày nguồn và cảnh báo để người chơi có thể đối chiếu.
 

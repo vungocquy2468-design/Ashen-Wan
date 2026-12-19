@@ -34,6 +34,18 @@ class DiscordChatRequest(ChatRequest):
     discord_user_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
 
 
+class DiscordControlRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    guild_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    discord_user_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    action: Literal["on", "off", "status"]
+
+
+class DiscordControlResponse(BaseModel):
+    ask_enabled: bool
+
+
 class ClarificationOption(BaseModel):
     name: str
     table_name: str
