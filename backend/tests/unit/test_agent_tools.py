@@ -18,7 +18,9 @@ def row(chunk_id="a", text="physical_damage: 255", level="+10", infusion="Heavy"
 
 
 @pytest.fixture
-def ctx():
+def ctx(monkeypatch):
+    monkeypatch.setattr(tools, "evidence_tables", lambda _: (("items", "npcs", "spells"), {"miracles": "spells"}))
+    monkeypatch.setattr(tools, "list_section_groups", lambda _: ["facts", "effect"])
     connection = Mock()
     connection.begin_nested.return_value = nullcontext()
     return ToolContext(connection=connection)
@@ -28,7 +30,9 @@ def test_declarations_keep_refs_and_nullable_fields_in_strict_json_schema():
     declarations = [tool.declaration() for tool in TOOLS]
     assert all(item["strict"] for item in declarations)
     final = next(tool for tool in TOOLS if tool.name == "final_answer").declaration()["parameters"]
-    assert final["$defs"]["Citation"]["required"] == ["chunk_id", "quote"]
+    assert final["$defs"]["Citation"]["required"] == ["chunk_id", "quote", "text_vi"]
+    assert "source_translations" not in final["properties"]
+    assert final["$defs"]["Citation"]["properties"]["text_vi"]["minLength"] == 1
     level = next(tool for tool in TOOLS if tool.name == "get_variant").declaration()["parameters"]["properties"]["level"]
     assert {"type": "null"} in level["anyOf"]
     assert '"default":' not in json.dumps(declarations)
@@ -85,6 +89,45 @@ def test_get_variant_never_substitutes_a_missing_level(ctx, monkeypatch):
     assert result["found"] is False and result["evidence"] == [] and result["available_levels"]
 
 
+@pytest.mark.parametrize("matches", [
+    [("Long Sword", "weapons", 0.86), ("Short Sword", "weapons", 0.85)],
+    [("Long Sword", "weapons", 0.61)],
+    [("Sword", "items", 2.0), ("Long Sword", "weapons", 1.0)],
+    [],
+])
+def test_variant_keeps_uncertain_or_nonweapon_matches_out_of_evidence(ctx, monkeypatch, matches):
+    names = [{"name": name, "table_name": table, "score": score} for name, table, score in matches]
+    monkeypatch.setattr(tools, "search_entity_names", lambda *_: names)
+    variants = Mock(return_value=[])
+    monkeypatch.setattr(tools, "get_upgrade_variants", variants)
+    result = run_tool(ctx, "get_variant", {"name": "Sword", "level": "+10", "infusion": "Raw"})
+    assert not result["found"] and result["matches"] == names and not result["evidence"]
+    assert not ctx.evidence.items and variants.call_count == 1
+
+
+def test_hybrid_complements_only_within_limit_and_table(ctx, monkeypatch):
+    def passage(key, section, name):
+        return {**row(key, level="", facts=None), "table_name": "items", "section": section,
+                "metadata": {"entity_name": name}, "rank": 1}
+
+    rows = [passage("first", "notes", "Black Knight Sword"), passage("second", "lore", "Other"),
+            passage("third", "lore", "Other"), passage("fourth", "location", "Another")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *_: rows)
+    monkeypatch.setattr(tools, "_vector_items", lambda *_: [])
+    monkeypatch.setattr(tools, "find_query_names", lambda *_: ["Knight", "Black Knight Sword"])
+    monkeypatch.setattr(tools, "localized_rows", lambda *_: [])
+    read = Mock(return_value=[passage("extra", "effect", "Black Knight Sword")])
+    monkeypatch.setattr(tools, "find_search_overviews", read)
+    ctx.table_name = "items"
+    result = run_tool(ctx, "search", {"query": "black knight sword", "limit": 4})
+    assert read.call_args.args[1:] == (["Black Knight Sword"], tools.SECTIONS, "items")
+    assert [item["chunk_id"] for item in result["evidence"]] == ["first", "second", "extra", "fourth"]
+    assert set(ctx.evidence.items) == {"first", "second", "extra", "fourth"}
+    for args in ({"mode": "keyword"}, {"include_upgrades": True}, {"limit": 2}):
+        run_tool(ctx, "search", {"query": "black knight sword", **args})
+    assert read.call_count == 1
+
+
 def test_rank_only_accepts_declared_stat_keys(ctx, monkeypatch):
     ranked = Mock(return_value=[row()])
     monkeypatch.setattr(tools, "rank_upgrade_facts", ranked)
@@ -120,6 +163,47 @@ def test_related_returns_the_other_side_and_skips_copies(ctx, monkeypatch):
 def test_catalog_lists_tables_sections_and_rank_stats():
     text = tools.catalog(["npcs", "weapons"], ["location", "lore"])
     assert "npcs, weapons" in text and "location, lore" in text and "physical_damage" in text
+
+
+def test_catalog_scopes_table_enums_to_searchable_tables_without_mutating_rank(ctx):
+    catalog = tools.tool_catalog(ctx.connection)
+    assert tools.tool_catalog(ctx.connection) is catalog
+    assert "miracles" not in catalog.prompt
+    fields = {item["name"]: item["parameters"]["properties"] for item in catalog.declarations}
+    for name in ("get_entity", "find_entity", "search"):
+        assert fields[name]["table"]["anyOf"] == [
+            {"type": "string", "enum": ["items", "npcs", "spells"]}, {"type": "null"}]
+    assert fields["rank"]["table"]["enum"] == ["weapons_upgrades", "shields_upgrades"]
+
+
+def test_unknown_filter_does_not_silently_widen_the_query(ctx, monkeypatch):
+    read = Mock()
+    monkeypatch.setattr(tools, "search_chunks_text", read)
+    result = run_tool(ctx, "search", {"query": "test", "table": "invented", "mode": "keyword"})
+    assert "Unknown table" in result["error"]
+    read.assert_not_called()
+
+
+def test_short_quote_hint_is_verbatim_and_sent_once():
+    item = tools.format_item(row("effect-123", text="Entity: Ring | Content: Restores 10 HP."))
+    first, second = Evidence().add([item, item])
+    assert first["quote_hint"] == "Restores 10 HP."
+    assert "quote_hint" not in second
+
+
+def test_long_source_offers_a_verbatim_short_sentence_and_stable_alias():
+    text = "Entity: Ring | Content: Restores 10 HP. " + "More details. " * 12
+    item = tools.format_item(row("a" * 64, text=text))
+    evidence = Evidence()
+    first = {"evidence": evidence.add([item])}
+    evidence.shorten_ids(first)
+    second = {"evidence": evidence.add([tools.format_item(row("b" * 64, text=text)), item])}
+    evidence.shorten_ids(second)
+    assert first["evidence"][0]["quote_hint"] == "Restores 10 HP."
+    assert [i["chunk_id"] for i in second["evidence"]] == ["source-2", "source-1"]
+    assert first["evidence"][0]["chunk_id"] == "source-1"
+    assert evidence.aliases["source-1"] == item["chunk_id"] == "a" * 64
+    assert Evidence().aliases == {}
 
 
 def test_get_variant_without_level_returns_lowest_and_highest_per_infusion(ctx, monkeypatch):
@@ -210,6 +294,48 @@ def test_search_context_does_not_repeat_a_chunk_already_found(ctx, monkeypatch):
     monkeypatch.setattr(tools, "find_entity_chunks", lambda *args: [item])
     result = run_tool(ctx, "search", {"query": "Claymore", "mode": "keyword", "read_sections": ["location"]})
     assert [item["chunk_id"] for item in result["evidence"]] == ["same"]
+
+
+def test_search_diversifies_complete_effects_only_and_keeps_variant_evidence(ctx, monkeypatch):
+    def effect(key, url, *, complete=True, section="effect"):
+        return {**row(key, facts=None), "table_name": "rings", "section": section,
+                "source_url": url, "rank": 1.0, "all_terms": complete}
+
+    rows = [effect("first", "page1"), effect("variant", "page1"), effect("note", "page3", section="notes"),
+            effect("partial", "page4", complete=False), effect("other", "page2")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: rows)
+    result = run_tool(ctx, "search", {"query": "boost", "mode": "keyword", "limit": 5})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["first", "other", "note", "partial", "variant"]
+
+
+def test_search_merges_only_identical_npc_enemy_passages_and_refills_limit(ctx, monkeypatch):
+    def passage(key, table, body, url):
+        return {**row(key, text=f"Entity: Knight | Table: {table} | Section: notes | Content: {body}",
+                      facts=None), "section": "notes", "table_name": table, "source_url": url,
+                "rank": 1.0, "metadata": {"entity_name": "Knight"}}
+
+    rows = [passage("npc", "npcs", "same", "page1"), passage("copy", "enemies", "same", "page1"),
+            passage("other", "enemies", "different", "page1"), passage("new", "enemies", "same", "page2")]
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: rows)
+    result = run_tool(ctx, "search", {"query": "knight", "mode": "keyword", "limit": 3})
+    assert [item["chunk_id"] for item in result["evidence"]] == ["npc", "other", "new"]
+    assert "copy" not in ctx.evidence.items
+
+
+@pytest.mark.parametrize("filter_source", ["request", "tool", None])
+def test_search_context_respects_table_filters_and_uses_parent_identity(ctx, monkeypatch, filter_source):
+    item = {**row("npc", facts=None), "table_name": "npcs", "entity_id": "npc-id", "rank": 1.0}
+    monkeypatch.setattr(tools, "search_chunks_text", lambda *args: [item])
+    monkeypatch.setattr(tools, "find_entity_chunks", Mock(return_value=[]))
+    linked = Mock(return_value=[])
+    monkeypatch.setattr(tools, "find_base_stats", linked)
+    ctx.table_name = "npcs" if filter_source == "request" else None
+    run_tool(ctx, "search", {"query": "knight", "mode": "keyword", "read_sections": ["stats"],
+                             "table": "npcs" if filter_source == "tool" else None})
+    if filter_source:
+        linked.assert_not_called()
+    else:
+        linked.assert_called_once_with(ctx.connection, "npcs", "npc-id")
 
 
 def test_get_entity_resolves_an_inexact_name_without_another_model_turn(ctx, monkeypatch):

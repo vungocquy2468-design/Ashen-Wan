@@ -1,4 +1,4 @@
-# Chạy tại gốc dự án. Các tác vụ dùng container, không cần Python/.venv local.
+# Chạy tại gốc dự án. Nhóm data-* dùng môi trường của bộ tiền xử lý Scraping-ds3.
 # Chạy từng lệnh theo thứ tự; không dùng make -j cho migration, nhập CSV và index.
 # Thứ tự gợi ý: build -> migrate -> ingest -> index -> backend.
 
@@ -10,11 +10,20 @@ COMPOSE := docker compose -f docker-compose.yml
 COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 
 # CURDIR là thư mục đang chạy make. ?= cho phép ghi đè từ dòng lệnh.
-# DATA_DIR phải chứa categories_vs1/; CASES_DIR chứa retrieval_queries.json.
+# DATA_DIR phải chứa categories_vs2/; CASES_DIR chứa retrieval_queries.json.
 DATA_DIR ?= $(CURDIR)/data
+DATASET ?= categories_vs2
+SCRAPER_DIR ?= $(abspath $(CURDIR)/../Scraping/Scraping-ds3)
+QUALITY_PYTHON ?= $(SCRAPER_DIR)/.venv/$(if $(filter Windows_NT,$(OS)),Scripts/python.exe,bin/python)
+QUALITY = TIKTOKEN_CACHE_DIR="$(SCRAPER_DIR)/.cache/tiktoken" "$(QUALITY_PYTHON)" scripts/data_quality.py --data-dir "$(DATA_DIR)"
 CASES_DIR ?= $(CURDIR)/backend/tests/fixtures
 # Bộ câu cho make evaluate; RETRIEVAL_CASES=retrieval_queries_extended.json để chạy bộ mở rộng.
 RETRIEVAL_CASES ?= retrieval_queries.json
+CHAT_CASES ?= chat_cases.json
+PLAYER_CASES ?= player_cases.json
+PLAYER_RUN = MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T --no-deps \
+    -v "$(CASES_DIR):/cases:ro" -v "$(DATA_DIR)/$(DATASET):/dataset:ro" backend python -m scripts.player_cases \
+    --cases /cases/$(PLAYER_CASES) --chunks /dataset/rag_chunks.csv $(if $(GROUP),--group "$(GROUP)") $(if $(ONLY),--only $(ONLY))
 
 # Không truyền LIMIT: index toàn bộ.
 # INDEX_ARGS sinh --limit khi LIMIT có giá trị; script kiểm tra số nguyên dương.
@@ -26,10 +35,14 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
 .PHONY: dev urls logs-api stop-web logs-web
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
+.PHONY: data-audit data-clean data-validate
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
-	@echo "Run from project root. All tasks use Docker; no local Python required."
+	@echo "Run from project root. The data-* tasks use the Scraping-ds3 Python environment."
+	@echo "make data-audit       - Audit v2 and compare with archived v1 if available"
+	@echo "make data-clean       - Build categories_vs2 from the archived v1 source"
+	@echo "make data-validate    - Verify lore, sources and ingest checks for v2"
 	@echo "make config           - Validate Compose configuration"
 	@echo "make up               - Start PostgreSQL, Qdrant and Redis"
 	@echo "make build            - Build backend CPU image (alias: build-backend)"
@@ -44,6 +57,9 @@ help:
 	@echo "make ingest           - Import CSV into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
 	@echo "make evaluate         - Evaluate names, variants, facts and semantic retrieval using CPU"
+	@echo "make check-player     - Validate player questions against local CSV sources (no chat)"
+	@echo "make evaluate-player  - Measure local top-5 search on standalone player questions (no chat)"
+	@echo "make evaluate-holdout - Measure local top-5 search on the independent suite (no chat)"
 	@echo "make evaluate-chat    - Regression-test /api/chat answers with real OpenAI (uses paid tokens)"
 	@echo "make build-gpu        - Build optional NVIDIA GPU image"
 	@echo "make check-gpu        - Check CUDA and cached model without database writes"
@@ -156,16 +172,26 @@ logs-web:
 migrate: up
 	$(COMPOSE) run --rm -T backend python -m alembic upgrade head
 
-# Cần image CPU và dataset, không cần kết nối database.
-# Mount DATA_DIR vào /data:ro để chỉ đọc; --validate-only kiểm tra mà chưa ghi dữ liệu.
+# Dựng v2 riêng trên máy có Scraping-ds3. Không ghi vào bản nguồn.
+data-audit:
+	$(QUALITY) audit --raw-dir "$(SCRAPER_DIR)/data/raw"
+
+data-clean:
+	$(QUALITY) clean
+
+data-validate:
+	$(QUALITY) validate
+	$(MAKE) validate-data DATASET=categories_vs2
+
+# Mount DATA_DIR chỉ đọc để kiểm tra bằng image backend.
 validate-data:
-	$(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir /data/categories_vs1 --validate-only
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)" --validate-only
 
 # Chạy sau migrate; ingest tự kiểm tra CSV rồi upsert vào PostgreSQL theo ID.
 # Cùng snapshot chạy lại không nhân bản; lỗi trong transaction thì rollback.
 # Không sửa CSV nguồn, không tạo vector Qdrant trong lệnh này.
 ingest: up
-	$(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir /data/categories_vs1
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)"
 
 # Cần image CPU và dữ liệu đã nhập PostgreSQL; đọc chunks.text, tạo vector vào Qdrant.
 # Lần đầu có thể tải model; chunk có nội dung/cấu hình không đổi được bỏ qua.
@@ -177,7 +203,15 @@ index: up
 # SEARCH_TOOL=1: chấm công cụ search của agent (full-text + vector, RRF) thay cho pipeline /api/search.
 SEARCH_TOOL ?=
 evaluate: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(SEARCH_TOOL),--search-tool)
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate --cases /cases/$(RETRIEVAL_CASES) $(if $(SEARCH_TOOL),--search-tool)
+
+.PHONY: check-player evaluate-player check-holdout evaluate-holdout
+check-holdout evaluate-holdout: PLAYER_CASES = holdout_cases.json
+check-holdout check-player:
+	$(PLAYER_RUN)
+
+evaluate-holdout evaluate-player: up
+	$(PLAYER_RUN) --search
 
 # Chạy toàn bộ câu hỏi chat thật sau mỗi lần sửa RAG; gọi OpenAI nên tốn hạn mức.
 # Cần make build sau khi sửa code. ONLY="C26 C33" để chạy riêng vài case.
@@ -185,7 +219,7 @@ evaluate: up
 ONLY ?=
 JUDGE ?=
 evaluate-chat: up
-	$(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/chat_cases.json $(if $(ONLY),--only $(ONLY)) $(if $(JUDGE),--judge)
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(CASES_DIR):/cases:ro" backend python -m scripts.evaluate_chat --cases /cases/$(CHAT_CASES) $(if $(ONLY),--only $(ONLY)) $(if $(JUDGE),--judge)
 
 # Hai image riêng, cùng code/cache/collection; không đổi image CPU khi build GPU.
 build-gpu:

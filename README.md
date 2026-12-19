@@ -1,6 +1,6 @@
 # Ashen Wan
 
-Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low) tự chọn công cụ tra cứu, tối đa ba lượt mỗi lần chạy và bắt đầu lại một lần khi thiếu bằng chứng ([openai-migration](docs/openai-migration.md), [chat-restart](docs/chat-restart.md)). Đăng nhập Google/Discord (cookie HttpOnly, DB chỉ giữ SHA-256, không lưu email; [Google](docs/google-login.md), [Discord](docs/discord-login.md)); admin theo Discord User ID trong `ADMIN_DISCORD_IDS` khóa/mở chat và xem log ([quản lý tài khoản](docs/admin-account-access.md)); chế độ khách tùy chọn có [hạn mức](docs/guest-quota.md). Câu trả lời kèm ảnh nhận diện đã duyệt cho 1.450/1.582 thực thể gốc ([hợp đồng ảnh](docs/answer-images.md)). Đang chạy tại https://ashenwan.io.vn ([deploy](docs/deploy.md)).
+Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low) tự chọn công cụ tra cứu, tối đa ba lượt mỗi lần chạy và bắt đầu lại một lần khi thiếu bằng chứng ([openai-migration](docs/openai-migration.md), [chat-restart](docs/chat-restart.md)). Đăng nhập Google/Discord (cookie HttpOnly, DB chỉ giữ SHA-256, không lưu email; [Google](docs/google-login.md), [Discord](docs/discord-login.md)); admin theo Discord User ID trong `ADMIN_DISCORD_IDS` khóa/mở chat và xem log ([quản lý tài khoản](docs/admin-account-access.md)); chế độ khách tùy chọn có [hạn mức](docs/guest-quota.md). Câu trả lời kèm ảnh nhận diện đã duyệt cho 1.450/1.588 thực thể gốc ([hợp đồng ảnh](docs/answer-images.md)). Đang chạy tại https://ashenwan.io.vn ([deploy](docs/deploy.md)).
 
 **CPU mặc định cho người dùng; cấu hình GPU NVIDIA dành riêng cho máy của author.**
 
@@ -51,7 +51,7 @@ Terminal của `make dev` hoặc `make logs-api` hiện `requests=N http_request
 
 Câu trả lời dùng số nguồn ngắn `[1]`, `[2]` thay cho mã chunk dài. Backend chuẩn hóa cả khi OpenAI chèn mã SHA-256 trong ngoặc, chỉ giữ ký hiệu của nguồn đã kiểm tra; phần Nguồn tham khảo vẫn mở được như trước.
 
-Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. OpenAI dịch ngay trong `final_answer`, không có lượt dịch riêng; vẫn tối đa 3 lượt. Bản dịch dài có thể tăng thời gian trả lời.
+Sau câu trả lời AI, web hiển thị ảnh/Thông số (nếu có) rồi khung **Trích nội dung** gộp bản dịch tiếng Việt của các nguồn. Bản gốc xem bằng cách bấm số nguồn [n] ngay trong câu trả lời; mục Nguồn tham khảo thu gọn bên dưới đã bỏ theo yêu cầu. OpenAI dịch toàn văn ngay trong `final_answer.citations[].text_vi`, giữ trần 3 lượt mỗi lần chạy. Bản dịch dài có thể tăng thời gian trả lời.
 
 **Trích nội dung** mặc định thu gọn, bấm tiêu đề để mở/đóng. Bấm số nguồn `[n]` trong câu trả lời mở hộp riêng cho đúng nguồn; bấm ra ngoài hoặc Escape đóng hộp và trả focus về số vừa bấm. Hộp không có nút ×, dùng dữ liệu đã nhận, không gọi thêm OpenAI/API.
 
@@ -113,7 +113,7 @@ Ashen-Wan/
 ├── Makefile
 ├── docker-compose.yml
 └── data/
-    └── categories_vs1/
+    └── categories_vs2/
         ├── _reports/
         │   └── source_manifest.csv
         ├── rag_entities.csv
@@ -130,9 +130,11 @@ Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dat
 
 ## 3. Chạy lần đầu hoặc nạp lại sau reset
 
+Mặc định trên máy phát triển và VPS là `categories_vs2` và collection `ashen_chunks_qwen3_v2`. Nếu nâng cấp từ v1, kiểm tra `QDRANT_COLLECTION` trong cấu hình cũ và làm theo [hướng dẫn chuyển dữ liệu](docs/makefile.md#data-quality) trước khi khởi động lại backend.
+
 ### CPU — mặc định
 
-**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs1/`.
+**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt các lệnh dưới đây tại gốc dự án. Docker Engine phải đang chạy và bộ CSV phải có trong `data/categories_vs2/`.
 
 Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Nếu một bước lỗi, xử lý trước khi sang bước tiếp theo.
 
@@ -156,18 +158,18 @@ make backend
 <a id="vectors"></a>
 
 ```text
-data/categories_vs1/
+data/categories_vs2/
 └── make ingest                             ← Nhập CSV vào PostgreSQL
     └── PostgreSQL: bảng chunks, cột text
         └── make index                      ← Qwen tạo embedding bằng CPU
             └── Qdrant                      ← Lưu vector và payload
 ```
 
-Với bộ CSV hiện có, kết quả ingest cần có **entities 27.253, facts 27.253, chunks 34.676, relations 26.197**. Đây là số lượng của snapshot này, không phải con số cố định cho mọi dataset.
+Với bộ CSV hiện có, kết quả ingest cần có **entities 27.314, facts 27.314, chunks 34.747, relations 26.258**. Đây là số lượng của snapshot này, không phải con số cố định cho mọi dataset.
 
-Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `models/huggingface/`. Vector lưu trong collection `ashen_chunks_qwen3_v1` của Qdrant; cache model và vector là hai nơi lưu riêng.
+Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `models/huggingface/`. Vector lưu trong collection `ashen_chunks_qwen3_v2` của Qdrant; cache model và vector là hai nơi lưu riêng.
 
-Index đầy đủ snapshot trên cần có `processed=34676`, `vector_count=34676`, `complete=true`. `indexed` là số vector tạo/cập nhật, `skipped` là số chunk không đổi được bỏ qua. Nếu bị ngắt, chạy lại `make index`; các batch đã ghi thành công được giữ lại.
+Index đầy đủ snapshot trên cần có `processed=34747`, `vector_count=34747`, `complete=true`. `indexed` là số vector tạo/cập nhật, `skipped` là số chunk không đổi được bỏ qua. Nếu bị ngắt, chạy lại `make index`; các batch đã ghi thành công được giữ lại.
 
 <a id="docker-gpu"></a>
 
@@ -201,7 +203,7 @@ Không cần tạo lại vector khi đổi CPU/GPU. `make backend` chuyển API 
 
 #### Tạo vector dữ liệu bằng GPU, embedding câu hỏi bằng CPU
 
-**Có thể kết hợp hai thiết bị như vậy.** Trên máy của author, bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, rồi chạy từng lệnh tại gốc dự án. Chờ mỗi lệnh hoàn thành; nếu lỗi thì xử lý trước khi sang bước tiếp theo.
+**Có thể kết hợp hai thiết bị như vậy.** Trên máy của author, bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs2/`, rồi chạy từng lệnh tại gốc dự án. Chờ mỗi lệnh hoàn thành; nếu lỗi thì xử lý trước khi sang bước tiếp theo.
 
 **Lần đầu hoặc sau khi đã reset database:**
 
@@ -266,7 +268,13 @@ make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json
 
 Ý nghĩa bộ 40 câu và cách đọc báo cáo nằm trong [learning-notes.md — mục 12](docs/learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); vai trò script và hai file kiểm thử nằm trong [code-guide.md — mục 4.3](docs/code-guide.md#43-đọc-phần-kiểm-tra). Kết quả và giới hạn của lượt đo đã được ghi trong [docs/decisions.md](docs/decisions.md). Không cần ingest/index lại chỉ để dùng thay đổi tra cứu này.
 
-**Sau mỗi lần sửa RAG/chat, chạy bộ hồi quy chat.** Bộ chat_cases.json hiện có 44 ca: thông thường, biến thể, từ chối, hỏi lại, mơ hồ, tự nhiên, nhiều bước và citation. make evaluate-chat gọi OpenAI thật, tính phí theo token; ưu tiên ONLY khi kiểm một phần. Mỗi câu tối đa ba lượt, HTTP retry có thể tăng số request; không tự chạy lại toàn câu. Chạy make build trước nếu vừa sửa code.
+**Đo tìm kiếm trên local.** [Bộ 340 câu hỏi người chơi](docs/chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) bao phủ 19 nhóm. Sau `make build`, dùng `make check-player` để đối chiếu nguồn trong CSV và `make evaluate-player` để đo top 5 trên 310 câu độc lập. Thêm `GROUP=farming` để chỉ đo 20 câu về farm. Hai lệnh này không gọi OpenAI.
+
+Dùng `make check-holdout` để kiểm tra [100 câu tiếng Việt](backend/tests/fixtures/holdout_cases.json) đã dùng để chỉnh tìm kiếm và `make evaluate-holdout` để đo 90 câu có nguồn. Hybrid có thể tìm theo tác dụng, ngoại hình và hành động dù người chơi chưa biết tên. Với [50 câu giai đoạn 5](backend/tests/fixtures/pilot_cases.json), dùng `make check-player PLAYER_CASES=pilot_cases.json` hoặc `make evaluate-player PLAYER_CASES=pilot_cases.json`. Các lệnh này chỉ chạy local, không gọi OpenAI. [Cách đọc kết quả](docs/chat-evaluation.md#giai-đoạn-5).
+
+Bộ [200 câu giai đoạn 7](backend/tests/fixtures/challenge_cases.json) có 175 truy vấn độc lập, 15 câu nối tiếp và 10 câu cần hỏi lại hoặc thiếu dữ liệu. Dùng `make check-player PLAYER_CASES=challenge_cases.json` để kiểm nguồn. [Cách chấm lại bằng dữ liệu đã lưu](docs/chat-evaluation.md#giai-đoạn-7) không gọi OpenAI.
+
+**Hồi quy chat trả phí.** Bộ mặc định `chat_cases.json` có 44 ca. `make evaluate-chat` gọi OpenAI thật, tính phí theo token. Chỉ chạy khi được phép, ưu tiên `ONLY` khi kiểm một phần. Mỗi lần chạy agent tối đa ba lượt, có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP có thể tăng số request. Chạy `make build` trước nếu vừa sửa code.
 
 ```powershell
 make evaluate-chat
@@ -294,6 +302,8 @@ Nhấn **Execute**: response có `answer`, `sources`, `insufficient_evidence`, `
 
 Agent tự xử lý tên ngắn, tên gõ sai và câu không nêu tên: ví dụ `Rosaria ở đâu?` → agent gọi `find_entity(name="Rosaria", table="npcs", sections=["location"])`, nhận tên và bằng chứng ngay trong cùng kết quả. `get_entity` cũng tìm tên gần đúng nếu tên chính xác không có. Câu hỏi tìm người/vật và vị trí dùng `search(read_sections=["location"])` để lấy cả ngữ cảnh trong lần tra đầu. Yêu cầu STR/DEX lấy từ chỉ số gốc của `get_entity`; sát thương/scaling phụ thuộc cấp dùng `get_variant`. Cấp không tồn tại (`+99`) trả `insufficient_evidence` kèm các cấp có thật, không thay bằng cấp khác.
 
+Tìm kiếm hybrid của agent có thể bổ sung đoạn giải thích cho ghi chú ngắn hoặc công dụng của món đồ ngay trong giới hạn kết quả. Khi tra nâng cấp, `get_variant` có thể trả tên gần đúng kèm chỉ số đúng hệ và cấp để agent đối chiếu. Với câu so sánh, agent được hướng dẫn lấy nguồn của từng bên trong cùng lượt. Xem [cách chọn bằng chứng](docs/agent-turns-and-tools.md#chọn-bằng-chứng-cho-câu-hỏi-có-nhiều-phần).
+
 ### Agent và ngân sách request
 
 POST /api/chat chạy vòng lặp agent ([loop.py](backend/app/rag/agent/loop.py), prompt [agent.md](backend/app/rag/prompts/agent.md)). Model bắt buộc gọi công cụ, tối đa bốn công cụ được thực thi mỗi lượt mặc định; lượt cuối chỉ final_answer. final_answer kết thúc ngay, kể cả khi response còn tool khác. Không chuyển model dự phòng.
@@ -302,7 +312,7 @@ Compose truyền OPENAI_API_KEY, OPENAI_MODEL, OPENAI_REASONING_EFFORT, OPENAI_M
 
 Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry tối đa một lần trong lượt; không dự phòng hoặc chạy lại câu. Không retry auth/quyền/config, hết credit hoặc incomplete/đầu ra sai schema. Agent timeout đầu 120 giây, cửa sổ tổng 150 giây; judge 30/60 giây. Số lượt vẫn tối đa ba, HTTP tối đa hai/lượt. Xem [hợp đồng chuyển provider](docs/openai-migration.md).
 
-Agent kê cho mỗi nguồn một đoạn trích nguyên văn; backend bỏ nguồn có đoạn trích không khớp bằng chứng công cụ đã trả (ghi chú trong `warnings`), lấy URL từ PostgreSQL. Điều này chưa chứng minh mọi câu chữ của LLM đều đúng; độ trung thực được chấm offline bằng `make evaluate-chat JUDGE=1`.
+Agent trích nguyên văn từng nguồn và dịch sang tiếng Việt. Khi mất nguồn được dẫn hoặc thiếu nguồn riêng cho một bên so sánh đã khai báo, backend chặn đáp án và áp dụng [giới hạn bắt đầu lại](docs/chat-restart.md). Các số chưa khớp, nguồn chưa đánh dấu và bản dịch thiếu được báo trong `warnings`. Các kiểm tra tự động chưa đánh giá hết ý nghĩa của câu trả lời.
 
 ## 5. Theo dõi và dừng
 
@@ -337,7 +347,7 @@ Khi Docker Engine đang chạy, tại gốc dự án dùng:
 make reset
 ```
 
-CSV trong `data/categories_vs1/` và cache model trong `models/` vẫn được giữ. Sau đó phải build, tạo bảng, nhập CSV và tạo lại vector theo [hướng dẫn nạp lại](docs/makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
+CSV trong `data/categories_vs2/` và cache model trong `models/` vẫn được giữ. Sau đó phải build, tạo bảng, nhập CSV và tạo lại vector theo [hướng dẫn nạp lại](docs/makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
 
 `make clean` và `make reset` dùng Compose CPU, nên image GPU riêng có thể vẫn còn. Điều này không thay đổi việc `make reset` xóa các volume database/vector đã nêu.
 

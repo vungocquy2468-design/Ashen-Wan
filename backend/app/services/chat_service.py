@@ -52,8 +52,9 @@ def _generate_answer(connection: Connection, client: QdrantClient | None, query:
     """table_name: bộ lọc mặc định cho công cụ search. limit giữ cho tương thích API cũ: số nguồn do
     agent tự chọn (tối đa 10 trích dẫn)."""
     requests, steps = 0, []
+    ctx = ToolContext(connection, client, table_name)
     for attempt in range(MAX_ANSWER_ATTEMPTS):
-        run = run_agent(ToolContext(connection, client, table_name), query, recent_history(history),
+        run = run_agent(ctx, query, recent_history(history),
                         max_rounds=settings.agent_max_rounds, max_calls=settings.agent_max_tool_calls)
         requests += run.requests
         steps.extend(run.steps)
@@ -63,6 +64,8 @@ def _generate_answer(connection: Connection, client: QdrantClient | None, query:
             break
         if attempt + 1 < MAX_ANSWER_ATTEMPTS:
             event("agent_restart", reason="missing_information_or_sources", attempt=attempt + 2)
+            ctx = ToolContext(connection, client, table_name,
+                              restart_reason="invalid_citation" if answer.unverified else "no_sources")
     return answer.model_copy(update={"requests": requests, "steps": steps,
                                      "needs_clarification": answer.needs_clarification or answer.insufficient_evidence})
 
@@ -78,12 +81,19 @@ def _answer_from_run(connection: Connection, run: AgentRun) -> ChatResponse:
     warnings = [f"{DROPPED_NOTE} ({checked.dropped})"] if checked.dropped else []
     if final.status == "insufficient":
         return ChatResponse(answer=INSUFFICIENT, sources=[], insufficient_evidence=True, warnings=warnings, **base)
-    if not checked.sources:
-        # Không còn nguồn nào khớp: không đưa ra khẳng định thiếu căn cứ, nhưng báo rõ là lỗi trích dẫn.
+    if checked.missing_reference:
+        warnings.append("Thiếu nguồn cho một phần câu trả lời hoặc một bên so sánh.")
+    if not checked.sources or checked.missing_reference:
         return ChatResponse(answer=UNVERIFIED, sources=[], insufficient_evidence=True, unverified=True,
                             warnings=warnings, **base)
     if not checked.answer:
         return ChatResponse(answer=INSUFFICIENT, sources=[], insufficient_evidence=True, warnings=warnings, **base)
+    if checked.missing_numbers:
+        warnings.append("Cần đối chiếu lại số liệu với nguồn trích dẫn.")
+    if checked.unmarked:
+        warnings.append(f"Có {checked.unmarked} nguồn chưa được đánh dấu trong câu trả lời.")
+    if any(not item.get("text_vi") for item in checked.sources):
+        warnings.append("Một số nguồn chưa có bản dịch tiếng Việt.")
     sources = [Source(id=index, **{key: item[key] for key in SOURCE_KEYS}, text=item["text"][:MAX_SOURCE_CHARS],
                       text_vi=item.get("text_vi", ""))
                for index, item in enumerate(checked.sources, 1)]

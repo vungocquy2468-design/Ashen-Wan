@@ -1,5 +1,5 @@
 {
-  "source_sha256": "3beec7905b79261794950f227fd35820e02068647d06ad0481bdef149ee01022",
+  "source_sha256": "c34bec6ca47aa1919b72ab2f32ec0f27d5337b66030aaf95b22ef3d7834f374d",
   "roots": [
     [
       "armor",
@@ -40,6 +40,10 @@
     [
       "armor",
       "095086098d58e48834b656bdfb4c2a842acac4fc5cc7a44f214ed558dfdb076d"
+    ],
+    [
+      "armor",
+      "0994a29427a26fa172555b247fb8f4b123a8c44540e61b1c7d7965dd5ff83bc1"
     ],
     [
       "armor",
@@ -855,10 +859,6 @@
     ],
     [
       "armor",
-      "9706862d5b1a8e6e2960be037aa2bad408fc369f0eb5b5cb0447a35f9a1abd85"
-    ],
-    [
-      "armor",
       "974dee3d77e80123ae3dbdce995a26a6ee2d60a3adf107549f804bb4fc798328"
     ],
     [
@@ -904,6 +904,10 @@
     [
       "armor",
       "a0e7137a795bc8732c669520950df6240bafb3ddfab7ef44b03abe01e62adf29"
+    ],
+    [
+      "armor",
+      "a0e8a034310ec861d6710d41a35d0b78ca931bbc349d948a1d0d5d27b641603e"
     ],
     [
       "armor",
@@ -988,6 +992,10 @@
     [
       "armor",
       "b0ece7d25e142e650e5a8b5b285c4df0927b89c50069075c334f304cd567b7cb"
+    ],
+    [
+      "armor",
+      "b10a9e1527edee1b80842d2ea0460488135c3381feb9ac21bd83e26391669e83"
     ],
     [
       "armor",
@@ -1208,6 +1216,10 @@
     [
       "armor",
       "ce0a80220162699915121ad1309b7bda0c2c7f3333f0745e5597209b00126a60"
+    ],
+    [
+      "armor",
+      "cf3cce9255e837c3c215cca2e18ff7b73f2f04a52b220ef7e5600a77c86327d0"
     ],
     [
       "armor",
@@ -3643,6 +3655,10 @@
     ],
     [
       "items",
+      "e2cb2668c7f66aed05612d960de683683606c2bc08ee32ca251b9e4ae792b859"
+    ],
+    [
+      "items",
       "e2d3659bed120eee0f73d20400b298c0fe5a105fdaa1d2cdc0698618cec177a3"
     ],
     [
@@ -5939,6 +5955,10 @@
     ],
     [
       "weapons",
+      "8af6fdbe6c91cb9fd21dd803545663655f3c5cdf08a0fdd9420988992b84a8f5"
+    ],
+    [
+      "weapons",
       "8bf525c9500064d5213115b42703e72d39e0b297c735f453ce4c0e7573086566"
     ],
     [
@@ -6128,6 +6148,10 @@
     [
       "weapons",
       "bf53ad87a0731d816c2cbbdc55d2fce31c56cbc7bd10efbe8eb6431a7af7cc52"
+    ],
+    [
+      "weapons",
+      "c10a8ceb10224f98b2283d52f84ec0f50770d7f5b3a06067f96ee8f1683a7ff5"
     ],
     [
       "weapons",

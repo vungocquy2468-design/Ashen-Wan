@@ -108,7 +108,7 @@ Backend container
 
 Named volume được Docker quản lý trên máy, tách khỏi container; tên thường có tiền tố `ashen-wan_`. Redis dùng bộ nhớ và tmpfs, không lưu bền.
 
-Dataset ở `data/categories_vs1/`, không nằm trong image. Tác vụ nhập CSV mount thư mục data chỉ đọc vào `/data`; backend API không cần mount CSV.
+Dataset ở `data/categories_vs2/`, không nằm trong image. Tác vụ nhập CSV mount thư mục data chỉ đọc vào `/data`; backend API không cần mount CSV.
 
 ## Dừng và giữ dữ liệu
 

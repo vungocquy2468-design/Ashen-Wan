@@ -1,0 +1,17 @@
+{
+  "F043": {
+    "Abyss Watchers": [
+      {
+        "entity": "Sirris of the Sunless Realms",
+        "table": "npcs",
+        "url": "https://darksouls3.wikidot.com/npc:sirris-of-the-sunless-realms",
+        "terms": [
+          "Section: general_information",
+          "Speak with Sirris once more in Firelink Shrine",
+          "she can be summoned for the Abyss Watchers boss fight"
+        ],
+        "answer_terms": ["Firelink Shrine"]
+      }
+    ]
+  }
+}

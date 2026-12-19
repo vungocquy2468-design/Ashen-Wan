@@ -1,12 +1,13 @@
-from itertools import islice
+from itertools import islice, pairwise
 
 import re
 
 from sqlalchemy import Integer, Numeric, Text, and_, case, cast, func, literal, literal_column, or_, select, tuple_
-from sqlalchemy.dialects.postgresql import TSQUERY, insert
+from sqlalchemy.dialects.postgresql import TSQUERY, distinct_on, insert
+from sqlalchemy.engine import Connection
 
 from app.storage.postgres.models import chunks, entities, facts, relations
-from app.text import normalize
+from app.text import contains_name, normalize
 
 # ~22.000 dòng nâng cấp (+0…+15 mỗi infusion) gần như trùng chữ; tìm kiếm chung loại chúng ra.
 UPGRADE_TABLES = ("weapons_upgrades", "shields_upgrades")
@@ -52,6 +53,15 @@ def get_chunks_by_ids(connection, chunk_ids):
     ).mappings()}
 
 
+def search_documents(connection):
+    """Index original text only, keeping upgrade variants in their dedicated tool."""
+    statement = select(chunks.c.chunk_id, chunks.c.table_name, chunks.c.metadata["entity_name"].astext,
+                       chunks.c.section, chunks.c.text).where(
+        chunks.c.table_name.not_in(UPGRADE_TABLES), chunks.c.source_url != "",
+        chunks.c.metadata["entity_name"].astext.is_not(None))
+    yield from connection.execute(statement)
+
+
 def find_query_names(connection, query, table_name=None):
     name = func.lower(func.replace(entities.c.name, "’", "'"))
     statement = select(entities.c.name).distinct().where(func.strpos(literal(normalize(query)), name) > 0)
@@ -59,6 +69,14 @@ def find_query_names(connection, query, table_name=None):
         statement = statement.where(entities.c.table_name == table_name)
     # Chỉ đọc tên đang có trong database, không giữ một danh mục tên hardcode.
     return connection.execute(statement.order_by(entities.c.name)).scalars().all()
+
+
+def _swapped_letters(name: str, text: str) -> bool:
+    # pg_trgm có thể xếp tên ngắn hơn lên trước khi hai chữ liền nhau bị đảo.
+    for i, (a, b) in enumerate(zip(name, name[1:])):
+        if a != b and a.isalpha() and b.isalpha() and contains_name(text, name[:i] + b + a + name[i+2:]):
+            return True
+    return False
 
 
 def find_similar_name(connection, query, table_name=None, min_score=0.65):
@@ -78,7 +96,10 @@ def find_similar_name(connection, query, table_name=None, min_score=0.65):
     )
     if table_name:
         statement = statement.where(entities.c.table_name == table_name)
-    rows = connection.execute(statement.group_by(entities.c.name).order_by(score.desc()).limit(2)).all()
+    rows = connection.execute(statement.group_by(entities.c.name).order_by(score.desc())).all()
+    swapped = [row.name for row in rows if _swapped_letters(normalize(row.name), text)]
+    if swapped:
+        return swapped[0] if len(swapped) == 1 else None
     if not rows or rows[0].score < min_score or (len(rows) > 1 and rows[1].score == rows[0].score):
         return None
     return rows[0].name
@@ -136,6 +157,16 @@ def find_named_chunks(connection, names, sections, limit, table_name=None, level
     ).limit(limit)).mappings()]
 
 
+def find_bosses_dropping(connection, soul: str) -> list[str]:
+    """Chỉ nối công thức với boss khi tên linh hồn khớp nguyên cụm trong vật phẩm rơi."""
+    if not soul:
+        return []
+    statement = select(facts.c.data["name"].astext, facts.c.data["item_drops"].astext).where(
+        facts.c.table_name == "bosses").order_by(facts.c.entity_id)
+    return [name for name, drops in connection.execute(statement)
+            if name and drops and contains_name(normalize(drops), normalize(soul))]
+
+
 def get_facts(connection, keys):
     """Dòng facts theo danh sách (table_name, entity_id), giữ thứ tự của keys; bỏ khóa không có facts."""
     keys = list(dict.fromkeys(keys))
@@ -169,8 +200,8 @@ def search_entity_names(connection, name, table_name=None, limit=5, min_score=0.
 def search_chunks_text(connection, query, limit, table_name=None, exclude_tables=()):
     """Tìm từ khóa bằng full-text PostgreSQL trên chunks.text (kèm facts).
 
-    Các từ nối bằng OR để câu dài vẫn có kết quả. Thứ tự: chunk chứa đúng cụm từ liền nhau, rồi chunk
-    chứa đủ mọi từ, rồi theo ts_rank_cd; để chunk lặp một từ phổ biến không lấn chunk khớp cả từ hiếm.
+    Ưu tiên đúng cụm từ, đủ mọi từ, rồi cụm hai từ. Giữ thứ tự cũ cho các từ đơn
+    để không làm mất ngữ cảnh của tên riêng trong câu có nhiều từ ngoài từ điển.
     """
     all_terms = func.plainto_tsquery(FTS_CONFIG, query)
     tsquery = cast(func.replace(all_terms.cast(Text), "&", "|"), TSQUERY)
@@ -178,7 +209,14 @@ def search_chunks_text(connection, query, limit, table_name=None, exclude_tables
     phrase = document.op("@@")(func.phraseto_tsquery(FTS_CONFIG, query))  # các từ đứng liền nhau
     complete = document.op("@@")(all_terms)
     rank = func.ts_rank_cd(document, tsquery).label("rank")
-    statement = select(chunks, facts.c.data.label("facts"), rank).outerjoin(facts, and_(
+    order = [phrase.desc(), complete.desc()]
+    words = query.split()
+    if 2 < len(words) <= 12:
+        # Loại cụm chỉ còn một từ sau khi PostgreSQL bỏ stopword (ví dụ "to farm").
+        pairs = [func.phraseto_tsquery(FTS_CONFIG, f"{a} {b}") for a, b in pairwise(words)]
+        adjacent = or_(*(and_(func.numnode(pair) > 1, document.op("@@")(pair)) for pair in pairs))
+        order.append(adjacent.desc())
+    statement = select(chunks, facts.c.data.label("facts"), rank, complete.label("all_terms")).outerjoin(facts, and_(
         chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
     )).where(document.op("@@")(tsquery))
     if table_name:
@@ -186,7 +224,43 @@ def search_chunks_text(connection, query, limit, table_name=None, exclude_tables
     if exclude_tables:
         statement = statement.where(chunks.c.table_name.not_in(exclude_tables))
     return [dict(row) for row in connection.execute(
-        statement.order_by(phrase.desc(), complete.desc(), rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+        statement.order_by(*order, rank.desc(), chunks.c.chunk_id).limit(limit)).mappings()]
+
+
+def find_search_overviews(connection, names: list[str], sections: tuple[str, ...],
+                          table_name: str | None = None) -> list[dict]:
+    """One original passage per title, table and section, excluding upgrade variants."""
+    if not names:
+        return []
+    key = (entities.c.name, chunks.c.table_name, chunks.c.section)
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(func.lower(entities.c.name).in_([name.lower() for name in names]),
+             chunks.c.table_name.not_in(UPGRADE_TABLES), chunks.c.section.in_(sections),
+             chunks.c.source_url != "")
+    if table_name:
+        statement = statement.where(chunks.c.table_name == table_name)
+    # Stable first part of each passage, even if the same title has multiple views.
+    order = [func.coalesce(func.nullif(chunks.c.metadata[field].astext, "").cast(Integer), 0)
+             for field in ("unit_index", "unit_part", "chunk_index")]
+    statement = statement.ext(distinct_on(*key)).order_by(*key, MAIN_ROLE.desc(), *order, chunks.c.chunk_id)
+    return [dict(row) for row in connection.execute(statement).mappings()]
+
+
+def find_base_stats(connection, table_name: str, entity_id: str) -> list[dict]:
+    """Một dòng NG đầu cho đúng đối tượng cha. Giữ tên biến thể trong văn bản nguồn."""
+    variant = chunks.c.metadata["variant"].astext
+    statement = select(chunks, facts.c.data.label("facts")).join(entities, and_(
+        chunks.c.table_name == entities.c.table_name, chunks.c.entity_id == entities.c.entity_id,
+    )).outerjoin(facts, and_(
+        chunks.c.table_name == facts.c.table_name, chunks.c.entity_id == facts.c.entity_id,
+    )).where(entities.c.parent_table == table_name, entities.c.parent_entity_id == entity_id,
+             chunks.c.table_name == f"{table_name}_stats", chunks.c.section == "stats",
+             chunks.c.metadata["ng"].astext == "0").order_by(
+        case((variant.in_(("Main", "Default")), 0), else_=1), variant, chunks.c.chunk_id)
+    return [dict(row) for row in connection.execute(statement.limit(1)).mappings()]
 
 
 def find_entity_chunks(connection, name, table_name=None, section_groups=(), limit=5):
@@ -254,6 +328,21 @@ def list_section_groups(connection, min_chunks=20):
 def list_entity_tables(connection):
     """Các bảng (loại đối tượng) đang có trong database."""
     return list(connection.execute(select(entities.c.table_name).distinct().order_by(entities.c.table_name)).scalars())
+
+
+def evidence_tables(connection: Connection) -> tuple[tuple[str, ...], dict[str, str]]:
+    """A view can be redirected only if all its rows share a searchable canonical table."""
+    statement = select(entities.c.table_name, entities.c.canonical_table,
+                       func.max(entities.c.chunk_count)).group_by(entities.c.table_name, entities.c.canonical_table)
+    targets: dict[str, set[str | None]] = {}
+    searchable = set()
+    for table, canonical, count in connection.execute(statement):
+        targets.setdefault(table, set()).add(canonical)
+        if count:
+            searchable.add(table)
+    aliases = {table: target for table, names in targets.items() if table not in searchable and len(names) == 1
+               for target in names if target in searchable}
+    return tuple(sorted(searchable)), aliases
 
 
 def find_related_entities(connection, name, limit, exclude=()):

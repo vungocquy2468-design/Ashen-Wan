@@ -21,9 +21,8 @@ from pydantic import ValidationError
 from sqlalchemy.engine import Connection
 
 from app.rag.agent.tools import (FINAL_ANSWER, TOOLS, Citation, Evidence, FinalAnswer,
-                                 SourceTranslation, ToolContext, catalog, run_tool)
+                                 SourceTranslation, ToolContext, run_tool, tool_catalog)
 from app.rag.generator import ModelError, Step, call_agent
-from app.storage.postgres.repositories import list_entity_tables, list_section_groups
 from app.telemetry import current_metrics, event, measure
 
 logger = logging.getLogger(__name__)
@@ -46,15 +45,9 @@ def _prompt_template() -> str:
     return PROMPT_PATH.read_text(encoding="utf-8")
 
 
-_catalog: str | None = None
-
-
-def system_prompt(connection: Connection, max_rounds: int) -> str:
-    """Prompt cố định + danh mục đọc từ database một lần mỗi tiến trình (giữ phần đầu prompt ổn định)."""
-    global _catalog
-    if _catalog is None:
-        _catalog = catalog(list_entity_tables(connection), list_section_groups(connection))
-    return _prompt_template().format(max_rounds=max_rounds, catalog=_catalog)
+def agent_setup(connection: Connection, max_rounds: int) -> tuple[str, list[dict]]:
+    available = tool_catalog(connection)
+    return _prompt_template().format(max_rounds=max_rounds, catalog=available.prompt), available.declarations
 
 
 def user_input(question: str, history: Sequence[Mapping[str, str]]) -> Step:
@@ -87,19 +80,30 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
     if metrics := current_metrics():
         metrics.agent_attempts += 1
     started, steps = perf_counter(), []
-    prompt = system_prompt(ctx.connection, max_rounds)
+    prompt, declarations = agent_setup(ctx.connection, max_rounds)
+    if ctx.restart_reason == "no_sources":
+        prompt += ("\nFresh attempt after insufficient evidence. Change lookup strategy. For a named target "
+                   "start with the name alone and omit uncertain filters. For a description use different "
+                   "action or effect terms. Verify each requested part in the new results.")
+    elif ctx.restart_reason == "invalid_citation":
+        prompt += ("\nFresh attempt after citation validation failed. Retrieve each entity's own passage. "
+                   "Copy the exact identifier and a short contiguous quote from that same passage.")
     inputs: list[Step] = [user_input(question, history)]
+    # Scope references to this run. A restart has its own history and evidence.
+    previous: dict[tuple[str, str], str] = {}
     for round_no in range(1, max_rounds + 1):
         last = round_no == max_rounds
         turn_prompt = prompt
         if round_no == 2 and not last:
-            turn_prompt += ("\nThis is turn 2. Review the evidence and stats already returned. Call final_answer "
-                            "now if they cover the question. Use another tool only for a specific missing fact, "
-                            "not to confirm information already present. The third turn remains a reserve.")
+            turn_prompt += (f"\nThis is turn 2. You have {len(ctx.evidence.items)} distinct passages and "
+                            f"{len(ctx.evidence.stats)} stat records. Check each requested part against the "
+                            "actual text, including conditions and both sides of any comparison. Call final_answer "
+                            "now if covered. Otherwise look up only missing facts together now. "
+                            "The next turn allows only final_answer.")
         if metrics := current_metrics():
             metrics.agent_rounds += 1
         with measure("llm_turn", round=round_no):
-            reply = call_agent(turn_prompt, inputs, DECLARATIONS, [FINAL_ANSWER] if last else TOOL_NAMES)
+            reply = call_agent(turn_prompt, inputs, declarations, [FINAL_ANSWER] if last else TOOL_NAMES)
         inputs.extend(reply)
         calls = [step for step in reply if step.get("type") == "function_call"]
         if final := next((call for call in calls if call.get("name") == FINAL_ANSWER), None):
@@ -114,15 +118,24 @@ def run_agent(ctx: ToolContext, question: str, history: Sequence[Mapping[str, st
             _output_error("missing_final_answer", round_no)
             raise ModelError("Last turn must call final_answer")
         rounds_left = max_rounds - round_no
-        for index, call in enumerate(calls):
+        executed = 0
+        for call in calls:
             steps.append(_trace(call))
-            if index < max_calls:
+            arguments = _arguments(call)
+            key = (call["name"], json.dumps(arguments, sort_keys=True))
+            if key in previous:
+                result = {"previous_call_id": previous[key], "hint": "Reuse the earlier evidence for this exact call."}
+            elif executed < max_calls:
+                executed += 1
                 if metrics := current_metrics():
                     metrics.tool_calls += 1
                 # Log only known tool names, never model-supplied arguments.
                 tool_name = call["name"] if call["name"] in TOOL_NAMES else "unknown"
                 with measure("tool", tool=tool_name, round=round_no):
-                    result = run_tool(ctx, call["name"], _arguments(call))
+                    result = run_tool(ctx, call["name"], arguments)
+                ctx.evidence.shorten_ids(result)
+                if result.get("evidence") and "error" not in result:
+                    previous[key] = call["call_id"]
             else:
                 result = {"error": f"Skipped: at most {max_calls} tool calls per turn"}
             inputs.append(function_result(call, {**result, "turns_left": rounds_left}))

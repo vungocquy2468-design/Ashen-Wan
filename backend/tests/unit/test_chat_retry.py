@@ -16,7 +16,8 @@ CHUNK = {"chunk_id": "retry-claymore", "table_name": "weapons", "entity_id": "cl
          "entity_name": "Claymore", "source_url": "https://example.com/claymore",
          "text": "Claymore deals 255 physical damage."}
 ANSWER = {"status": "answer", "answer": "Claymore gây 255 sát thương vật lý [1].",
-          "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "255 physical damage"}]}
+          "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "255 physical damage",
+                         "text_vi": "Claymore gây 255 sát thương vật lý."}]}
 
 
 @pytest.fixture
@@ -42,17 +43,19 @@ def install(monkeypatch, finals, *, rounds=3):
     return contexts, calls
 
 
-@pytest.mark.parametrize("failed", [
-    {"status": "insufficient", "answer": "unsupported private claim"},
-    {"status": "answer", "answer": "unsupported private claim"},
-    {"status": "answer", "answer": "unsupported private claim [1]",
-     "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "999 physical damage"}]},
-    {**ANSWER, "answer": "https://example.com/removed"},
+@pytest.mark.parametrize("failed,reason", [
+    ({"status": "insufficient", "answer": "unsupported private claim"}, "no_sources"),
+    ({"status": "answer", "answer": "unsupported private claim"}, "invalid_citation"),
+    ({"status": "answer", "answer": "unsupported private claim [1]",
+      "citations": [{"chunk_id": CHUNK["chunk_id"], "quote": "999 physical damage"}]}, "invalid_citation"),
+    ({**ANSWER, "answer": "https://example.com/removed"}, "no_sources"),
 ])
-def test_restarts_once_with_fresh_evidence_and_returns_only_checked_second_answer(setup, monkeypatch, failed):
+def test_restarts_once_with_fresh_evidence_and_returns_only_checked_second_answer(setup, monkeypatch, failed, reason):
     contexts, calls = install(monkeypatch, iter([failed, ANSWER]))
     response = chat_service.answer_question(None, None, "Claymore?", history=[{"question": "Q", "answer": "A"}])
     assert len(calls) == 2 and contexts[0] is not contexts[1]
+    assert contexts[0].restart_reason is None
+    assert contexts[1].restart_reason == reason
     assert calls[0] == calls[1] == ("Claymore?", [{"question": "Q", "answer": "A"}], 3, 4)
     assert response.answer == ANSWER["answer"] and len(response.sources) == 1
     assert response.requests == 6 and response.steps == ["search(...)", "search(...)"]
@@ -121,12 +124,36 @@ def test_failed_second_answer_is_not_cached(setup, monkeypatch):
     assert values == {} and len(calls) == 4
 
 
+def test_referenced_missing_quote_fails_closed_with_only_one_restart(setup, monkeypatch):
+    broken = {**ANSWER, "answer": "Claymore 255 [1]. private assertion [2].",
+              "citations": [*ANSWER["citations"], {"chunk_id": CHUNK["chunk_id"], "quote": "bad quote"}]}
+    contexts, calls = install(monkeypatch, iter([broken, broken]))
+    response = chat_service.answer_question(None, None, "Claymore?")
+    assert response.requests == 6 and len(calls) == 2 and contexts[1].restart_reason == "invalid_citation"
+    assert response.unverified and response.needs_clarification and not response.sources
+    assert "private" not in response.model_dump_json()
+    setup.assert_not_called()
+
+
+@pytest.mark.parametrize("answer", [
+    {**ANSWER, "answer": "Claymore 255 [1]. Cần 99 STR."},
+    {**ANSWER, "answer": "Claymore 255."},
+    {**ANSWER, "citations": [{**ANSWER["citations"][0], "text_vi": CHUNK["text"]}]},
+])
+def test_quality_warnings_disable_cache_without_extra_turns(setup, monkeypatch, answer):
+    _, calls = install(monkeypatch, iter([answer]), rounds=2)
+    response = chat_service.answer_question(None, None, "Claymore?")
+    assert response.requests == 2 and len(calls) == 1 and response.warnings
+    assert not chat_cache.cacheable(response)
+
+
 def test_real_agent_loop_keeps_three_rounds_per_attempt_and_accumulates_total_metrics(setup, monkeypatch):
-    monkeypatch.setattr(loop, "system_prompt", lambda connection, rounds: "unchanged prompt")
-    requests, contexts = [], []
+    monkeypatch.setattr(loop, "agent_setup", lambda connection, rounds: ("unchanged prompt", loop.DECLARATIONS))
+    requests, contexts, prompts = [], [], []
     finals = iter([{"status": "insufficient", "answer": "No evidence."}, ANSWER])
 
     def call_agent(prompt, inputs, declarations, allowed):
+        prompts.append(prompt)
         requests.append((list(inputs), list(allowed)))
         current_metrics().http_requests += 1
         turn = (len(requests) - 1) % 3 + 1
@@ -151,6 +178,8 @@ def test_real_agent_loop_keeps_three_rounds_per_attempt_and_accumulates_total_me
         assert metrics.tool_calls == 4
     assert len(requests[0][0]) == len(requests[3][0]) == 1
     assert requests[0][0] == requests[3][0]
+    assert prompts[0] == "unchanged prompt" and "Change lookup strategy" in prompts[3]
+    assert "Claymore" not in prompts[3] and "No evidence." not in prompts[3]
     assert requests[2][1] == requests[5][1] == ["final_answer"]
     assert contexts[0] is contexts[1] and contexts[2] is contexts[3] and contexts[0] is not contexts[2]
     assert response.answer == ANSWER["answer"]

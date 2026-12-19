@@ -11,7 +11,7 @@ from app.ingest.media import approve_image, collect_image, image_candidates, loa
 def main() -> None:
     repository = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', type=Path, default=repository / 'data/categories_vs1')
+    parser.add_argument('--data-dir', type=Path, default=repository / 'data/categories_vs2')
     parser.add_argument('--media-dir', type=Path, default=repository / 'data/media')
     commands = parser.add_subparsers(dest='command', required=True)
     for command in ('list', 'download'):

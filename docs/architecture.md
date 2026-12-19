@@ -36,8 +36,14 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 | 2 | Khi nào trả lời, trả lời thế nào, trích nguồn nào, hiện dòng chỉ số nào | OpenAI (công cụ `final_answer`) | **Agent** |
 | 3 | Vòng lặp: gửi lượt, chạy công cụ, gửi kết quả lại, giữ ngân sách 3 lượt | `agent/loop.py` | Code — không chọn thay agent |
 | 4 | Công cụ: search, find_entity, get_entity, get_variant, rank, related | `agent/tools.py` → `storage/` | Code — chỉ chạy khi agent gọi |
-| 5 | Đối chiếu trích dẫn với bằng chứng, bỏ trích dẫn sai, dựng bảng chỉ số từ `facts` | `agent/answer.py` | Code — kiểm, không viết thêm |
+| 5 | Khôi phục mã nguồn, kiểm đoạn trích và nguồn từng bên, cảnh báo số liệu chưa khớp, lấy chỉ số từ `facts` | `agent/answer.py`, `agent/numbers.py` | Code |
 | 6 | Gọi OpenAI (function calling, một retry HTTP) | `generator.py` | Code |
+
+Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
+
+Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/localized.py) trong cùng lời gọi. Chỉ mục từ vựng tạo trong RAM khi gặp truy vấn có từ gợi ý, dùng chung theo engine PostgreSQL. Chỉ mục giữ mã đoạn, siêu dữ liệu và mã băm. Mỗi lần dùng, hệ thống đọc lại đoạn thật từ PostgreSQL và kiểm tra nguồn, tên, bảng và nội dung. Sau khi nhập lại dữ liệu, tạo lại backend để nạp chỉ mục mới. Không cần ghi thêm vào VS2 hoặc Qdrant.
+
+[Chỉ mục mô tả](../backend/app/rag/agent/descriptions.py) so khớp các dấu hiệu trong cùng đoạn, gồm HP, FP và điều kiện kích hoạt. Có thể ghép đoạn nhận diện với công dụng hoặc nơi lấy của cùng đối tượng trong cùng bảng. Agent vẫn chọn công cụ và phải kiểm chứng bằng văn bản nguồn.
 
 `GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
@@ -48,6 +54,10 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 lần điều phối OpenAI**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`). Retry/fallback có thể gửi nhiều HTTP trong cùng lượt.
 
 Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả lời; lượt 3 dự phòng. Cấu hình và vòng lặp đều chặn quá 3 lượt. `requests` đếm lượt điều phối, chưa cộng riêng HTTP request khi retry. `find_entity` kèm bằng chứng tối đa 3 ứng viên, ưu tiên tên chính xác; `get_entity` kèm chỉ số gốc và xử lý tên gần đúng khi cần; `search(read_sections=[...])` đọc thêm ngữ cảnh ngay trong cùng công cụ (một chunk mỗi nhóm, tối đa 3 nhóm × 3 đối tượng).
+
+Trong một lần chạy, nếu cùng công cụ và cùng bộ tham số đã trả bằng chứng, vòng lặp trả `previous_call_id` để dùng lại kết quả trong lịch sử. Mỗi lời gọi vẫn có một phản hồi. Bắt đầu lại sẽ xóa các tham chiếu đó. Lượt 2 nhận số đoạn và số bản ghi chỉ số riêng biệt để đối chiếu từng yêu cầu trước khi tra thêm.
+
+`tool_catalog()` đọc `entities.chunk_count` và `canonical_table` theo từng engine PostgreSQL. Ba công cụ `search`, `get_entity`, `find_entity` dùng chung danh sách bảng có đoạn nguồn trong prompt và schema. Với bảng phụ không có đoạn riêng, backend chỉ chuyển khi mọi dòng trỏ về cùng một bảng có nội dung. Tên bảng lạ gây lỗi tham số trong công cụ, không tự mở rộng tìm kiếm.
 
 Khi dựng đáp án, `agent/answer.py` đổi ký hiệu chứa mã chunk SHA-256 sang số nguồn ngắn `[1]`, `[2]` sau khi kiểm trích dẫn; mã không được xác minh bị bỏ. Vì vậy web nhận phần chữ đã chuẩn hóa và tiếp tục dùng danh sách nguồn hiện có, không cần một lượt OpenAI sửa định dạng.
 
@@ -75,7 +85,7 @@ Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
    ▼
 Kiểm trích dẫn (code, 0 request)
    đoạn trích phải có nguyên văn trong chunk được trích ─ sai thì bỏ, đánh số lại [n]
-   không còn nguồn nào ─► "Không xác minh được nguồn" (unverified=true)
+   thiếu nguồn bắt buộc ─► "Không xác minh được nguồn" (unverified=true)
    bảng chỉ số: chỉ các stat_id agent chọn, số đọc từ facts
    │
    ▼
@@ -115,7 +125,7 @@ flowchart LR
     subgraph data["Lưu trữ — Docker"]
         direction TB
         pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage")]
-        qd[("Qdrant 1.20 · :26333<br/>34.676 vector 1.024 chiều")]
+        qd[("Qdrant 1.20 · :26333<br/>34.747 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end
 
@@ -248,7 +258,7 @@ Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#việc-cò
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 80, "curve": "basis"}}}%%
 flowchart LR
-    subgraph src["data/categories_vs1"]
+    subgraph src["data/categories_vs2"]
         direction TB
         cat[/"39 CSV theo loại<br/>weapons.csv · armor.csv · npcs.csv …"/]
         ents[/"rag_entities.csv"/]
@@ -261,15 +271,15 @@ flowchart LR
 
     subgraph pg["PostgreSQL"]
         direction TB
-        t_ent[("entities<br/>27.253")]
-        t_fact[("facts<br/>27.253")]
-        t_chunk[("chunks<br/>34.676")]
-        t_rel[("relations<br/>26.197")]
+        t_ent[("entities<br/>27.314")]
+        t_fact[("facts<br/>27.314")]
+        t_chunk[("chunks<br/>34.747")]
+        t_rel[("relations<br/>26.258")]
     end
 
     index["Tạo vector<br/>bỏ qua đoạn văn<br/>không đổi"]
     qwen["Qwen3-Embedding-0.6B<br/>1.024 chiều"]
-    qd[("Qdrant<br/>ashen_chunks_qwen3_v1")]
+    qd[("Qdrant<br/>ashen_chunks_qwen3_v2")]
 
     src --> validate
     validate -->|"make validate-data"| validate_ok(["chỉ kiểm, không ghi"])
@@ -318,7 +328,7 @@ sequenceDiagram
     rect rgb(252, 231, 243)
         L->>G: Lượt 2: gửi lại các step + kết quả công cụ — request 2
         Note over G: AGENT quyết: đủ bằng chứng, gọi final_answer
-        G-->>L: final_answer: câu trả lời, trích dẫn, stat_ids, source_translations
+        G-->>L: final_answer: câu trả lời, trích dẫn kèm bản dịch, stat_ids
     end
     L-->>S: Câu trả lời cuối, bằng chứng, số request, các bước
     S->>S: Đối chiếu đoạn trích, đánh số lại [n], dựng bảng chỉ số
@@ -338,11 +348,12 @@ Agent tự viết chuỗi `query` (tiếng Anh, từ nên có trong dữ liệu)
 %%{init: {"flowchart": {"nodeSpacing": 45, "rankSpacing": 60, "curve": "basis"}}}%%
 flowchart TD
     call(["search: query, mode, table, include_upgrades, limit<br/>do agent gọi"]):::agent --> m{"mode"}
-    m -- "keyword / hybrid" --> fts["Full-text PostgreSQL<br/>to_tsvector english + index GIN<br/>các từ nối OR, chunk đủ mọi từ đứng trước"]
+    m -- "keyword / hybrid" --> fts["Full-text PostgreSQL<br/>to_tsvector english + index GIN<br/>OR, ưu tiên cụm đầy đủ, đủ từ rồi cặp từ"]
     m -- "semantic / hybrid" --> vec["Qdrant: nhúng chuỗi agent viết<br/>Qwen3-Embedding"]
     fts --> rrf["Gộp thứ hạng RRF, k = 60"]
     vec --> rrf
-    rrf --> out(["≤ 8 chunk: preview 400 ký tự<br/>source_text ≤ 8.000 ký tự, một lần/chunk<br/>chunk_id · stat_id"])
+    rrf --> effects["effect khớp đủ từ: ưu tiên các URL khác nhau"]
+    effects --> out(["≤ 8 chunk chính + ≤ 9 chunk ngữ cảnh<br/>preview 400 ký tự<br/>source_text ≤ 8.000 ký tự, một lần/chunk<br/>chunk_id · stat_id"])
     note["Mặc định bỏ ~22.000 dòng nâng cấp<br/>include_upgrades=true để lấy"]:::muted -.-> fts
     note -.-> vec
 
@@ -351,7 +362,7 @@ flowchart TD
     classDef muted fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
 ```
 
-Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể không đo ở đây vì agent dùng `get_variant` cho chúng.
+Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể có trong bộ kiểm, nhưng khi chat agent có thể chọn `get_variant`. Xem thêm [kiểm tra câu hỏi gameplay](chat-evaluation.md#kiểm-tra-tìm-kiếm-gameplay).
 
 ---
 
@@ -385,9 +396,9 @@ flowchart TD
 | `find_entity` | Không chắc tên: tên ngắn ("Cornyx"), gõ sai ("Claymor") | Tên + bảng + điểm (pg_trgm), bằng chứng/chỉ số của tối đa 3 ứng viên; agent lựa chọn |
 | `get_entity` | Đọc thông tin một đối tượng, lọc nhóm section (location, lore, dialogue…) | Chunk của đối tượng |
 | `get_variant` | Chỉ số vũ khí/khiên theo cấp, infusion | Đúng biến thể (không có thì rỗng) + các cấp có thật |
-| `rank` | "Mạnh nhất", "top N" | Top biến thể theo một chỉ số |
+| `rank` | Xếp hạng vũ khí hoặc khiên cùng cấp, cùng infusion | Top biến thể theo một chỉ số |
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
-| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn, stat_ids, source_translations (toàn văn dịch tiếng Việt) |
+| `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn kèm text_vi (toàn văn dịch tiếng Việt), stat_ids |
 
 Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](decisions.md#chat-agentic-rag-một-agent).
 
@@ -395,7 +406,7 @@ Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc t�
 
 ## 7. Kiểm trích dẫn
 
-Server kiểm nguồn và nội dung sau mỗi lần chạy; agent vẫn tự chọn công cụ/chuỗi tìm kiếm. Nếu thiếu thông tin hoặc nguồn hợp lệ, service khởi động một agent run mới từ lượt 1 đúng một lần, cùng câu hỏi/history gốc và context bằng chứng mới. Hai lần vẫn thiếu thì chỉ trả thông báo cố định và đề nghị làm rõ; không hiển thị đáp án model chưa kiểm. Mỗi lần tối đa ba lượt, tổng tối đa sáu lượt; prompt giữ nguyên.
+Server kiểm nguồn và nội dung sau mỗi lần chạy; agent vẫn tự chọn công cụ/chuỗi tìm kiếm. Nếu thiếu thông tin hoặc nguồn hợp lệ, service khởi động một agent run mới từ lượt 1 đúng một lần, cùng câu hỏi/history gốc và context bằng chứng mới. Hai lần vẫn thiếu thì chỉ trả thông báo cố định và đề nghị làm rõ; không hiển thị đáp án model chưa kiểm. Mỗi lần tối đa ba lượt, tổng tối đa sáu lượt. Lần hai thêm hướng dẫn theo loại lỗi thiếu nguồn hoặc trích dẫn sai, giữ nguyên giới hạn và lịch sử người chơi.
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 60, "rankSpacing": 55, "curve": "basis"}}}%%
@@ -406,7 +417,7 @@ flowchart TD
     status -- "clarify" --> ask["Trả câu hỏi lại"]:::warn
     status -- "insufficient" --> retry{"Đã bắt đầu lại<br/>một lần chưa?"}
     status -- "answer" --> each["Từng trích dẫn: chunk_id có trong bằng chứng<br/>công cụ đã trả, mỗi phần của đoạn trích có<br/>nguyên văn trong chunk hoặc dòng chỉ số"]
-    each --> any{"Còn trích dẫn<br/>hợp lệ?"}
+    each --> any{"Đủ nguồn hợp lệ cho các dấu trích<br/>và từng bên so sánh đã khai báo?"}
     any -- "Không" --> refuse2["Không xác minh được nguồn<br/>unverified=true<br/>+ cảnh báo số trích dẫn bị bỏ"]:::warn
     refuse2 --> retry
     any -- "Có" --> fmt["Bỏ ký hiệu của trích dẫn sai, đánh số lại<br/>xóa URL trong chữ, URL nguồn lấy từ DB<br/>bảng chỉ số: stat_ids agent chọn, số từ facts"]
@@ -490,7 +501,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.253 (39 loại bảng), facts 27.253, chunks 34.676, relations 26.197; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
+Số dòng hiện có: entities 27.314 (39 loại bảng), facts 27.314, chunks 34.747, relations 26.258; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
 
 ---
 

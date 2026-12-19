@@ -35,6 +35,9 @@ def test_names_require_word_boundaries():
     "Lothric Knight Sword Heavy +9 và +10",
     "Lothric Knight Sword Heavy Sharp +10",
     "Claymore và Longsword Heavy +10",
+    "Claymore Heavy +9 và Longsword Heavy +10",
+    "Claymore Sharp +10 và Longsword Heavy +10",
+    "Claymore +10 và Longsword Heavy +10",
 ])
 def test_ambiguous_constraints_are_not_silently_guessed(query):
     assert parse_query(query, ["Lothric Knight Sword", "Claymore", "Longsword"]).warnings
@@ -42,3 +45,9 @@ def test_ambiguous_constraints_are_not_silently_guessed(query):
 
 def test_unsupported_level_is_preserved_for_exact_lookup():
     assert parse_query("Claymore Heavy +100", ["Claymore"]).level == "+100"
+
+
+def test_each_target_has_the_same_explicit_constraints():
+    result = parse_query("Claymore Heavy +10 vs Longsword Heavy +10", ["Claymore", "Longsword"])
+    assert set(result.names) == {"Claymore", "Longsword"}
+    assert (result.infusion, result.level, result.warnings) == ("Heavy", "+10", ())

@@ -38,7 +38,7 @@
   {"id": "C68", "group": "natural", "query": "Câu chuyện Fallen Knight kể gì về những hiệp sĩ tan rã và bỏ chạy?", "expect": "answer", "entities": ["Fallen Knight", "Fallen Knight Armor", "Fallen Knight Set", "Fallen Knight Helm", "Fallen Knight Gauntlets", "Fallen Knight Trousers"]},
   {"id": "C70", "group": "natural", "query": "Tại sao chiếc khiên của Hawkwood lại là dấu hiệu cho sự thất bại của anh ta?", "expect": "answer", "entities": ["Hawkwood the Deserter"]},
   {"id": "C72", "group": "natural", "query": "Câu chuyện của Alva, Seeker of the Spurned, gần Ringed Inner Wall là gì?", "expect": "answer", "entities": ["Seeker of the Spurned", "Alva, Seeker of the Spurned"]},
-  {"id": "C26", "group": "natural", "query": "Coiled Sword dùng ở đâu và có công dụng gì?", "expect": "answer", "entities": ["Iudex Gundyr", "Cemetery of Ash"]},
+  {"id": "C26", "group": "natural", "query": "Coiled Sword dùng ở đâu và có công dụng gì?", "expect": "answer", "entities": ["Coiled Sword"]},
   {"id": "A01", "group": "agentic", "query": "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?", "expect": "answer", "entities": ["Claymore", "Lothric Knight Sword"], "expect_all_entities": true, "contains": ["255", "190"], "mode": "agentic", "expect_stats": true},
   {"id": "A02", "group": "agentic", "query": "Vũ khí Heavy +10 nào mạnh nhất?", "expect": "answer", "entities": ["Great Mace"], "contains": ["Great Mace", "320"], "mode": "agentic", "expect_stats": true},
   {"id": "A03", "group": "agentic", "query": "Linh hồn boss nào dùng để tạo Moonlight Greatsword và boss đó ở đâu?", "expect": "answer", "entities": ["Moonlight Greatsword", "Oceiros, The Consumed King"], "expect_all_entities": true, "contains": ["Oceiros"], "mode": "agentic"},

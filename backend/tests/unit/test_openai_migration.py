@@ -132,7 +132,7 @@ def test_judge_uses_structured_responses_without_editing_prompt(provider):
 
 def test_native_call_outputs_and_reasoning_are_replayed(provider, monkeypatch):
     install, requests = provider
-    monkeypatch.setattr(loop, "system_prompt", lambda connection, count: "Unchanged prompt")
+    monkeypatch.setattr(loop, "agent_setup", lambda connection, count: ("Unchanged prompt", loop.DECLARATIONS))
     runner = Mock(return_value={"found": True})
     monkeypatch.setattr(loop, "run_tool", runner)
     reasoning = {"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "opaque"}
@@ -147,7 +147,7 @@ def test_native_call_outputs_and_reasoning_are_replayed(provider, monkeypatch):
 
 def test_last_turn_is_enforced_locally_without_executing_another_lookup(provider, monkeypatch):
     install, requests = provider
-    monkeypatch.setattr(loop, "system_prompt", lambda connection, count: "Prompt")
+    monkeypatch.setattr(loop, "agent_setup", lambda connection, count: ("Prompt", loop.DECLARATIONS))
     runner = Mock(return_value={"found": True})
     monkeypatch.setattr(loop, "run_tool", runner)
     install(lambda request: httpx.Response(200, json=completed([call("search", {"query": "x y"})])))

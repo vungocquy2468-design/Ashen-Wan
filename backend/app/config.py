@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     embedding_dimensions: int = Field(default=1024, ge=1)
     embedding_max_tokens: int = Field(default=2048, ge=128, le=32768)
     embedding_batch_size: int = Field(default=16, ge=1, le=64)
-    qdrant_collection: str = "ashen_chunks_qwen3_v1"
+    qdrant_collection: str = "ashen_chunks_qwen3_v2"
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
     google_redirect_uri: str = ""

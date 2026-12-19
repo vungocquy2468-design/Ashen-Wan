@@ -22,6 +22,7 @@
 
 # Dataset được mount riêng, không đưa vào image.
 data
+data.tgz
 models
 docs
 suu-tap

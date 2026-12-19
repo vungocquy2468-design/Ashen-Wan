@@ -6,9 +6,24 @@ Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
-Báo cáo make evaluate-chat ghi results, steps, requests và agent_requests.by_rounds. Hiện có 44 ca; mỗi ca chỉ chạy một lần, retry HTTP nằm trong lượt lỗi (một lần tối đa), không có model dự phòng. JUDGE=1 thêm một lượt chấm offline có usage riêng; cần tính phí token cả phần chấm. Không suy HTTP thực từ số lượt agent.
+Báo cáo `make evaluate-chat` ghi `results`, `steps`, `requests` và `agent_requests.by_rounds`. Bộ mặc định có 44 ca. Mỗi ca gọi service một lần, agent có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP nằm trong lượt lỗi. `JUDGE=1` thêm một lượt chấm có usage riêng cho từng đáp án có nguồn. Không suy số HTTP request thực từ số lượt agent. Điểm `pass` giữ tiêu chí gốc. `pass_with_alternatives` tính thêm những trường hợp có nguồn tương đương đã duyệt, liệt kê trong `equivalent_only`.
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
+
+<a id="data-quality"></a>
+
+## Kiểm tra dữ liệu local
+
+Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `ds3_rag`, mặc định tại `../Scraping/Scraping-ds3/.venv`. Có thể truyền `SCRAPER_DIR` hoặc `QUALITY_PYTHON`. Khi dựng hoặc đối chiếu v2, cần `data/archive/categories_vs1.zip`, `data/media/entity_images.csv` và nguồn bổ sung trong `data/quality_sources`. Script kiểm SHA-256 toàn bộ ZIP trước khi giải nén vào thư mục tạm. Giữ nguyên bản ZIP gốc vì nén lại có thể làm đổi hash. Các lệnh nhập, lập chỉ mục, tra cứu và thu ảnh chỉ dùng v2.
+
+| Lệnh | Tác dụng |
+| --- | --- |
+| `make data-audit` | Đếm đoạn trùng, nhiễu, trang lỗi, chỉ số trống và quan hệ chưa nối trong v2 và so sánh với v1 nếu có ZIP. Khi có `Scraping-ds3/data/raw`, đối chiếu ô HP, Poise, Souls trống của bản mới nhất theo URL, biến thể và NG. |
+| `make data-clean` | Dùng curl tải trang còn thiếu và bảng sát thương Regulation 1.35 đã ghim SHA-256 vào `quality_sources`, tạo bảng, quan hệ và chunk trong thư mục tạm rồi công bố `categories_vs2`. Khi v2 đã tồn tại, lệnh kiểm tra lại bản đó. |
+| `make data-validate` | Kiểm SHA-256 đầu vào và lore, thứ tự phần tiếp nối, token, chủ sở hữu ảnh, bốn dòng sát thương đã đối chiếu và liên kết Two-handing với Strength, rồi chạy validator nhập liệu bằng Docker. |
+| `make validate-data` | Kiểm tra cấu trúc và hash bằng Docker. |
+
+`make ingest` và `make validate-data` mặc định đọc `categories_vs2`. Với database trống, dùng `make ingest` rồi `make index` với collection mặc định `ashen_chunks_qwen3_v2`. Nếu đang chạy v1, sao lưu trước, kiểm tra v2 trong database và collection riêng rồi chuyển đồng bộ bốn bảng kiến thức và collection, giữ tài khoản và ảnh. Ingest từ chối khi còn ID cũ dư. Đặt lại `QDRANT_COLLECTION` nếu cấu hình cũ ghi đè mặc định, tăng `CHAT_CACHE_VERSION` khi thay dữ liệu rồi tạo lại backend. Khi khôi phục bản v1, dùng đúng database v1 và `ashen_chunks_qwen3_v1`.
 
 ## Mở giao diện chat
 
@@ -37,7 +52,7 @@ Chạy tại **gốc dự án**, nơi có Makefile và docker-compose.yml. Máy 
 Dùng nguyên cấu trúc thư mục:
 
 ```text
-data/categories_vs1/                          ← Bộ CSV nguồn
+data/categories_vs2/                          ← Bộ CSV nguồn
 models/huggingface/                           ← Cache model được tải khi index
 ```
 
@@ -49,7 +64,7 @@ Luồng CPU: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` → `embeddin
 
 ### CPU — mặc định
 
-**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs1/`:
+**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs2/`:
 
 ```powershell
 make build
@@ -93,7 +108,7 @@ Các thành phần trong bảng:
 - **Network:** mạng nội bộ cho container liên lạc. Dự án có `storage` cho backend/database và `app` cho backend/web/bot. Compose tự tạo lại network khi bật dịch vụ.
 - **Volume:** nơi lưu bền, tách khỏi container. Dự án dùng `postgres_data`, `qdrant_data` và `qdrant_snapshots`; xóa các volume này sẽ mất dữ liệu bên trong.
 
-Cột dữ liệu chỉ nói tới PostgreSQL/Qdrant. Redis giữ dữ liệu tạm và không lưu bền khi dừng. CSV nguồn trong `data/categories_vs1/` và cache model trong `models/` vẫn được giữ với cả sáu lệnh.
+Cột dữ liệu chỉ nói tới PostgreSQL/Qdrant. Redis giữ dữ liệu tạm và không lưu bền khi dừng. CSV nguồn trong `data/categories_vs2/` và cache model trong `models/` vẫn được giữ với cả sáu lệnh.
 
 Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `make clean`, build và bật lại theo mục bên dưới. Sau `make reset`, phải tạo bảng, nhập CSV và tạo lại vector như máy mới.
 
@@ -105,8 +120,13 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make migrate` | Tạo/cập nhật cấu trúc bảng theo migration | Cập nhật schema PostgreSQL; không tạo vector |
 | `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
-| `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make evaluate-chat` | Chạy bộ hồi quy `/api/chat` ([chat_cases.json](../backend/tests/fixtures/chat_cases.json)) với OpenAI thật, 42 câu, mỗi câu 1–3 request (báo cáo ghi số request và công cụ agent đã gọi); `ONLY="C26 C33"` chạy riêng vài câu, `ONLY="A01 A02 A03 A04 A05 A06"` chỉ chạy nhóm câu phức; `JUDGE=1` thêm 1 request mỗi câu để OpenAI chấm độ trung thực so với nguồn; trả mã lỗi khi có câu sai | Chỉ đọc PostgreSQL/Qdrant; tốn hạn mức OpenAI |
+| `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm. Dùng `make evaluate SEARCH_TOOL=1 RETRIEVAL_CASES=agent_search_queries.json` cho 10 truy vấn gameplay | Chỉ đọc PostgreSQL/Qdrant; không index lại |
+| `make check-player` | Kiểm [340 câu mô phỏng tình huống chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) và nguồn trong `rag_chunks.csv`. Có thể lọc `GROUP=followup` hoặc `ONLY="P041 P311"` | Đọc CSV local, không gọi OpenAI. Dùng `PLAYER_CASES=challenge_cases.json` để kiểm 200 câu giai đoạn 7 hoặc `PLAYER_CASES=pilot_cases.json` để kiểm cả nguồn tương đương của F043. |
+| `make evaluate-player` | Kiểm CSV rồi đo top 5 của `search` trên 310 câu độc lập. Hỗ trợ `GROUP=farming` hoặc `ONLY="P041 P281"` | Chỉ đọc PostgreSQL và Qdrant local, dùng Qwen, không gọi OpenAI |
+| `make check-holdout` | Đối chiếu [100 câu hồi quy](../backend/tests/fixtures/holdout_cases.json) với VS2. `GROUP=boundary` chọn 10 câu hỏi lại hoặc thiếu dữ liệu. | Đọc CSV local, không gọi OpenAI |
+| `make evaluate-holdout` | Chấm top 5 trên 90 câu có đáp án của bộ H đã dùng để điều chỉnh tìm kiếm. Hỗ trợ `ONLY` và `GROUP`. | PostgreSQL, Qdrant và Qwen local |
+| `make evaluate-player PLAYER_CASES=pilot_cases.json` | Đối chiếu 50 câu giai đoạn 5 với CSV, đo 45 câu có đáp án. Thay `evaluate-player` bằng `check-player` để chỉ kiểm dữ liệu. | Local, không gọi OpenAI |
+| `make evaluate-chat` | Mặc định chạy [44 câu hồi quy](../backend/tests/fixtures/chat_cases.json). `ONLY="C26 C33"` chọn vài ca. `CHAT_CASES=player_cases.json` đổi sang bộ 340 câu, nên giới hạn bằng `ONLY`. `JUDGE=1` chấm thêm từng đáp án có nguồn | Gọi OpenAI thật, tốn hạn mức |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |
@@ -165,7 +185,7 @@ make backend-gpu
 
 **Khả thi:** tạo vector dữ liệu bằng GPU và embedding câu hỏi bằng CPU vẫn tìm kiếm được trong cùng collection. Đây là quy trình kết hợp dành cho máy của author.
 
-**Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs1/`, chạy tại gốc dự án theo đúng thứ tự:
+**Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs2/`, chạy tại gốc dự án theo đúng thứ tự:
 
 ```powershell
 make build
@@ -354,7 +374,7 @@ make backend
 
 ### Xóa dữ liệu và nạp lại từ đầu
 
-**`make reset` xóa vĩnh viễn dữ liệu PostgreSQL, vector/snapshot Qdrant cùng container, network và image của các service.** Redis được dừng nên dữ liệu tạm cũng mất. CSV trong `data/categories_vs1/` và cache model trong `models/` được giữ lại.
+**`make reset` xóa vĩnh viễn dữ liệu PostgreSQL, vector/snapshot Qdrant cùng container, network và image của các service.** Redis được dừng nên dữ liệu tạm cũng mất. CSV trong `data/categories_vs2/` và cache model trong `models/` được giữ lại.
 
 Docker Engine phải đang chạy. Tại gốc dự án, chạy lần lượt:
 
@@ -378,7 +398,7 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | Không tìm thấy Makefile/Compose | Chạy tại gốc dự án |
 | Không kết nối Docker Engine | Bật Docker Desktop, chờ engine sẵn sàng |
 | Chưa có image | Chạy make build |
-| Không tìm thấy CSV | Kiểm tra data/categories_vs1/ và _reports/source_manifest.csv |
+| Không tìm thấy CSV | Kiểm tra data/categories_vs2/ và _reports/source_manifest.csv |
 | Chưa có bảng | Chạy make migrate trước make ingest |
 | Thiếu model/collection | Chạy make index sau khi nạp PostgreSQL |
 | `/api/chat` trả 429 | Kiểm tra Limits/credit của đúng OpenAI project. Rate limit tạm thời chỉ retry HTTP một lần theo Retry-After nếu còn deadline; hết credit không retry. Dùng ONLY khi đánh giá để kiểm soát phí, không suy quota từ số lượt agent. |

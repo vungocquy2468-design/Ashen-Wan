@@ -1,5 +1,5 @@
 [
-  {"query": "Coiled Sword dùng ở đâu và có công dụng gì?", "group": "chat_regression", "expected_entities": ["Iudex Gundyr", "Coiled Sword Fragment"]},
+  {"query": "Coiled Sword dùng ở đâu và có công dụng gì?", "group": "chat_regression", "expected_entities": ["Coiled Sword"], "require_source": true},
   {"query": "Rosaria có thể làm gì cho người chơi phân bổ gì ấy nhỉ", "group": "chat_regression", "expected_entities": ["Rosaria, Mother of Rebirth"]},
   {"query": "bà Rosaria đổi chỉ số được không?", "group": "chat_regression", "expected_entities": ["Rosaria, Mother of Rebirth"]},
   {"query": "Karla có thể giúp người chơi học những loại phép nào?", "group": "chat_regression", "expected_entities": ["Karla"]},

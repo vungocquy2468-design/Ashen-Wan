@@ -32,6 +32,10 @@ Giới hạn trong compose là backend 4 GB, Qdrant 1 GB, PostgreSQL 768 MB, Cad
 
 Dung lượng: image backend (có torch) vài GB, model 1,2 GB, media 0,3 GB, mỗi bản sao lưu khoảng 0,2 GB (giữ 7 bản).
 
+## Dữ liệu trên VPS đang hoạt động
+
+Backend dùng collection `ashen_chunks_qwen3_v2` với 34.747 vector. Trước khi đổi phiên bản, kiểm tra cấu hình thực tế, sao lưu PostgreSQL và Qdrant ngay trên VPS. `make restore` thay cả dữ liệu tài khoản nên chỉ dùng bản từ máy local khi cài mới hoặc khi chủ đích khôi phục toàn bộ. Với VPS đang có người dùng, chỉ chuyển các bảng kiến thức và collection tương ứng như [hướng dẫn dữ liệu](makefile.md#data-quality). Bản sao lưu database không chứa CSV, ZIP gốc, nguồn bổ sung hay ảnh.
+
 ## 1. Chuẩn bị ngoài VPS
 
 - Khóa SSH: `ssh-keygen -t ed25519 -f ~/.ssh/ashen-wan-prod`.

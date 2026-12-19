@@ -7,7 +7,7 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 | Thành phần | Cấu hình |
 | --- | --- |
 | Model | [Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), Apache 2.0, revision `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` |
-| Vector | 1.024 chiều, chuẩn hóa, Cosine; collection `ashen_chunks_qwen3_v1` |
+| Vector | 1.024 chiều, chuẩn hóa, Cosine, `ashen_chunks_qwen3_v2` ở local và trên VPS |
 | Câu hỏi | Instruction tiếng Anh về truy hồi đoạn văn Dark Souls III; văn bản tài liệu không thêm instruction |
 | Giới hạn | 2.048 token theo tokenizer Qwen, tính cả instruction; vượt thì báo lỗi, không cắt âm thầm |
 | Batch | CPU 16, GPU của author 4; đọc PostgreSQL/upsert tối đa 64 |
@@ -19,31 +19,46 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 - Index bỏ qua chunk có hash/embedding_id không đổi, ngắt giữa chừng thì chạy lại để tiếp tục. Vector lỗi thời (văn bản đã đổi) bị bỏ qua khi tìm. Chưa có đồng bộ xóa point hay transaction chung PostgreSQL–Qdrant.
 - **CPU mặc định, GPU tùy chọn** (`docker-compose.gpu.yml`, lệnh `-gpu`): máy không có NVIDIA vẫn chạy được. Đổi thiết bị không đổi embedding_id nên không phải index lại.
 
+### Làm sạch dữ liệu
+
+Dùng `categories_vs2` làm mặc định cho nhập liệu, tra cứu và danh mục ảnh. Lưu bản gốc tại `data/archive/categories_vs1.zip` ngoài Git để kiểm chứng lore và dựng lại v2. Công cụ kiểm SHA-256 trước khi giải nén tạm nên không cần giữ cây CSV v1. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data-format.md).
+
+V2 bổ sung bốn dòng sát thương sau khi [đối chiếu](data-format.md#dữ-liệu-v2-và-kiểm-tra-lore) dữ liệu Regulation 1.35 với SoulsPlanner. Validator kiểm năm loại sát thương, hash bảng nguồn, báo cáo đối chiếu và liên kết Two-handing tới Strength. Giữ cảnh báo nguồn Two-handing để tránh tạo liên kết tự trỏ.
+
 ## Tra cứu `GET /api/search`
 
 Pipeline quy tắc ở `retriever.py`, không gọi LLM; chat không dùng pipeline này.
 
 - Câu có cấp +N/infusion rõ ràng lấy đúng biến thể từ PostgreSQL; không có biến thể đó thì trả rỗng kèm cảnh báo, **không thay bằng biến thể khác**. Câu khác gộp khớp tên SQL và vector bằng RRF.
 - Từ "dark"/"fire"… chỉ là infusion khi đối tượng có biến thể nâng cấp (`drop_infusion_word`), để "Karla dark sorceries" không bị coi là hỏi bản Dark.
-- Tên gõ sai: `pg_trgm` `strict_word_similarity` ≥ 0,65, chỉ khi câu có cấp/infusion hoặc hỏi chỉ số; hai tên hòa điểm thì không đoán. `word_similarity` chọn sai tên ngắn hơn; index GIN không giúp vì đây là tìm tên bên trong câu.
+- Khi tra chỉ số hoặc nâng cấp, ưu tiên một tên duy nhất khớp sau khi đảo hai chữ liền nhau trong nhóm ứng viên `pg_trgm`. Trường hợp khác dùng `strict_word_similarity` ≥ 0,65, bỏ qua nếu hòa điểm.
+- Chỉ dùng chung bộ lọc nâng cấp khi từng tên đều ghi rõ cùng infusion và cấp. Câu hỏi dịch vụ giữ cả tên đầy đủ và tên gọi tắt của NPC khác. Khi hỏi linh hồn boss để đổi vật phẩm, lấy công thức từ `soul_transposition`, đối chiếu nguyên cụm với `bosses.item_drops` và trả kèm vị trí.
 - Vector loại `weapons_upgrades`/`shields_upgrades` ngay trong filter Qdrant: trước đây 191/200 kết quả là dòng nâng cấp của một vũ khí rồi bị lọc sau top K. Vì vậy không làm BM25 hay reranker.
-- Mốc đo: bộ 40 câu 40/40 ([retrieval-evaluation.json](retrieval-evaluation.json)); bộ mở rộng 46 câu, baseline 31/40 trước các sửa trên ([retrieval-evaluation-extended.json](retrieval-evaluation-extended.json)). `make evaluate SEARCH_TOOL=1` đo công cụ `search` của agent (mức sàn 24/40 và 37/46, không phải tỷ lệ đúng của chat).
+- Trên local v2, `make evaluate` đạt 40/40 và 46/46 cho pipeline `/api/search`. Công cụ `search` của agent đo với `SEARCH_TOOL=1` đạt 24/40 và 40/46 sau giai đoạn 3, so với 24/40 và 38/46 trước đó. Bộ gameplay riêng giữ 10/10.
 
 ## Chat: agentic RAG một agent
 
 Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-turns-and-tools.md](agent-turns-and-tools.md).
 
 - **Agent tự chọn công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`); server không có router, planner hay regex đoán ý. Bản 1 request/câu với router + planner (30/11) đã bỏ vì phải viết quy tắc cho từng dạng câu. Agent sai thì sửa mô tả/hành vi công cụ hoặc `prompts/agent.md`.
-- **Ngân sách:** tối đa 3 lượt mỗi lần chạy, lượt cuối chỉ được gọi `final_answer`. Mục tiêu: lấy bằng chứng ở lượt 1, trả lời ở lượt 2 — nên công cụ trả nhiều bằng chứng một lần (`find_entity` đọc tối đa 3 ứng viên, `search` có `read_sections`).
-- **Bắt đầu lại đúng một lần** (04/12) khi thiếu thông tin hoặc không còn nguồn hợp lệ, tối đa 6 lượt/câu; lần hai vẫn thiếu thì trả thông báo cố định đề nghị làm rõ, không hiện đáp án chưa kiểm. Direct/clarify/lỗi API không bắt đầu lại. [Hợp đồng](chat-restart.md).
-- **Hybrid search thật:** full-text PostgreSQL (`ix_chunks_text_fts`) + vector trên chuỗi agent tự viết, gộp RRF; cụm từ liền nhau xếp trước. Không nhúng nguyên câu hỏi người dùng.
+- **Ngân sách:** tối đa 3 lượt mỗi lần chạy, lượt cuối chỉ được gọi `final_answer`. Mục tiêu: lấy bằng chứng ở lượt 1, trả lời ở lượt 2 — nên công cụ trả nhiều bằng chứng một lần (`find_entity` đọc tối đa 3 ứng viên, `search` có `read_sections`). Lượt 2 đối chiếu từng yêu cầu với các đoạn và dòng chỉ số đã có. Cùng lời gọi đã có bằng chứng chỉ trả tham chiếu trong lần chạy hiện tại để tránh thực thi và truyền lại kết quả trùng.
+- **Bắt đầu lại đúng một lần** (04/12) khi thiếu thông tin hoặc thiếu nguồn bắt buộc, tối đa 6 lượt/câu; lần hai vẫn thiếu thì trả thông báo cố định đề nghị làm rõ, không hiện đáp án chưa kiểm. Direct/clarify/lỗi API không bắt đầu lại. [Hợp đồng](chat-restart.md). Lần sau chỉ nhận hướng dẫn theo loại lỗi để thử cách tra khác hoặc chép lại trích dẫn chính xác, không nhận bằng chứng hay lịch sử công cụ của lần trước.
+- **Hybrid search thật:** full-text PostgreSQL (`ix_chunks_text_fts`) + vector trên chuỗi agent tự viết, gộp RRF. Sau cụm chính xác và đủ từ, ưu tiên cặp từ liền nhau với truy vấn 3–12 từ để cụm ngắn như `farm souls` vẫn nổi bật trong câu dài. Trong các đoạn `effect` khớp đủ từ, ưu tiên mỗi URL một lần để các phiên bản cùng món đồ không chiếm hết kết quả. Khi cần chỉ số, `search` không lọc bảng có thể đọc dòng NG 0 theo khóa cha.
+- **Bổ sung đoạn nguồn trong `search`.** Với kết quả hybrid mặc định có nhiều mục, giữ hai đoạn đầu và thay tối đa hai đoạn phía sau, ưu tiên đoạn trùng. Lấy ngữ cảnh cho tối đa hai tên để ghi chú ngắn có thêm cơ chế, hoặc hai món đổi chung linh hồn có công thức riêng. Giữ giới hạn trả về và bộ lọc bảng. Khi agent yêu cầu `read_sections`, ưu tiên đúng các mục đó.
+- **Tư vấn có nguồn** dùng `search` để lấy phương pháp và điều kiện, chỉ dùng `rank` cho chỉ số vũ khí hoặc khiên đã nâng cấp. Có thể đưa phương án phù hợp kèm giới hạn so sánh. Nếu thiếu giá trị cụ thể hoặc không có phương án đúng điều kiện, giữ cơ chế thiếu nguồn.
+- **So sánh và nâng cấp.** Agent được hướng dẫn tra từng bên trong lượt đầu, đối chiếu cùng điều kiện và gắn từng kết luận với nguồn tương ứng. Nếu tên không có dòng nâng cấp, `get_variant` chỉ đọc thêm cho ứng viên vũ khí hoặc khiên đạt điểm khớp từ 0,75 và hơn tên khác ít nhất 0,1. Đây là ngưỡng thử nghiệm để hạn chế đoán nhầm tên. Công cụ ghi rõ ứng viên, giữ nguyên cấp và hệ, trả rỗng nếu không khớp.
 - **`find_entity_chunks` chia đều theo nhóm trước khi cắt `limit`:** nhiều section thì nhóm theo section (theo thứ tự agent yêu cầu); không hoặc một section thì nhóm theo bảng, để `bosses_stats` (souls/HP) không bị 11 section của `bosses` che mất (07/12, câu "Pontiff Sulyvahn rơi ra bao nhiêu souls"). Dòng chỉ số xếp theo NG rồi variant.
-- **Kiểm trích dẫn nguyên văn:** mỗi citation có `chunk_id` + `quote`, code kiểm quote có trong chunk hoặc dòng chỉ số. Không chấm bằng LLM trong API (tốn thêm request, model tự chấm mình kém tin cậy). Không thêm bảng viết tắt (`Str` → `strength_requirement`) vì đó là đoán ý; prompt yêu cầu chép đúng tên trường. Còn `status=answer` mà không quote nào hợp lệ thì trả "Không xác minh được nguồn" (`unverified=true`).
+- **Kiểm trích dẫn nguyên văn.** Backend xác minh URL, nội dung đã gửi hoặc dòng chỉ số, giữ dấu và phần thập phân. Mất dấu dẫn hợp lệ hoặc thiếu nguồn riêng cho một bên trong `comparison_entities` khiến cả đáp án bị chặn, vì xóa dấu vẫn để lại nhận định thiếu căn cứ. Đối chiếu số theo cụm dấu dẫn chỉ cảnh báo và ngăn cache để tránh từ chối nhầm phép tính.
 - **Số liệu không đi qua LLM:** bảng chỉ số do agent chọn (`stat_ids`) nhưng giá trị đọc từ `facts`. Mã chunk SHA-256 lọt vào câu chữ được đổi thành `[1]`, `[2]`.
-- **Trích nội dung dịch sang tiếng Việt** trong cùng `final_answer` (`source_translations`, nguồn tối đa 8.000 ký tự): không tốn thêm request. Kiểm quote chứng minh nguồn gốc, chưa chứng minh bản dịch đủ.
+- **Trích dẫn và bản dịch.** Mỗi lượt chạy có mã ngắn riêng để giảm lỗi chép SHA-256. Model trả `chunk_id`, `quote` và `text_vi` trong cùng phần tử. Server khôi phục mã thật và cảnh báo nguồn thiếu bản dịch, sao chép nội dung gốc hoặc chưa đánh dấu. Không thêm lượt dịch.
 - **Vai và xưng hô:** người hỏi là Ashen One (nhân vật người chơi), trợ lý tên Ashen Wan. Fire Keeper tự xưng "tôi", gọi người chơi là "người" (không "ngươi").
 - **Cache đáp án Redis** chỉ lưu đáp án đã kiểm nguồn, có `CHAT_CACHE_VERSION`; thay dữ liệu bằng ingest/index thì tăng version. Telemetry theo trace_id đếm cả HTTP retry. [chat-performance.md](chat-performance.md).
 - Câu bị từ chối thì phân loại: log có citation bị bỏ → lỗi trích dẫn; không có → xem `steps` và PostgreSQL: dữ liệu có mà agent tra sai thì sửa công cụ/prompt, dữ liệu không có thì từ chối là đúng. Thêm câu vào `chat_cases.json` rồi đo.
+- **Đánh giá giai đoạn 2 trên local.** Tách [340 câu người chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) khỏi 44 ca chat mặc định để tránh phát sinh lượt model ngoài dự kiến. Kiểm nguồn bằng CSV trước, sau đó đo riêng đối tượng và đoạn khớp trên 310 truy vấn độc lập. Giữ 30 ca cần ngữ cảnh hoặc quyết định hỏi lại, từ chối cho bước đánh giá chat.
+- **Đánh giá độc lập.** P, H và F dùng cho hồi quy. [Bộ G](../backend/tests/fixtures/challenge_cases.json) khóa tại `6b7b4bc` trước khi sửa thuật toán. Trên 175 câu độc lập, top 5 đủ đối tượng ở 143 câu và đủ đoạn nguồn ở 125 câu. Giữ riêng 25 câu có lịch sử hoặc cần quyết định hỏi lại, từ chối cho đánh giá chat.
+- **Chấm nguồn tương đương.** Giữ điểm gốc hai lần chạy F là 42/50 và 48/50. [Chấm lại](chat-evaluation.md#chấm-lại-bộ-f-tại-local) với điều kiện riêng đã kiểm cho đoạn Sirris của F043 đạt 43/50 và 49/50. Cùng đoạn phải có đầy đủ điều kiện và được đánh dấu trong đáp án. Không dùng điểm này để kết luận agent mới tốt hơn.
+- **Bộ lọc bảng.** Chỉ đưa bảng có đoạn nguồn vào prompt và schema của ba công cụ tra cứu. Bảng phụ không có đoạn riêng vẫn giải được theo `canonical_table` khi ánh xạ là duy nhất. Trong VS2, 10 bảng phụ từng xuất hiện trong danh mục khiến công cụ tìm nhầm dù có dữ liệu. Điều kiện dùng phép và FP cùng nằm trong `spells.facts`.
+- **Tìm theo cách gọi tiếng Việt.** Dùng từ vựng, biệt danh, độ hiếm từ và nhóm mục để bổ sung tối đa hai đoạn cho hybrid trong giới hạn có sẵn. Nạp chỉ mục theo engine, đọc lại nguồn và so mã băm trước khi đưa vào bằng chứng để tránh dùng đoạn cũ. Hai công thức đổi chung linh hồn có thể được lấy cùng nhau. Các thay đổi này nằm trong công cụ agent đã chọn, không thêm lượt. Với mô tả Việt hoặc Anh, ưu tiên các dấu hiệu cùng xuất hiện trong nội dung và ghép công dụng hoặc nơi lấy của cùng đối tượng khi có. Cần phân biệt chỉ số và điều kiện kích hoạt vì các vật phẩm gần giống nhau có thể tác động lên HP hoặc FP khác nhau.
 
 ## OpenAI
 
@@ -86,14 +101,18 @@ Chi tiết ở [frontend.md](frontend.md).
 - Caddy phục vụ web tĩnh và chuyển `/api` tới backend, tự lấy chứng chỉ Let's Encrypt; chỉ một lớp proxy nên `TRUSTED_PROXY_HOPS=1`. `deploy/Caddyfile` là file riêng chép vào image (dễ đọc, không phải viết `$$` như khi nhúng vào Compose).
 - `docker-compose.prod.yml` ghép lên file gốc thay vì viết file mới, để không lặp cấu hình. Backend CPU đỉnh ~3,5 GB RAM nên giới hạn 4 GB, cần VPS 8 GB.
 - **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Cách này cũng dùng để dựng lại máy local sau khi cài lại Windows.
+- Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
 - `make dev` build rồi chạy `alembic upgrade head` trước khi bật API, để chỉ cần một lệnh.
 
 ## Bước tiếp theo
 
-Cập nhật 17/12/2026.
+Cập nhật 19/12/2026.
 
-- Đã đẩy `develop` lên GitHub với thay đổi souls/chỉ số boss, sửa backup/restore trên Windows và rút gọn tài liệu. Sau khi pull request sang `main` được gộp, cập nhật VPS bằng `git pull` + `make prod-up`.
-- Chưa chạy lại bộ `make evaluate-chat` đầy đủ (44 câu, có phí) cho thay đổi `get_entity`.
+- Giai đoạn 7 bước 4 dự kiến đo chat trên local sau khi báo dự toán và được phép gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042 và F043, đo riêng khả năng tổng hợp trên bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại. Chưa chỉnh tìm kiếm theo các ca G trước khi đo chat.
+- [PR #2](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2) từ `develop` sang `main` đang chờ duyệt. Sau khi gộp, đồng bộ VPS theo `main`, giữ collection v2. Xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
+- Kiểm tra thêm cách tìm theo hiệu ứng bằng tiếng Việt. Trên VPS, cả `/api/search` và công cụ `search` chưa đưa Chloranthy Ring vào top 5 khi tìm “nhẫn tăng tốc độ hồi thể lực”.
+- Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
+- Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
 - Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.
 - Không tự gọi model trả phí; báo chi phí dự kiến trước khi chạy nhiều.
