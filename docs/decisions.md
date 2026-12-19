@@ -72,6 +72,7 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 [answer-images.md](answer-images.md), [image-catalog.md](image-catalog.md).
 
 - Chỉ ảnh raster local đã duyệt trong manifest, nối theo thực thể/canonical/parent của **nguồn đã qua kiểm trích dẫn**; model không tạo URL ảnh, không suy ảnh từ tên trong văn bản. Tối đa 10 ảnh, hiện tất cả (bỏ Xem thêm).
+- Với máy mới, `make ingest` mặc định nhập danh mục `data/media/entity_images.csv` của v2 nếu có, qua validator hiện tại và cùng transaction với bốn bảng kiến thức. Pillow nằm trong image để xác minh file. Kho ảnh tiếp tục được chuyển riêng, thiếu manifest thì báo bỏ qua. Có thể dùng `INGEST_MEDIA=0` để chỉ nhập kiến thức.
 - `GET /api/media/{image_id}` chỉ trả ảnh approved có hash đúng, có ETag/304. Không lưu BLOB trong PostgreSQL, không embedding ảnh.
 - Ghi công giữ trong dữ liệu/API nhưng ẩn trên giao diện theo yêu cầu. Chưa có ảnh vị trí/bản đồ vì chưa có nguồn đối chiếu được; không dùng ảnh của bản ghi khác.
 - Asset giao diện chỉ từ Dark Souls III (thư mục `hi_01_common` của IndexBeast là Elden Ring); không có nguồn thì tự vẽ.
@@ -110,7 +111,8 @@ Chi tiết ở [frontend.md](frontend.md).
 Cập nhật 19/12/2026.
 
 - Giai đoạn 7 bước 4 dự kiến đo chat trên local sau khi báo dự toán và được phép gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042 và F043, đo riêng khả năng tổng hợp trên bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại. Chưa chỉnh tìm kiếm theo các ca G trước khi đo chat.
-- [PR #2](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2) từ `develop` sang `main` đang chờ duyệt. Sau khi gộp, đồng bộ VPS theo `main`, giữ collection v2. Xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
+- [PR #2](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2) từ `develop` sang `main` đã merge. VPS đang chạy mã ứng dụng giống `main`, checkout `develop`, giữ collection v2. Khi triển khai tiếp, chuyển VPS theo `main`. Xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
+- Nhập ảnh tự động cho cài đặt mới đã kiểm trên Docker local riêng. Khi chuyển máy, chép đủ CSV, manifest và file ảnh. Mẫu index 16 vector, backend và web đã chạy thành công; chưa chạy index đầy đủ hoặc tải model từ cache trống trên máy mới.
 - Kiểm tra thêm cách tìm theo hiệu ứng bằng tiếng Việt. Trên VPS, cả `/api/search` và công cụ `search` chưa đưa Chloranthy Ring vào top 5 khi tìm “nhẫn tăng tốc độ hồi thể lực”.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).

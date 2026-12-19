@@ -1,5 +1,6 @@
 import pytest
 
+from app.ingest.pipeline import ingest
 from app.ingest.readers import read_csv, validate_dataset
 from conftest import write_csv
 
@@ -7,6 +8,26 @@ from conftest import write_csv
 def test_valid_snapshot_keeps_raw_values(dataset):
     assert validate_dataset(dataset)["counts"] == {"entities": 1, "chunks": 1, "relations": 1, "facts": 1}
     assert list(read_csv(dataset / "example.csv"))[0] == {"entity_id": "sample", "damage": "N/A", "note": ""}
+
+
+def test_validate_ingest_includes_reviewed_media_when_present(dataset, media_manifest):
+    root, _, _, _ = media_manifest
+    result = ingest(dataset, validate_only=True, media_dir=root)
+    assert result == {"entities": 1, "chunks": 1, "relations": 1, "facts": 1, "images": {"rows": 1}}
+
+
+def test_validate_ingest_skips_missing_optional_media(dataset, tmp_path):
+    result = ingest(dataset, validate_only=True, media_dir=tmp_path / "missing-media")
+    assert result["images"]["status"] == "skipped"
+    assert result["chunks"] == 1
+    assert "images" not in ingest(dataset, validate_only=True)
+
+
+def test_validate_ingest_rejects_corrupt_media_when_manifest_exists(dataset, media_manifest):
+    root, row, _, _ = media_manifest
+    (root / row["local_path"]).write_bytes(b"invalid")
+    with pytest.raises(ValueError):
+        ingest(dataset, validate_only=True, media_dir=root)
 
 
 @pytest.mark.parametrize("filename,field,value,error", [

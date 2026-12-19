@@ -17,7 +17,7 @@ dev = [
     "Pillow==13.0.0",
 ]
 
-# Thu/kiểm ảnh offline; không thêm dependency vào image chat runtime ở bước 2.
+# Giữ extra tương thích lệnh thu/kiểm ảnh cũ; Docker cần Pillow khi ingest manifest.
 media = ["Pillow==13.0.0"]
 
 [tool.setuptools.dynamic]

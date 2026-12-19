@@ -106,23 +106,26 @@ Sau khi bật thành công, `make backend` và `make backend-gpu` in địa ch�
 
 Cần Docker đang chạy Linux containers và GNU Make. Windows: `winget install --id ezwinports.make -e`, thêm `C:\Program Files\Git\usr\bin` (có `sh.exe`) vào cuối PATH người dùng rồi mở lại terminal; xem [lỗi thường gặp](docs/makefile.md#7-lỗi-thường-gặp). Python **3.13.5**, PyTorch CPU và các thư viện được cài trong image; không cần tạo `.venv` hoặc cài chúng trên máy.
 
-Dataset và model cache được bỏ qua trong Git. Người clone cần nhận riêng bộ CSV, đặt đúng cấu trúc:
+Dataset, ảnh và model cache được bỏ qua trong Git. Người clone cần nhận riêng bộ CSV và kho ảnh đã duyệt (để hiển thị ảnh trong chat), đặt đúng cấu trúc:
 
 ```text
 Ashen-Wan/
 ├── Makefile
 ├── docker-compose.yml
 └── data/
-    └── categories_vs2/
-        ├── _reports/
-        │   └── source_manifest.csv
-        ├── rag_entities.csv
-        ├── rag_relations.csv
-        ├── rag_chunks.csv
-        └── 39 CSV danh mục khác
+    ├── categories_vs2/
+    │   ├── _reports/
+    │   │   └── source_manifest.csv
+    │   ├── rag_entities.csv
+    │   ├── rag_relations.csv
+    │   ├── rag_chunks.csv
+    │   └── 39 CSV danh mục khác
+    └── media/
+        ├── entity_images.csv
+        └── images/
 ```
 
-Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dataset, model hoặc bản sao database của máy khác.
+Giữ đủ các CSV và báo cáo trong dataset. Image Docker không chứa dataset, model hoặc bản sao database của máy khác. Có thể để kho ảnh trống khi chỉ dùng hỏi đáp văn bản. Tạo `.env` từ `.env.example`, điền OpenAI API key và cấu hình OAuth hoặc chế độ khách nếu muốn sử dụng chat. Trên Linux, thư mục model cần cho UID 10001 ghi cache và kho ảnh cần quyền đọc cho user này.
 
 <a id="first-run"></a>
 <a id="infrastructure"></a>
@@ -150,7 +153,7 @@ make backend
 | --- | --- |
 | `make build` | Build image backend với Python 3.13.5 và PyTorch CPU; chưa nạp dữ liệu |
 | `make migrate` | Bật hạ tầng và tạo/cập nhật bảng PostgreSQL |
-| `make ingest` | Mount CSV chỉ đọc, kiểm tra rồi nhập vào PostgreSQL |
+| `make ingest` | Mount CSV và kho ảnh chỉ đọc, kiểm tra rồi nhập vào PostgreSQL; nếu manifest ảnh v2 có mặt, nhập ánh xạ ảnh trong cùng transaction |
 | `make index` | Đọc văn bản PostgreSQL, tạo embedding bằng CPU và ghi vector vào Qdrant |
 | `make backend` | Bật API ở nền; dùng cùng dữ liệu và cache model vừa chuẩn bị |
 
@@ -166,6 +169,8 @@ data/categories_vs2/
 ```
 
 Với bộ CSV hiện có, kết quả ingest cần có **entities 27.314, facts 27.314, chunks 34.747, relations 26.258**. Đây là số lượng của snapshot này, không phải con số cố định cho mọi dataset.
+
+Với `data/media/entity_images.csv` và đầy đủ file ảnh, `make ingest` tự kiểm tra file, hash, nguồn, chủ sở hữu và trạng thái duyệt, nhập bảng `entity_images` cùng bốn bảng kiến thức. Kết quả in thêm số dòng ảnh theo trạng thái; nếu chưa chép manifest, bước này báo bỏ qua. Dùng `make ingest INGEST_MEDIA=0` để chỉ nhập kiến thức; các dataset khác v2 mặc định chỉ nhập kiến thức. Lỗi khi nhập catalog có manifest khiến toàn bộ transaction rollback.
 
 Lần index đầu cần mạng để tải `Qwen/Qwen3-Embedding-0.6B` vào `models/huggingface/`. Vector lưu trong collection `ashen_chunks_qwen3_v2` của Qdrant; cache model và vector là hai nơi lưu riêng.
 

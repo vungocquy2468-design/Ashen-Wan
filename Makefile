@@ -13,6 +13,9 @@ COMPOSE_GPU := $(COMPOSE) -f docker-compose.gpu.yml
 # DATA_DIR phải chứa categories_vs2/; CASES_DIR chứa retrieval_queries.json.
 DATA_DIR ?= $(CURDIR)/data
 DATASET ?= categories_vs2
+# The reviewed catalog belongs to v2. Older snapshots can opt in with a matching catalog.
+INGEST_MEDIA ?= $(if $(filter categories_vs2,$(DATASET)),1,0)
+MEDIA_ARGS = $(if $(filter 1,$(INGEST_MEDIA)),--media-dir "/media")
 SCRAPER_DIR ?= $(abspath $(CURDIR)/../Scraping/Scraping-ds3)
 QUALITY_PYTHON ?= $(SCRAPER_DIR)/.venv/$(if $(filter Windows_NT,$(OS)),Scripts/python.exe,bin/python)
 QUALITY = TIKTOKEN_CACHE_DIR="$(SCRAPER_DIR)/.cache/tiktoken" "$(QUALITY_PYTHON)" scripts/data_quality.py --data-dir "$(DATA_DIR)"
@@ -53,8 +56,8 @@ help:
 	@echo "make stop-web         - Stop web only, keep backend and data"
 	@echo "make logs-web         - Follow web logs"
 	@echo "make migrate          - Create/update PostgreSQL tables"
-	@echo "make validate-data    - Check CSV files without importing"
-	@echo "make ingest           - Import CSV into PostgreSQL"
+	@echo "make validate-data    - Check CSV and optional v2 image catalog without importing"
+	@echo "make ingest           - Import CSV and optional v2 image catalog into PostgreSQL"
 	@echo "make index            - Index PostgreSQL chunks using CPU"
 	@echo "make evaluate         - Evaluate names, variants, facts and semantic retrieval using CPU"
 	@echo "make check-player     - Validate player questions against local CSV sources (no chat)"
@@ -185,13 +188,13 @@ data-validate:
 
 # Mount DATA_DIR chỉ đọc để kiểm tra bằng image backend.
 validate-data:
-	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)" --validate-only
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)" $(MEDIA_ARGS) --validate-only
 
-# Chạy sau migrate; ingest tự kiểm tra CSV rồi upsert vào PostgreSQL theo ID.
+# Chạy sau migrate; nhập CSV và danh mục ảnh v2 nếu có, trong cùng transaction.
 # Cùng snapshot chạy lại không nhân bản; lỗi trong transaction thì rollback.
 # Không sửa CSV nguồn, không tạo vector Qdrant trong lệnh này.
 ingest: up
-	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)"
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm -T -v "$(DATA_DIR):/data:ro" backend python -m scripts.ingest --data-dir "/data/$(DATASET)" $(MEDIA_ARGS)
 
 # Cần image CPU và dữ liệu đã nhập PostgreSQL; đọc chunks.text, tạo vector vào Qdrant.
 # Lần đầu có thể tải model; chunk có nội dung/cấu hình không đổi được bỏ qua.
