@@ -33,5 +33,11 @@ def session_user(connection: Connection, digest: str) -> dict | None:
     return dict(row) if row else None
 
 
+def discord_user(connection: Connection, subject: str) -> dict | None:
+    row = connection.execute(select(*PUBLIC_COLUMNS).where(
+        users.c.provider == 'discord', users.c.provider_user_id == subject)).mappings().one_or_none()
+    return dict(row) if row else None
+
+
 def remove_session(connection: Connection, digest: str) -> None:
     connection.execute(delete(sessions).where(sessions.c.token_hash == digest))

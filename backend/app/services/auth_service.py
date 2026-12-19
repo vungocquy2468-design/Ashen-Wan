@@ -87,6 +87,12 @@ def current_user(engine: Engine, raw: str | None) -> dict | None:
     return user
 
 
+def discord_chat_account(engine: Engine, subject: str) -> dict | None:
+    """Look up an existing web account for a verified Discord bot interaction."""
+    with engine.connect() as connection:
+        return accounts.discord_user(connection, subject)
+
+
 def logout(engine: Engine, raw: str | None) -> None:
     if valid_token(raw):
         with engine.begin() as connection:

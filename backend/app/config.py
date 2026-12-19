@@ -46,6 +46,13 @@ class Settings(BaseSettings):
     discord_client_secret: SecretStr = SecretStr("")
     discord_redirect_uri: str = ""
     admin_discord_ids: str = Field(default="", max_length=4096)
+    discord_guild_id: str = ""
+    discord_bot_api_key: SecretStr = SecretStr("")
+    discord_bot_admin_only: bool = True
+    # Discord: 0 leaves the corresponding question limit disabled.
+    discord_bot_per_minute: int = Field(default=0, ge=0, le=1000)
+    discord_bot_daily_limit: int = Field(default=0, ge=0, le=100000)
+    discord_bot_daily_total: int = Field(default=0, ge=0, le=1000000)
     auth_public_origin: str = "http://localhost:25173"
     auth_mode: Literal["development", "production"] = "development"
     auth_cookie_secure: bool = False
@@ -74,6 +81,23 @@ class Settings(BaseSettings):
                or int(subject) > 2**64 - 1 for subject in ids):
             raise ValueError("ADMIN_DISCORD_IDS must contain comma-separated Discord user IDs")
         return ",".join(ids)
+
+    @field_validator("discord_bot_api_key")
+    @classmethod
+    def validate_discord_bot_key(cls, value: SecretStr) -> SecretStr:
+        secret = value.get_secret_value()
+        if secret and not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", secret):
+            raise ValueError("DISCORD_BOT_API_KEY must contain 32–256 URL-safe characters")
+        return value
+
+    @model_validator(mode="after")
+    def validate_discord_bot_guild(self):
+        if self.discord_bot_api_key.get_secret_value() and (
+            not re.fullmatch(r"[1-9][0-9]{0,19}", self.discord_guild_id)
+            or int(self.discord_guild_id) > 2**64 - 1
+        ):
+            raise ValueError("DISCORD_GUILD_ID must be a valid server ID when the bot is enabled")
+        return self
 
     @model_validator(mode="after")
     def validate_auth_origin(self):
