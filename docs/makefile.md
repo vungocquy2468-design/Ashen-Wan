@@ -27,7 +27,7 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 
 ## Mở giao diện chat
 
-Bot Discord dùng profile `discord`. Sau khi build và migrate backend, cấu hình token, server ID và khóa bot trong `.env`, chạy `make bot-register`, `make bot` rồi kiểm tra `make bot-logs`. `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](discord-bot.md).
+Bot Discord dùng profile `discord`. Cấu hình token, application ID, server ID và khóa bot trong `.env`. `make dev` tự đăng ký lệnh và bật bot sau khi backend healthy nếu có token. Khi cần chạy riêng bot, dùng `make bot-register`, `make bot`. `make bot-logs` xem log, `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](discord-bot.md).
 
 Đã có dữ liệu và vector, chạy tại gốc dự án:
 
@@ -35,11 +35,11 @@ Bot Discord dùng profile `discord`. Sau khi build và migrate backend, cấu h�
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh gọi `up`, sau đó build/bật backend CPU và web, chờ healthcheck rồi in địa chỉ web ra terminal. Không nạp CSV hoặc tạo lại vector.
+Mở **http://localhost:25173**. Lệnh gọi `up`, build và migrate backend, bật API/web, chờ healthcheck rồi bật bot nếu `DISCORD_TOKEN` có giá trị. Sau đó lệnh in địa chỉ và theo dõi log API. Dữ liệu và vector đã nhập được sử dụng lại.
 
 | Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
-| `make dev` | Build/bật màn chat cùng API CPU và hạ tầng, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
+| `make dev` | Build và bật web, API CPU, hạ tầng và bot Discord nếu có token, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
 | `make logs-api` | Theo dõi lượt gọi API, mỗi lượt một dòng: giờ, địa chỉ khách đã mở (localhost/Wi-Fi/Radmin), mã khách theo trình duyệt, IP khách (Docker Desktop chỉ thấy gateway 172.x; VPS thấy IP thật, production che bớt), request, mã trả về, thời gian, câu hỏi chat | Giữ |
 | `make urls` | In địa chỉ mọi cổng đang mở; `make dev` tự gọi ở cuối. Khi `WEB_BIND=0.0.0.0` (trong `.env`) in thêm IP LAN/Radmin cho máy khác | Giữ |
 | `make stop-web` | Chỉ dừng web, API vẫn chạy | Giữ |
@@ -413,7 +413,7 @@ Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README]
 
 Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, phân cách dấu phẩy; để trống thì không có admin. Chạy `make backend` sau khi đổi để nạp lại environment; không cần migration. [Quyền hiệu lực, helper API và kiểm chứng](discord-admin.md).
 
-`make dev` tiếp tục build → migration head → chạy backend/web. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](discord-login.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
+`make dev` tiếp tục build → migration head → chạy backend/web và bot nếu có token. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](discord-login.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
 
 Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](google-login.md).
 

@@ -105,7 +105,7 @@ Chi tiết ở [frontend.md](frontend.md).
 - **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Cách này cũng dùng để dựng lại máy local sau khi cài lại Windows.
 - Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
-- `make dev` build rồi chạy `alembic upgrade head` trước khi bật API, để chỉ cần một lệnh.
+- `make dev` build rồi chạy `alembic upgrade head` trước khi bật API/web. Nếu Compose nhận được `DISCORD_TOKEN`, lệnh build bot, đồng bộ slash command và bật bot sau khi API healthy. Các lựa chọn hỏi đáp đã lưu được sử dụng khi khởi động.
 
 ## Bước tiếp theo
 
@@ -114,7 +114,7 @@ Cập nhật 19/12/2026.
 - Giai đoạn 7 bước 4 dự kiến đo chat trên local sau khi báo dự toán và được phép gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042 và F043, đo riêng khả năng tổng hợp trên bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại. Chưa chỉnh tìm kiếm theo các ca G trước khi đo chat.
 - [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3) đã merge và triển khai bằng `main` tại `8bc5792`. VPS có 5 service healthy, pipeline khớp mã Git, dữ liệu và ảnh giữ nguyên, v2 đủ 34.747 vector. Các lần cập nhật tiếp theo theo `main`; xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
 - Nhập ảnh tự động cho cài đặt mới đã kiểm trên Docker local riêng. Khi chuyển máy, chép đủ CSV, manifest và file ảnh. Mẫu index 16 vector, backend và web đã chạy thành công; chưa chạy index đầy đủ hoặc tải model từ cache trống trên máy mới.
-- Bot local đã hoạt động với tin nhắn thường, cả ba giới hạn số câu hỏi bằng 0 và bỏ dòng lượt còn lại. Kiểm thử phản hồi Discord thực tế sau cập nhật trước khi triển khai VPS.
+- Bot local đã kiểm tra khởi động cùng `make dev`, gồm cả trường hợp để trống token. Hai PR tích hợp bot đã merge. Thay đổi lệnh khởi động ở `851c2e6` đã gộp vào `develop` trên local. Kiểm thử phản hồi Discord sau khi bật hỏi đáp trước khi triển khai VPS.
 - Kiểm tra thêm cách tìm theo hiệu ứng bằng tiếng Việt. Trên VPS, cả `/api/search` và công cụ `search` chưa đưa Chloranthy Ring vào top 5 khi tìm “nhẫn tăng tốc độ hồi thể lực”.
 - Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
 - Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
