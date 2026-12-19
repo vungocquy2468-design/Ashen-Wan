@@ -2,6 +2,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select, text
 
+from app.ingest.media_import import import_images, validate_manifest
 from app.ingest.readers import file_hash, read_csv, validate_dataset
 from app.storage.postgres.connection import get_engine
 from app.storage.postgres.models import chunks, entities, facts, relations
@@ -34,11 +35,18 @@ def relation_rows(path):
         yield {**{field: row[field] for field in fields}, "metadata": row}
 
 
-def ingest(directory, validate_only=False):
+def ingest(directory, validate_only=False, *, media_dir: Path | None = None):
     directory = Path(directory).resolve()
     source = validate_dataset(directory)
+    media_root = Path(media_dir).resolve() if media_dir is not None else None
+    media_result = {}
+    if media_root is not None and not (media_root / "entity_images.csv").exists():
+        media_result["images"] = {"status": "skipped", "reason": "Image manifest not found"}
+        media_root = None
     if validate_only:
-        return source["counts"]
+        if media_root is not None:
+            media_result["images"] = {"rows": len(validate_manifest(media_root))}
+        return source["counts"] | media_result
 
     engine = get_engine()
     try:
@@ -59,8 +67,10 @@ def ingest(directory, validate_only=False):
             ).all())
             if counts != source["counts"] or by_table != dict(source["facts_by_table"]):
                 raise ValueError("Database row counts differ from the input snapshot")
+            if media_root is not None:
+                media_result["images"] = import_images(connection, media_root)
             if any(file_hash(path) != digest for path, digest in source["hashes"].items()):
                 raise ValueError("Input changed during ingestion; transaction rolled back")
-        return counts
+        return counts | media_result
     finally:
         engine.dispose()

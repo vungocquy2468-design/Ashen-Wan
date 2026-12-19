@@ -59,7 +59,7 @@ Thu trang HTTPS từ darksouls3.wikidot.com, thu ảnh HTTPS từ darksouls3.wdf
 
 ## 4. Lưu và phục vụ
 
-Bảng entity_images đã có ở migration c6f2b9a4d831: khóa chính image_id, khóa ngoại table_name/entity_id đến entities; các cột còn lại theo manifest (byte_size/width/height là integer). Import kiểm mọi file/khóa/nguồn/metadata/trạng thái trong một transaction; từ chối ID trùng khác thuộc tính bất biến, không tự duyệt pending hoặc xóa ảnh vắng trong manifest. Chỉ cập nhật caption/credit/rights_note/review_status. Chạy lại không nhân bản; mọi file manifest phải hợp lệ khi nhập. Lệnh import vẫn dùng venv extra media, endpoint runtime không cần Pillow.
+Bảng entity_images đã có ở migration c6f2b9a4d831: khóa chính image_id, khóa ngoại table_name/entity_id đến entities; các cột còn lại theo manifest (byte_size/width/height là integer). Import kiểm mọi file/khóa/nguồn/metadata/trạng thái trong một transaction; từ chối ID trùng khác thuộc tính bất biến, không tự duyệt pending hoặc xóa ảnh vắng trong manifest. Chỉ cập nhật caption/credit/rights_note/review_status. Chạy lại không nhân bản; mọi file manifest phải hợp lệ khi nhập. Với bản cài mới, chép cả `data/media/`, chạy `make ingest` để nhập ảnh cùng kiến thức v2. Pillow được cài trong image backend để kiểm ảnh khi ingest. Lệnh import riêng vẫn chạy được bằng venv extra media cho cập nhật danh mục ảnh; endpoint phục vụ ảnh đọc file đã kiểm một cách độc lập.
 
 GET /api/media/{image_id} chỉ phục vụ file local đã đăng ký và approved. Chỉ nhận 64 hex, không nhận URL/đường dẫn file. Resolve trong root data/media/images, chặn traversal/symlink ra ngoài. ID không có, chưa duyệt hoặc mất file trả 404; kiểu ID sai trả 422. Không tải nguồn thay thế lúc request.
 

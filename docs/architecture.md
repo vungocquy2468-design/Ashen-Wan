@@ -284,7 +284,7 @@ flowchart LR
     src --> validate
     validate -->|"make validate-data"| validate_ok(["chỉ kiểm, không ghi"])
     validate -->|"make ingest"| ingest
-    ingest -->|"ghi 4 bảng"| pg
+    ingest -->|"ghi 4 bảng và danh mục ảnh nếu có"| pg
     pg -->|"make index<br/>đọc bảng chunks"| index --> qwen --> qd
 
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -294,6 +294,7 @@ flowchart LR
 ```
 
 - `make migrate` tạo bảng (Alembic), bật `pg_trgm` và tạo index full-text `ix_chunks_text_fts` trước khi `make ingest`. `make dev` tự chạy migration sau khi build.
+- Khi có manifest `data/media/entity_images.csv`, ingest v2 dùng validator ảnh để nhập `entity_images` cùng transaction. Các bảng kiến thức và collection Qdrant giữ cấu trúc hiện có.
 - `facts` lưu toàn bộ cột của từng bản ghi dạng JSONB; bảng chỉ số trong câu trả lời đọc thẳng từ đây.
 - Chi tiết định dạng: [data-format.md](data-format.md). Vận hành: [operations.md](operations.md).
 

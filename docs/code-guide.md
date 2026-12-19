@@ -83,6 +83,7 @@ Bắt đầu ở **[scripts/ingest.py](../backend/scripts/ingest.py)**. File nà
 scripts/ingest.py                                                                ← Bắt đầu nhập CSV
 └── app/ingest/pipeline.py [ingest]                                              ← Điều phối kiểm tra và nhập dữ liệu
     ├── app/ingest/readers.py [file_hash, read_csv, validate_dataset]            ← Pandas đọc CSV, kiểm tra dữ liệu
+    ├── app/ingest/media_import.py [import_images, validate_manifest]            ← Nhập danh mục ảnh v2 tùy chọn
     ├── app/storage/postgres/connection.py [get_engine]                          ← Chuẩn bị hoặc kiểm tra kết nối PostgreSQL
     │   └── app/config.py [settings]                                             ← Cung cấp cấu hình
     ├── app/storage/postgres/models.py [chunks, entities, facts, relations]      ← Mô tả các bảng PostgreSQL
@@ -120,10 +121,11 @@ scripts/ingest.py
 Đối chiếu lời gọi:
 
 ```python
-counts = ingest(args.data_dir, validate_only=args.validate_only)
+counts = ingest(args.data_dir, validate_only=args.validate_only, media_dir=args.media_dir)
 ```
 
 - `args.data_dir` đi vào tham số `directory` của `ingest()`.
+- `make ingest` và `make validate-data` truyền đường dẫn `/media` cho v2. Nếu có manifest, pipeline kiểm ảnh và nhập metadata sau khi ghi bốn bảng, trong cùng transaction; thiếu manifest thì in trạng thái bỏ qua.
 - `args.validate_only` đi vào `validate_only`; nếu True thì chỉ kiểm tra, chưa mở kết nối database.
 - `return counts` từ pipeline được gán vào `counts` của script, rồi in ra terminal.
 

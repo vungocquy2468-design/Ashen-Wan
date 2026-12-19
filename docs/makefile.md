@@ -21,9 +21,9 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 | `make data-audit` | Đếm đoạn trùng, nhiễu, trang lỗi, chỉ số trống và quan hệ chưa nối trong v2 và so sánh với v1 nếu có ZIP. Khi có `Scraping-ds3/data/raw`, đối chiếu ô HP, Poise, Souls trống của bản mới nhất theo URL, biến thể và NG. |
 | `make data-clean` | Dùng curl tải trang còn thiếu và bảng sát thương Regulation 1.35 đã ghim SHA-256 vào `quality_sources`, tạo bảng, quan hệ và chunk trong thư mục tạm rồi công bố `categories_vs2`. Khi v2 đã tồn tại, lệnh kiểm tra lại bản đó. |
 | `make data-validate` | Kiểm SHA-256 đầu vào và lore, thứ tự phần tiếp nối, token, chủ sở hữu ảnh, bốn dòng sát thương đã đối chiếu và liên kết Two-handing với Strength, rồi chạy validator nhập liệu bằng Docker. |
-| `make validate-data` | Kiểm tra cấu trúc và hash bằng Docker. |
+| `make validate-data` | Kiểm tra cấu trúc, hash CSV và file của danh mục ảnh v2 nếu có manifest bằng Docker. |
 
-`make ingest` và `make validate-data` mặc định đọc `categories_vs2`. Với database trống, dùng `make ingest` rồi `make index` với collection mặc định `ashen_chunks_qwen3_v2`. Nếu đang chạy v1, sao lưu trước, kiểm tra v2 trong database và collection riêng rồi chuyển đồng bộ bốn bảng kiến thức và collection, giữ tài khoản và ảnh. Ingest từ chối khi còn ID cũ dư. Đặt lại `QDRANT_COLLECTION` nếu cấu hình cũ ghi đè mặc định, tăng `CHAT_CACHE_VERSION` khi thay dữ liệu rồi tạo lại backend. Khi khôi phục bản v1, dùng đúng database v1 và `ashen_chunks_qwen3_v1`.
+`make ingest` và `make validate-data` mặc định đọc `categories_vs2`. Cả hai kiểm ảnh từ `data/media/` (mount `/media` như API) nếu có manifest; ingest nhập metadata ảnh cùng transaction kiến thức. Nếu thiếu manifest, kết quả báo `images.status=skipped`. `INGEST_MEDIA=0` chỉ kiểm/nhập CSV; các dataset khác v2 mặc định tắt bước nhập ảnh và có thể dùng `INGEST_MEDIA=1` nếu kho ảnh tương ứng. Với database trống, dùng `make ingest` rồi `make index` với collection mặc định `ashen_chunks_qwen3_v2`. Nếu đang chạy v1, sao lưu trước, kiểm tra v2 trong database và collection riêng rồi chuyển đồng bộ bốn bảng kiến thức và collection, giữ tài khoản và ảnh. Ingest từ chối khi còn ID cũ dư. Đặt lại `QDRANT_COLLECTION` nếu cấu hình cũ ghi đè mặc định, tăng `CHAT_CACHE_VERSION` khi thay dữ liệu rồi tạo lại backend. Khi khôi phục bản v1, dùng đúng database v1 và `ashen_chunks_qwen3_v1`.
 
 ## Mở giao diện chat
 
@@ -53,6 +53,7 @@ Dùng nguyên cấu trúc thư mục:
 
 ```text
 data/categories_vs2/                          ← Bộ CSV nguồn
+data/media/                                   ← Manifest và ảnh đã duyệt (tùy chọn)
 models/huggingface/                           ← Cache model được tải khi index
 ```
 
@@ -80,7 +81,7 @@ Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Bảng d
 | --- | --- | --- |
 | 1 | `make build` | Build image backend CPU, chưa chạy ứng dụng |
 | 2 | `make migrate` | Bật hạ tầng và tạo/cập nhật bảng PostgreSQL |
-| 3 | `make ingest` | Kiểm tra CSV rồi nhập vào PostgreSQL |
+| 3 | `make ingest` | Kiểm CSV và danh mục ảnh v2 (nếu có), nhập vào PostgreSQL trong một transaction |
 | 4 | `make index` | Đọc văn bản PostgreSQL, tạo vector bằng CPU và ghi Qdrant; lần đầu tải model |
 | 5 | `make backend` | Bật hạ tầng, build và chạy API CPU ở nền |
 
@@ -118,7 +119,7 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | --- | --- | --- |
 | `make up` | Bật PostgreSQL, Qdrant và Redis; chưa bật API | Giữ dữ liệu đã có |
 | `make migrate` | Tạo/cập nhật cấu trúc bảng theo migration | Cập nhật schema PostgreSQL; không tạo vector |
-| `make ingest` | Kiểm tra và nhập CSV vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
+| `make ingest` | Kiểm tra và nhập CSV cùng danh mục ảnh v2 (nếu có manifest) vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
 | `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm. Dùng `make evaluate SEARCH_TOOL=1 RETRIEVAL_CASES=agent_search_queries.json` cho 10 truy vấn gameplay | Chỉ đọc PostgreSQL/Qdrant; không index lại |
 | `make check-player` | Kiểm [340 câu mô phỏng tình huống chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) và nguồn trong `rag_chunks.csv`. Có thể lọc `GROUP=followup` hoặc `ONLY="P041 P311"` | Đọc CSV local, không gọi OpenAI. Dùng `PLAYER_CASES=challenge_cases.json` để kiểm 200 câu giai đoạn 7 hoặc `PLAYER_CASES=pilot_cases.json` để kiểm cả nguồn tương đương của F043. |
