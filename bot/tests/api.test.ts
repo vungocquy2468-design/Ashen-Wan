@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ask, BackendError, controlAsk } from "../src/api/client.js";
+import { ask, BackendError, controlAsk, getAskState } from "../src/api/client.js";
 import type { ChatResponse } from "../src/api/types.js";
 import { loadConfig } from "../src/config.js";
 import { formatAnswer, imageEmbeds, messageParts } from "../src/utils/format.js";
@@ -54,6 +54,16 @@ test("ask control changes state through the authenticated control endpoint", asy
     return Response.json({ ask_enabled: false });
   };
   assert.equal(await controlAsk(config, "333", "off", fake), false);
+});
+
+test("command registration reads persisted state with the bot key", async () => {
+  const fake: typeof fetch = async (input, init) => {
+    assert.equal(String(input), "http://backend:18000/api/chat/discord/control?guild_id=" + config.guildId);
+    assert.equal(init?.method ?? "GET", "GET");
+    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer " + config.apiKey);
+    return Response.json({ ask_enabled: false });
+  };
+  assert.equal(await getAskState(config, fake), false);
 });
 
 test("formats answer sources stats warnings and approved image URLs", () => {

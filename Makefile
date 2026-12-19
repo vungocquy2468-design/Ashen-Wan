@@ -159,7 +159,7 @@ dev: up
 bot-build:
 	$(COMPOSE) --profile discord build bot
 
-bot-register: bot-build
+bot-register: backend bot-build
 	$(COMPOSE) --profile discord run --rm -T --no-deps bot npm run register
 
 bot: backend bot-build

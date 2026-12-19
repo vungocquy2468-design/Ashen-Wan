@@ -47,6 +47,20 @@ export async function controlAsk(
     body: JSON.stringify({ guild_id: config.guildId, discord_user_id: userId, action }),
     signal: AbortSignal.timeout(15_000),
   });
+  return parseAskState(response);
+}
+
+export async function getAskState(config: BotConfig, request: typeof fetch = fetch): Promise<boolean> {
+  const url = new URL("/api/chat/discord/control", config.backendUrl);
+  url.searchParams.set("guild_id", config.guildId);
+  const response = await request(url, {
+    headers: { Authorization: `Bearer ${config.apiKey}` },
+    signal: AbortSignal.timeout(15_000),
+  });
+  return parseAskState(response);
+}
+
+async function parseAskState(response: Response): Promise<boolean> {
   if (!response.ok) throw new BackendError(response.status);
   const result = await response.json() as { ask_enabled: boolean };
   if (typeof result.ask_enabled !== "boolean") throw new Error("Invalid ask control response");

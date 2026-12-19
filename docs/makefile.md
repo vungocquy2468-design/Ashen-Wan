@@ -27,7 +27,7 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 
 ## Mở giao diện chat
 
-Bot Discord dùng profile `discord` riêng. Sau khi database và vector sẵn sàng, cấu hình token, server ID và khóa bot trong `.env`, chạy `make bot-register`, `make bot`, kiểm `make bot-logs`; `make stop-bot` dừng riêng bot. [Hướng dẫn bot](discord-bot.md).
+Bot Discord dùng profile `discord` riêng. Sau khi database và vector sẵn sàng, cấu hình token, server ID và khóa bot trong `.env`, chạy `make bot-register` (bật backend và đồng bộ lệnh theo công tắc /ask), `make bot`, kiểm `make bot-logs`; `make stop-bot` dừng riêng bot. [Hướng dẫn bot](discord-bot.md).
 
 Đã có dữ liệu và vector, chạy tại gốc dự án:
 

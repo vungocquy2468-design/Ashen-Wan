@@ -1,6 +1,8 @@
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import { loadConfig } from "./config.js";
 import { handleInteraction } from "./interactions/handler.js";
+import { getAskState } from "./api/client.js";
+import { syncAskCommand } from "./commands/registration.js";
 
 const config = loadConfig();
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -14,9 +16,10 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 
 try {
+  await syncAskCommand(config, await getAskState(config));
   await client.login(config.token);
 } catch {
-  console.error("Discord login failed. Check bot configuration.");
+  console.error("Discord startup failed. Check backend access and bot configuration.");
   client.destroy();
   process.exitCode = 1;
 }

@@ -147,3 +147,18 @@ def test_ask_control_on_and_status_use_only_control_service(bot, monkeypatch):
         assert control.call_args.args[1:] == (GUILD, action)
     quota.assert_not_called()
     answer.assert_not_called()
+
+
+def test_registration_reads_persisted_ask_state_with_bot_key(bot, monkeypatch):
+    client, answer, quota, _, _ = bot
+    state = Mock(return_value=False)
+    monkeypatch.setattr(chat.discord_control, "ask_enabled", state)
+    url = "/api/chat/discord/control"
+    assert client.get(url, params={"guild_id": GUILD}).status_code == 401
+    assert client.get(url, params={"guild_id": MEMBER}, headers=HEADERS).status_code == 403
+    state.assert_not_called()
+    response = client.get(url, params={"guild_id": GUILD}, headers=HEADERS)
+    assert response.status_code == 200 and response.json() == {"ask_enabled": False}
+    assert state.call_args.args[1] == GUILD
+    quota.assert_not_called()
+    answer.assert_not_called()

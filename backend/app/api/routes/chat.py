@@ -76,6 +76,18 @@ def discord_chat(request: DiscordChatRequest, http_request: Request,
     return DiscordChatResponse(**answer.model_dump(), discord_remaining=quota.remaining)
 
 
+@router.get("/chat/discord/control", response_model=DiscordControlResponse,
+            dependencies=[Depends(require_discord_bot)])
+def discord_ask_status(guild_id: str, auth_db: Engine = Depends(get_auth_engine)) -> DiscordControlResponse:
+    if guild_id != settings.discord_guild_id:
+        raise HTTPException(status_code=403, detail="Discord server access denied")
+    try:
+        enabled = discord_control.ask_enabled(auth_db, guild_id)
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Discord ask control unavailable") from None
+    return DiscordControlResponse(ask_enabled=enabled)
+
+
 @router.post("/chat/discord/control", response_model=DiscordControlResponse,
              dependencies=[Depends(require_discord_bot)])
 def discord_ask_control(request: DiscordControlRequest,

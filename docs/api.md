@@ -125,7 +125,7 @@ Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/m
 
 **Discord bot:** `POST /api/chat/discord` dùng schema ChatRequest với `guild_id` và `discord_user_id` dạng chuỗi. Yêu cầu `Authorization: Bearer <DISCORD_BOT_API_KEY>`, đúng guild đã cấu hình và đúng quyền admin nếu đang ở chế độ thử. Kiểm công tắc /ask đã lưu của server trước quota/model, trạng thái tắt trả 423. Giữ quyền khóa chat của tài khoản Discord đã đăng ký trên web; quota theo user và tổng ngày riêng với khách website. Response là ChatResponse kèm `discord_remaining`. Khóa hoặc quyền sai trả 401/403, hết quota trả 429, bot bị tắt hoặc Redis không khả dụng trả 503 trước khi gọi model.
 
-`POST /api/chat/discord/control` dùng cùng Bearer key, `guild_id`, `discord_user_id` và `action` nhận on/off/status; trả `ask_enabled` boolean. Chỉ admin ở guild đã cấu hình có quyền này. Trạng thái lưu PostgreSQL, không gọi model hoặc tiêu quota khi điều khiển. [Cấu hình bot](discord-bot.md).
+`POST /api/chat/discord/control` dùng cùng Bearer key, `guild_id`, `discord_user_id` và `action` nhận on/off/status; trả `ask_enabled` boolean. Chỉ admin ở guild đã cấu hình có quyền này. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot và kiểm guild để đọc trạng thái trước khi đồng bộ đăng ký slash command. Trạng thái lưu PostgreSQL, không gọi model hoặc tiêu quota khi điều khiển. [Cấu hình bot](discord-bot.md).
 
 **Ảnh:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm; web hiện toàn bộ ngay từ đầu và cho phóng to. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
 
