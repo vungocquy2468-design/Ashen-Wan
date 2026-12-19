@@ -28,7 +28,9 @@ Tạo khóa nội bộ ngẫu nhiên (32–256 ký tự URL-safe, ví dụ 32 by
 
 ## Chạy local
 
-Sau khi cập nhật backend, chạy `make build` và `make migrate` để tạo cột lưu kênh. Khi dữ liệu và vector đã sẵn sàng, chạy các lệnh sau.
+Khi dữ liệu và vector đã sẵn sàng, chạy `make dev` để build, migrate, bật backend/web và tự đăng ký, khởi động bot nếu `DISCORD_TOKEN` có giá trị. Để xem log bot, chạy `make bot-logs` ở terminal khác. Khi token để trống, lệnh vẫn bật hạ tầng, web và backend.
+
+Để chạy riêng bot mà không bật web, có thể dùng các lệnh sau sau khi đã build và migrate backend.
 
 ```bash
 make bot-register
@@ -54,7 +56,7 @@ Chỉ các ID trong `ADMIN_DISCORD_IDS` được dùng hai lệnh điều khiể
 
 Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái đang nhập khi chat thường. Hai chế độ dùng chung nguồn và ảnh. Câu trả lời Discord bỏ dòng số lượt hỏi còn lại. Backend kiểm tra trạng thái và kênh trước khi gọi model. Câu đã bắt đầu có thể hoàn thành sau khi tắt.
 
-`make stop-bot` dừng riêng bot. Khi sửa mã bot, chạy lại `make bot`; khi đổi command, chạy `make bot-register` trước. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
+`make stop-bot` dừng riêng bot. Khi sửa mã bot hoặc đổi command, chạy lại `make dev` để build và đồng bộ. Nếu chạy riêng bot, dùng `make bot-register` trước `make bot` khi đổi command. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
 
 ## Backend
 

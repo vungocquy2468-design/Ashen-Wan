@@ -36,7 +36,7 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 # Các tên dưới đây là tác vụ, không phải file; luôn chạy dù có file trùng tên.
 .PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate evaluate-chat
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
-.PHONY: dev urls logs-api stop-web logs-web
+.PHONY: dev dev-bot urls logs-api stop-web logs-web
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 .PHONY: data-audit data-clean data-validate
 .PHONY: bot-build bot-register bot bot-logs stop-bot
@@ -51,7 +51,7 @@ help:
 	@echo "make up               - Start PostgreSQL, Qdrant and Redis"
 	@echo "make build            - Build backend CPU image (alias: build-backend)"
 	@echo "make backend          - Build and start backend CPU with storage"
-	@echo "make dev              - Build and start chat web with backend CPU and storage"
+	@echo "make dev              - Build/start web, backend, storage and configured Discord bot"
 	@echo "make bot-register     - Register commands in the configured Discord test server"
 	@echo "make bot              - Build and start the Discord bot with the local backend"
 	@echo "make bot-logs         - Follow Discord bot logs"
@@ -146,15 +146,25 @@ backend: up
 	$(COMPOSE) up -d --build --wait backend
 	@$(COMPOSE) exec -T backend python -c "from app.config import settings; print('API docs: ' + settings.api_public_url.rstrip('/') + '/docs')"
 
-# Bật web cùng backend CPU, in địa chỉ rồi theo dõi lượt gọi API; không nạp lại CSV hoặc tạo vector.
-# Ctrl+C chỉ thoát xem log, web và API vẫn chạy.
-# Build trước rồi chạy migration (không đổi gì nếu database đã mới nhất), sau đó mới bật API/web.
+# Build, migrate rồi bật API/web và bot Discord nếu có token.
+# Ctrl+C chỉ thoát xem log; các container vẫn chạy.
 dev: up
 	$(COMPOSE) build backend web
 	$(COMPOSE) run --rm -T backend python -m alembic upgrade head
 	$(COMPOSE) up -d --wait backend web
+	@$(MAKE) --no-print-directory dev-bot
 	@$(MAKE) --no-print-directory urls
 	@$(MAKE) --no-print-directory logs-api
+
+# Backend đã migrate và healthy; kiểm cấu hình Compose mà không in token.
+dev-bot:
+	@if $(COMPOSE) --profile discord config --environment | grep -E '^DISCORD_TOKEN=.+$$' >/dev/null; then \
+		$(COMPOSE) --profile discord build bot && \
+		$(COMPOSE) --profile discord run --rm -T --no-deps bot npm run register && \
+		$(COMPOSE) --profile discord up -d --wait --no-deps bot; \
+	else \
+		echo "Discord bot skipped (DISCORD_TOKEN is empty)."; \
+	fi
 
 bot-build:
 	$(COMPOSE) --profile discord build bot
@@ -173,7 +183,7 @@ stop-bot:
 
 # Mỗi lượt API một dòng: giờ, địa chỉ khách, HTTP, trạng thái, thời gian, số lượt agent, câu hỏi.
 logs-api:
-	@echo API calls - Ctrl+C stops watching, web keeps running:
+	@echo API calls - Ctrl+C stops watching, services keep running:
 	@$(COMPOSE) logs -f --tail=0 --no-log-prefix backend
 
 # In địa chỉ mọi cổng đang mở; Windows in thêm IP LAN/Radmin khi WEB_BIND=0.0.0.0.
