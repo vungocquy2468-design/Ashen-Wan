@@ -6,7 +6,7 @@ Hỏi đáp có nguồn về Dark Souls III. Chat dùng một agent OpenAI Respo
 
 Compose gốc dùng PyTorch CPU và `EMBEDDING_DEVICE=cpu`. Phần [GPU NVIDIA](#docker-gpu) dành riêng cho máy của author, dùng chung code, cache model và dữ liệu. Người clone dự án dùng hướng dẫn CPU mặc định.
 
-Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp agentic bằng OpenAI có nguồn. Web có chat và đăng nhập Google/Discord phía server; bot và lịch sử hội thoại trên server chưa triển khai.
+Backend dữ liệu Dark Souls III dùng chung cho web và Discord bot. Hiện có FastAPI, nhập CSV vào PostgreSQL, embedding bằng Qwen, tìm kiếm Qdrant và API hỏi đáp agentic bằng OpenAI có nguồn. Web có chat và đăng nhập Google/Discord phía server. [Bot Discord](docs/discord-bot.md) dùng slash commands hoặc chat thường trong một kênh đã cấu hình và xác thực riêng tới backend; lịch sử hội thoại trên server chưa triển khai.
 
 Tra cứu kết hợp tên trong PostgreSQL với vector. Câu có tên/cấp/infusion như `Lothric Knight Sword Heavy +10` lấy đúng biến thể và facts; không tìm thấy thì cảnh báo, không thay bằng cấp gần giống. Gõ sai tên như `Claymor Heavy +10` vẫn được sửa thành Claymore. `/api/search` trả bằng chứng, còn `/api/chat` dùng OpenAI tổng hợp câu trả lời từ bằng chứng đó. Chi tiết response ở [docs/api.md](docs/api.md).
 

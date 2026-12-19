@@ -39,6 +39,7 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 .PHONY: dev urls logs-api stop-web logs-web
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 .PHONY: data-audit data-clean data-validate
+.PHONY: bot-build bot-register bot bot-logs stop-bot
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
@@ -51,6 +52,10 @@ help:
 	@echo "make build            - Build backend CPU image (alias: build-backend)"
 	@echo "make backend          - Build and start backend CPU with storage"
 	@echo "make dev              - Build and start chat web with backend CPU and storage"
+	@echo "make bot-register     - Register commands in the configured Discord test server"
+	@echo "make bot              - Build and start the Discord bot with the local backend"
+	@echo "make bot-logs         - Follow Discord bot logs"
+	@echo "make stop-bot         - Stop the Discord bot"
 	@echo "make urls             - Show addresses of all open ports (incl. LAN/VPN for web)"
 	@echo "make logs-api         - Watch API calls: time, visitor IP, request, status, chat question"
 	@echo "make stop-web         - Stop web only, keep backend and data"
@@ -150,6 +155,21 @@ dev: up
 	$(COMPOSE) up -d --wait backend web
 	@$(MAKE) --no-print-directory urls
 	@$(MAKE) --no-print-directory logs-api
+
+bot-build:
+	$(COMPOSE) --profile discord build bot
+
+bot-register: backend bot-build
+	$(COMPOSE) --profile discord run --rm -T --no-deps bot npm run register
+
+bot: backend bot-build
+	$(COMPOSE) --profile discord up -d --no-deps bot
+
+bot-logs:
+	$(COMPOSE) --profile discord logs -f bot
+
+stop-bot:
+	$(COMPOSE) --profile discord stop bot
 
 # Mỗi lượt API một dòng: giờ, địa chỉ khách, HTTP, trạng thái, thời gian, số lượt agent, câu hỏi.
 logs-api:

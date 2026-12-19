@@ -1,3 +1,5 @@
+from secrets import compare_digest
+
 from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -44,6 +46,15 @@ def require_chat_user(user: dict | None = Depends(get_optional_user)) -> dict | 
     if user['chat_blocked']:
         raise HTTPException(status_code=403, detail="Chat access blocked", headers=AUTH_HEADERS)
     return user
+
+
+def require_discord_bot(request: Request) -> None:
+    key = settings.discord_bot_api_key.get_secret_value()
+    if not key or not settings.discord_guild_id:
+        raise HTTPException(status_code=503, detail="Discord bot is disabled", headers=AUTH_HEADERS)
+    authorization = request.headers.get("authorization", "")
+    if not compare_digest(authorization.encode(), f"Bearer {key}".encode()):
+        raise HTTPException(status_code=401, detail="Not authenticated", headers=AUTH_HEADERS)
 
 
 def get_connection():

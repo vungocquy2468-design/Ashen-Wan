@@ -27,6 +27,8 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 
 ## Mở giao diện chat
 
+Bot Discord dùng profile `discord`. Sau khi build và migrate backend, cấu hình token, server ID và khóa bot trong `.env`, chạy `make bot-register`, `make bot` rồi kiểm tra `make bot-logs`. `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](discord-bot.md).
+
 Đã có dữ liệu và vector, chạy tại gốc dự án:
 
 ```powershell

@@ -46,6 +46,17 @@ def test_discord_credentials_are_optional_masked_and_callback_is_fixed():
         Settings(discord_redirect_uri='http://localhost:25173/api/auth/google/callback')
 
 
+def test_discord_bot_is_optional_and_enabled_only_with_valid_server_and_key():
+    assert not Settings(discord_guild_id="old-placeholder").discord_bot_api_key.get_secret_value()
+    key = "a" * 40
+    config = Settings(discord_bot_api_key=key, discord_guild_id="111111111111111111")
+    assert config.discord_bot_admin_only and key not in repr(config)
+    with pytest.raises(ValidationError):
+        Settings(discord_bot_api_key=key, discord_guild_id="invalid")
+    with pytest.raises(ValidationError):
+        Settings(discord_bot_api_key="weak", discord_guild_id="111111111111111111")
+
+
 def test_admin_discord_ids_are_loaded_as_exact_strings(monkeypatch):
     monkeypatch.setenv('ADMIN_DISCORD_IDS', ' 9007199254740993, 18446744073709551615 ')
     assert Settings().admin_discord_ids == '9007199254740993,18446744073709551615'

@@ -113,7 +113,7 @@ flowchart LR
     subgraph client["Người dùng"]
         direction TB
         user(["Trình duyệt"])
-        bot["Discord bot<br/>(khung, chưa có code)"]
+        bot["Discord bot<br/>Slash commands · Gateway"]
     end
 
     subgraph app["Ứng dụng — Docker"]
@@ -124,7 +124,7 @@ flowchart LR
 
     subgraph data["Lưu trữ — Docker"]
         direction TB
-        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage")]
+        pg[("PostgreSQL 18 · :25432<br/>entities · chunks · facts · relations<br/>entity_images · users · sessions<br/>admin_actions · chat_usage · discord_bot_settings")]
         qd[("Qdrant 1.20 · :26333<br/>34.747 vector 1.024 chiều")]
         rd[("Redis 8 · :26379")]
     end
@@ -160,7 +160,7 @@ flowchart LR
 - Mọi cổng chỉ mở trên `127.0.0.1`, riêng web có thể mở LAN bằng `WEB_BIND=0.0.0.0` ([frontend.md](frontend.md)).
 - Redis dùng cache đáp án chat đã kiểm nguồn, TTL mặc định 10 phút, ngoài kiểm kết nối; `rate_limit.py` còn trống. Cache hit bỏ qua agent, trả 0 lượt/0 HTTP. [Luồng cache và đo hiệu năng](chat-performance.md).
 - Đọc thực thể với nhiều nhóm section lấy luân phiên giữa các nhóm trong cùng limit; prompt hướng dẫn chọn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Không thêm lượt OpenAI hoặc suy đoán ý câu hỏi ở server.
-- `bot/` mới có khung thư mục, các file mã nguồn đang rỗng.
+- `bot/` nhận slash command và tin nhắn thường trong kênh text đã cấu hình qua Discord Gateway, gọi chung `POST /api/chat/discord` với khóa nội bộ và Discord User ID. Backend kiểm server, quyền, công tắc hỏi đáp, hạn mức và dùng cùng agent với web. [Hướng dẫn bot](discord-bot.md).
 - Lệnh chạy: [makefile.md](makefile.md). Cấu hình cổng: [docker-compose.yml](../docker-compose.yml).
 
 ---
