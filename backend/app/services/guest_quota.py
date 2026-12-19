@@ -35,8 +35,10 @@ def consume(client_key: str, now: datetime | None = None) -> QuotaResult:
 
 
 def consume_discord(user_id: str, now: datetime | None = None) -> QuotaResult:
-    return _consume("discord", user_id, [settings.discord_bot_per_minute,
-                    settings.discord_bot_daily_limit, settings.discord_bot_daily_total], now)
+    limits = [settings.discord_bot_per_minute, settings.discord_bot_daily_limit, settings.discord_bot_daily_total]
+    if not any(limits):
+        return QuotaResult(True)
+    return _consume("discord", user_id, limits, now)
 
 
 def _consume(namespace: str, client_key: str, limits: list[int], now: datetime | None) -> QuotaResult:

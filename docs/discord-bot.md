@@ -18,13 +18,13 @@ DISCORD_CLIENT_ID=
 DISCORD_GUILD_ID=
 DISCORD_BOT_API_KEY=
 DISCORD_BOT_ADMIN_ONLY=true
-DISCORD_BOT_PER_MINUTE=3
-DISCORD_BOT_DAILY_LIMIT=10
-DISCORD_BOT_DAILY_TOTAL=100
+DISCORD_BOT_PER_MINUTE=0
+DISCORD_BOT_DAILY_LIMIT=0
+DISCORD_BOT_DAILY_TOTAL=0
 DISCORD_BOT_PUBLIC_URL=https://ashenwan.io.vn
 ```
 
-Tạo khóa nội bộ ngẫu nhiên (32–256 ký tự URL-safe, ví dụ 32 byte hex), đặt cùng giá trị cho backend và bot qua Compose. `DISCORD_BOT_ADMIN_ONLY=true` chỉ cho các Discord User ID trong `ADMIN_DISCORD_IDS` hỏi qua /ask và chat thường. Các lệnh kiểm tra khác dùng được trong server đã cấu hình. Khi muốn mở cho thành viên server, đổi thành false và tạo lại backend và bot bằng `make bot`. Hạn mức bot theo Discord ID và tổng server/ngày dùng chung cho hai cách hỏi, riêng với hạn mức khách website; Redis lỗi thì từ chối câu hỏi.
+Tạo khóa nội bộ ngẫu nhiên (32–256 ký tự URL-safe, ví dụ 32 byte hex), đặt cùng giá trị cho backend và bot qua Compose. `DISCORD_BOT_ADMIN_ONLY=true` chỉ cho các Discord User ID trong `ADMIN_DISCORD_IDS` hỏi qua /ask và chat thường. Các lệnh kiểm tra khác dùng được trong server đã cấu hình. Khi muốn mở cho thành viên server, đổi thành false và tạo lại backend và bot bằng `make bot`. Mặc định cả ba giới hạn số câu hỏi đều bằng 0, cho phép hỏi không giới hạn và bỏ qua bộ đếm Redis của Discord. Các giá trị dương kích hoạt giới hạn tương ứng cho cả hai cách hỏi.
 
 ## Chạy local
 
@@ -52,13 +52,13 @@ Chạy `/ask-control` và chọn **Tắt /ask** ngay trong kênh dành cho hỏi
 
 Chỉ các ID trong `ADMIN_DISCORD_IDS` được dùng hai lệnh điều khiển. `/bot-control off` tạm dừng cả hai cách hỏi và ẩn `/ask`. Bot vẫn online để nhận lệnh quản trị. Khi bật lại, bot dùng cách hỏi đã lưu. Mặc định máy mới bật hỏi đáp bằng `/ask`. Bot đồng bộ danh sách lệnh khi khởi động, đăng ký hoặc kiểm tra trạng thái. Discord có thể cấp ID mới sau khi gỡ và đăng ký lại `/ask`, nên quyền tùy chỉnh của lệnh cũ có thể mất.
 
-Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái đang nhập khi chat thường. Hai chế độ dùng chung nguồn, ảnh và hạn mức. Backend kiểm tra trạng thái và kênh trước khi trừ hạn mức hoặc gọi model. Câu đã bắt đầu có thể hoàn thành sau khi tắt.
+Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái đang nhập khi chat thường. Hai chế độ dùng chung nguồn và ảnh. Câu trả lời Discord bỏ dòng số lượt hỏi còn lại. Backend kiểm tra trạng thái và kênh trước khi gọi model. Câu đã bắt đầu có thể hoàn thành sau khi tắt.
 
 `make stop-bot` dừng riêng bot. Khi sửa mã bot, chạy lại `make bot`; khi đổi command, chạy `make bot-register` trước. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
 
 ## Backend
 
-`POST /api/chat/discord` nhận Bearer key, `guild_id`, `discord_user_id` và `query` theo hợp đồng [API](api.md). Chỉ nhận đúng server, kiểm quyền admin nếu đang bật, giữ trạng thái khóa chat của tài khoản Discord đã có trong database. Mọi câu hỏi được phép đều đếm quota riêng trước khi gọi agent; tài khoản tồn tại còn được tính số lượt hỏi như web. Bot không tạo tài khoản website cho thành viên mới và không lưu lịch sử Discord.
+`POST /api/chat/discord` nhận Bearer key, `guild_id`, `discord_user_id` và `query` theo hợp đồng [API](api.md). Chỉ nhận đúng server, kiểm quyền admin nếu đang bật, giữ trạng thái khóa chat của tài khoản Discord đã có trong database. Câu hỏi của tài khoản đã đăng ký được ghi vào thống kê sử dụng như web. Bot không tạo tài khoản website cho thành viên mới và không lưu lịch sử Discord.
 
 `POST /api/chat/discord/control` nhận khóa bot, server, Discord ID, `target`, `action` và `channel_id` khi chọn chat thường. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot và kiểm server. Hai API trả trạng thái hỏi đáp, khả năng dùng `/ask` và ID kênh chat thường đã lưu.
 

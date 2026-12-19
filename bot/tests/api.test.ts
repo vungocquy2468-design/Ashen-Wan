@@ -72,7 +72,7 @@ test("formats answer sources stats warnings and approved image URLs", () => {
   assert.match(text, /Physical: 255/);
   assert.match(text, /https:\/\/example.com\/fire-keeper/);
   assert.match(text, /Cần kiểm tra số liệu/);
-  assert.match(text, /Lượt hỏi còn hôm nay: 9/);
+  assert.doesNotMatch(text, /Lượt hỏi còn hôm nay/);
   assert.equal(imageEmbeds(answer, config.publicUrl)[0].toJSON().image?.url,
     "https://ashenwan.io.vn/api/media/" + "a".repeat(64));
 });

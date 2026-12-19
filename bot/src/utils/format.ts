@@ -4,7 +4,7 @@ import type { ChatResponse } from "../api/types.js";
 export function chatErrorMessage(status: number): string {
   return status === 423 ? "Lệnh /ask đang tắt. Dùng /help để xem chế độ hỏi đáp hiện tại."
     : status === 403 ? "Bạn chưa có quyền hỏi đáp trong giai đoạn thử nghiệm."
-    : status === 429 ? "Bạn đã chạm hạn mức hỏi. Hãy thử lại sau."
+    : status === 429 ? "Hệ thống đang giới hạn tốc độ xử lý. Hãy thử lại sau."
     : "Ashen Wan chưa thể trả lời lúc này. Hãy thử lại sau.";
 }
 
@@ -47,9 +47,6 @@ export function formatAnswer(response: ChatResponse): string[] {
   });
   if (links.length) lines.push("", "**Nguồn**", ...links);
   if (response.warnings.length) lines.push("", "**Lưu ý**", ...response.warnings);
-  if (response.discord_remaining !== null) {
-    lines.push("", `Lượt hỏi còn hôm nay: ${response.discord_remaining}`);
-  }
   return messageParts(lines.join("\n"));
 }
 

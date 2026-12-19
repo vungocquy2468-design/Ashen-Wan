@@ -49,9 +49,10 @@ class Settings(BaseSettings):
     discord_guild_id: str = ""
     discord_bot_api_key: SecretStr = SecretStr("")
     discord_bot_admin_only: bool = True
-    discord_bot_per_minute: int = Field(default=3, ge=1, le=1000)
-    discord_bot_daily_limit: int = Field(default=10, ge=1, le=100000)
-    discord_bot_daily_total: int = Field(default=100, ge=1, le=1000000)
+    # Discord: 0 leaves the corresponding question limit disabled.
+    discord_bot_per_minute: int = Field(default=0, ge=0, le=1000)
+    discord_bot_daily_limit: int = Field(default=0, ge=0, le=100000)
+    discord_bot_daily_total: int = Field(default=0, ge=0, le=1000000)
     auth_public_origin: str = "http://localhost:25173"
     auth_mode: Literal["development", "production"] = "development"
     auth_cookie_secure: bool = False

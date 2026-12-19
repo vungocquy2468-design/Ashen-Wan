@@ -9,6 +9,7 @@ from app.api.routes import chat
 from app.api.schemas.chat import ChatResponse
 from app.config import settings
 from app.main import app
+from app.services.guest_quota import consume_discord
 from app.storage.postgres.discord_bot import BotState
 from app.storage.qdrant.client import get_client
 
@@ -99,6 +100,24 @@ def test_discord_quota_denial_and_unavailable_do_not_call_model(bot):
     quota.side_effect = chat.guest_quota.RateLimitUnavailable
     assert client.post("/api/chat/discord", json=payload(), headers=HEADERS).status_code == 503
     answer.assert_not_called()
+
+
+@pytest.mark.parametrize("channel_id", [None, "456"])
+def test_discord_unlimited_chat_skips_redis_quota(bot, monkeypatch, channel_id):
+    client, answer, quota, _, _ = bot
+    monkeypatch.setattr(settings, "discord_bot_per_minute", 0)
+    monkeypatch.setattr(settings, "discord_bot_daily_limit", 0)
+    monkeypatch.setattr(settings, "discord_bot_daily_total", 0)
+    monkeypatch.setattr(chat.discord_control, "get_state", Mock(return_value=BotState(True, channel_id)))
+    redis_quota = Mock(side_effect=chat.guest_quota.RateLimitUnavailable)
+    monkeypatch.setattr(chat.guest_quota.rate_limit, "consume", redis_quota)
+    quota.side_effect = consume_discord
+    for _ in range(12):
+        result = client.post("/api/chat/discord", json={**payload(), "chat_channel_id": channel_id}, headers=HEADERS)
+        assert result.status_code == 200
+        assert result.json()["discord_remaining"] is None
+    assert answer.call_count == 12
+    redis_quota.assert_not_called()
 
 
 def test_discord_route_disabled_without_secret(bot, monkeypatch):

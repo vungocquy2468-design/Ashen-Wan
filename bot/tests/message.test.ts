@@ -90,6 +90,7 @@ test("allowed messages use the same authenticated answer API and show checked so
   assert.equal(replies.length, 1);
   assert.match(replies[0].content!, /Grand Archives \[1\]/);
   assert.match(replies[0].content!, /https:\/\/example.com\/source/);
+  assert.doesNotMatch(replies[0].content!, /Lượt hỏi còn hôm nay/);
   assert.deepEqual(replies[0].allowedMentions, { parse: [], repliedUser: false });
 });
 
@@ -101,7 +102,7 @@ test("backend rechecks ask state and access; disabled or denied messages remain 
       ? Response.json(direct) : new Response("", { status }));
     assert.equal(requests, 2);
     assert.equal(replies.length, status === 429 ? 1 : 0);
-    if (status === 429) assert.match(replies[0].content!, /hạn mức/);
+    if (status === 429) assert.match(replies[0].content!, /giới hạn tốc độ xử lý/);
   }
 });
 

@@ -123,7 +123,7 @@ Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/m
 
 ## Hỏi đáp có nguồn (agent)
 
-**Bot Discord** dùng `POST /api/chat/discord` với `ChatRequest`, `guild_id` và `discord_user_id`. Chat thường gửi thêm `chat_channel_id`, yêu cầu slash bỏ qua trường này. API kiểm tra Bearer key, guild, quyền admin ở chế độ thử và tài khoản bị khóa. Tắt bot, sai cách hỏi hoặc sai kênh trả 423 trước khi trừ hạn mức hoặc gọi model. Phản hồi thành công có thêm `discord_remaining`. Khóa sai trả 401, thiếu quyền trả 403, hết hạn mức trả 429 và thiếu cấu hình hoặc Redis lỗi trả 503.
+**Bot Discord** dùng `POST /api/chat/discord` với `ChatRequest`, `guild_id` và `discord_user_id`. Chat thường gửi thêm `chat_channel_id`, yêu cầu slash bỏ qua trường này. API kiểm tra Bearer key, guild, quyền admin ở chế độ thử và tài khoản bị khóa. Tắt bot, sai cách hỏi hoặc sai kênh trả 423 trước khi gọi model. Mặc định các giới hạn số câu hỏi bằng 0, `discord_remaining` trả null. Khi cấu hình giới hạn dương, hết hạn mức trả 429 và lỗi Redis trả 503. Khóa sai trả 401, thiếu quyền trả 403.
 
 `POST /api/chat/discord/control` yêu cầu khóa bot, `guild_id`, `discord_user_id` của admin và `action` (`on`, `off`, `status`). `target=bot` là mặc định để tương thích với công tắc cũ. `target=ask` chọn cách hỏi. Chỉ `target=ask` cùng `action=off` yêu cầu `channel_id`. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot để đọc trạng thái. Cả hai trả `bot_enabled`, `chat_channel_id` (null khi dùng lệnh) và `ask_enabled` (true khi bot bật và dùng lệnh). [Cấu hình bot](discord-bot.md).
 
