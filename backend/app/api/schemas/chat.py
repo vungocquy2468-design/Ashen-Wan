@@ -32,6 +32,8 @@ class ChatRequest(BaseModel):
 class DiscordChatRequest(ChatRequest):
     guild_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
     discord_user_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
+    # Omitted for slash commands. Ordinary messages must identify their channel.
+    chat_channel_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{0,19}$")
 
 
 class DiscordControlRequest(BaseModel):
@@ -40,10 +42,20 @@ class DiscordControlRequest(BaseModel):
     guild_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
     discord_user_id: str = Field(pattern=r"^[1-9][0-9]{0,19}$")
     action: Literal["on", "off", "status"]
+    target: Literal["bot", "ask"] = "bot"
+    channel_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{0,19}$")
+
+    @model_validator(mode="after")
+    def validate_channel(self) -> Self:
+        if (self.target == "ask" and self.action == "off") != (self.channel_id is not None):
+            raise ValueError("Specify channel_id only when switching to ordinary messages")
+        return self
 
 
 class DiscordControlResponse(BaseModel):
+    bot_enabled: bool
     ask_enabled: bool
+    chat_channel_id: str | None
 
 
 class ClarificationOption(BaseModel):

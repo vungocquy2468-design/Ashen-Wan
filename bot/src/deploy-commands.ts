@@ -13,9 +13,9 @@ try {
       { body: command.data.toJSON() });
     console.info(`Registered /${command.data.name}`);
   }
-  const enabled = await getAskState(config);
-  await syncAskCommand(config, enabled, rest);
-  console.info(enabled ? "Registered /ask" : "/ask is hidden");
+  const state = await getAskState(config);
+  await syncAskCommand(config, state.ask_enabled, rest);
+  console.info(state.ask_enabled ? "Registered /ask" : "/ask is hidden");
 } catch {
   console.error("Discord command registration failed. Check token, application and server configuration.");
   process.exitCode = 1;

@@ -1,8 +1,8 @@
 import { MessageFlags, type Interaction } from "discord.js";
 import { commands } from "../commands/index.js";
-import type { BotConfig } from "../config.js";
+import type { BotRuntime } from "../config.js";
 
-export async function handleInteraction(interaction: Interaction, config: BotConfig): Promise<void> {
+export async function handleInteraction(interaction: Interaction, config: BotRuntime): Promise<void> {
   if (!interaction.isChatInputCommand()) return;
   if (interaction.guildId !== config.guildId) {
     await interaction.reply({ content: "Bot chỉ hoạt động trong server đã cấu hình.", flags: MessageFlags.Ephemeral });

@@ -1,6 +1,13 @@
 import { EmbedBuilder } from "discord.js";
 import type { ChatResponse } from "../api/types.js";
 
+export function chatErrorMessage(status: number): string {
+  return status === 423 ? "Lệnh /ask đang tắt. Dùng /help để xem chế độ hỏi đáp hiện tại."
+    : status === 403 ? "Bạn chưa có quyền hỏi đáp trong giai đoạn thử nghiệm."
+    : status === 429 ? "Bạn đã chạm hạn mức hỏi. Hãy thử lại sau."
+    : "Ashen Wan chưa thể trả lời lúc này. Hãy thử lại sau.";
+}
+
 function sourceLink(value: string): string | undefined {
   try {
     const url = new URL(value);

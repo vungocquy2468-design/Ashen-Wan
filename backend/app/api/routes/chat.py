@@ -53,8 +53,9 @@ def discord_chat(request: DiscordChatRequest, http_request: Request,
     if settings.discord_bot_admin_only and auth_service.account_role("discord", request.discord_user_id) != "admin":
         raise HTTPException(status_code=403, detail="Discord bot is limited to configured administrators")
     try:
-        if not discord_control.ask_enabled(auth_db, request.guild_id):
-            raise HTTPException(status_code=423, detail="Discord ask is disabled")
+        state = discord_control.get_state(auth_db, request.guild_id)
+        if not state.bot_enabled or request.chat_channel_id != state.chat_channel_id:
+            raise HTTPException(status_code=423, detail="Discord input is disabled for this mode or channel")
         account = auth_service.discord_chat_account(auth_db, request.discord_user_id)
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Discord chat access unavailable") from None
@@ -82,10 +83,10 @@ def discord_ask_status(guild_id: str, auth_db: Engine = Depends(get_auth_engine)
     if guild_id != settings.discord_guild_id:
         raise HTTPException(status_code=403, detail="Discord server access denied")
     try:
-        enabled = discord_control.ask_enabled(auth_db, guild_id)
+        state = discord_control.get_state(auth_db, guild_id)
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Discord ask control unavailable") from None
-    return DiscordControlResponse(ask_enabled=enabled)
+    return DiscordControlResponse.model_validate(state, from_attributes=True)
 
 
 @router.post("/chat/discord/control", response_model=DiscordControlResponse,
@@ -97,10 +98,11 @@ def discord_ask_control(request: DiscordControlRequest,
     if auth_service.account_role("discord", request.discord_user_id) != "admin":
         raise HTTPException(status_code=403, detail="Discord bot administrator required")
     try:
-        enabled = discord_control.control_ask(auth_db, request.guild_id, request.action)
+        state = discord_control.control(auth_db, request.guild_id, request.action,
+                                        request.target, request.channel_id)
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Discord ask control unavailable") from None
-    return DiscordControlResponse(ask_enabled=enabled)
+    return DiscordControlResponse.model_validate(state, from_attributes=True)
 
 
 def _consume_guest_quota(http_request: Request) -> int | None:

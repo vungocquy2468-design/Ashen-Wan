@@ -9,6 +9,7 @@ from app.api.routes import chat
 from app.api.schemas.chat import ChatResponse
 from app.config import settings
 from app.main import app
+from app.storage.postgres.discord_bot import BotState
 from app.storage.qdrant.client import get_client
 
 
@@ -38,7 +39,7 @@ def bot(monkeypatch):
     monkeypatch.setattr(chat, "answer_question", answer)
     monkeypatch.setattr(chat.guest_quota, "consume_discord", quota)
     monkeypatch.setattr(chat.auth_service, "discord_chat_account", account)
-    monkeypatch.setattr(chat.discord_control, "ask_enabled", Mock(return_value=True))
+    monkeypatch.setattr(chat.discord_control, "get_state", Mock(return_value=BotState()))
     monkeypatch.setattr(chat, "count_question", counted)
     app.dependency_overrides[get_connection] = lambda: None
     app.dependency_overrides[get_client] = lambda: None
@@ -110,7 +111,7 @@ def test_discord_route_disabled_without_secret(bot, monkeypatch):
 
 def test_disabled_ask_rejects_before_account_quota_or_model(bot, monkeypatch):
     client, answer, quota, account, counted = bot
-    monkeypatch.setattr(chat.discord_control, "ask_enabled", Mock(return_value=False))
+    monkeypatch.setattr(chat.discord_control, "get_state", Mock(return_value=BotState(False)))
     response = client.post("/api/chat/discord", json=payload(), headers=HEADERS)
     assert response.status_code == 423
     account.assert_not_called()
@@ -122,43 +123,72 @@ def test_disabled_ask_rejects_before_account_quota_or_model(bot, monkeypatch):
 def test_ask_control_is_admin_only_and_does_not_call_model(bot, monkeypatch):
     client, answer, quota, _, _ = bot
     monkeypatch.setattr(settings, "discord_bot_admin_only", False)
-    control = Mock(return_value=False)
-    monkeypatch.setattr(chat.discord_control, "control_ask", control)
+    control = Mock(return_value=BotState(False))
+    monkeypatch.setattr(chat.discord_control, "control", control)
     body = {"guild_id": GUILD, "discord_user_id": ADMIN, "action": "off"}
     assert client.post("/api/chat/discord/control", json=body).status_code == 401
     assert client.post("/api/chat/discord/control", json={**body, "guild_id": MEMBER}, headers=HEADERS).status_code == 403
     assert client.post("/api/chat/discord/control", json={**body, "discord_user_id": MEMBER}, headers=HEADERS).status_code == 403
     control.assert_not_called()
     response = client.post("/api/chat/discord/control", json=body, headers=HEADERS)
-    assert response.status_code == 200 and response.json() == {"ask_enabled": False}
-    assert control.call_args.args[1:] == (GUILD, "off")
+    assert response.status_code == 200 and response.json() == {"ask_enabled": False, "bot_enabled": False, "chat_channel_id": None}
+    assert control.call_args.args[1:] == (GUILD, "off", "bot", None)
     quota.assert_not_called()
     answer.assert_not_called()
 
 
 def test_ask_control_on_and_status_use_only_control_service(bot, monkeypatch):
     client, answer, quota, _, _ = bot
-    control = Mock(return_value=True)
-    monkeypatch.setattr(chat.discord_control, "control_ask", control)
+    control = Mock(return_value=BotState())
+    monkeypatch.setattr(chat.discord_control, "control", control)
     for action in ("on", "status"):
         response = client.post("/api/chat/discord/control",
                                json={"guild_id": GUILD, "discord_user_id": ADMIN, "action": action}, headers=HEADERS)
-        assert response.status_code == 200 and response.json() == {"ask_enabled": True}
-        assert control.call_args.args[1:] == (GUILD, action)
+        assert response.status_code == 200 and response.json() == {"ask_enabled": True, "bot_enabled": True, "chat_channel_id": None}
+        assert control.call_args.args[1:] == (GUILD, action, "bot", None)
     quota.assert_not_called()
     answer.assert_not_called()
 
 
 def test_registration_reads_persisted_ask_state_with_bot_key(bot, monkeypatch):
     client, answer, quota, _, _ = bot
-    state = Mock(return_value=False)
-    monkeypatch.setattr(chat.discord_control, "ask_enabled", state)
+    state = Mock(return_value=BotState(False))
+    monkeypatch.setattr(chat.discord_control, "get_state", state)
     url = "/api/chat/discord/control"
     assert client.get(url, params={"guild_id": GUILD}).status_code == 401
     assert client.get(url, params={"guild_id": MEMBER}, headers=HEADERS).status_code == 403
     state.assert_not_called()
     response = client.get(url, params={"guild_id": GUILD}, headers=HEADERS)
-    assert response.status_code == 200 and response.json() == {"ask_enabled": False}
+    assert response.status_code == 200 and response.json() == {"ask_enabled": False, "bot_enabled": False, "chat_channel_id": None}
     assert state.call_args.args[1] == GUILD
+    quota.assert_not_called()
+    answer.assert_not_called()
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("saved_channel", [None, "456"])
+@pytest.mark.parametrize("source_channel", [None, "456", "789"])
+def test_bot_switch_and_input_mode_gate_chat_before_quota(bot, monkeypatch, enabled, saved_channel, source_channel):
+    client, answer, quota, _, _ = bot
+    monkeypatch.setattr(chat.discord_control, "get_state", Mock(return_value=BotState(enabled, saved_channel)))
+    response = client.post("/api/chat/discord", json={**payload(), "chat_channel_id": source_channel}, headers=HEADERS)
+    allowed = enabled and saved_channel == source_channel
+    assert response.status_code == (200 if allowed else 423)
+    assert answer.call_count == quota.call_count == int(allowed)
+
+
+def test_direct_mode_requires_channel_and_admin_and_preserves_disabled_state(bot, monkeypatch):
+    client, answer, quota, _, _ = bot
+    control = Mock(return_value=BotState(False, "456"))
+    monkeypatch.setattr(chat.discord_control, "control", control)
+    body = {"guild_id": GUILD, "discord_user_id": ADMIN, "target": "ask", "action": "off"}
+    url = "/api/chat/discord/control"
+    assert client.post(url, json=body, headers=HEADERS).status_code == 422
+    body["channel_id"] = "456"
+    assert client.post(url, json={**body, "discord_user_id": MEMBER}, headers=HEADERS).status_code == 403
+    control.assert_not_called()
+    response = client.post(url, json=body, headers=HEADERS)
+    assert response.json() == {"bot_enabled": False, "ask_enabled": False, "chat_channel_id": "456"}
+    assert control.call_args.args[1:] == (GUILD, "off", "ask", "456")
     quota.assert_not_called()
     answer.assert_not_called()

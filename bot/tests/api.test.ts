@@ -49,11 +49,12 @@ test("ask control changes state through the authenticated control endpoint", asy
     assert.equal(String(input), "http://backend:18000/api/chat/discord/control");
     assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer " + config.apiKey);
     assert.deepEqual(JSON.parse(String(init?.body)), {
-      guild_id: config.guildId, discord_user_id: "333", action: "off",
+      guild_id: config.guildId, discord_user_id: "333", target: "ask", action: "off", channel_id: "456",
     });
-    return Response.json({ ask_enabled: false });
+    return Response.json({ bot_enabled: true, ask_enabled: false, chat_channel_id: "456" });
   };
-  assert.equal(await controlAsk(config, "333", "off", fake), false);
+  assert.deepEqual(await controlAsk(config, "333", { target: "ask", action: "off", channel_id: "456" }, fake),
+    { bot_enabled: true, ask_enabled: false, chat_channel_id: "456" });
 });
 
 test("command registration reads persisted state with the bot key", async () => {
@@ -61,9 +62,9 @@ test("command registration reads persisted state with the bot key", async () => 
     assert.equal(String(input), "http://backend:18000/api/chat/discord/control?guild_id=" + config.guildId);
     assert.equal(init?.method ?? "GET", "GET");
     assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer " + config.apiKey);
-    return Response.json({ ask_enabled: false });
+    return Response.json({ bot_enabled: true, ask_enabled: false, chat_channel_id: "456" });
   };
-  assert.equal(await getAskState(config, fake), false);
+  assert.deepEqual(await getAskState(config, fake), { bot_enabled: true, ask_enabled: false, chat_channel_id: "456" });
 });
 
 test("formats answer sources stats warnings and approved image URLs", () => {

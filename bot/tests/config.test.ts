@@ -13,6 +13,7 @@ test("loads bot config without relying on web login", () => {
   const config = loadConfig(env);
   assert.equal(config.guildId, env.DISCORD_GUILD_ID);
   assert.equal(config.backendUrl.origin, "http://backend:18000");
+  assert.equal(config.adminOnly, true);
 });
 
 test("rejects missing, invalid or weak bot configuration", () => {
