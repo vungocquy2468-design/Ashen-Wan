@@ -105,11 +105,11 @@ Chi tiết ở [frontend.md](architecture/frontend.md).
 - **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Restore ghi đè cả tài khoản và cấu hình bot. Chỉ dùng cho máy mới hoặc khi chủ đích khôi phục toàn bộ. Xem [cập nhật dữ liệu VPS đang hoạt động](deployment/deploy.md#dữ-liệu-trên-vps-đang-hoạt-động).
 - Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
-- `make dev` build rồi chạy `alembic upgrade head` trước khi bật API/web. Nếu Compose nhận được `DISCORD_TOKEN`, lệnh build bot, đồng bộ slash command và bật bot sau khi API healthy. Các lựa chọn hỏi đáp đã lưu được sử dụng khi khởi động. Bot chính chạy trên VPS với profile `discord` và chính sách `unless-stopped`. Để trống token hoạt động trên máy phát triển để tránh hai kết nối cùng trả lời.
+- Tách lệnh local để việc mở web không tự kết nối Discord. `make dev` chỉ bật web, API và hạ tầng. `make bot` tự chuẩn bị backend, chạy migration và đăng ký lệnh trước khi kết nối Gateway. Cả hai giữ trạng thái đã lưu. Bot chính trên VPS vẫn chạy riêng với chính sách `unless-stopped`.
 - [Mục lục tài liệu](README.md) phân theo nhu cầu người đọc. README gốc giữ quy trình khởi động nhanh. Mỗi chủ đề có một trang chính để hạn chế lệch hướng dẫn. Git chỉ chứa tài liệu công khai, các đường dẫn dữ liệu riêng được ghi dưới dạng mã nội dòng. `make docs-check` kiểm tra liên kết và lệnh Make trên local.
 
 ## Bước tiếp theo
 
-- Xác nhận một câu hỏi thực tế từ tài khoản được phép trong kênh Discord đã chọn chỉ nhận một phản hồi. Kiểm tra [cấu hình và cách vận hành bot](discord/bot.md) trước khi đổi máy chạy.
+- Khi thử `make bot` với Discord thật, dùng ứng dụng thử riêng hoặc dừng bản VPS trước khi chuyển cùng token. Kiểm tra mỗi câu hỏi chỉ nhận một phản hồi. Kiểm tra [cấu hình và cách vận hành bot](discord/bot.md) trước khi đổi máy chạy.
 - Giai đoạn 7 bước 4 cần dự toán và được phép trước khi gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042, F043 và đo riêng bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại.
 - Kiểm lại truy vấn “nhẫn tăng tốc độ hồi thể lực” trên VPS. Tiếp tục đối chiếu Two-handing, 40 dòng chỉ số enemy và nguồn ảnh. Các việc khác nằm trong [roadmap](roadmap.md#việc-còn-mở).

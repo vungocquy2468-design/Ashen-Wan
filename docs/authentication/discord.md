@@ -21,7 +21,7 @@ Chưa có rate limit cho route auth, xóa tài khoản hay liên kết Google–
 
 Lưu credential mới trực tiếp vào `.env`; không gửi secret/cookie/code trong chat hoặc Git. Nếu secret đã chia sẻ, Reset Secret trong Discord Portal trước thử thật. Redirect đăng ký trong OAuth2/Redirects phải trùng callback ở trên; không dùng lẫn localhost/127.0.0.1/cổng.
 
-`make dev` build → migration head → chạy lại backend/web và nạp environment mới. Profile `discord` được dùng để bật bot khi có `DISCORD_TOKEN`. Nếu thiếu một trong ID/Secret OAuth thì nút đăng nhập tương ứng bị khóa. Production dùng origin HTTPS, `AUTH_MODE=production`, `AUTH_COOKIE_SECURE=true` và cookie `__Host-` như Google.
+`make dev` build → migration head → chạy lại backend/web và nạp environment mới. Đăng nhập web hoạt động độc lập với bot. Dùng `make bot` khi muốn khởi động bot local. Nếu thiếu một trong ID/Secret OAuth thì nút đăng nhập tương ứng bị khóa. Production dùng origin HTTPS, `AUTH_MODE=production`, `AUTH_COOKIE_SECURE=true` và cookie `__Host-` như Google.
 
 Đăng nhập không tốn phí OpenAI; chat thật vẫn tính phí theo token (khách bị [hạn mức](guest-quota.md), tài khoản thì không).
 

@@ -6,7 +6,8 @@ Ashen Wan trả lời câu hỏi về **Dark Souls III** bằng tiếng Việt t
 
 | Bạn muốn làm gì? | Bắt đầu ở đâu? |
 | --- | --- |
-| Mở lại dự án đã có dữ liệu | [Chạy hằng ngày](#daily-use) |
+| Mở web và API | [`make dev`](#daily-use) |
+| Khởi chạy bot Discord local với backend | [`make bot`](#discord) |
 | Cài trên máy khác | [Cài lần đầu](#fresh-clone) |
 | Chỉ chạy API | `make backend` sau khi đã migrate và tạo vector |
 | Kiểm tra máy đã sẵn sàng chưa | [Kiểm tra kết nối](#run-api) |
@@ -24,7 +25,7 @@ make dev
 
 Mở [web local](http://localhost:25173) hoặc [Swagger](http://localhost:28000/docs).
 
-Lệnh build, chạy migration, bật PostgreSQL, Qdrant, Redis, API và web. Khi `DISCORD_TOKEN` có giá trị, lệnh còn build bot, đăng ký lệnh với Discord và bật bot sau khi API sẵn sàng. Để token trống nếu chỉ muốn chạy web và API.
+`make dev` build, chạy migration và bật PostgreSQL, Qdrant, Redis, API và web. Lệnh này không khởi động hay dừng bot, kể cả khi có token.
 
 Terminal tiếp tục hiển thị log API. Nhấn Ctrl+C để thoát xem log, các container vẫn chạy. Mở terminal khác để chạy các lệnh sau.
 
@@ -81,6 +82,14 @@ Mặc định dùng CPU. Xem [cấu hình GPU NVIDIA](docs/getting-started/insta
 <a id="discord"></a>
 
 ## Điều khiển Discord
+
+Để chạy bot local khi dữ liệu đã sẵn sàng, dùng lệnh sau. Nếu web đang chạy, mở terminal thứ hai.
+
+```sh
+make bot
+```
+
+Lệnh tự chuẩn bị backend, đăng ký lệnh Discord và bật bot ở nền. Bạn có thể chạy trực tiếp mà không cần mở web trước. Bot chính đang chạy trên VPS, nên hãy dùng ứng dụng Discord riêng khi thử local hoặc dừng bot trên VPS trước khi dùng lại cùng token.
 
 Cấu hình ứng dụng, server, ID quản trị viên và khóa nội bộ theo [hướng dẫn bot](docs/discord/bot.md). Bot có thể online trong khi hỏi đáp đang tắt. Dùng `/bot-control` với `status` để xem trạng thái đã lưu.
 

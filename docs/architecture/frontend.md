@@ -47,7 +47,7 @@ Backend hiện trả JSON hoàn chỉnh, nên frontend không giả lập stream
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh bật hạ tầng, build, migrate và bật backend CPU cùng web. Bot Discord được bật nếu có token. Lệnh sử dụng dữ liệu và vector hiện có, in địa chỉ các cổng rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log). Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
+Mở **http://localhost:25173**. Lệnh bật hạ tầng, build, migrate và bật backend CPU cùng web. Bot Discord chạy riêng bằng `make bot`. Lệnh sử dụng dữ liệu và vector hiện có, in địa chỉ các cổng rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log). Node và thư viện frontend nằm trong image, không cần `.venv` hoặc `node_modules` trên host cho cách chạy này.
 
 Cho máy khác trong LAN/Radmin VPN vào: đặt `WEB_BIND=0.0.0.0` trong `.env` rồi chạy lại `make dev`; lệnh in sẵn địa chỉ cho máy khác. Máy vào bằng IP không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); đặt `GUEST_CHAT_ENABLED=true` để họ bấm "Vào với tư cách khách" và chat. Chỉ web được mở, backend và database vẫn chỉ ở localhost. Khách bị giới hạn lượt hỏi theo [hạn mức khách](../authentication/guest-quota.md); chi tiết ở [vận hành](../deployment/operations.md).
 

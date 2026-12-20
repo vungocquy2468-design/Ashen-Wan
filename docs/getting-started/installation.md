@@ -59,7 +59,7 @@ make dev
 | `make validate-data` | Kiểm tra CSV và danh mục ảnh nếu có, chưa ghi database |
 | `make ingest` | Mount CSV và kho ảnh chỉ đọc, kiểm tra rồi nhập vào PostgreSQL; nếu manifest ảnh v2 có mặt, nhập ánh xạ ảnh trong cùng transaction |
 | `make index` | Đọc văn bản PostgreSQL, tạo embedding bằng CPU và ghi vector vào Qdrant |
-| `make dev` | Bật API, web và bot nếu đã cấu hình Discord. Có thể thay bằng `make backend` để chỉ bật API cùng hạ tầng. |
+| `make dev` | Bật web, API và hạ tầng. Dùng `make backend` nếu chỉ cần API hoặc `make bot` nếu cần API và bot Discord. |
 
 <a id="ingest"></a>
 <a id="vectors"></a>
@@ -108,7 +108,7 @@ Khi cần tìm vector, API embedding câu hỏi bằng thiết bị đã chọn,
 
 Riêng truy vấn biến thể chính xác lấy trực tiếp PostgreSQL, không gọi model. Ví dụ nhập `Lothric Knight Sword Heavy +10`: xem `mode=structured`, `level=+10`, `infusion=Heavy`, `facts.physical_damage=190` theo snapshot hiện tại. `score=null` ở nhánh này vì không có điểm cosine.
 
-Mở [web local](http://localhost:25173) nếu đã chạy `make dev`. Với [bot Discord](../discord/bot.md), kiểm tra bằng `make bot-logs` và lệnh `/ping`. Dùng `make evaluate` để kiểm tra tra cứu local. `POST /api/chat` có thể phát sinh chi phí OpenAI.
+Mở [web local](http://localhost:25173) nếu đã chạy `make dev`. Với [bot Discord](../discord/bot.md), khởi động riêng bằng `make bot`, sau đó kiểm tra bằng `make bot-logs` và `/ping`. Dùng `make evaluate` để kiểm tra tra cứu local. `POST /api/chat` có thể phát sinh chi phí OpenAI.
 
 ## Dữ liệu lưu ở đâu?
 
