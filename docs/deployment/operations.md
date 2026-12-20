@@ -1,6 +1,6 @@
 # Vận hành Docker
 
-Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](../../README.md). Tra lệnh trong [makefile.md](../getting-started/makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
+Xem [hai cách cài đặt và kiểm tra máy mới](../getting-started/installation.md). Tra lệnh trong [makefile.md](../getting-started/makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
 
 ## Phạm vi hiện tại
 
@@ -88,7 +88,7 @@ Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_
 
 ## Nơi lưu dữ liệu
 
-Sao lưu/khôi phục PostgreSQL và Qdrant: `make backup`, `make restore` ([deploy.md](deploy.md#5-vận-hành)); Redis là cache tạm, không sao lưu.
+Trước khi khôi phục trên máy local trống, dùng `make setup-check BACKUP=backups/20261220-120000` với thư mục thực tế. Sao lưu/khôi phục PostgreSQL và Qdrant: `make backup`, `make restore` ([deploy.md](deploy.md#5-vận-hành)); Redis là cache tạm, không sao lưu.
 
 ```text
 PostgreSQL container

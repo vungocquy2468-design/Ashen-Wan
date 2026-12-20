@@ -10,6 +10,16 @@ Báo cáo `make evaluate-chat` ghi `results`, `steps`, `requests` và `agent_req
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
+## Kiểm tra máy mới
+
+| Lệnh | Phạm vi |
+| --- | --- |
+| `make setup-check` | Kiểm tra Docker Linux, Compose local, `.env`, dataset, manifest và file ảnh. Nhận cùng `DATA_DIR`, `DATASET` và `INGEST_MEDIA` với ingest. Kho ảnh luôn ở `data/media/` của dự án. |
+| `make setup-check BACKUP=backups/20261220-120000` | Kiểm tra dump, snapshot theo collection, SHA-256 nếu có và ứng dụng đang chạy trên máy đích. Không yêu cầu CSV. |
+| `make model` | Sau `make build`, thử nạp model từ cache, cho phép tải khi thiếu. Dùng khi đã có vector. |
+
+`setup-check` dùng Python 3.10+ trên host, không ghi database. Có thể chỉ định `SETUP_PYTHON=python3`. Xử lý `[FAIL]` trước khi tiếp tục. Xem [thứ tự cài đặt và cách đọc cảnh báo](installation.md#fresh-clone).
+
 ## Kiểm tra tài liệu
 
 `make docs-check` dùng Git và Python 3.10+ trên host. Lệnh chỉ đọc file, trả mã lỗi khi liên kết nội bộ, đích trong trang hoặc lệnh Make không hợp lệ. Xem [phạm vi kiểm tra](../README.md#kiểm-tra-tài-liệu).
@@ -82,6 +92,8 @@ Sau khi `make backend` hoặc `make backend-gpu` bật thành công, terminal in
 
 | Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
+| `make setup-check` | Kiểm tra trước khi cài đặt | Giữ |
+| `make model` | Chuẩn bị cache model CPU | Giữ |
 | `make build` | Build image backend CPU; chưa bật API | Giữ |
 | `make backend` | Build/cập nhật image và bật API cùng hạ tầng | Giữ |
 | `make stop` | Dừng container, giữ container/image/network/volume | Giữ |
@@ -412,7 +424,9 @@ Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hư�
 | `make prod-model` | Tải Qwen3-Embedding vào `./models` một lần; backend thường chỉ đọc cache |
 | `make prod-up` | Bật hạ tầng → build backend + web Caddy → `alembic upgrade head` → bật tất cả; chạy lại sau `git pull` hoặc sau khi sửa `deploy/Caddyfile` |
 | `make prod-ps` / `make prod-logs` / `make prod-down` | Trạng thái, log backend + Caddy, dừng (giữ dữ liệu) |
-| `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản (`KEEP=`) |
+| `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản mới có `SHA256SUMS` (`KEEP=` chỉ nhận số nguyên dương) |
 | `make restore BACKUP=backups/<thời điểm>` | `scripts/restore.sh`: **ghi đè** PostgreSQL và collection Qdrant từ bản đó |
+
+Các thư mục cũ chưa có `SHA256SUMS` cần quản lý dung lượng riêng. `make restore` kiểm tra toàn bộ file trong danh sách SHA-256 trước khi ghi. Backup cũ vẫn dùng được và có cảnh báo.
 
 `make backup`/`restore` dùng được cả ở máy local (Git Bash có `curl`). Trên Windows hai lệnh gọi `/usr/bin/bash` (bash của Git, vì recipe chạy trong `sh.exe` của Git) thay vì `bash`: `bash` trong PATH có thể là WSL (`System32`/`WindowsApps`) và báo `execvpe(/bin/bash) failed`; đó là cách chuyển dữ liệu lên VPS mà không ingest/index lại. Thử production trên máy: đặt `HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=localhost` cùng biến auth HTTPS trong môi trường; sau đó `make dev` để về chế độ dev.

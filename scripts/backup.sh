@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Sao lưu PostgreSQL (pg_dump dạng custom) và mọi collection Qdrant (snapshot) vào backups/<thời điểm>/.
 # Chạy ở gốc dự án khi postgres/qdrant đang chạy: make backup. Redis là cache tạm, không sao lưu.
-# KEEP=7 (mặc định): chỉ giữ 7 bản mới nhất.
+# KEEP=7 (mặc định): chỉ xoay vòng 7 bản có SHA256SUMS.
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 
 compose=(docker compose -f docker-compose.yml)
 keep="${KEEP:-7}"
+[[ "$keep" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP must be a positive integer" >&2; exit 1; }
 out="backups/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$out"
+mkdir -p backups
+mkdir "$out"
 
 echo "PostgreSQL -> $out/postgres.dump"
 "${compose[@]}" exec -T postgres sh -c \
@@ -24,6 +27,17 @@ for name in $collections; do
   curl -fsS -X DELETE "$qdrant/collections/$name/snapshots/$snapshot?wait=true" > /dev/null
 done
 
-# Tên thư mục theo thời gian nên sắp xếp chữ cũng là sắp xếp thời gian.
-ls -1d backups/*/ | sort | head -n -"$keep" | xargs -r rm -rf
+(cd "$out" && sha256sum -b postgres.dump qdrant-*.snapshot > SHA256SUMS.tmp && mv SHA256SUMS.tmp SHA256SUMS)
+
+# Chỉ xoay vòng các bản sao lưu hoàn tất, không động đến reports hoặc thư mục khác.
+shopt -s nullglob
+completed=()
+for dir in backups/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]; do
+  if [[ -d "$dir" && ! -L "$dir" && -s "$dir/SHA256SUMS" ]]; then
+    completed+=("$dir")
+  fi
+done
+for ((i=0; i<${#completed[@]}-keep; i++)); do
+  rm -rf -- "${completed[i]}"
+done
 du -sh "$out"

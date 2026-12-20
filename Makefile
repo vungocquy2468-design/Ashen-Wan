@@ -1,6 +1,6 @@
 # Chạy tại gốc dự án. Nhóm data-* dùng môi trường của bộ tiền xử lý Scraping-ds3.
 # Chạy từng lệnh theo thứ tự; không dùng make -j cho migration, nhập CSV và index.
-# Thứ tự gợi ý: build -> migrate -> ingest -> index -> backend.
+# Máy mới: xem docs/getting-started/installation.md trước khi chọn CSV hoặc backup.
 
 # Gõ make không kèm tên lệnh sẽ hiển thị hướng dẫn.
 .DEFAULT_GOAL := help
@@ -40,13 +40,16 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 .PHONY: data-audit data-clean data-validate
 .PHONY: bot-build bot-register bot bot-logs stop-bot
-.PHONY: docs-check
+.PHONY: docs-check setup-check model
 DOCS_PYTHON ?= $(if $(filter Windows_NT,$(OS)),python,python3)
+SETUP_PYTHON ?= $(DOCS_PYTHON)
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
 	@echo "Run from project root. The data-* tasks use the Scraping-ds3 Python environment."
 	@echo "make docs-check       - Check Markdown links and Make targets offline (Python 3.10+, Git)"
+	@echo "make setup-check      - Check local setup with CSV or BACKUP=backups/<ts> (Python 3.10+)"
+	@echo "make model            - Prepare local embedding model after build, without indexing"
 	@echo "make data-audit       - Audit v2 and compare with archived v1 if available"
 	@echo "make data-clean       - Build categories_vs2 from the archived v1 source"
 	@echo "make data-validate    - Verify lore, sources and ingest checks for v2"
@@ -92,6 +95,9 @@ help:
 
 docs-check:
 	@"$(DOCS_PYTHON)" -X utf8 scripts/check_docs.py
+
+setup-check:
+	@"$(SETUP_PYTHON)" -X utf8 scripts/check_setup.py --data-dir "$(DATA_DIR)" --dataset "$(DATASET)" --media "$(INGEST_MEDIA)" --backup "$(BACKUP)"
 
 # Kiểm tra cấu hình, gồm profile web/bot; chưa chạy dịch vụ.
 config:
@@ -145,6 +151,10 @@ build: build-backend
 # Build image CPU từ Dockerfile; chưa bật container hoặc nhập dữ liệu.
 build-backend:
 	$(COMPOSE) build backend
+
+# Ưu tiên cache khi chuyển máy. Chỉ tải model nếu không nạp được bản local.
+model:
+	$(COMPOSE) run --rm -T --no-deps backend python -m scripts.prepare_model
 
 # up sau dấu : là tác vụ cần hoàn thành trước khi chạy phần lệnh bên dưới.
 # Bật hạ tầng, build lại nếu cần và tạo/chạy API CPU; không tự nhập dữ liệu.
