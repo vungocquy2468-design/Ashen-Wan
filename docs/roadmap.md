@@ -6,9 +6,9 @@
 
 | Hạng mục | Kết quả đã kiểm tra | Chi tiết |
 | --- | --- | --- |
-| Mã nguồn | [PR #7](https://github.com/vungocquy2468-design/Ashen-Wan/pull/7) đã đưa thay đổi `make dev` vào `main` tại `cdd874e`. Tài liệu và công cụ kiểm tra mới chỉ ở local trên `develop`. | [Khởi động](../README.md#daily-use) |
-| Vận hành | Mốc VPS đã kiểm tra ở [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3) có 5 dịch vụ healthy, HTTPS và ảnh trả HTTP 200. Bot mới kiểm trên local. Chưa kiểm tra lại VPS trong đợt tài liệu này. | [Triển khai](deployment/deploy.md) |
-| Discord | [PR #5](https://github.com/vungocquy2468-design/Ashen-Wan/pull/5) và [PR #6](https://github.com/vungocquy2468-design/Ashen-Wan/pull/6) tích hợp bot. Lần thử local với token có 6 container, web và Swagger trả HTTP 200. Thiếu token thì bỏ qua bot. PostgreSQL giữ chế độ hỏi và kênh. | [Bot](discord/bot.md) |
+| Mã nguồn | [PR #8](https://github.com/vungocquy2468-design/Ashen-Wan/pull/8) đã đưa bộ tài liệu và `make docs-check` vào `main` tại `6cf3bda`. VPS chạy cùng bản này. | [Khởi động](../README.md#daily-use) |
+| Vận hành | VPS chạy 5 dịch vụ web, API và lưu trữ đều healthy, cùng bot Discord kết nối Gateway. Web trả HTTP 200. Đã kiểm tra tìm kiếm, ảnh và 34.747 vector v2. | [Triển khai](deployment/deploy.md) |
+| Discord | Bot chạy trên VPS. Đã đối chiếu kênh, chế độ hỏi và danh sách quản trị với local. Đã kiểm tra quyền kênh, API điều khiển và việc ẩn `/ask`. Local bỏ qua bot khi chạy `make dev`. Chưa thử tin nhắn thật sau khi chuyển. | [Bot](discord/bot.md) |
 | Dữ liệu | Snapshot v2 có 27.314 thực thể, 34.747 chunk và vector, 26.258 quan hệ. Đã đối chiếu 52 tệp và giữ 1.678 trường lore. Bản v1 lưu riêng trong `data/archive/categories_vs1.zip`. | [Dữ liệu](data/format.md) |
 | Máy mới | Docker local riêng với database trống đã nhập 1.729 ánh xạ ảnh approved và 1 rejected. Đã thử index 16 vector với cache có sẵn. Chưa thử index toàn bộ với cache trống trên máy khác. | [Cài đặt](getting-started/installation.md) |
 | Ảnh | 1.450/1.588 thực thể gốc có ảnh đã duyệt, trong đó 1.204/1.217 thuộc tám nhóm chính. | [Danh mục](data/image-catalog.md) |

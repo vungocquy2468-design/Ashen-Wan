@@ -66,7 +66,13 @@ Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái
 
 Ảnh dùng URL HTTPS từ `DISCORD_BOT_PUBLIC_URL` và ID approved do backend trả. Bot không tự tạo ảnh hoặc URL từ nội dung model. Trình bày nguồn và cảnh báo để người chơi có thể đối chiếu.
 
-## VPS (khi đã được kiểm thử và duyệt triển khai)
+## Vận hành trên VPS
+
+Bot chính chạy trên VPS. Chỉ một máy được kết nối Gateway với cùng token tại một thời điểm. Trên local, giữ `DISCORD_TOKEN` trống để `make dev` chỉ bật web, API và các dịch vụ lưu trữ. Các thiết lập đăng nhập Discord của web vẫn hoạt động độc lập.
+
+`make prod-up` cập nhật web và backend. Bot dùng profile `discord` riêng và tự khởi động lại cùng Docker trừ khi đã được dừng thủ công. Khi cập nhật mã bot, chạy các lệnh dưới đây tại gốc dự án trên VPS. Nếu đổi cấu hình dùng chung giữa backend và bot, cập nhật cả hai container.
+
+### Cập nhật bot
 
 Cấu hình riêng `.env` trên VPS và giữ token cùng khóa nội bộ ngoài Git. Dừng bot local trước khi dùng cùng token trên VPS để tránh hai tiến trình xử lý cùng tin nhắn. Sau khi cập nhật `main`, chạy `make prod-up` để cập nhật backend và web. Build bot trước khi đăng ký để Discord nhận đúng lệnh của phiên bản mới.
 
