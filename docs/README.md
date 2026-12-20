@@ -6,7 +6,7 @@
 
 | Nhu cầu | Hướng dẫn |
 | --- | --- |
-| Chuyển sang máy mới | [Cài đặt, nhập dữ liệu, kiểm tra vector và GPU](getting-started/installation.md) |
+| Chuyển sang máy mới | [Cài từ CSV hoặc khôi phục backup, kiểm tra máy với `make setup-check`](getting-started/installation.md) |
 | Tìm lệnh và xử lý lỗi | [Makefile](getting-started/makefile.md) |
 | Kết nối Discord | [Cài bot, bật hỏi đáp và đổi kênh](discord/bot.md) |
 | Kiểm tra container, cổng và log | [Vận hành Docker](deployment/operations.md) |

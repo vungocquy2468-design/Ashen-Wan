@@ -1,6 +1,6 @@
 # Vận hành Docker
 
-Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](../../README.md). Tra lệnh trong [makefile.md](../getting-started/makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
+Xem [hai cách cài đặt và kiểm tra máy mới](../getting-started/installation.md). Tra lệnh trong [makefile.md](../getting-started/makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
 
 ## Phạm vi hiện tại
 
@@ -8,7 +8,7 @@ Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](.
 
 Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (tự chọn công cụ tra cứu, tối đa 3 lượt mỗi lần chạy, bắt đầu lại một lần khi thiếu bằng chứng; [openai.md](../agent/openai.md), [restart.md](../agent/restart.md)). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn. [Bot Discord](../discord/bot.md) dùng chung backend. Lịch sử hội thoại chỉ được giữ trên web trong phiên trang đang mở. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
-Chạy `make dev` để mở chat tại **http://localhost:25173** và bật bot Discord nếu có token. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop-bot` dừng riêng bot, `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](../architecture/frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
+Chạy `make dev` để mở chat tại **http://localhost:25173** trên máy phát triển. Khởi động bot local riêng bằng `make bot`. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop-bot` dừng riêng bot, `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](../architecture/frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` loại dữ liệu, model, tài liệu, secret và dependency trên máy khỏi context. Image chứa bản sao code tại thời điểm build, không bind mount source hoặc tự cập nhật code từ host.
 
@@ -88,7 +88,7 @@ Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_
 
 ## Nơi lưu dữ liệu
 
-Sao lưu/khôi phục PostgreSQL và Qdrant: `make backup`, `make restore` ([deploy.md](deploy.md#5-vận-hành)); Redis là cache tạm, không sao lưu.
+Trước khi khôi phục trên máy local trống, dùng `make setup-check BACKUP=backups/20261220-120000` với thư mục thực tế. Sao lưu/khôi phục PostgreSQL và Qdrant: `make backup`, `make restore` ([deploy.md](deploy.md#5-vận-hành)); Redis là cache tạm, không sao lưu.
 
 ```text
 PostgreSQL container

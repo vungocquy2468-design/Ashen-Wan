@@ -6,8 +6,9 @@ Ashen Wan trả lời câu hỏi về **Dark Souls III** bằng tiếng Việt t
 
 | Bạn muốn làm gì? | Bắt đầu ở đâu? |
 | --- | --- |
-| Mở lại dự án đã có dữ liệu | [Chạy hằng ngày](#daily-use) |
-| Cài trên máy khác | [Cài lần đầu](#fresh-clone) |
+| Mở web và API | [`make dev`](#daily-use) |
+| Khởi chạy bot Discord local với backend | [`make bot`](#discord) |
+| Cài trên máy khác | [Cài từ CSV hoặc khôi phục backup](#fresh-clone) |
 | Chỉ chạy API | `make backend` sau khi đã migrate và tạo vector |
 | Kiểm tra máy đã sẵn sàng chưa | [Kiểm tra kết nối](#run-api) |
 | Cấu hình bot hoặc đổi cách hỏi | [Điều khiển Discord](#discord) |
@@ -24,7 +25,7 @@ make dev
 
 Mở [web local](http://localhost:25173) hoặc [Swagger](http://localhost:28000/docs).
 
-Lệnh build, chạy migration, bật PostgreSQL, Qdrant, Redis, API và web. Khi `DISCORD_TOKEN` có giá trị, lệnh còn build bot, đăng ký lệnh với Discord và bật bot sau khi API sẵn sàng. Để token trống nếu chỉ muốn chạy web và API.
+`make dev` build, chạy migration và bật PostgreSQL, Qdrant, Redis, API và web. Lệnh này không khởi động hay dừng bot, kể cả khi có token.
 
 Terminal tiếp tục hiển thị log API. Nhấn Ctrl+C để thoát xem log, các container vẫn chạy. Mở terminal khác để chạy các lệnh sau.
 
@@ -43,18 +44,19 @@ Terminal tiếp tục hiển thị log API. Nhấn Ctrl+C để thoát xem log, 
 
 ## Cài lần đầu
 
-1. Cài Docker có Compose, GNU Make và shell tương thích. Xem [hướng dẫn Windows và Linux](docs/getting-started/installation.md).
+1. Cài Docker có Compose, GNU Make, Python 3.10+ và shell tương thích. Xem [hướng dẫn Windows và Linux](docs/getting-started/installation.md).
 2. Sao chép [.env.example](.env.example) thành `.env` nếu máy chưa có file này. Để dùng chat web, cấu hình `OPENAI_API_KEY` và [đăng nhập](docs/authentication/google.md) hoặc [chế độ khách](docs/authentication/guest-quota.md).
-3. Nhận riêng bộ CSV v2 và đặt vào `data/categories_vs2/`. Để có ảnh, chép cả `data/media/entity_images.csv` và thư mục `data/media/images/`. Xem [cấu trúc dữ liệu](docs/getting-started/installation.md#fresh-clone).
+3. Chọn một trong hai cách dưới đây. Chép riêng `data/media/` nếu cần ảnh. Xem [hướng dẫn chuyển file, video và cache model](docs/getting-started/installation.md#fresh-clone).
 
 **Giữ riêng** `.env`, dữ liệu, kho ảnh, cache model, bản sao lưu và file nén vector. GitHub chỉ cung cấp mã nguồn, cấu hình mẫu và tài liệu cùng các tài nguyên được theo dõi.
 
 <a id="ingest"></a>
 <a id="vectors"></a>
 
-Chạy từng bước theo thứ tự, dừng nếu gặp lỗi.
+**A. Cài mới từ CSV** khi cần database sạch. Đặt trọn bộ v2 vào `data/categories_vs2/`. Chạy từng lệnh theo thứ tự, dừng nếu gặp lỗi.
 
 ```sh
+make setup-check
 make build
 make migrate
 make validate-data
@@ -63,7 +65,21 @@ make index
 make dev
 ```
 
-`make ingest` nhập cả danh mục ảnh khi có manifest v2. Lần index đầu cần mạng để tải model Qwen. Các lần mở sau chỉ cần `make dev`. Sau khi thay dữ liệu hoặc vector, tăng `CHAT_CACHE_VERSION` trước khi tạo lại backend.
+`make ingest` nhập cả danh mục ảnh khi có manifest v2. Lần index đầu cần mạng nếu chưa có model Qwen.
+
+**B. Khôi phục từ backup** khi đã có đủ vector và muốn giữ cả tài khoản, phiên và cấu hình bot. Trên máy nguồn chạy `make backup` khi dữ liệu không thay đổi. Chép nguyên thư mục backup sang máy đích trống rồi thay tên ví dụ dưới đây. **Restore ghi đè dữ liệu đích.** Đọc [quy trình khôi phục](docs/getting-started/installation.md#restore) trước khi chạy.
+
+```sh
+make setup-check BACKUP=backups/20261220-120000
+make build
+make model
+make up
+make restore BACKUP=backups/20261220-120000
+make migrate
+make dev
+```
+
+Các lần mở sau chỉ cần `make dev`. Sau khi thay dữ liệu hoặc vector, tăng `CHAT_CACHE_VERSION` trước khi tạo lại backend.
 
 <a id="docker-gpu"></a>
 <a id="gpu-data-cpu-query"></a>
@@ -81,6 +97,14 @@ Mặc định dùng CPU. Xem [cấu hình GPU NVIDIA](docs/getting-started/insta
 <a id="discord"></a>
 
 ## Điều khiển Discord
+
+Để chạy bot local khi dữ liệu đã sẵn sàng, dùng lệnh sau. Nếu web đang chạy, mở terminal thứ hai.
+
+```sh
+make bot
+```
+
+Lệnh tự chuẩn bị backend, đăng ký lệnh Discord và bật bot ở nền. Bạn có thể chạy trực tiếp mà không cần mở web trước. Bot chính đang chạy trên VPS, nên hãy dùng ứng dụng Discord riêng khi thử local hoặc dừng bot trên VPS trước khi dùng lại cùng token.
 
 Cấu hình ứng dụng, server, ID quản trị viên và khóa nội bộ theo [hướng dẫn bot](docs/discord/bot.md). Bot có thể online trong khi hỏi đáp đang tắt. Dùng `/bot-control` với `status` để xem trạng thái đã lưu.
 

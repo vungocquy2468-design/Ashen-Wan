@@ -10,6 +10,16 @@ Báo cáo `make evaluate-chat` ghi `results`, `steps`, `requests` và `agent_req
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
 
+## Kiểm tra máy mới
+
+| Lệnh | Phạm vi |
+| --- | --- |
+| `make setup-check` | Kiểm tra Docker Linux, Compose local, `.env`, dataset, manifest và file ảnh. Nhận cùng `DATA_DIR`, `DATASET` và `INGEST_MEDIA` với ingest. Kho ảnh luôn ở `data/media/` của dự án. |
+| `make setup-check BACKUP=backups/20261220-120000` | Kiểm tra dump, snapshot theo collection, SHA-256 nếu có và ứng dụng đang chạy trên máy đích. Không yêu cầu CSV. |
+| `make model` | Sau `make build`, thử nạp model từ cache, cho phép tải khi thiếu. Dùng khi đã có vector. |
+
+`setup-check` dùng Python 3.10+ trên host, không ghi database. Có thể chỉ định `SETUP_PYTHON=python3`. Xử lý `[FAIL]` trước khi tiếp tục. Xem [thứ tự cài đặt và cách đọc cảnh báo](installation.md#fresh-clone).
+
 ## Kiểm tra tài liệu
 
 `make docs-check` dùng Git và Python 3.10+ trên host. Lệnh chỉ đọc file, trả mã lỗi khi liên kết nội bộ, đích trong trang hoặc lệnh Make không hợp lệ. Xem [phạm vi kiểm tra](../README.md#kiểm-tra-tài-liệu).
@@ -31,7 +41,7 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 
 ## Mở giao diện chat
 
-Bot Discord dùng profile `discord`. Cấu hình token, application ID, server ID và khóa bot trong `.env`. `make dev` tự đăng ký lệnh và bật bot sau khi backend healthy nếu có token. Khi cần chạy riêng bot, dùng `make bot-register`, `make bot`. `make bot-logs` xem log, `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](../discord/bot.md).
+Bot Discord dùng profile `discord`. Cấu hình token, application ID, server ID và khóa bot trong `.env`. `make bot` tự kiểm tra cấu hình, build backend và bot, migrate, chờ API sẵn sàng, đăng ký lệnh rồi bật bot. `make bot-register` chỉ thực hiện đến bước đăng ký. `make bot-logs` xem log, `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](../discord/bot.md).
 
 Đã có dữ liệu và vector, chạy tại gốc dự án:
 
@@ -39,11 +49,12 @@ Bot Discord dùng profile `discord`. Cấu hình token, application ID, server I
 make dev
 ```
 
-Mở **http://localhost:25173**. Lệnh gọi `up`, build và migrate backend, bật API/web, chờ healthcheck rồi bật bot nếu `DISCORD_TOKEN` có giá trị. Sau đó lệnh in địa chỉ và theo dõi log API. Dữ liệu và vector đã nhập được sử dụng lại.
+Mở **http://localhost:25173**. Lệnh gọi `up`, build và migrate backend, bật API/web, chờ healthcheck. Bot chỉ khởi động khi chạy riêng `make bot`. Sau đó lệnh in địa chỉ và theo dõi log API. Dữ liệu và vector đã nhập được sử dụng lại.
 
 | Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
-| `make dev` | Build và bật web, API CPU, hạ tầng và bot Discord nếu có token, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
+| `make dev` | Build và bật web, API CPU và hạ tầng, in địa chỉ rồi theo dõi lượt gọi API (Ctrl+C chỉ thoát xem log) | Giữ |
+| `make bot` | Chuẩn bị backend, đăng ký lệnh và bật bot Discord ở nền. Không khởi động web | Giữ |
 | `make logs-api` | Theo dõi lượt gọi API, mỗi lượt một dòng: giờ, địa chỉ khách đã mở (localhost/Wi-Fi/Radmin), mã khách theo trình duyệt, IP khách (Docker Desktop chỉ thấy gateway 172.x; VPS thấy IP thật, production che bớt), request, mã trả về, thời gian, câu hỏi chat | Giữ |
 | `make urls` | In địa chỉ mọi cổng đang mở; `make dev` tự gọi ở cuối. Khi `WEB_BIND=0.0.0.0` (trong `.env`) in thêm IP LAN/Radmin cho máy khác | Giữ |
 | `make stop-web` | Chỉ dừng web, API vẫn chạy | Giữ |
@@ -71,7 +82,7 @@ Luồng CPU: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` → `embeddin
 
 ### CPU — mặc định
 
-Xem [thứ tự build, migrate, nhập dữ liệu và index](installation.md#first-run). Kết thúc bằng `make dev` cho web và bot đã cấu hình hoặc `make backend` để chỉ chạy API cùng hạ tầng. Lệnh `make backend` chạy ở nền, không tự nhập CSV hay tạo vector.
+Xem [thứ tự build, migrate, nhập dữ liệu và index](installation.md#first-run). Kết thúc bằng `make dev` cho web, `make bot` cho Discord hoặc `make backend` để chỉ chạy API cùng hạ tầng. Lệnh `make backend` chạy ở nền, không tự nhập CSV hay tạo vector.
 
 Sau khi `make backend` hoặc `make backend-gpu` bật thành công, terminal in dòng `API docs: http://localhost:28000/docs`. URL lấy từ cấu hình của container đang chạy. Giữ **Ctrl + click** vào URL để mở bằng trình duyệt mặc định của Windows ở cửa sổ bên ngoài. `.vscode/settings.json` đặt `workbench.browser.openLocalhostLinks=false`, tắt việc tự mở localhost bằng trình duyệt tích hợp trong workspace này.
 
@@ -81,6 +92,8 @@ Sau khi `make backend` hoặc `make backend-gpu` bật thành công, terminal in
 
 | Lệnh | Tác dụng | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
+| `make setup-check` | Kiểm tra trước khi cài đặt | Giữ |
+| `make model` | Chuẩn bị cache model CPU | Giữ |
 | `make build` | Build image backend CPU; chưa bật API | Giữ |
 | `make backend` | Build/cập nhật image và bật API cùng hạ tầng | Giữ |
 | `make stop` | Dừng container, giữ container/image/network/volume | Giữ |
@@ -397,7 +410,7 @@ Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [hướn
 
 Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, phân cách dấu phẩy; để trống thì không có admin. Chạy `make backend` sau khi đổi để nạp lại environment; không cần migration. [Quyền hiệu lực, helper API và kiểm chứng](../authentication/admin.md#quyền-admin-bằng-discord-user-id).
 
-`make dev` tiếp tục build → migration head → chạy backend/web và bot nếu có token. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](../authentication/discord.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
+`make dev` tiếp tục build → migration head → chạy backend/web. Dùng `make bot` riêng để khởi động bot. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](../authentication/discord.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
 
 Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](../authentication/google.md).
 
@@ -411,7 +424,9 @@ Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hư�
 | `make prod-model` | Tải Qwen3-Embedding vào `./models` một lần; backend thường chỉ đọc cache |
 | `make prod-up` | Bật hạ tầng → build backend + web Caddy → `alembic upgrade head` → bật tất cả; chạy lại sau `git pull` hoặc sau khi sửa `deploy/Caddyfile` |
 | `make prod-ps` / `make prod-logs` / `make prod-down` | Trạng thái, log backend + Caddy, dừng (giữ dữ liệu) |
-| `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản (`KEEP=`) |
+| `make backup` | `scripts/backup.sh`: `pg_dump` + snapshot mọi collection Qdrant vào `backups/<thời điểm>/`, giữ 7 bản mới có `SHA256SUMS` (`KEEP=` chỉ nhận số nguyên dương) |
 | `make restore BACKUP=backups/<thời điểm>` | `scripts/restore.sh`: **ghi đè** PostgreSQL và collection Qdrant từ bản đó |
+
+Các thư mục cũ chưa có `SHA256SUMS` cần quản lý dung lượng riêng. `make restore` kiểm tra toàn bộ file trong danh sách SHA-256 trước khi ghi. Backup cũ vẫn dùng được và có cảnh báo.
 
 `make backup`/`restore` dùng được cả ở máy local (Git Bash có `curl`). Trên Windows hai lệnh gọi `/usr/bin/bash` (bash của Git, vì recipe chạy trong `sh.exe` của Git) thay vì `bash`: `bash` trong PATH có thể là WSL (`System32`/`WindowsApps`) và báo `execvpe(/bin/bash) failed`; đó là cách chuyển dữ liệu lên VPS mà không ingest/index lại. Thử production trên máy: đặt `HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=localhost` cùng biến auth HTTPS trong môi trường; sau đó `make dev` để về chế độ dev.

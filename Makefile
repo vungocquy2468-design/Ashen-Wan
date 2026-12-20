@@ -1,6 +1,6 @@
 # Chạy tại gốc dự án. Nhóm data-* dùng môi trường của bộ tiền xử lý Scraping-ds3.
 # Chạy từng lệnh theo thứ tự; không dùng make -j cho migration, nhập CSV và index.
-# Thứ tự gợi ý: build -> migrate -> ingest -> index -> backend.
+# Máy mới: xem docs/getting-started/installation.md trước khi chọn CSV hoặc backup.
 
 # Gõ make không kèm tên lệnh sẽ hiển thị hướng dẫn.
 .DEFAULT_GOAL := help
@@ -36,17 +36,20 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 # Các tên dưới đây là tác vụ, không phải file; luôn chạy dù có file trùng tên.
 .PHONY: help config up down clean reset stop stop-backend ps logs logs-backend build build-backend backend migrate validate-data ingest index evaluate evaluate-chat
 .PHONY: build-gpu backend-gpu index-gpu check-gpu
-.PHONY: dev dev-bot urls logs-api stop-web logs-web
+.PHONY: dev urls logs-api stop-web logs-web
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 .PHONY: data-audit data-clean data-validate
 .PHONY: bot-build bot-register bot bot-logs stop-bot
-.PHONY: docs-check
+.PHONY: docs-check setup-check model
 DOCS_PYTHON ?= $(if $(filter Windows_NT,$(OS)),python,python3)
+SETUP_PYTHON ?= $(DOCS_PYTHON)
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
 	@echo "Run from project root. The data-* tasks use the Scraping-ds3 Python environment."
 	@echo "make docs-check       - Check Markdown links and Make targets offline (Python 3.10+, Git)"
+	@echo "make setup-check      - Check local setup with CSV or BACKUP=backups/<ts> (Python 3.10+)"
+	@echo "make model            - Prepare local embedding model after build, without indexing"
 	@echo "make data-audit       - Audit v2 and compare with archived v1 if available"
 	@echo "make data-clean       - Build categories_vs2 from the archived v1 source"
 	@echo "make data-validate    - Verify lore, sources and ingest checks for v2"
@@ -54,9 +57,9 @@ help:
 	@echo "make up               - Start PostgreSQL, Qdrant and Redis"
 	@echo "make build            - Build backend CPU image (alias: build-backend)"
 	@echo "make backend          - Build and start backend CPU with storage"
-	@echo "make dev              - Build/start web, backend, storage and configured Discord bot"
+	@echo "make dev              - Start web, backend and storage only; follow API logs"
 	@echo "make bot-register     - Register commands in the configured Discord test server"
-	@echo "make bot              - Build and start the Discord bot with the local backend"
+	@echo "make bot              - Start backend and storage, register commands and start Discord bot"
 	@echo "make bot-logs         - Follow Discord bot logs"
 	@echo "make stop-bot         - Stop the Discord bot"
 	@echo "make urls             - Show addresses of all open ports (incl. LAN/VPN for web)"
@@ -93,6 +96,9 @@ help:
 docs-check:
 	@"$(DOCS_PYTHON)" -X utf8 scripts/check_docs.py
 
+setup-check:
+	@"$(SETUP_PYTHON)" -X utf8 scripts/check_setup.py --data-dir "$(DATA_DIR)" --dataset "$(DATASET)" --media "$(INGEST_MEDIA)" --backup "$(BACKUP)"
+
 # Kiểm tra cấu hình, gồm profile web/bot; chưa chạy dịch vụ.
 config:
 	$(COMPOSE) --profile app --profile discord config --quiet
@@ -102,7 +108,7 @@ config:
 # Chỉ bật PostgreSQL, Qdrant và Redis; --wait chờ healthcheck đạt.
 # Chưa bật API, tạo bảng, nhập CSV hoặc tạo vector.
 up:
-	$(COMPOSE) up -d --wait
+	$(COMPOSE) up -d --wait postgres qdrant redis
 
 # Dừng và gỡ container/network của mọi profile; giữ named volume và thư mục host.
 # Không thêm --volumes nếu muốn giữ dữ liệu PostgreSQL/Qdrant.
@@ -139,12 +145,16 @@ logs:
 logs-backend:
 	$(COMPOSE) logs --tail=100 -f backend
 
-# Tên ngắn cho build-backend; không build web/bot vì chưa triển khai chức năng.
+# Tên ngắn cho build-backend.
 build: build-backend
 
 # Build image CPU từ Dockerfile; chưa bật container hoặc nhập dữ liệu.
 build-backend:
 	$(COMPOSE) build backend
+
+# Ưu tiên cache khi chuyển máy. Chỉ tải model nếu không nạp được bản local.
+model:
+	$(COMPOSE) run --rm -T --no-deps backend python -m scripts.prepare_model
 
 # up sau dấu : là tác vụ cần hoàn thành trước khi chạy phần lệnh bên dưới.
 # Bật hạ tầng, build lại nếu cần và tạo/chạy API CPU; không tự nhập dữ liệu.
@@ -152,34 +162,31 @@ backend: up
 	$(COMPOSE) up -d --build --wait backend
 	@$(COMPOSE) exec -T backend python -c "from app.config import settings; print('API docs: ' + settings.api_public_url.rstrip('/') + '/docs')"
 
-# Build, migrate rồi bật API/web và bot Discord nếu có token.
+# Chỉ bật web và API. Bot Discord có lệnh khởi động riêng.
 # Ctrl+C chỉ thoát xem log; các container vẫn chạy.
 dev: up
 	$(COMPOSE) build backend web
 	$(COMPOSE) run --rm -T backend python -m alembic upgrade head
 	$(COMPOSE) up -d --wait backend web
-	@$(MAKE) --no-print-directory dev-bot
 	@$(MAKE) --no-print-directory urls
 	@$(MAKE) --no-print-directory logs-api
-
-# Backend đã migrate và healthy; kiểm cấu hình Compose mà không in token.
-dev-bot:
-	@if $(COMPOSE) --profile discord config --environment | grep -E '^DISCORD_TOKEN=.+$$' >/dev/null; then \
-		$(COMPOSE) --profile discord build bot && \
-		$(COMPOSE) --profile discord run --rm -T --no-deps bot npm run register && \
-		$(COMPOSE) --profile discord up -d --wait --no-deps bot; \
-	else \
-		echo "Discord bot skipped (DISCORD_TOKEN is empty)."; \
-	fi
 
 bot-build:
 	$(COMPOSE) --profile discord build bot
 
-bot-register: backend bot-build
+# Kiểm tra trước khi khởi động Docker. Chỉ in tên biến còn thiếu.
+bot-register:
+	@$(COMPOSE) --profile discord config --environment | awk -F= '\
+		BEGIN { n = split("DISCORD_TOKEN DISCORD_CLIENT_ID DISCORD_GUILD_ID DISCORD_BOT_API_KEY", keys, " ") } \
+		/^DISCORD_[A-Z_]+=[^[:space:]]/ { present[$$1] = 1 } \
+		END { for (i = 1; i <= n; i++) if (!present[keys[i]]) { print "Missing " keys[i] " in .env"; failed = 1 } exit failed }'
+	$(COMPOSE) --profile discord build backend bot
+	@$(MAKE) --no-print-directory migrate
+	$(COMPOSE) up -d --wait backend
 	$(COMPOSE) --profile discord run --rm -T --no-deps bot npm run register
 
-bot: backend bot-build
-	$(COMPOSE) --profile discord up -d --no-deps bot
+bot: bot-register
+	$(COMPOSE) --profile discord up -d --wait --no-deps bot
 
 bot-logs:
 	$(COMPOSE) --profile discord logs -f bot

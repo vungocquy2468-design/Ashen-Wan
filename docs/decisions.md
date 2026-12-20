@@ -103,13 +103,16 @@ Chi tiết ở [frontend.md](architecture/frontend.md).
 - Caddy phục vụ web tĩnh và chuyển `/api` tới backend, tự lấy chứng chỉ Let's Encrypt; chỉ một lớp proxy nên `TRUSTED_PROXY_HOPS=1`. `deploy/Caddyfile` là file riêng chép vào image (dễ đọc, không phải viết `$$` như khi nhúng vào Compose).
 - `docker-compose.prod.yml` ghép lên file gốc thay vì viết file mới, để không lặp cấu hình. Backend CPU đỉnh ~3,5 GB RAM nên giới hạn 4 GB, cần VPS 8 GB.
 - **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Restore ghi đè cả tài khoản và cấu hình bot. Chỉ dùng cho máy mới hoặc khi chủ đích khôi phục toàn bộ. Xem [cập nhật dữ liệu VPS đang hoạt động](deployment/deploy.md#dữ-liệu-trên-vps-đang-hoạt-động).
+- [Cài đặt máy mới](getting-started/installation.md) có hai cách. `make setup-check` kiểm tra nguồn CSV để dựng database sạch. Thêm `BACKUP=...` để kiểm tra dump và snapshot khi chuyển nguyên trạng. Dùng `make model` sau build để nạp hoặc tải model vì snapshot Qdrant không chứa trọng số và API chỉ đọc cache.
+- Backup mới dùng SHA-256 dạng nhị phân để kiểm tra file khi chuyển giữa Windows và Linux. Restore kiểm tra trước khi ghi. Chỉ xoay vòng các thư mục theo thời điểm đã có `SHA256SUMS` để giữ lại báo cáo và các bản cũ.
 - Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
-- `make dev` build rồi chạy `alembic upgrade head` trước khi bật API/web. Nếu Compose nhận được `DISCORD_TOKEN`, lệnh build bot, đồng bộ slash command và bật bot sau khi API healthy. Các lựa chọn hỏi đáp đã lưu được sử dụng khi khởi động.
+- Tách lệnh local để việc mở web không tự kết nối Discord. `make dev` chỉ bật web, API và hạ tầng. `make bot` tự chuẩn bị backend, chạy migration và đăng ký lệnh trước khi kết nối Gateway. Cả hai giữ trạng thái đã lưu. Bot chính trên VPS vẫn chạy riêng với chính sách `unless-stopped`.
 - [Mục lục tài liệu](README.md) phân theo nhu cầu người đọc. README gốc giữ quy trình khởi động nhanh. Mỗi chủ đề có một trang chính để hạn chế lệch hướng dẫn. Git chỉ chứa tài liệu công khai, các đường dẫn dữ liệu riêng được ghi dưới dạng mã nội dòng. `make docs-check` kiểm tra liên kết và lệnh Make trên local.
 
 ## Bước tiếp theo
 
-- Kiểm tra lại phản hồi của bot sau khi bật hỏi đáp, trước khi triển khai Discord lên VPS. Dùng [hướng dẫn bot](discord/bot.md) và [quy trình triển khai](deployment/deploy.md).
+- Kiểm thử hai cách chuyển trên máy khác với cache trống và toàn bộ vector v2. So sánh số chunk, số điểm Qdrant và thử tìm kiếm sau khôi phục theo [hướng dẫn cài đặt](getting-started/installation.md#run-api).
+- Khi thử `make bot` với Discord thật, dùng ứng dụng thử riêng hoặc dừng bản VPS trước khi chuyển cùng token. Kiểm tra mỗi câu hỏi chỉ nhận một phản hồi. Kiểm tra [cấu hình và cách vận hành bot](discord/bot.md) trước khi đổi máy chạy.
 - Giai đoạn 7 bước 4 cần dự toán và được phép trước khi gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042, F043 và đo riêng bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại.
 - Kiểm lại truy vấn “nhẫn tăng tốc độ hồi thể lực” trên VPS. Tiếp tục đối chiếu Two-handing, 40 dòng chỉ số enemy và nguồn ảnh. Các việc khác nằm trong [roadmap](roadmap.md#việc-còn-mở).

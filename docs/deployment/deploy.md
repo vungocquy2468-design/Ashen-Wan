@@ -30,7 +30,7 @@ Số đo khi chạy thử trên máy:
 
 Giới hạn trong compose là backend 4 GB, Qdrant 1 GB, PostgreSQL 768 MB, Caddy 256 MB, Redis 128 MB, tổng khoảng 6,1 GB. Câu tìm kiếm đầu tiên sau khi bật mất khoảng **16 giây** để nạp model; các câu sau 0,3–2 giây.
 
-Dung lượng: image backend (có torch) vài GB, model 1,2 GB, media 0,3 GB, mỗi bản sao lưu khoảng 0,2 GB (giữ 7 bản).
+Dung lượng: image backend (có torch) vài GB, model 1,2 GB, media 0,3 GB, mỗi bản sao lưu khoảng 0,2 GB (giữ 7 bản có `SHA256SUMS`, các bản cũ thiếu file này tính riêng).
 
 ## Dữ liệu trên VPS đang hoạt động
 
@@ -131,7 +131,7 @@ Bản sao lưu chứa cả bảng tài khoản, phiên, lịch sử admin và s�
 | Xem log | `make prod-logs` |
 | Trạng thái | `make prod-ps` |
 | Dừng | `make prod-down` (giữ dữ liệu) |
-| Sao lưu tay | `make backup` (giữ 7 bản mới nhất trong `backups/`) |
+| Sao lưu tay | `make backup` (giữ 7 bản mới nhất có `SHA256SUMS` trong `backups/`) |
 | Khôi phục | `make restore BACKUP=backups/<thời-điểm>` (**ghi đè**; dừng backend trước) |
 
 Sao lưu tự động hằng ngày lúc 03:00: chạy `crontab -e`, thêm dòng
@@ -140,7 +140,7 @@ Sao lưu tự động hằng ngày lúc 03:00: chạy `crontab -e`, thêm dòng
 0 3 * * * cd /root/Ashen-Wan && bash scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
-Bản sao lưu nằm trên cùng VPS. Thỉnh thoảng nên chép một bản về máy (`scp`) phòng khi mất VPS.
+Các bản mới dùng `sha256sum -b` để tạo `SHA256SUMS`. Khi có file này, restore dùng `sha256sum` và `diff` kiểm tra cả dump và các snapshot trước khi ghi đè. Chuyển nguyên thư mục và giữ nguyên tên file. Bản sao lưu nằm trên cùng VPS. Thỉnh thoảng nên chép một bản về máy (`scp`) phòng khi mất VPS.
 
 ## Lưu ý
 

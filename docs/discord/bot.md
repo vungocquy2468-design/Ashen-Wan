@@ -28,17 +28,18 @@ Tạo khóa nội bộ ngẫu nhiên (32–256 ký tự URL-safe, ví dụ 32 by
 
 ## Chạy local
 
-Khi dữ liệu và vector đã sẵn sàng, chạy `make dev` để build, migrate, bật backend/web và tự đăng ký, khởi động bot nếu `DISCORD_TOKEN` có giá trị. Để xem log bot, chạy `make bot-logs` ở terminal khác. Khi token để trống, lệnh vẫn bật hạ tầng, web và backend.
+`make dev` bật web, API và hạ tầng. `make bot` chạy độc lập và dùng chung backend. Nếu cần cả hai, chạy `make bot` trong terminal thứ hai. Hai lệnh đều giữ nguyên dữ liệu đã nhập, vector và các công tắc hỏi đáp đã lưu.
 
-Để chạy riêng bot mà không bật web, có thể dùng các lệnh sau khi đã build và migrate backend.
+Bot chính chạy trên VPS. Dùng token và ứng dụng Discord riêng khi thử trên máy phát triển. Nếu chuyển cùng một bot về máy, hãy dừng bản VPS trước.
 
 ```bash
-make bot-register
 make bot
 make bot-logs
 ```
 
-Lệnh register khởi động backend, tạo hoặc cập nhật năm lệnh thường trực trong server `DISCORD_GUILD_ID` và đồng bộ /ask theo trạng thái đã lưu. [Discord application commands](https://docs.discord.com/developers/interactions/application-commands).
+`make bot` kiểm tra `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID` và `DISCORD_BOT_API_KEY` trước khi build. Thiếu biến nào, lệnh chỉ in tên biến đó rồi dừng. Khi có đủ cấu hình, lệnh build backend và bot, bật hạ tầng, chạy migration, chờ backend sẵn sàng, đăng ký lệnh rồi khởi động bot ở nền. Chạy `make bot-register` nếu chỉ cần đồng bộ lệnh.
+
+Bước đăng ký tạo hoặc cập nhật năm lệnh thường trực trong server `DISCORD_GUILD_ID` và đồng bộ /ask theo trạng thái đã lưu. [Discord application commands](https://docs.discord.com/developers/interactions/application-commands).
 
 | Lệnh | Công dụng |
 | --- | --- |
@@ -56,7 +57,7 @@ Chỉ các ID trong `ADMIN_DISCORD_IDS` được dùng hai lệnh điều khiể
 
 Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái đang nhập khi chat thường. Hai chế độ dùng chung nguồn và ảnh. Câu trả lời Discord bỏ dòng số lượt hỏi còn lại. Backend kiểm tra trạng thái và kênh trước khi gọi model. Câu đã bắt đầu có thể hoàn thành sau khi tắt.
 
-`make stop-bot` dừng riêng bot. Khi sửa mã bot hoặc đổi command, chạy lại `make dev` để build và đồng bộ. Nếu chạy riêng bot, dùng `make bot-register` trước `make bot` khi đổi command. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
+`make stop-bot` dừng riêng bot. Khi sửa mã bot hoặc đổi command, chạy lại `make bot` để build và đồng bộ. Bot chạy bằng Node đã build, không cần Python hoặc model riêng.
 
 ## Backend
 
@@ -66,7 +67,13 @@ Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái
 
 Ảnh dùng URL HTTPS từ `DISCORD_BOT_PUBLIC_URL` và ID approved do backend trả. Bot không tự tạo ảnh hoặc URL từ nội dung model. Trình bày nguồn và cảnh báo để người chơi có thể đối chiếu.
 
-## VPS (khi đã được kiểm thử và duyệt triển khai)
+## Vận hành trên VPS
+
+Bot chính chạy trên VPS. Chỉ một máy được kết nối Gateway với cùng token tại một thời điểm. Giữ `DISCORD_TOKEN` trống trên máy phát triển để tránh vô tình kết nối cùng bot bằng `make bot`. Các thiết lập đăng nhập Discord của web vẫn hoạt động độc lập.
+
+`make prod-up` cập nhật web và backend. Bot dùng profile `discord` riêng và tự khởi động lại cùng Docker trừ khi đã được dừng thủ công. Khi cập nhật mã bot, chạy các lệnh dưới đây tại gốc dự án trên VPS. Nếu đổi cấu hình dùng chung giữa backend và bot, cập nhật cả hai container.
+
+### Cập nhật bot
 
 Cấu hình riêng `.env` trên VPS và giữ token cùng khóa nội bộ ngoài Git. Dừng bot local trước khi dùng cùng token trên VPS để tránh hai tiến trình xử lý cùng tin nhắn. Sau khi cập nhật `main`, chạy `make prod-up` để cập nhật backend và web. Build bot trước khi đăng ký để Discord nhận đúng lệnh của phiên bản mới.
 
