@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     # Chat không cần đăng nhập (cho máy vào bằng IP Wi-Fi/Radmin, nơi Google/Discord không đăng nhập được).
     # Khách không bị khóa riêng từng người được; tắt cờ này để chặn toàn bộ khách.
     guest_chat_enabled: bool = False
-    # Hạn mức khách (0 = không giới hạn loại đó), xem docs/guest-quota.md.
+    # Hạn mức khách (0 = không giới hạn loại đó), xem docs/authentication/guest-quota.md.
     guest_per_minute: int = Field(default=3, ge=0, le=1000)
     guest_daily_limit: int = Field(default=10, ge=0, le=100000)
     guest_daily_total: int = Field(default=100, ge=0, le=1000000)

@@ -2,7 +2,7 @@
 
 Máy local và VPS dùng `data/categories_vs2/` và collection `ashen_chunks_qwen3_v2`. Bản gốc `data/archive/categories_vs1.zip` dùng để dựng lại và kiểm chứng v2. Bốn bảng kiến thức nằm trong database `ashen_wan`. Alembic quản lý phiên bản bằng bảng `alembic_version`.
 
-**Ảnh:** [data/media](../data/media/README.md) có manifest 16 cột; migration `c6f2b9a4d831` tạo `entity_images`. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB; ChatResponse/cache chỉ giữ metadata.
+**Ảnh:** [data/media](image-catalog.md) có manifest 16 cột; migration `c6f2b9a4d831` tạo `entity_images`. Khóa chính image_id, FK table_name/entity_id đến entities; byte_size/width/height là integer, còn lại text theo [hợp đồng](answer-images.md). Có check hash/kind/review/MIME/kích thước/caption/credit và index ix_images_entity. Ảnh không được embedding; file ở mount chỉ đọc, chỉ metadata vào DB; ChatResponse/cache chỉ giữ metadata.
 
 | Bảng | Khóa chính | Nội dung | Số dòng v1 / v2 |
 | --- | --- | --- | ---: |
@@ -26,11 +26,11 @@ Giữ cả view và no_content trong entities/facts. Chỉ dùng text của chun
 
 Index PostgreSQL hỗ trợ tìm tên không phân biệt hoa/thường, chunk theo thực thể/section/nhóm ngữ cảnh và quan hệ hai chiều. Chưa có full-text search PostgreSQL. Vector được lưu riêng trong Qdrant, không thêm cột vector vào các bảng này.
 
-Collection Qdrant mặc định `ashen_chunks_qwen3_v2` dùng Qwen 1.024 chiều/Cosine. Mỗi point có UUID5 ổn định từ chunk_id và payload gồm chunk_id, table_name, entity_id, section, source_url, content_hash, embedding_id. Metadata collection ghi cấu hình model để kiểm tra tương thích. Khi trả kết quả, backend lấy text hiện tại từ bảng chunks và bỏ vector nếu hash nguồn không còn khớp. Xem [quy trình index](../README.md#vectors).
+Collection Qdrant mặc định `ashen_chunks_qwen3_v2` dùng Qwen 1.024 chiều/Cosine. Mỗi point có UUID5 ổn định từ chunk_id và payload gồm chunk_id, table_name, entity_id, section, source_url, content_hash, embedding_id. Metadata collection ghi cấu hình model để kiểm tra tương thích. Khi trả kết quả, backend lấy text hiện tại từ bảng chunks và bỏ vector nếu hash nguồn không còn khớp. Xem [quy trình index](../getting-started/installation.md#vectors).
 
-Tra dữ liệu qua [API](api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [README](../README.md#first-run).
+Tra dữ liệu qua [API](../architecture/api.md); quy trình nạp PostgreSQL và tạo vector nằm trong [hướng dẫn cài đặt](../getting-started/installation.md#first-run).
 
-Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Model chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Không lưu câu hỏi/câu trả lời vào PostgreSQL; đáp án đã kiểm được cache ngắn hạn trong Redis ([chat-performance.md](chat-performance.md)).
+Hỏi đáp `/api/chat` dùng lại những bảng và vector này, không thêm migration hoặc bảng chat. Backend cấp ID trích dẫn tạm từ 1 cho bằng chứng của từng request; ID đó không thay thế chunk_id/entity_id trong database. Model chỉ chọn ID; URL trong response lấy từ dữ liệu PostgreSQL. Không lưu câu hỏi/câu trả lời vào PostgreSQL; đáp án đã kiểm được cache ngắn hạn trong Redis ([performance.md](../agent/performance.md)).
 
 Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm bảng alias hoặc ghi lại vector. Lấy ứng viên từ các bản ghi gốc, bỏ record_role=view/detail để các hàng stats/view không tạo lựa chọn trùng. Tên ngắn có nhiều ứng viên được xử lý bằng SQL trước bước embedding/sinh câu trả lời: lấy bằng chứng cho tối đa 3 đối tượng, không đổi entity_id hoặc tên lưu trong database.
 
@@ -38,7 +38,7 @@ Tên ngắn NPC được suy ra khi tra cứu từ entities.name; không thêm b
 
 ### Dữ liệu v2 và kiểm tra lore
 
-[Quy trình dựng v2](makefile.md#data-quality) đọc các bảng v1, bổ sung nội dung từ Wikidot rồi tạo lại các quan hệ và văn bản. V2 có [Coiled Sword](https://darksouls3.wikidot.com/key-item:coiled-sword) và [Coiled Sword Fragment](https://darksouls3.wikidot.com/tool:coiled-sword-fragment) với hai ID riêng. Các trang Evangelist Set, Cathedral Evangelist và Smouldering Ballista đã tải thành công. Bản mới có thêm bốn mảnh giáp Evangelist, Saint-tree Bellvine và Witchtree Branch.
+[Quy trình dựng v2](../getting-started/makefile.md#data-quality) đọc các bảng v1, bổ sung nội dung từ Wikidot rồi tạo lại các quan hệ và văn bản. V2 có [Coiled Sword](https://darksouls3.wikidot.com/key-item:coiled-sword) và [Coiled Sword Fragment](https://darksouls3.wikidot.com/tool:coiled-sword-fragment) với hai ID riêng. Các trang Evangelist Set, Cathedral Evangelist và Smouldering Ballista đã tải thành công. Bản mới có thêm bốn mảnh giáp Evangelist, Saint-tree Bellvine và Witchtree Branch.
 
 Trong `categories_vs2/_reports`, `input_hashes.csv` ghi hash của bản gốc và HTML bổ sung, `lore_check.csv` so sánh từng trường lore cũ theo bảng và ID, `excluded_chunks.csv` ghi lý do lọc sau khi chia đoạn. Có 1.678 trường lore khớp SHA-256. Ba giá trị kỹ thuật gồm mẫu `armor:_template` bị loại và hai bản ghi Young Grass Dew chứa lệnh chuyển trang được thay bằng nội dung trang đích. Các ký hiệu liên kết trống chỉ được làm sạch trong `text`. Trường lore và `source_text` giữ văn bản gốc. Các phần tiếp nối được kiểm tra đủ và đúng thứ tự.
 

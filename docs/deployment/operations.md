@@ -1,14 +1,14 @@
 # Vận hành Docker
 
-Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](../README.md). Tra lệnh trong [makefile.md](makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
+Quy trình cài đặt, nạp PostgreSQL và tạo vector nằm trong [README](../../README.md). Tra lệnh trong [makefile.md](../getting-started/makefile.md). Các lệnh vận hành chạy tại **gốc dự án**.
 
 ## Phạm vi hiện tại
 
-**Ảnh:** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. `MEDIA_DIR=/media` với mount `./data/media:/media:ro`. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng `CHAT_CACHE_VERSION` và tạo lại backend; đổi code tự tách khóa cache bằng `source_revision`. [Lệnh](../data/media/README.md).
+**Ảnh:** collector/importer dùng venv extra media/dev (Pillow); endpoint và ghép images không cần decoder. `MEDIA_DIR=/media` với mount `./data/media:/media:ro`. Sau đổi dữ liệu/duyệt ảnh trong DB phải tăng `CHAT_CACHE_VERSION` và tạo lại backend; đổi code tự tách khóa cache bằng `source_revision`. [Lệnh](../data/image-catalog.md).
 
-Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (tự chọn công cụ tra cứu, tối đa 3 lượt mỗi lần chạy, bắt đầu lại một lần khi thiếu bằng chứng; [openai-migration.md](openai-migration.md), [chat-restart.md](chat-restart.md)). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn; chưa có lịch sử chat trên server hoặc bot. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
+Backend có FastAPI, kiểm tra kết nối, tra cứu SQL chính xác, kết hợp tên PostgreSQL với vector Qdrant và hỏi đáp bằng agent OpenAI (tự chọn công cụ tra cứu, tối đa 3 lượt mỗi lần chạy, bắt đầu lại một lần khi thiếu bằng chứng; [openai.md](../agent/openai.md), [restart.md](../agent/restart.md)). Web đã có màn chat React dùng chung backend, đăng nhập Google/Discord, trang quản trị tài khoản và chế độ khách tùy chọn. [Bot Discord](../discord/bot.md) dùng chung backend. Lịch sử hội thoại chỉ được giữ trên web trong phiên trang đang mở. Trang preview asset trong suu-tap vẫn chỉ là tư liệu tham khảo.
 
-Chạy `make dev` để mở chat tại **http://localhost:25173** và bật bot Discord nếu có token. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop-bot` dừng riêng bot, `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
+Chạy `make dev` để mở chat tại **http://localhost:25173** và bật bot Discord nếu có token. Web container nghe cổng 15173, proxy `/api` đến backend:18000 qua network app. `make stop-web` chỉ dừng web; `make stop-bot` dừng riêng bot, `make stop` dừng cả dự án, giữ dữ liệu. Healthcheck web đọc trang HTML, không gọi LLM. Ảnh, font và code web được COPY vào image; sau khi sửa dùng lại `make dev`. Đọc [frontend.md](../architecture/frontend.md) để chạy bằng npm trên host và xem sơ đồ import.
 
 Mọi Dockerfile dùng build context là gốc dự án. `.dockerignore` loại dữ liệu, model, tài liệu, secret và dependency trên máy khỏi context. Image chứa bản sao code tại thời điểm build, không bind mount source hoặc tự cập nhật code từ host.
 
@@ -46,17 +46,17 @@ Ctrl+C thoát xem log, không dừng API. Sau khi sửa code hoặc prompt backe
 | Redis | 26379 | 16379 |
 | Backend | 28000 | 18000 |
 
-Cổng host chỉ publish trên localhost, trừ web khi đặt `WEB_BIND=0.0.0.0` trong `.env` để máy khác trong LAN/Radmin VPN vào (`make dev` in sẵn địa chỉ). Khi mở như vậy, máy khác không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); chat qua IP cần `GUEST_CHAT_ENABLED=true` (chế độ khách): ai vào được đều chat được, không khóa riêng từng khách được ([chế độ khách](admin-account-access.md#chế-độ-khách)); token được giới hạn bằng [hạn mức khách](guest-quota.md) (mặc định 3/phút, 10/ngày mỗi khách, 100/ngày tổng). Docker Desktop trên Windows che IP khách nên local đặt `GUEST_CLIENT_KEY=visitor`. Windows Firewall cần cho phép cổng 25173 (Docker Desktop thường đã có luật cho `com.docker.backend.exe` ở profile Public). Đặt lại `127.0.0.1` khi không cần chia sẻ. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
+Cổng host chỉ publish trên localhost, trừ web khi đặt `WEB_BIND=0.0.0.0` trong `.env` để máy khác trong LAN/Radmin VPN vào (`make dev` in sẵn địa chỉ). Khi mở như vậy, máy khác không đăng nhập Google/Discord được (chỉ nhận redirect localhost/HTTPS); chat qua IP cần `GUEST_CHAT_ENABLED=true` (chế độ khách): ai vào được đều chat được, không khóa riêng từng khách được ([chế độ khách](../authentication/admin.md#chế-độ-khách)); token được giới hạn bằng [hạn mức khách](../authentication/guest-quota.md) (mặc định 3/phút, 10/ngày mỗi khách, 100/ngày tổng). Docker Desktop trên Windows che IP khách nên local đặt `GUEST_CLIENT_KEY=visitor`. Windows Firewall cần cho phép cổng 25173 (Docker Desktop thường đã có luật cho `com.docker.backend.exe` ở profile Public). Đặt lại `127.0.0.1` khi không cần chia sẻ. Trong container, backend kết nối tới `postgres:15433`, `http://qdrant:16333` và `redis://redis:16379/0`.
 
 PostgreSQL mặc định dùng database/user `ashen_wan`, mật khẩu local `123456`. `.env.example` là file tham khảo, không tự được nạp; không cần tạo `.env` để chạy cấu hình mặc định. `config.py` đọc cấu hình từ môi trường khi ứng dụng khởi động.
 
 Hỏi đáp cần OPENAI_API_KEY trong .env; model mặc định gpt-6-luna, OPENAI_REASONING_EFFORT=low và OPENAI_MAX_OUTPUT_TOKENS=16384. Compose truyền rõ biến vào backend. .env không vào Git/image; chỉ dùng docker compose config --quiet để kiểm tra, không in cấu hình đầy đủ. Sau đổi cấu hình/code chạy make backend; không cần tạo lại bảng/vector.
 
-POST /api/chat dùng OpenAI Responses với các công cụ dự án, không bật web search. Giữ tối đa ba lượt điều phối và bốn công cụ/lượt mặc định; cuối chỉ final_answer. Một retry HTTP cho lỗi tạm thời trong lượt, không fallback; tối đa hai HTTP/lượt. Hết credit, sai key/quyền/config, incomplete hoặc final sai không tự retry. Timeout đầu 120 giây/cửa sổ 150 giây (judge 30/60). Dịch đầy đủ nguồn ngay trong final_answer, trần output 16.384; web chờ 500 giây. evaluate-chat không chạy lại toàn câu. Chưa có quota theo tài khoản; không mở Internet trước khi có các biện pháp phù hợp.
+`POST /api/chat` dùng agent OpenAI Responses. Mỗi lần chạy có tối đa 3 lượt, lượt 3 chỉ gọi `final_answer`. Khi thiếu thông tin hoặc nguồn hợp lệ, service [bắt đầu lại một lần](../agent/restart.md). Chào hỏi, yêu cầu làm rõ và lỗi API không kích hoạt lần chạy thứ hai. Xem [cấu hình timeout và retry](../agent/openai.md), [quyền chat](../authentication/admin.md) và [giới hạn của khách](../authentication/guest-quota.md).
 
 Log event=openai_retry cho biết một lần thử HTTP lại trong cùng lượt. call_id không phải ID cuộc trò chuyện. llm_http/llm_turn và chat_metrics ghi thời gian, số lượt/HTTP và token usage; agent_output_error giữ field/type đã lọc. Không log key/prompt/body lỗi provider. Timeout có thể đã tiêu thụ token; retry không được coi là miễn phí.
 
-Log truy cập: mỗi lần gọi API là một dòng, xem bằng `make logs-api` hoặc ở cuối `make dev`. `requests` là số lượt agent (0 khi cache hit, 1–3 khi xử lý mới); `http_requests` đếm riêng các lần thử HTTP OpenAI kể cả retry. Có thêm `cache` và `trace_id` để nối với các event JSON đo thời gian. Lỗi trước khi có kết quả đếm vẫn có thể hiện `requests=?`. Log truy cập có câu hỏi rút gọn; các event đo mới không ghi câu hỏi/prompt/nguồn. Cột `ip` là IP khách theo `TRUSTED_PROXY_HOPS`/`CLIENT_IP_HEADER` ([hạn mức khách](guest-quota.md)): Docker Desktop trên Windows chỉ cho thấy gateway `172.20.0.1`, Docker trên Linux/VPS thấy IP thật; `AUTH_MODE=production` che hai phần cuối (`113.161.x.x`).
+Log truy cập: mỗi lần gọi API là một dòng, xem bằng `make logs-api` hoặc ở cuối `make dev`. `requests` là số lượt agent (0 khi cache hit, tối đa 3 mỗi lần chạy và tối đa 6 cho cả câu nếu bắt đầu lại); `http_requests` đếm riêng các lần thử HTTP OpenAI kể cả retry. Có thêm `cache` và `trace_id` để nối với các event JSON đo thời gian. Lỗi trước khi có kết quả đếm vẫn có thể hiện `requests=?`. Log truy cập có câu hỏi rút gọn; các event đo mới không ghi câu hỏi/prompt/nguồn. Cột `ip` là IP khách theo `TRUSTED_PROXY_HOPS`/`CLIENT_IP_HEADER` ([hạn mức khách](../authentication/guest-quota.md)): Docker Desktop trên Windows chỉ cho thấy gateway `172.20.0.1`, Docker trên Linux/VPS thấy IP thật; `AUTH_MODE=production` che hai phần cuối (`113.161.x.x`).
 
 Agent tự quyết hỏi lại (needs_clarification=true) khi câu không nêu gì và lịch sử không rõ. GET /api/search vẫn dùng pipeline quy tắc/vector, không gọi OpenAI. Luồng agent cần index full-text `ix_chunks_text_fts`: `make dev` tự chạy migration sau khi build; nếu chỉ chạy `make backend` thì chạy `make migrate` một lần. Không cần ingest hoặc index lại vector.
 
@@ -66,11 +66,11 @@ Agent tự quyết hỏi lại (needs_clarification=true) khi câu không nêu g
 
 Cache đáp án đã kiểm nguồn mặc định bật, TTL 600 giây; Redis lỗi thì xử lý chat bình thường. Cấu hình `CHAT_CACHE_ENABLED`, `CHAT_CACHE_TTL_SECONDS`, `CHAT_CACHE_VERSION` qua môi trường; tạo lại backend sau khi đổi. Tăng `CHAT_CACHE_VERSION` sau ingest/index hoặc sửa dữ liệu để tránh đáp án cũ; nếu quên, đáp án có thể cũ đến hết TTL. Cache không lưu bền qua restart Redis; giới hạn 64 MB, loại theo LRU. Không dùng `FLUSHDB` để làm mới cache.
 
-Terminal có log JSON theo trace_id với thời gian từng lượt model/công cụ/cache, số lượt agent và số HTTP transport OpenAI. Dòng truy cập thêm `http_requests` và trạng thái cache; hit có `requests=0 http_requests=0 cache=hit`. Dùng `use_cache=false` để đo mới, không đọc/ghi cache; evaluate-chat luôn bỏ qua cache. [Hướng dẫn đầy đủ](chat-performance.md).
+Terminal có log JSON theo trace_id với thời gian từng lượt model/công cụ/cache, số lượt agent và số HTTP transport OpenAI. Dòng truy cập thêm `http_requests` và trạng thái cache; hit có `requests=0 http_requests=0 cache=hit`. Dùng `use_cache=false` để đo mới, không đọc/ghi cache; evaluate-chat luôn bỏ qua cache. [Hướng dẫn đầy đủ](../agent/performance.md).
 
 ## Cấu hình thiết bị
 
-Dockerfile giữ Python 3.13.5, mặc định cài PyTorch CPU. Compose gốc đặt device cpu và không yêu cầu GPU. Người clone dự án dùng [README — CPU](../README.md#docker-cpu). [Cấu hình GPU](makefile.md#gpu) dành riêng cho máy của author: RTX 3050 Laptop GPU 6 GB, driver Windows 621.40; cùng service backend, model cache và dữ liệu. Máy khác cần kiểm tra tương thích trước khi tự chọn GPU.
+Dockerfile giữ Python 3.13.5, mặc định cài PyTorch CPU. Compose gốc đặt device cpu và không yêu cầu GPU. Người clone dự án dùng [README — CPU](../getting-started/installation.md#docker-cpu). [Cấu hình GPU](../getting-started/makefile.md#gpu) dành riêng cho máy của tác giả: RTX 3050 Laptop GPU 6 GB, driver Windows 621.40; cùng service backend, model cache và dữ liệu. Máy khác cần kiểm tra tương thích trước khi tự chọn GPU.
 
 ### Dữ liệu dùng chung
 
@@ -80,9 +80,9 @@ Model được tải vào `models/huggingface/` khi index. Compose bind mount `.
 
 ### Kiểm tra tra cứu sau khi cập nhật code
 
-Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](api.md) để hiểu điểm số và giới hạn nhận diện.
+Chạy `make backend`, mở Swagger và thử `/api/search` với `Lothric Knight Sword Heavy +10`: snapshot hiện tại trả mode=structured, level=+10, infusion=Heavy, facts.physical_damage=190, score=null. Thử +99 phải trả items rỗng kèm warnings. Câu mô tả dùng mode hybrid/semantic. Xem [API](../architecture/api.md) để hiểu điểm số và giới hạn nhận diện.
 
-Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `SEARCH_TOOL=1` để chấm riêng công cụ `search` của agent; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](decisions.md), bảng theo từng bước trong [roadmap.md](roadmap.md).
+Chạy `make evaluate` để đánh giá bộ 40 câu, `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json` cho bộ mở rộng, thêm `SEARCH_TOOL=1` để chấm riêng công cụ `search` của agent; chỉ đọc PostgreSQL/Qdrant. Kết quả đã đo và giới hạn nằm trong [decisions.md](../decisions.md), bảng theo từng bước trong [roadmap.md](../roadmap.md).
 
 **Database tạo trước migration `pg_trgm` cần chạy `make migrate` một lần**, để bật extension `pg_trgm` cho khớp tên gõ sai. Migration chỉ bật extension, không đổi bảng hay dữ liệu; không cần ingest hoặc index lại. Thiếu bước này thì câu hỏi biến thể gõ sai tên sẽ lỗi vì PostgreSQL chưa có hàm `strict_word_similarity`. Bước A4 (tìm vector bỏ bảng nâng cấp) chỉ đổi code: chạy `make backend`, không cần migrate hoặc index lại.
 
@@ -118,9 +118,9 @@ make stop
 
 Lệnh này dừng các container và giữ dữ liệu. `make down` gỡ container/network nhưng vẫn giữ named volume và cache model. Xóa volume sẽ mất dữ liệu trong volume đó; không dùng thao tác xóa volume để cập nhật code.
 
-`make clean` gỡ container/network và image của các service trong Compose, giữ named volume, CSV và cache model. Sau đó dùng `make build` và `make backend` để build và bật lại; xem [hướng dẫn Makefile](makefile.md#xóa-container-và-image-để-build-lại).
+`make clean` gỡ container/network và image của các service trong Compose, giữ named volume, CSV và cache model. Sau đó dùng `make build` và `make backend` để build và bật lại; xem [hướng dẫn Makefile](../getting-started/makefile.md#xóa-container-và-image-để-build-lại).
 
-**`make reset` xóa cả dữ liệu PostgreSQL, vector/snapshot Qdrant**, container/network và image của các service. CSV và cache model trên máy được giữ lại. Muốn dùng lại đầy đủ phải tạo bảng, nhập CSV và tạo vector theo [hướng dẫn reset](makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
+**`make reset` xóa cả dữ liệu PostgreSQL, vector/snapshot Qdrant**, container/network và image của các service. CSV và cache model trên máy được giữ lại. Muốn dùng lại đầy đủ phải tạo bảng, nhập CSV và tạo vector theo [hướng dẫn reset](../getting-started/makefile.md#xóa-dữ-liệu-và-nạp-lại-từ-đầu).
 
 ## Lỗi WSL: `ERROR_SHARING_VIOLATION`
 

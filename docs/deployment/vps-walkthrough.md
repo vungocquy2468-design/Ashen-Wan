@@ -143,7 +143,7 @@ cd ~/Ashen-Wan && git log --oneline -1        # đối chiếu commit với GitH
 
 ## 7. File .env trên VPS
 
-`.env` chứa secret (OpenAI key, Google/Discord secret, mật khẩu database). Mẫu: [`.env.production.example`](../.env.production.example).
+`.env` chứa secret (OpenAI key, Google/Discord secret, mật khẩu database). Mẫu: [`.env.production.example`](../../.env.production.example).
 
 **Cách đã làm: soạn ở máy bằng VS Code rồi chép lên** (dễ hơn gõ trong `nano`):
 
@@ -241,7 +241,7 @@ Máy bạn: PostgreSQL + Qdrant ──make backup──► backups/<thời-đi�
 make backup
 ```
 
-- [scripts/backup.sh](../scripts/backup.sh) tạo `backups/20261206-103453/` (224 MB):
+- [scripts/backup.sh](../../scripts/backup.sh) tạo `backups/20261206-103453/` (224 MB):
   - `postgres.dump`: `pg_dump` dạng custom — chunk, tài khoản, lịch sử admin.
   - `qdrant-ashen_chunks_qwen3_v1.snapshot`: snapshot collection vector.
 - Tự giữ 7 bản mới nhất.
@@ -263,7 +263,7 @@ sha256 là "vân tay" của file: hai bên khớp nghĩa là file trên VPS gi�
 make restore BACKUP=backups/20261206-103453
 ```
 
-- [scripts/restore.sh](../scripts/restore.sh): `pg_restore --clean` ghi đè PostgreSQL, upload snapshot ghi đè collection Qdrant. Dữ liệu ingest dở của cách 1 bị thay hết, đúng ý.
+- [scripts/restore.sh](../../scripts/restore.sh): `pg_restore --clean` ghi đè PostgreSQL, upload snapshot ghi đè collection Qdrant. Dữ liệu ingest dở của cách 1 bị thay hết, đúng ý.
 - Kết quả: **34.676 chunk** và **34.676 vector**, giống hệt máy bạn. Mất vài phút.
 - Ảnh `data/media` đã có sẵn từ bước giải nén ở cách 1; nếu đi thẳng cách 2 thì chép `data/media` riêng (nén `tar` như trên).
 

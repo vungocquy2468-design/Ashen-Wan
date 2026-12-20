@@ -1,6 +1,6 @@
 # Đo hiệu năng và cache đáp án chat
 
-Chat dùng một agent OpenAI Responses (gpt-6-luna/low), tối đa ba lượt/lần chạy và bắt đầu lại một lần khi thiếu thông tin/nguồn ([chat-restart.md](chat-restart.md), [openai-migration.md](openai-migration.md)). Cache miss/bypass vẫn chạy vòng lặp và kiểm nguồn đầy đủ; không thêm lượt để dịch hoặc kiểm trích dẫn. Sau kiểm quyền, `POST /api/chat` ghi một upsert `chat_usage` (transaction riêng, timeout 2s) để đếm câu hỏi, kể cả cache hit; lỗi đếm chỉ ghi warning ([admin-account-access.md](admin-account-access.md)). Số đo lịch sử: `git show 96a7556:docs/chat-performance.md`.
+Chat dùng một agent OpenAI Responses (gpt-6-luna/low), tối đa ba lượt/lần chạy và bắt đầu lại một lần khi thiếu thông tin/nguồn ([restart.md](restart.md), [openai.md](openai.md)). Cache miss/bypass vẫn chạy vòng lặp và kiểm nguồn đầy đủ; không thêm lượt để dịch hoặc kiểm trích dẫn. Sau kiểm quyền, `POST /api/chat` ghi một upsert `chat_usage` (transaction riêng, timeout 2s) để đếm câu hỏi, kể cả cache hit; lỗi đếm chỉ ghi warning ([admin.md](../authentication/admin.md)). Số đo lịch sử: `git show 96a7556:docs/chat-performance.md`.
 
 ## Hợp đồng API
 

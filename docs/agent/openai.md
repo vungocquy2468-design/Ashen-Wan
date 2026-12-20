@@ -33,7 +33,7 @@ API → chat_service/cache → agent/loop → generator Responses → tools → 
 
 Một retry HTTP tối đa trong chính lượt lỗi cho mạng/timeout/HTTP 5xx, 429 rate limit tạm thời và JSON HTTP không giải mã được. Tôn trọng retry-after-ms/Retry-After (giây hoặc HTTP date) hợp lệ khi còn deadline, mặc định một giây; không chờ/retry nếu vượt thời gian còn lại. Không đổi provider/model, không retry khi sai key/quyền/cấu hình hoặc 429 insufficient_quota/billing_hard_limit_reached. Incomplete/failed và đầu ra sai schema không được tự chạy lại. Tối đa hai HTTP/lượt; số lượt agent không phải số HTTP hoặc số lần provider đã tính phí.
 
-Timeout đầu 120 giây cho agent, cửa sổ chung 150 giây gồm retry; offline judge 30/60 giây. Lần thử sau chỉ dùng thời gian còn lại. Evaluator không tự chạy lại case lỗi; service được bắt đầu lại agent một lần khi thiếu thông tin/nguồn theo [yêu cầu tiếp theo](chat-restart.md). Lỗi API/schema vẫn báo riêng, không kích hoạt bắt đầu lại.
+Timeout đầu 120 giây cho agent, cửa sổ chung 150 giây gồm retry; offline judge 30/60 giây. Lần thử sau chỉ dùng thời gian còn lại. Evaluator không tự chạy lại case lỗi; service được bắt đầu lại agent một lần khi thiếu thông tin/nguồn theo [yêu cầu tiếp theo](restart.md). Lỗi API/schema vẫn báo riêng, không kích hoạt bắt đầu lại.
 
 `ModelError` giữ mã public 429 (quota/rate), 503 (auth/kết nối/tạm thời), 504 (timeout), 502 (đầu ra/config request sai) như các nhóm lỗi cũ. Không trả body lỗi OpenAI/key/prompt ra client hoặc log. Token/usage trên HTTP lỗi mạng có thể không được trả về nên số đo không phải hóa đơn cuối cùng.
 
@@ -53,7 +53,7 @@ Input thường, input đọc cache và input ghi cache dùng các mức giá kh
 
 ## Kiểm thử
 
-Unit/integration dùng HTTP giả, không tốn phí. Một mẫu thật (“Estus Shard dùng để làm gì?”, bypass cache): hai lượt/hai HTTP, ~6,5 giây phía server, 8.589 input/234 output token — chỉ là một mẫu, không phải benchmark. Chưa chạy đủ 44 câu `make evaluate-chat` với OpenAI thật ([chat-evaluation.md](chat-evaluation.md)).
+Unit/integration dùng HTTP giả, không tốn phí. Một mẫu thật (“Estus Shard dùng để làm gì?”, bypass cache): hai lượt/hai HTTP, ~6,5 giây phía server, 8.589 input/234 output token — chỉ là một mẫu, không phải benchmark. Chưa chạy đủ 44 câu `make evaluate-chat` với OpenAI thật ([evaluation.md](evaluation.md)).
 
 ## Nguồn triển khai
 
@@ -71,7 +71,7 @@ Transport dùng `from openai import OpenAI`, pin `openai==3.63.0` và `httpx2==2
 
 Logger `openai` giữ WARNING vì debug của SDK có thể chứa request body; telemetry riêng của dự án vẫn ghi status/model/usage/thời gian, không chứa key hoặc prompt. Usage incomplete vẫn được ghi trước khi chặn đầu ra. Không dùng typed response để thêm field mặc định hoặc làm mất trường cần replay.
 
-Test có ca bật retry SDK (408/409/500) phải đỏ, để chắc chỉ app quyết định retry. Kết quả runtime Docker với HTTP giả: [openai-sdk-evaluation.json](openai-sdk-evaluation.json).
+Test có ca bật retry SDK (408/409/500) phải đỏ, để chắc chỉ app quyết định retry. Kết quả runtime Docker với HTTP giả: [openai-sdk-evaluation.json](../openai-sdk-evaluation.json).
 
 Nguồn đúng phiên bản: [SDK chính thức và raw response/retry](https://github.com/openai/openai-python#accessing-raw-response-data-eg-headers), [PyPI openai 3.63.0](https://pypi.org/project/openai/3.63.0/), cùng source SDK đã cài để kiểm `http_response` và HTTPX2.
 

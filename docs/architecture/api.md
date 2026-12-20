@@ -2,17 +2,16 @@
 
 ## Tài khoản và quyền chat
 
-- `POST /api/chat`: cần cookie phiên còn hiệu lực, hoặc là khách khi `GUEST_CHAT_ENABLED=true` (khách không được đếm vào chat_usage nhưng bị [hạn mức khách](guest-quota.md): 429 `guest_rate_limit`/`guest_daily_limit`/`guest_total_limit` kèm `Retry-After`, 503 khi Redis lỗi; response có `guest_remaining` = lượt còn hôm nay, `null` với tài khoản); không phiên và cờ tắt thì 401, 403 `Chat access blocked` nếu tài khoản bị khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
+- `POST /api/chat`: cần cookie phiên còn hiệu lực, hoặc là khách khi `GUEST_CHAT_ENABLED=true` (khách không được đếm vào chat_usage nhưng bị [hạn mức khách](../authentication/guest-quota.md): 429 `guest_rate_limit`/`guest_daily_limit`/`guest_total_limit` kèm `Retry-After`, 503 khi Redis lỗi; response có `guest_remaining` = lượt còn hôm nay, `null` với tài khoản); không phiên và cờ tắt thì 401, 403 `Chat access blocked` nếu tài khoản bị khóa. Kiểm trước retrieval/cache/model. Tài khoản khóa vẫn login, `/me` và logout được.
 - `/api/auth/me`: có `user.chat_blocked: boolean`; user_id vẫn chuỗi, role theo allowlist Discord phía backend.
 - `GET /api/admin/accounts?page=1&q=&provider=&status=`: chỉ admin, 20 hàng/trang; `{items,total,page,page_size}`, mới nhất theo created_at rồi user_id. Lọc tùy chọn: `q` tên chứa chuỗi (không phân biệt hoa thường, tối đa 100 ký tự, `%`/`_` là ký tự thường), `provider` google|discord, `status` blocked|allowed; total đếm theo bộ lọc. Mỗi hàng: user_id chuỗi, display_name, provider, role hiệu lực, chat_blocked, created_at, last_login_at, questions_today, questions_7d (số câu chat theo ngày giờ Việt Nam: hôm nay và 7 ngày gồm hôm nay). Không provider ID/email/token/phiên/hội thoại.
 - `PUT /api/admin/accounts/{user_id}/chat-access`: chỉ admin, Origin đúng `AUTH_PUBLIC_ORIGIN`, `X-CSRF-Token` lấy từ phiên hiện tại; JSON strict `{"chat_blocked":true,"reason":"…"}` khóa, false mở; `reason` tùy chọn, tối đa 200 ký tự, chuỗi trống coi như không có. Gửi lại cùng boolean giữ cùng trạng thái và không ghi log; không toggle trên server. Mỗi thay đổi thật ghi một dòng `admin_actions` trong cùng transaction. Không khóa được tài khoản có role hiệu lực admin (409), kể cả chính mình; vẫn mở được admin đã bị khóa từ trước.
 - `GET /api/admin/actions?page=1`: chỉ admin, 20 dòng/trang, mới nhất trước; mỗi dòng action_id chuỗi, action block_chat|unblock_chat, reason, created_at, admin_name, target_name (null nếu tài khoản đã bị xóa).
-- API admin: 401 khách, 403 user/CSRF/Origin sai, 404 tài khoản không có, 409 khóa tài khoản admin, 422 ID/body/page sai, 503 DB lỗi (thông báo an toàn); phản hồi dữ liệu không cache. [Chi tiết](admin-account-access.md).
+- API admin: 401 khách, 403 user/CSRF/Origin sai, 404 tài khoản không có, 409 khóa tài khoản admin, 422 ID/body/page sai, 503 DB lỗi (thông báo an toàn); phản hồi dữ liệu không cache. [Chi tiết](../authentication/admin.md).
 
+Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy, một retry HTTP trong lượt, không model dự phòng; [openai.md](../agent/openai.md)). Thiếu thông tin/nguồn thì chạy lại từ lượt 1 đúng một lần (tối đa sáu lượt/câu); hai lần vẫn thiếu thì trả thông báo cố định, không hiện đáp án chưa kiểm; direct/clarify và lỗi API không bắt đầu lại ([restart.md](../agent/restart.md)).
 
-Chat dùng một agent OpenAI Responses (`gpt-6-luna`/low, trần output 16.384 token/lượt, tối đa ba lượt mỗi lần chạy, một retry HTTP trong lượt, không model dự phòng; [openai-migration.md](openai-migration.md)). Thiếu thông tin/nguồn thì chạy lại từ lượt 1 đúng một lần (tối đa sáu lượt/câu); hai lần vẫn thiếu thì trả thông báo cố định, không hiện đáp án chưa kiểm; direct/clarify và lỗi API không bắt đầu lại ([chat-restart.md](chat-restart.md)).
-
-Muốn hiểu tổng quan backend trước, xem [sơ đồ trong README](../README.md#architecture). Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](code-guide.md#lookup); phần [khởi động và kiểm tra kết nối](code-guide.md#api) giải thích điểm bắt đầu của API.
+Muốn hiểu tổng quan backend trước, xem [Luồng xử lý câu hỏi](overview.md#0-luồng-một-câu-hỏi--đọc-nhanh). Muốn theo các file liên quan, xem [sơ đồ import của API tra cứu](code-guide.md#lookup); phần [khởi động và kiểm tra kết nối](code-guide.md#api) giải thích điểm bắt đầu của API.
 
 Chạy PostgreSQL và backend tại gốc dự án:
 
@@ -64,7 +63,7 @@ Chỉ trả dữ liệu của đúng (table_name, entity_id). Không tự gộp 
 
 Tên/cấp/infusion rõ ràng được nhận diện bằng quy tắc từ dữ liệu PostgreSQL. Ví dụ `Lothric Knight Sword Heavy +10` lọc chính xác metadata `level=+10`, `infusion=Heavy`, rồi lấy văn bản và facts của bản ghi; nhánh này không cần embedding hoặc Qdrant hoạt động. Nếu không có đúng biến thể, trả items rỗng và warnings, không thay bằng cấp khác. Một câu yêu cầu nhiều cấp/infusion trả cảnh báo để tách thành từng truy vấn.
 
-Câu hỏi còn lại kết hợp các chunk khớp tên trong PostgreSQL với kết quả vector, bỏ trùng bằng chunk_id và xếp bằng Reciprocal Rank Fusion (RRF). Khi có chunk gốc khớp tên, các kết quả có level không rỗng được bỏ khỏi nhánh vector để giảm nhiễu nâng cấp. Câu không nhận diện được tên vẫn dùng vector. Nhánh có vector cần [index và model cache](../README.md#vectors); API không tự tải model. `make backend` dùng CPU, `make backend-gpu` dùng GPU cho các truy vấn cần embedding.
+Câu hỏi còn lại kết hợp các chunk khớp tên trong PostgreSQL với kết quả vector, bỏ trùng bằng chunk_id và xếp bằng Reciprocal Rank Fusion (RRF). Khi có chunk gốc khớp tên, các kết quả có level không rỗng được bỏ khỏi nhánh vector để giảm nhiễu nâng cấp. Câu không nhận diện được tên vẫn dùng vector. Nhánh có vector cần [index và model cache](../getting-started/installation.md#vectors); API không tự tải model. `make backend` dùng CPU, `make backend-gpu` dùng GPU cho các truy vấn cần embedding.
 
 Trong nhánh SQL theo tên, câu hỏi chung ưu tiên general_information, description, facts và lore trước các hàng stats lặp theo NG. Câu hỏi có từ chỉ thông số như HP, damage, sát thương hoặc thông số vẫn ưu tiên stats/upgrade; câu hỏi lore/mô tả ưu tiên lore/description. Đây là quy tắc chọn bằng chứng đơn giản, chưa hiểu đầy đủ mọi ý định. Ví dụ hỏi Andre giúp gì cần đoạn dịch vụ, chỉ lấy đúng tên trong một hàng HP sẽ không đủ để trả lời.
 
@@ -119,15 +118,15 @@ Ví dụ nhập query trong Swagger:
 - 404/no-store: không có ID, pending/rejected, file mất/hỏng hoặc path không hợp lệ. Không trả đường dẫn local hay tải ảnh thay thế từ Internet.
 - 422: sai định dạng ID. 503: lỗi PostgreSQL theo dependency kết nối hiện có.
 
-Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/media/README.md). Phạm vi ảnh hiện có: [image-catalog.md](image-catalog.md).
+Docker đọc MEDIA_DIR=/media qua mount chỉ đọc. Nguồn ảnh/ghi công/manifest, quy trình import và cache version ở [data/media](../data/image-catalog.md). Phạm vi ảnh hiện có: [image-catalog.md](../data/image-catalog.md).
 
 ## Hỏi đáp có nguồn (agent)
 
 **Bot Discord** dùng `POST /api/chat/discord` với `ChatRequest`, `guild_id` và `discord_user_id`. Chat thường gửi thêm `chat_channel_id`, yêu cầu slash bỏ qua trường này. API kiểm tra Bearer key, guild, quyền admin ở chế độ thử và tài khoản bị khóa. Tắt bot, sai cách hỏi hoặc sai kênh trả 423 trước khi gọi model. Mặc định các giới hạn số câu hỏi bằng 0, `discord_remaining` trả null. Khi cấu hình giới hạn dương, hết hạn mức trả 429 và lỗi Redis trả 503. Khóa sai trả 401, thiếu quyền trả 403.
 
-`POST /api/chat/discord/control` yêu cầu khóa bot, `guild_id`, `discord_user_id` của admin và `action` (`on`, `off`, `status`). `target=bot` là mặc định để tương thích với công tắc cũ. `target=ask` chọn cách hỏi. Chỉ `target=ask` cùng `action=off` yêu cầu `channel_id`. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot để đọc trạng thái. Cả hai trả `bot_enabled`, `chat_channel_id` (null khi dùng lệnh) và `ask_enabled` (true khi bot bật và dùng lệnh). [Cấu hình bot](discord-bot.md).
+`POST /api/chat/discord/control` yêu cầu khóa bot, `guild_id`, `discord_user_id` của admin và `action` (`on`, `off`, `status`). `target=bot` là mặc định để tương thích với công tắc cũ. `target=ask` chọn cách hỏi. Chỉ `target=ask` cùng `action=off` yêu cầu `channel_id`. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot để đọc trạng thái. Cả hai trả `bot_enabled`, `chat_channel_id` (null khi dùng lệnh) và `ask_enabled` (true khi bot bật và dùng lệnh). [Cấu hình bot](../discord/bot.md).
 
-**Ảnh:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm; web hiện toàn bộ ngay từ đầu và cho phóng to. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Hợp đồng](answer-images.md), [dữ liệu/lệnh](../data/media/README.md).
+**Ảnh:** ChatResponse có `images` mặc định `[]`, tối đa 10 ảnh approved của thực thể thuộc nguồn đã kiểm; web hiện toàn bộ ngay từ đầu và cho phóng to. Ảnh khu vực là kind=entity, không phải vị trí nhặt. [Hợp đồng](../data/answer-images.md), [dữ liệu/lệnh](../data/image-catalog.md).
 
 Mỗi AnswerImage có image_id, entity_name, media_url, caption, kind=entity, source_ids, source_page_url, credit, width và height. Credit vẫn bắt buộc trong response/validation/cache; gallery/dialog không render dòng credit, chỉ hiện caption và link nguồn. media_url phải là `/api/media/<image_id>` do server tạo. source_ids không rỗng/trùng, phải trỏ đúng nguồn theo thứ tự đã đánh số lại. Nhiều chunk/view cùng thực thể dùng một ảnh và gộp source_ids; không suy ảnh từ tên được nhắc trong văn bản.
 
@@ -135,7 +134,7 @@ Ghép ảnh sau kiểm quote; direct/clarify/insufficient/unverified trả image
 
 Với `get_entity`/`find_entity`, nếu `sections` có nhiều nhóm khác nhau, backend lấy một chunk mỗi nhóm theo thứ tự agent yêu cầu trước khi lấy chunk tiếp theo của từng nhóm. Chỉ xét nhóm có dữ liệu và vẫn giữ `limit`; nếu limit nhỏ hơn số nhóm có dữ liệu, nhóm được yêu cầu trước được ưu tiên. Không lọc section hoặc chỉ một nhóm thì xoay vòng theo bảng: Pontiff Sulyvahn có 11 section ở `bosses`, nên không xoay vòng thì `limit=5` chỉ lấy `bosses` và mất dòng `bosses_stats` chứa souls/HP; xoay vòng lấy `bosses`, `bosses_stats`, `bosses`… Dòng chỉ số xếp theo `ng` rồi `variant` để NG đầu tiên luôn có mặt. Mô tả `sections` của `get_entity`/`find_entity` ghi rõ souls/HP/poise theo NG nằm ở nhóm `stats`, `item_drops` chỉ là vật phẩm. Nhóm không có dữ liệu không được dựng nội dung thay thế. Với câu hỏi dịch vụ/giảng dạy/điều kiện NPC, prompt hướng dẫn lấy `general_information` ngay lượt đầu, không dựa riêng vào `dialogue` hoặc `facts` chỉ có thông tin vai trò.
 
-**Cache:** request có `use_cache` mặc định `true`; đặt `false` để không đọc/ghi cache. Response có `http_requests` (lần thử HTTP OpenAI kể cả retry) và `cache_hit`. `requests` vẫn đếm lượt agent. Cache hit giữ nguyên answer/sources/text_vi/stats nhưng `requests=0`, `http_requests=0`, `steps=[]`. Chỉ đáp án đã kiểm nguồn, đủ bản dịch và không cảnh báo được lưu, mặc định 10 phút. Khóa xét history/cấu hình/code và phiên bản dữ liệu, không chỉ câu hỏi. Xem [hợp đồng và giới hạn](chat-performance.md). Luồng agent bên dưới áp dụng khi miss/bypass cache.
+**Cache:** request có `use_cache` mặc định `true`; đặt `false` để không đọc/ghi cache. Response có `http_requests` (lần thử HTTP OpenAI kể cả retry) và `cache_hit`. `requests` vẫn đếm lượt agent. Cache hit giữ nguyên answer/sources/text_vi/stats nhưng `requests=0`, `http_requests=0`, `steps=[]`. Chỉ đáp án đã kiểm nguồn, đủ bản dịch và không cảnh báo được lưu, mặc định 10 phút. Khóa xét history/cấu hình/code và phiên bản dữ liệu, không chỉ câu hỏi. Xem [hợp đồng và giới hạn](../agent/performance.md). Luồng agent bên dưới áp dụng khi miss/bypass cache.
 
 `POST /api/chat` giao câu hỏi cho **agent OpenAI** (agentic RAG một agent). Agent tự quyết gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào trả lời; server chỉ chạy công cụ được gọi, giữ ngân sách và đối chiếu trích dẫn. Backend không lưu lịch sử hội thoại và chưa có streaming; để hỏi tiếp, client gửi kèm tối đa 2 lượt trước trong `history`.
 
@@ -148,7 +147,7 @@ Lượt N       chỉ được gọi final_answer → luôn có câu trả lời
 Sau cùng     đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số → answer + sources + stats
 ```
 
-Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; lượt 3 chỉ dự phòng khi còn thiếu thông tin. `AGENT_MAX_ROUNDS` nhận 1–3; vòng lặp cũng từ chối ngân sách lớn hơn 3. Mỗi lượt gọi lớp transport một lần; retry có thể phát sinh thêm HTTP request, chưa được đếm riêng trong `requests`.
+Mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2; lượt 3 chỉ dự phòng khi còn thiếu thông tin. `AGENT_MAX_ROUNDS` nhận 1–3; vòng lặp cũng từ chối ngân sách lớn hơn 3. Mỗi lượt gọi lớp transport một lần; mỗi lần thử HTTP được ghi riêng trong `http_requests`.
 
 | Công cụ agent gọi | Việc |
 | --- | --- |
@@ -166,9 +165,9 @@ Ký hiệu nguồn trong `answer` được chuẩn hóa về `[1]`, `[2]`… N�
 
 Nếu tên chính xác tồn tại nhưng `get_entity` không tìm thấy nhóm section được yêu cầu, công cụ trả overview của đúng tên đó, kèm `requested_sections_missing` và lời nhắc không suy ra các thông tin còn thiếu từ overview. Việc này giúp agent đọc nguồn gốc trước khi tìm đối tượng liên quan, thay vì nhầm section không có với tên không tồn tại.
 
-**Kiểm trích dẫn.** Với `status=answer`, server đổi mã ngắn của lần chạy về mã chunk thật và kiểm nguyên văn từng phần trích trong nội dung nguồn có URL hoặc dòng chỉ số. Dấu âm, phần thập phân và phần trăm có ý nghĩa. Nếu mất nguồn được đánh dấu, mất nguồn của đối tượng đã trích sai mà vẫn nêu tên hoặc thiếu nguồn riêng của một bên trong `comparison_entities`, đáp án bị chặn theo [quy tắc bắt đầu lại](chat-restart.md). URL nguồn lấy từ PostgreSQL. Đối chiếu chữ và số chưa chứng minh mọi nhận định đúng về ngữ nghĩa.
+**Kiểm trích dẫn.** Với `status=answer`, server đổi mã ngắn của lần chạy về mã chunk thật và kiểm nguyên văn từng phần trích trong nội dung nguồn có URL hoặc dòng chỉ số. Dấu âm, phần thập phân và phần trăm có ý nghĩa. Nếu mất nguồn được đánh dấu, mất nguồn của đối tượng đã trích sai mà vẫn nêu tên hoặc thiếu nguồn riêng của một bên trong `comparison_entities`, đáp án bị chặn theo [quy tắc bắt đầu lại](../agent/restart.md). URL nguồn lấy từ PostgreSQL. Đối chiếu chữ và số chưa chứng minh mọi nhận định đúng về ngữ nghĩa.
 
-**Thử lại trong lượt.** OpenAI Responses dùng một model, không fallback. Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry một lần trong deadline; tôn trọng Retry-After/retry-after-ms hợp lệ, mặc định một giây. Không retry auth/config, hết credit, incomplete hoặc final sai. Tối đa hai HTTP/lượt, agent tối đa ba lượt/lần chạy. Service bắt đầu lại tối đa một lần chỉ khi thiếu thông tin/nguồn; không vì lỗi API. Tổng tối đa sáu lượt agent và mười hai lần thử HTTP/câu (không gồm judge offline). Xem [hợp đồng hiện tại](openai-migration.md).
+**Thử lại trong lượt.** OpenAI Responses dùng một model, không fallback. Mạng/timeout/5xx, 429 rate limit tạm thời và JSON HTTP lỗi được retry một lần trong deadline; tôn trọng Retry-After/retry-after-ms hợp lệ, mặc định một giây. Không retry auth/config, hết credit, incomplete hoặc final sai. Tối đa hai HTTP/lượt, agent tối đa ba lượt/lần chạy. Service bắt đầu lại tối đa một lần chỉ khi thiếu thông tin/nguồn; không vì lỗi API. Tổng tối đa sáu lượt agent và mười hai lần thử HTTP/câu (không gồm judge offline). Xem [hợp đồng hiện tại](../agent/openai.md).
 
 Timeout lần thử đầu là 120 giây; mọi retry dùng phần thời gian còn lại trong cửa sổ 150 giây của lượt đó, không cấp lại 120 giây mỗi lần. Chỉ thử lại khi còn đủ thời gian chờ. Bộ chấm offline dùng chung transport: timeout đầu 30 giây, cửa sổ 60 giây. Giới hạn này chặn bắt đầu lần thử mới quá hạn và giới hạn timeout I/O của lần thử; không phải cơ chế hủy toàn bộ tác vụ backend khi client ngắt kết nối. Response gọi công cụ/final_answer sai schema, trích dẫn sai hoặc thiếu bản dịch vẫn theo cơ chế kiểm hiện có, không được thêm lượt để sửa. Log retry chứa call_id, model, mã lỗi và số lần thử, không chứa key/payload.
 
@@ -195,9 +194,12 @@ Chỉ cần nhập `query` trong Swagger. Các trường không khai báo bị t
 | `mode` | Luôn `agentic` với luồng agent (`structured`/`hybrid`/`semantic` giữ cho client cũ) |
 | `warnings` | Cảnh báo trích dẫn bị bỏ, mất nguồn, số liệu cần kiểm tra, nguồn chưa đánh dấu hoặc thiếu bản dịch. Phản hồi có cảnh báo không được lưu cache. |
 | `stats` | Dòng chỉ số agent chọn (`stat_ids`), số đọc thẳng từ bảng `facts`: `[{entity, table, level, infusion, attributes, source_url}]` |
-| `requests` | Số lượt agent đã dùng; cũng hiện dưới dạng `requests=N` trên dòng log terminal của câu hỏi, chưa cộng riêng HTTP request do retry |
+| `requests` | Tổng lượt agent, tối đa 3 mỗi lần chạy và tối đa 6 cho cả câu nếu bắt đầu lại |
+| `http_requests` | Tổng lần thử HTTP tới OpenAI, gồm retry và lỗi kết nối |
+| `cache_hit` | Khi dùng lại đáp án, hai bộ đếm trên đều bằng 0 |
+| `guest_remaining` | Hạn mức ngày còn lại của khách, trả `null` cho tài khoản hoặc khi không giới hạn |
 | `steps` | Công cụ agent đã gọi theo thứ tự, ví dụ `get_variant(name='Claymore', level='+10', …)` |
-| `needs_clarification` | `true` khi agent hỏi lại (câu không nêu gì và lịch sử không rõ) |
+| `needs_clarification` | `true` khi agent yêu cầu làm rõ hoặc khi cả hai lần chạy vẫn thiếu bằng chứng |
 | `unverified` | `true` khi không xác minh đủ nguồn bắt buộc. Khi đó `insufficient_evidence=true` và chỉ trả thông báo cố định đề nghị làm rõ. |
 | `clarification_options` | Luôn rỗng; giữ trường để tương thích client cũ |
 
@@ -222,7 +224,7 @@ Lỗi riêng của `/api/chat`:
 | 503 | Khách khi Redis không đếm được hạn mức; thiếu key, OpenAI từ chối quyền truy cập, không kết nối được OpenAI hoặc lỗi dịch vụ; cũng dùng khi PostgreSQL không sẵn sàng |
 | 504 | Một lượt gọi OpenAI timeout |
 
-Chẩn đoán 502: log có event `agent_output_error` (`no_tool_call` hoặc `invalid_final_answer`) cùng trace/lượt/model và trường/loại lỗi validation đã lọc; [cách đọc log](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502).
+Chẩn đoán 502: log có event `agent_output_error` (`no_tool_call` hoặc `invalid_final_answer`) cùng trace/lượt/model và trường/loại lỗi validation đã lọc; [cách đọc log](../agent/performance.md#chẩn-đoán-lỗi-đầu-ra-502).
 
 Lỗi của từng công cụ (SQL, Qdrant, tham số sai) không làm hỏng request: công cụ chạy trong savepoint và trả `{"error": …}` để agent tự sửa ở lượt sau. Response không trả key hoặc nội dung lỗi riêng của OpenAI.
 
@@ -250,4 +252,4 @@ Kết nối được lấy từ pool và trả lại sau request. Các truy vấ
 | GET /api/auth/me | 200 user_id dạng chuỗi/display_name/avatar_url/role và csrf_token; 401 khách hoặc hết hạn; 503 DB lỗi |
 | POST /api/auth/logout | Origin chính xác + X-CSRF-Token từ me; 204 idempotent; 403 nếu Origin/CSRF sai |
 
-Không yêu cầu email, không trả provider ID hoặc token phiên. Auth không cache. Cookie HttpOnly giữ token ngẫu nhiên; DB giữ SHA-256. Role hiệu lực chỉ user/admin: backend đối chiếu provider/ID đã xác thực trong DB với `ADMIN_DISCORD_IDS` trên mỗi request; chỉ Discord khớp danh sách là admin, bảng users không còn cột role (bỏ ở migration d4f8a1c6e295). `get_current_user`/`require_admin` trả 401 khách, 403 user, 503 DB lỗi. API quản trị ở [mục đầu](#tài-khoản-và-quyền-chat). [Quyền admin và thu hồi](discord-admin.md), [Google](google-login.md), [cấu hình Discord, payload và lỗi callback](discord-login.md).
+Không yêu cầu email, không trả provider ID hoặc token phiên. Auth không cache. Cookie HttpOnly giữ token ngẫu nhiên; DB giữ SHA-256. Role hiệu lực chỉ user/admin: backend đối chiếu provider/ID đã xác thực trong DB với `ADMIN_DISCORD_IDS` trên mỗi request; chỉ Discord khớp danh sách là admin, bảng users không còn cột role (bỏ ở migration d4f8a1c6e295). `get_current_user`/`require_admin` trả 401 khách, 403 user, 503 DB lỗi. API quản trị ở [mục đầu](#tài-khoản-và-quyền-chat). [Quyền admin và thu hồi](../authentication/admin.md#quyền-admin-bằng-discord-user-id), [Google](../authentication/google.md), [cấu hình Discord, payload và lỗi callback](../authentication/discord.md).

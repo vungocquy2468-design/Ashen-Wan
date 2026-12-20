@@ -22,4 +22,4 @@ Chào hỏi/ngữ cảnh ứng dụng (`direct`) và câu hỏi model chủ đ�
 
 ## Kiểm chứng
 
-[Báo cáo thực thi](chat-restart-evaluation.json) ghi kiểm đỏ trước sửa, unit/API/cache/metrics, runtime Docker với HTTP model giả và hash prompt. Không dùng các kiểm giả lập để khẳng định chất lượng hoặc độ trễ OpenAI thật; không chạy bộ trả phí hoặc tải 50 người trong thay đổi này.
+[Báo cáo thực thi](../chat-restart-evaluation.json) ghi kiểm đỏ trước sửa, unit/API/cache/metrics, runtime Docker với HTTP model giả và hash prompt. Không dùng các kiểm giả lập để khẳng định chất lượng hoặc độ trễ OpenAI thật; không chạy bộ trả phí hoặc tải 50 người trong thay đổi này.

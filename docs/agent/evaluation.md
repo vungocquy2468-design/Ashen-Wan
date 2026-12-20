@@ -6,7 +6,7 @@ Ca C26 yêu cầu nguồn đúng thực thể Coiled Sword đã bổ sung ở v2
 
 ## Bộ câu hỏi người chơi trên local
 
-[player_cases.json](../backend/tests/fixtures/player_cases.json) gồm 340 câu tự soạn theo tình huống chơi Dark Souls III, có cả câu tiếng Anh, tên viết tắt, lỗi gõ và cách gọi theo ngoại hình. P041 giữ nguyên câu farm soul người dùng đã đưa. Bộ này tách riêng khỏi 44 ca hồi quy chat. Các câu mô phỏng không cho biết tần suất người chơi thực sự hỏi từng chủ đề.
+[player_cases.json](../../backend/tests/fixtures/player_cases.json) gồm 340 câu tự soạn theo tình huống chơi Dark Souls III, có cả câu tiếng Anh, tên viết tắt, lỗi gõ và cách gọi theo ngoại hình. P041 giữ nguyên câu farm soul người dùng đã đưa. Bộ này tách riêng khỏi 44 ca hồi quy chat. Các câu mô phỏng không cho biết tần suất người chơi thực sự hỏi từng chủ đề.
 
 | Mã | Nhóm theo thứ tự | Số câu |
 | --- | --- | ---: |
@@ -72,7 +72,7 @@ Giữ nguyên câu và tiêu chí chấm. Trong 119 câu thiếu bằng chứng 
 
 ## Bộ H dùng để kiểm tra hồi quy
 
-[holdout_cases.json](../backend/tests/fixtures/holdout_cases.json) chứa 100 câu tự soạn, khóa tại commit `47a42be`. Bộ này có 73 đối tượng chưa từng là mục tiêu của bộ 340 câu. Các câu độc lập về cách hỏi, một số vẫn có chung đối tượng với bộ cũ. Bộ H dùng để kiểm tra độc lập ở giai đoạn 4 và gỡ lỗi ở giai đoạn 5. Đây là mẫu tình huống chơi, chưa đo được tần suất câu hỏi ngoài thực tế.
+[holdout_cases.json](../../backend/tests/fixtures/holdout_cases.json) chứa 100 câu tự soạn, khóa tại commit `47a42be`. Bộ này có 73 đối tượng chưa từng là mục tiêu của bộ 340 câu. Các câu độc lập về cách hỏi, một số vẫn có chung đối tượng với bộ cũ. Bộ H dùng để kiểm tra độc lập ở giai đoạn 4 và gỡ lỗi ở giai đoạn 5. Đây là mẫu tình huống chơi, chưa đo được tần suất câu hỏi ngoài thực tế.
 
 | Mã | Nhóm | Số câu |
 | --- | --- | ---: |
@@ -103,7 +103,7 @@ Chín câu mới khớp bằng chứng. Bốn câu từng khớp bị mất đo�
 
 ## Giai đoạn 5
 
-Đã dùng bộ H để gỡ lỗi nên kết quả trên H là hồi quy. [Bộ F gồm 50 câu](../backend/tests/fixtures/pilot_cases.json) được khóa trước khi chỉnh tìm kiếm ở `ecc0f97`. Các câu có thể dùng lại đối tượng ở P và H. Điểm bên dưới chỉ đo 5 kết quả đầu khi gửi nguyên câu hỏi vào `search`. Đủ đối tượng yêu cầu tìm thấy tất cả các bên cần so sánh. Khớp đoạn nguồn còn yêu cầu văn bản đúng tiêu chí của từng bên.
+Đã dùng bộ H để gỡ lỗi nên kết quả trên H là hồi quy. [Bộ F gồm 50 câu](../../backend/tests/fixtures/pilot_cases.json) được khóa trước khi chỉnh tìm kiếm ở `ecc0f97`. Các câu có thể dùng lại đối tượng ở P và H. Điểm bên dưới chỉ đo 5 kết quả đầu khi gửi nguyên câu hỏi vào `search`. Đủ đối tượng yêu cầu tìm thấy tất cả các bên cần so sánh. Khớp đoạn nguồn còn yêu cầu văn bản đúng tiêu chí của từng bên.
 
 | Bộ | Đủ đối tượng trước → sau | Khớp đoạn nguồn trước → sau |
 | --- | ---: | ---: |
@@ -196,7 +196,7 @@ Theo [giá GPT-6 Luna Standard](https://developers.openai.com/api/docs/models/gp
 
 ### Bộ G gồm 200 câu mới
 
-Khóa [G001–G200](../backend/tests/fixtures/challenge_cases.json) tại `6b7b4bc` trước khi sửa trích dẫn. Các câu mô phỏng cách người chơi hỏi bằng tiếng Việt, có thể dùng lại đối tượng từ các bộ cũ. Đối chiếu 650 truy vấn trước đó không có câu trùng sau chuẩn hóa chữ và dấu câu. Phép kiểm này không loại trừ mọi ý tương tự. Kiểm thử giữ cố định nội dung bộ G bằng SHA-256.
+Khóa [G001–G200](../../backend/tests/fixtures/challenge_cases.json) tại `6b7b4bc` trước khi sửa trích dẫn. Các câu mô phỏng cách người chơi hỏi bằng tiếng Việt, có thể dùng lại đối tượng từ các bộ cũ. Đối chiếu 650 truy vấn trước đó không có câu trùng sau chuẩn hóa chữ và dấu câu. Phép kiểm này không loại trừ mọi ý tương tự. Kiểm thử giữ cố định nội dung bộ G bằng SHA-256.
 
 Đã kiểm 190 câu có đáp án với CSV VS2. Mỗi mục tiêu cần đoạn có URL và đủ cụm từ yêu cầu. Có 55 câu kiểm thêm giá trị trong đáp án. Cả 20 câu so sánh đều yêu cầu nguồn từng bên. Đo tìm kiếm trực tiếp trên 175 câu độc lập, để riêng 15 câu nối tiếp có lịch sử, 5 câu mơ hồ và 5 câu ngoài phạm vi dữ liệu.
 
@@ -223,7 +223,7 @@ make check-player PLAYER_CASES=pilot_cases.json
 
 ### Chấm lại bộ F tại local
 
-Giữ `pass` và `fail` gốc. `pass_with_alternatives` tính thêm các ca trong `equivalent_only`. [Danh sách duyệt riêng](../backend/tests/fixtures/pilot_cases.alternatives.json) yêu cầu khớp tên, bảng, URL, đủ cụm từ trong cùng đoạn có ký hiệu dẫn và từ khóa trong đáp án. Với F043, đoạn về Sirris phải nói cả việc gặp lại ở Firelink Shrine và khả năng triệu hồi cho trận Abyss Watchers. Từ chối, thiếu giá trị bắt buộc hoặc thiếu bên còn lại vẫn trượt.
+Giữ `pass` và `fail` gốc. `pass_with_alternatives` tính thêm các ca trong `equivalent_only`. [Danh sách duyệt riêng](../../backend/tests/fixtures/pilot_cases.alternatives.json) yêu cầu khớp tên, bảng, URL, đủ cụm từ trong cùng đoạn có ký hiệu dẫn và từ khóa trong đáp án. Với F043, đoạn về Sirris phải nói cả việc gặp lại ở Firelink Shrine và khả năng triệu hồi cho trận Abyss Watchers. Từ chối, thiếu giá trị bắt buộc hoặc thiếu bên còn lại vẫn trượt.
 
 | Phản hồi đã lưu | Điểm gốc | Tính nguồn tương đương | Ca được tính thêm |
 | --- | ---: | ---: | --- |
@@ -248,7 +248,7 @@ Chỉ chạy khi đã được phép dùng OpenAI. Mặc định giữ bộ 44 c
 make evaluate-chat
 ```
 
-- Bộ câu: [chat_cases.json](../backend/tests/fixtures/chat_cases.json), 44 ca. Mỗi ca khai báo kết quả mong đợi (`answer`, `clarify` hoặc `insufficient`) và tùy chọn `entities`/`contains` (nguồn và chữ/số phải có), `expect_all_entities`, `expect_stats`.
+- Bộ câu: [chat_cases.json](../../backend/tests/fixtures/chat_cases.json), 44 ca. Mỗi ca khai báo kết quả mong đợi (`answer`, `clarify` hoặc `insufficient`) và tùy chọn `entities`/`contains` (nguồn và chữ/số phải có), `expect_all_entities`, `expect_stats`.
 - Chạy vài ca: `make evaluate-chat ONLY="C26 C33"`. Chấm độ trung thực bằng OpenAI: thêm `JUDGE=1` (+1 request mỗi câu đã trả lời, chỉ chạy offline).
 - Mỗi câu thường dùng 2–3 lượt model, tối đa 6 khi bắt đầu lại. Cả bộ dự kiến khoảng 90–130 lượt, chưa tính judge. Retry HTTP có thể làm số request khác số lượt. Báo chi phí trước khi chạy, tránh lúc người dùng đang thử tay. Bộ luôn bỏ qua cache.
 - Báo cáo ghi kết quả từng ca, `steps`, số request và `agent_requests.by_rounds`. Lỗi OpenAI (429/5xx) được báo riêng; evaluator không tự retry hoặc chạy lại ca.
@@ -264,17 +264,17 @@ Kiểm thử tích hợp dùng PostgreSQL thật và mô phỏng lời gọi mod
 
 1. Log có citation bị bỏ hoặc `unverified=true` → lỗi trích dẫn: agent không chép đúng nguyên văn. Sửa mô tả `quote` hoặc prompt.
 2. Không có → xem `steps` và dữ liệu PostgreSQL. Dữ liệu có mà agent tra sai → sửa mô tả/hành vi công cụ hoặc `prompts/agent.md` (không thêm router hay regex). Dữ liệu không có → từ chối là đúng.
-3. Thêm câu vào `chat_cases.json`, đo trước và sau khi sửa, ghi số vào [roadmap.md](roadmap.md)/[decisions.md](decisions.md). Không kết luận giảm lượt từ một lần chạy model.
+3. Thêm câu vào `chat_cases.json`, đo trước và sau khi sửa, ghi số vào [roadmap.md](../roadmap.md)/[decisions.md](../decisions.md). Không kết luận giảm lượt từ một lần chạy model.
 
-Ví dụ 07/12/2026: "Pontiff Sulyvahn rơi ra bao nhiêu souls" trả "Cần làm rõ câu hỏi" dù `bosses_stats` có số souls → loại 2: `get_entity` không chọn section trả 5 chunk của `bosses`, không có dòng chỉ số. Sửa ở `find_entity_chunks` ([decisions.md](decisions.md#chat-agentic-rag-một-agent)).
+Ví dụ 07/12/2026: "Pontiff Sulyvahn rơi ra bao nhiêu souls" trả "Cần làm rõ câu hỏi" dù `bosses_stats` có số souls → loại 2: `get_entity` không chọn section trả 5 chunk của `bosses`, không có dòng chỉ số. Sửa ở `find_entity_chunks` ([decisions.md](../decisions.md#chat-agentic-rag-một-agent)).
 
 ## Mốc hiện có
 
 | Ngày | Phạm vi | Kết quả |
 | --- | --- | --- |
-| 04/12/2026 | Chuyển sang OpenAI, model giả lập (0 HTTP thật) | [openai-migration-evaluation.json](openai-migration-evaluation.json) |
-| 04/12/2026 | Bắt đầu lại một lần khi thiếu bằng chứng, model giả lập | [chat-restart-evaluation.json](chat-restart-evaluation.json) |
-| 05/12/2026 | SDK `openai`, 12 ca runtime, model giả lập | [openai-sdk-evaluation.json](openai-sdk-evaluation.json) |
+| 04/12/2026 | Chuyển sang OpenAI, model giả lập (0 HTTP thật) | [openai-migration-evaluation.json](../openai-migration-evaluation.json) |
+| 04/12/2026 | Bắt đầu lại một lần khi thiếu bằng chứng, model giả lập | [chat-restart-evaluation.json](../chat-restart-evaluation.json) |
+| 05/12/2026 | SDK `openai`, 12 ca runtime, model giả lập | [openai-sdk-evaluation.json](../openai-sdk-evaluation.json) |
 | 07/12/2026 | Một câu Pontiff qua web, OpenAI thật | 28.000 souls ở NG, 3 request, 1 lần chạy |
 | 17/12/2026 | Local v2, GPT-6 Luna, 44 câu không dùng judge | 36 đạt, 8 trượt, 0 lỗi API. Tổng 99 lượt model, trung bình 2,25 và tối đa 5 lượt/câu |
 

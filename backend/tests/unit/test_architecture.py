@@ -1,4 +1,4 @@
-"""Giữ chiều phụ thuộc giữa các tầng: API → service → RAG → storage (xem docs/code-guide.md).
+"""Giữ chiều phụ thuộc giữa các tầng: API → service → RAG → storage (xem docs/architecture/code-guide.md).
 
 Test đọc câu lệnh import (kể cả import trong hàm) bằng ast, không chạy code.
 """

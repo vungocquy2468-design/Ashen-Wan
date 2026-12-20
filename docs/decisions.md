@@ -1,6 +1,6 @@
 # Quyết định kỹ thuật
 
-File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nhật ký từng phiên (26/11–07/12/2026) đã được rút gọn ngày 07/12/2026; bản đầy đủ còn trong Git: `git show 96a7556:docs/decisions.md`. Trạng thái công việc ở [roadmap.md](roadmap.md), cách chạy ở [makefile.md](makefile.md).
+File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nhật ký từng phiên (26/11–07/12/2026) đã được rút gọn ngày 07/12/2026; bản đầy đủ còn trong Git: `git show 96a7556:docs/decisions.md`. Trạng thái công việc ở [roadmap.md](roadmap.md), cách chạy ở [makefile.md](getting-started/makefile.md).
 
 ## Embedding và lưu trữ
 
@@ -21,9 +21,9 @@ File này giữ các quyết định **còn hiệu lực** và lý do chọn. Nh
 
 ### Làm sạch dữ liệu
 
-Dùng `categories_vs2` làm mặc định cho nhập liệu, tra cứu và danh mục ảnh. Lưu bản gốc tại `data/archive/categories_vs1.zip` ngoài Git để kiểm chứng lore và dựng lại v2. Công cụ kiểm SHA-256 trước khi giải nén tạm nên không cần giữ cây CSV v1. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data-format.md).
+Dùng `categories_vs2` làm mặc định cho nhập liệu, tra cứu và danh mục ảnh. Lưu bản gốc tại `data/archive/categories_vs1.zip` ngoài Git để kiểm chứng lore và dựng lại v2. Công cụ kiểm SHA-256 trước khi giải nén tạm nên không cần giữ cây CSV v1. Chỉ khử trùng các đoạn độc lập cùng thực thể, mục, bước và nguồn. Giữ các phần tiếp nối trùng chữ để bảo toàn ngữ cảnh. Kiểm tra PostgreSQL và collection Qdrant riêng rồi chuyển bốn bảng kiến thức trong một transaction, giữ dữ liệu tài khoản và ánh xạ ảnh. [Cách kiểm tra](data/format.md).
 
-V2 bổ sung bốn dòng sát thương sau khi [đối chiếu](data-format.md#dữ-liệu-v2-và-kiểm-tra-lore) dữ liệu Regulation 1.35 với SoulsPlanner. Validator kiểm năm loại sát thương, hash bảng nguồn, báo cáo đối chiếu và liên kết Two-handing tới Strength. Giữ cảnh báo nguồn Two-handing để tránh tạo liên kết tự trỏ.
+V2 bổ sung bốn dòng sát thương sau khi [đối chiếu](data/format.md#dữ-liệu-v2-và-kiểm-tra-lore) dữ liệu Regulation 1.35 với SoulsPlanner. Validator kiểm năm loại sát thương, hash bảng nguồn, báo cáo đối chiếu và liên kết Two-handing tới Strength. Giữ cảnh báo nguồn Two-handing để tránh tạo liên kết tự trỏ.
 
 ## Tra cứu `GET /api/search`
 
@@ -38,11 +38,11 @@ Pipeline quy tắc ở `retriever.py`, không gọi LLM; chat không dùng pipel
 
 ## Chat: agentic RAG một agent
 
-Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-turns-and-tools.md](agent-turns-and-tools.md).
+Chi tiết luồng ở [overview.md](architecture/overview.md) mục 0 và [turns-and-tools.md](agent/turns-and-tools.md).
 
 - **Agent tự chọn công cụ** (`search`, `find_entity`, `get_entity`, `get_variant`, `rank`, `related`, `final_answer`); server không có router, planner hay regex đoán ý. Bản 1 request/câu với router + planner (30/11) đã bỏ vì phải viết quy tắc cho từng dạng câu. Agent sai thì sửa mô tả/hành vi công cụ hoặc `prompts/agent.md`.
 - **Ngân sách:** tối đa 3 lượt mỗi lần chạy, lượt cuối chỉ được gọi `final_answer`. Mục tiêu: lấy bằng chứng ở lượt 1, trả lời ở lượt 2 — nên công cụ trả nhiều bằng chứng một lần (`find_entity` đọc tối đa 3 ứng viên, `search` có `read_sections`). Lượt 2 đối chiếu từng yêu cầu với các đoạn và dòng chỉ số đã có. Cùng lời gọi đã có bằng chứng chỉ trả tham chiếu trong lần chạy hiện tại để tránh thực thi và truyền lại kết quả trùng.
-- **Bắt đầu lại đúng một lần** (04/12) khi thiếu thông tin hoặc thiếu nguồn bắt buộc, tối đa 6 lượt/câu; lần hai vẫn thiếu thì trả thông báo cố định đề nghị làm rõ, không hiện đáp án chưa kiểm. Direct/clarify/lỗi API không bắt đầu lại. [Hợp đồng](chat-restart.md). Lần sau chỉ nhận hướng dẫn theo loại lỗi để thử cách tra khác hoặc chép lại trích dẫn chính xác, không nhận bằng chứng hay lịch sử công cụ của lần trước.
+- **Bắt đầu lại đúng một lần** (04/12) khi thiếu thông tin hoặc thiếu nguồn bắt buộc, tối đa 6 lượt/câu; lần hai vẫn thiếu thì trả thông báo cố định đề nghị làm rõ, không hiện đáp án chưa kiểm. Direct/clarify/lỗi API không bắt đầu lại. [Hợp đồng](agent/restart.md). Lần sau chỉ nhận hướng dẫn theo loại lỗi để thử cách tra khác hoặc chép lại trích dẫn chính xác, không nhận bằng chứng hay lịch sử công cụ của lần trước.
 - **Hybrid search thật:** full-text PostgreSQL (`ix_chunks_text_fts`) + vector trên chuỗi agent tự viết, gộp RRF. Sau cụm chính xác và đủ từ, ưu tiên cặp từ liền nhau với truy vấn 3–12 từ để cụm ngắn như `farm souls` vẫn nổi bật trong câu dài. Trong các đoạn `effect` khớp đủ từ, ưu tiên mỗi URL một lần để các phiên bản cùng món đồ không chiếm hết kết quả. Khi cần chỉ số, `search` không lọc bảng có thể đọc dòng NG 0 theo khóa cha.
 - **Bổ sung đoạn nguồn trong `search`.** Với kết quả hybrid mặc định có nhiều mục, giữ hai đoạn đầu và thay tối đa hai đoạn phía sau, ưu tiên đoạn trùng. Lấy ngữ cảnh cho tối đa hai tên để ghi chú ngắn có thêm cơ chế, hoặc hai món đổi chung linh hồn có công thức riêng. Giữ giới hạn trả về và bộ lọc bảng. Khi agent yêu cầu `read_sections`, ưu tiên đúng các mục đó.
 - **Tư vấn có nguồn** dùng `search` để lấy phương pháp và điều kiện, chỉ dùng `rank` cho chỉ số vũ khí hoặc khiên đã nâng cấp. Có thể đưa phương án phù hợp kèm giới hạn so sánh. Nếu thiếu giá trị cụ thể hoặc không có phương án đúng điều kiện, giữ cơ chế thiếu nguồn.
@@ -52,24 +52,24 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 - **Số liệu không đi qua LLM:** bảng chỉ số do agent chọn (`stat_ids`) nhưng giá trị đọc từ `facts`. Mã chunk SHA-256 lọt vào câu chữ được đổi thành `[1]`, `[2]`.
 - **Trích dẫn và bản dịch.** Mỗi lượt chạy có mã ngắn riêng để giảm lỗi chép SHA-256. Model trả `chunk_id`, `quote` và `text_vi` trong cùng phần tử. Server khôi phục mã thật và cảnh báo nguồn thiếu bản dịch, sao chép nội dung gốc hoặc chưa đánh dấu. Không thêm lượt dịch.
 - **Vai và xưng hô:** người hỏi là Ashen One (nhân vật người chơi), trợ lý tên Ashen Wan. Fire Keeper tự xưng "tôi", gọi người chơi là "người" (không "ngươi").
-- **Cache đáp án Redis** chỉ lưu đáp án đã kiểm nguồn, có `CHAT_CACHE_VERSION`; thay dữ liệu bằng ingest/index thì tăng version. Telemetry theo trace_id đếm cả HTTP retry. [chat-performance.md](chat-performance.md).
+- **Cache đáp án Redis** chỉ lưu đáp án đã kiểm nguồn, có `CHAT_CACHE_VERSION`; thay dữ liệu bằng ingest/index thì tăng version. Telemetry theo trace_id đếm cả HTTP retry. [performance.md](agent/performance.md).
 - Câu bị từ chối thì phân loại: log có citation bị bỏ → lỗi trích dẫn; không có → xem `steps` và PostgreSQL: dữ liệu có mà agent tra sai thì sửa công cụ/prompt, dữ liệu không có thì từ chối là đúng. Thêm câu vào `chat_cases.json` rồi đo.
-- **Đánh giá giai đoạn 2 trên local.** Tách [340 câu người chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) khỏi 44 ca chat mặc định để tránh phát sinh lượt model ngoài dự kiến. Kiểm nguồn bằng CSV trước, sau đó đo riêng đối tượng và đoạn khớp trên 310 truy vấn độc lập. Giữ 30 ca cần ngữ cảnh hoặc quyết định hỏi lại, từ chối cho bước đánh giá chat.
+- **Đánh giá giai đoạn 2 trên local.** Tách [340 câu người chơi](agent/evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) khỏi 44 ca chat mặc định để tránh phát sinh lượt model ngoài dự kiến. Kiểm nguồn bằng CSV trước, sau đó đo riêng đối tượng và đoạn khớp trên 310 truy vấn độc lập. Giữ 30 ca cần ngữ cảnh hoặc quyết định hỏi lại, từ chối cho bước đánh giá chat.
 - **Đánh giá độc lập.** P, H và F dùng cho hồi quy. [Bộ G](../backend/tests/fixtures/challenge_cases.json) khóa tại `6b7b4bc` trước khi sửa thuật toán. Trên 175 câu độc lập, top 5 đủ đối tượng ở 143 câu và đủ đoạn nguồn ở 125 câu. Giữ riêng 25 câu có lịch sử hoặc cần quyết định hỏi lại, từ chối cho đánh giá chat.
-- **Chấm nguồn tương đương.** Giữ điểm gốc hai lần chạy F là 42/50 và 48/50. [Chấm lại](chat-evaluation.md#chấm-lại-bộ-f-tại-local) với điều kiện riêng đã kiểm cho đoạn Sirris của F043 đạt 43/50 và 49/50. Cùng đoạn phải có đầy đủ điều kiện và được đánh dấu trong đáp án. Không dùng điểm này để kết luận agent mới tốt hơn.
+- **Chấm nguồn tương đương.** Giữ điểm gốc hai lần chạy F là 42/50 và 48/50. [Chấm lại](agent/evaluation.md#chấm-lại-bộ-f-tại-local) với điều kiện riêng đã kiểm cho đoạn Sirris của F043 đạt 43/50 và 49/50. Cùng đoạn phải có đầy đủ điều kiện và được đánh dấu trong đáp án. Không dùng điểm này để kết luận agent mới tốt hơn.
 - **Bộ lọc bảng.** Chỉ đưa bảng có đoạn nguồn vào prompt và schema của ba công cụ tra cứu. Bảng phụ không có đoạn riêng vẫn giải được theo `canonical_table` khi ánh xạ là duy nhất. Trong VS2, 10 bảng phụ từng xuất hiện trong danh mục khiến công cụ tìm nhầm dù có dữ liệu. Điều kiện dùng phép và FP cùng nằm trong `spells.facts`.
 - **Tìm theo cách gọi tiếng Việt.** Dùng từ vựng, biệt danh, độ hiếm từ và nhóm mục để bổ sung tối đa hai đoạn cho hybrid trong giới hạn có sẵn. Nạp chỉ mục theo engine, đọc lại nguồn và so mã băm trước khi đưa vào bằng chứng để tránh dùng đoạn cũ. Hai công thức đổi chung linh hồn có thể được lấy cùng nhau. Các thay đổi này nằm trong công cụ agent đã chọn, không thêm lượt. Với mô tả Việt hoặc Anh, ưu tiên các dấu hiệu cùng xuất hiện trong nội dung và ghép công dụng hoặc nơi lấy của cùng đối tượng khi có. Cần phân biệt chỉ số và điều kiện kích hoạt vì các vật phẩm gần giống nhau có thể tác động lên HP hoặc FP khác nhau.
 
 ## OpenAI
 
-- **Responses API qua SDK chính thức** `openai` (05/12): `gpt-6-luna`, reasoning low, trần output 16.384 token/lượt, không model dự phòng. [openai-migration.md](openai-migration.md), [đo chuyển đổi](openai-migration-evaluation.json), [đo SDK](openai-sdk-evaluation.json).
+- **Responses API qua SDK chính thức** `openai` (05/12): `gpt-6-luna`, reasoning low, trần output 16.384 token/lượt, không model dự phòng. [openai.md](agent/openai.md), [đo chuyển đổi](openai-migration-evaluation.json), [đo SDK](openai-sdk-evaluation.json).
 - Tắt retry của SDK; dự án tự retry **một lần trong lượt**, tôn trọng Retry-After trong deadline. Hết credit/auth/config/incomplete không retry; lỗi API không bắt đầu lại toàn câu.
 - Pin `opentelemetry-api==1.45.2`: bản 1.46.0 đổi chữ ký `get_logger` làm hỏng middleware FastAPI.
 - Key chỉ ở `.env` (bị Git bỏ qua); không ghi key vào log, tài liệu hay lịch sử.
 
 ## Ảnh trong câu trả lời
 
-[answer-images.md](answer-images.md), [image-catalog.md](image-catalog.md).
+[answer-images.md](data/answer-images.md), [image-catalog.md](data/image-catalog.md).
 
 - Chỉ ảnh raster local đã duyệt trong manifest, nối theo thực thể/canonical/parent của **nguồn đã qua kiểm trích dẫn**; model không tạo URL ảnh, không suy ảnh từ tên trong văn bản. Tối đa 10 ảnh, hiện tất cả (bỏ Xem thêm).
 - Với máy mới, `make ingest` mặc định nhập danh mục `data/media/entity_images.csv` của v2 nếu có, qua validator hiện tại và cùng transaction với bốn bảng kiến thức. Pillow nằm trong image để xác minh file. Kho ảnh tiếp tục được chuyển riêng, thiếu manifest thì báo bỏ qua. Có thể dùng `INGEST_MEDIA=0` để chỉ nhập kiến thức.
@@ -79,7 +79,7 @@ Chi tiết luồng ở [architecture.md](architecture.md) mục 0 và [agent-tur
 
 ## Giao diện web
 
-Chi tiết ở [frontend.md](frontend.md).
+Chi tiết ở [frontend.md](architecture/frontend.md).
 
 - Câu trả lời → ảnh → Thông số → Trích nội dung. Bấm số trích dẫn mở hộp nguồn (dialog native, đóng bằng Escape hoặc bấm ngoài). Khối Trích nội dung dùng `details/summary`, mặc định đóng.
 - Tin nhắn Ashen One kiểu băng nhận vật phẩm DS3 (người dùng đã chốt 01/12); khung trả lời, ô nhập và loading dùng chung nền alpha 60% và viền mờ dần.
@@ -88,35 +88,28 @@ Chi tiết ở [frontend.md](frontend.md).
 
 ## Tài khoản, quản trị và khách
 
-[google-login.md](google-login.md), [discord-login.md](discord-login.md), [admin-account-access.md](admin-account-access.md), [guest-quota.md](guest-quota.md).
+[google.md](authentication/google.md), [discord.md](authentication/discord.md), [admin.md](authentication/admin.md), [guest-quota.md](authentication/guest-quota.md).
 
 - Đăng nhập Google và Discord (Authorization Code + PKCE). Cookie phiên 32 byte ngẫu nhiên, PostgreSQL chỉ giữ SHA-256, TTL 7 ngày; không lưu email.
 - **Admin theo `ADMIN_DISCORD_IDS`** trong `.env`, kiểm ở server mỗi request; đã bỏ cột `users.role` vì dễ nhầm. Admin chỉ quản lý tài khoản và khóa quyền chat (`chat_blocked`), không khóa được admin, có bước xác nhận. Log chỉ ghi thay đổi thật; đếm câu hỏi theo ngày giờ Việt Nam, không lưu nội dung câu hỏi.
 - **Chế độ khách** bật bằng `GUEST_CHAT_ENABLED`, không suy từ IP (Host do client gửi được). Lý do: Google/Discord chỉ nhận redirect `localhost` hoặc HTTPS nên máy vào bằng IP LAN/Radmin không đăng nhập được.
-- **Discord bot** lưu độc lập trạng thái hỏi đáp (`/bot-control`) và cách hỏi (`/ask-control`) trong PostgreSQL. Cột `ask_enabled` cũ giữ ý nghĩa bật/tắt toàn bộ để tránh vô tình mở lại bot đã tắt. `chat_channel_id` lưu kênh văn bản nơi admin chọn `/ask-control off`, giá trị null yêu cầu `/ask`. Backend kiểm tra trạng thái, cách hỏi, quyền admin thử nghiệm và khóa tài khoản trước khi gọi model. Theo yêu cầu người dùng, cả ba giới hạn số câu hỏi mặc định bằng 0, bỏ qua bộ đếm quota Redis và ẩn số lượt còn lại trong câu trả lời. [Cấu hình và lệnh](discord-bot.md).
+- **Discord bot** lưu độc lập trạng thái hỏi đáp (`/bot-control`) và cách hỏi (`/ask-control`) trong PostgreSQL. Cột `ask_enabled` cũ giữ ý nghĩa bật/tắt toàn bộ để tránh vô tình mở lại bot đã tắt. `chat_channel_id` lưu kênh văn bản nơi admin chọn `/ask-control off`, giá trị null yêu cầu `/ask`. Backend kiểm tra trạng thái, cách hỏi, quyền admin thử nghiệm và khóa tài khoản trước khi gọi model. Theo yêu cầu người dùng, cả ba giới hạn số câu hỏi mặc định bằng 0, bỏ qua bộ đếm quota Redis và ẩn số lượt còn lại trong câu trả lời. [Cấu hình và lệnh](discord/bot.md).
 - **Hạn mức khách** theo IP: lấy phần tử thứ `TRUSTED_PROXY_HOPS` tính từ **cuối** `X-Forwarded-For` (phần đầu khách tự gửi được), IPv6 gom /64; ba giới hạn (phút, ngày theo khách, tổng ngày) trong một script Lua. Redis lỗi thì khách nhận 503. Docker Desktop che IP thật (mọi request là `172.x`) nên máy local dùng `GUEST_CLIENT_KEY=visitor`; trần tổng ngày mới là chốt chặn chi phí.
 
 ## Triển khai và vận hành
 
-[deploy.md](deploy.md), [vps-walkthrough.md](vps-walkthrough.md), [operations.md](operations.md).
+[deploy.md](deployment/deploy.md), [vps-walkthrough.md](deployment/vps-walkthrough.md), [operations.md](deployment/operations.md).
 
 - Caddy phục vụ web tĩnh và chuyển `/api` tới backend, tự lấy chứng chỉ Let's Encrypt; chỉ một lớp proxy nên `TRUSTED_PROXY_HOPS=1`. `deploy/Caddyfile` là file riêng chép vào image (dễ đọc, không phải viết `$$` như khi nhúng vào Compose).
 - `docker-compose.prod.yml` ghép lên file gốc thay vì viết file mới, để không lặp cấu hình. Backend CPU đỉnh ~3,5 GB RAM nên giới hạn 4 GB, cần VPS 8 GB.
-- **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Cách này cũng dùng để dựng lại máy local sau khi cài lại Windows.
+- **Index ở máy mạnh, chuyển kết quả lên server:** index CPU trên VPS chỉ ~0,6 vector/giây (~15–18 giờ), nên dùng `make backup` (pg_dump + snapshot Qdrant) rồi `make restore`. Restore ghi đè cả tài khoản và cấu hình bot. Chỉ dùng cho máy mới hoặc khi chủ đích khôi phục toàn bộ. Xem [cập nhật dữ liệu VPS đang hoạt động](deployment/deploy.md#dữ-liệu-trên-vps-đang-hoạt-động).
 - Giữ dữ liệu game, vector, bản sao database và tệp nén ngoài GitHub. Chuyển trực tiếp qua SSH giữa máy local và VPS. Trước khi đẩy mã, kiểm tra danh sách tệp trong từng commit vì `.gitignore` không chặn tệp đã được Git theo dõi.
 - Windows: `make backup`/`make restore` gọi `/usr/bin/bash` (bash của Git) vì `bash` trong PATH có thể là WSL. Make cần `sh.exe` của Git trong PATH.
 - `make dev` build rồi chạy `alembic upgrade head` trước khi bật API/web. Nếu Compose nhận được `DISCORD_TOKEN`, lệnh build bot, đồng bộ slash command và bật bot sau khi API healthy. Các lựa chọn hỏi đáp đã lưu được sử dụng khi khởi động.
+- [Mục lục tài liệu](README.md) phân theo nhu cầu người đọc. README gốc giữ quy trình khởi động nhanh. Mỗi chủ đề có một trang chính để hạn chế lệch hướng dẫn. Git chỉ chứa tài liệu công khai, các đường dẫn dữ liệu riêng được ghi dưới dạng mã nội dòng. `make docs-check` kiểm tra liên kết và lệnh Make trên local.
 
 ## Bước tiếp theo
 
-Cập nhật 19/12/2026.
-
-- Giai đoạn 7 bước 4 dự kiến đo chat trên local sau khi báo dự toán và được phép gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042 và F043, đo riêng khả năng tổng hợp trên bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại. Chưa chỉnh tìm kiếm theo các ca G trước khi đo chat.
-- [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3) đã merge và triển khai bằng `main` tại `8bc5792`. VPS có 5 service healthy, pipeline khớp mã Git, dữ liệu và ảnh giữ nguyên, v2 đủ 34.747 vector. Các lần cập nhật tiếp theo theo `main`; xóa v1 khỏi lịch sử cần quyết định riêng vì phải viết lại các nhánh đã chia sẻ.
-- Nhập ảnh tự động cho cài đặt mới đã kiểm trên Docker local riêng. Khi chuyển máy, chép đủ CSV, manifest và file ảnh. Mẫu index 16 vector, backend và web đã chạy thành công; chưa chạy index đầy đủ hoặc tải model từ cache trống trên máy mới.
-- Bot local đã kiểm tra khởi động cùng `make dev`, gồm cả trường hợp để trống token. Hai PR tích hợp bot đã merge. Thay đổi lệnh khởi động ở `851c2e6` đã gộp vào `develop` trên local. Kiểm thử phản hồi Discord sau khi bật hỏi đáp trước khi triển khai VPS.
-- Kiểm tra thêm cách tìm theo hiệu ứng bằng tiếng Việt. Trên VPS, cả `/api/search` và công cụ `search` chưa đưa Chloranthy Ring vào top 5 khi tìm “nhẫn tăng tốc độ hồi thể lực”.
-- Kiểm tra nguồn cho 40 dòng chỉ số enemy và quan hệ Two-handing. Thu và duyệt ảnh cho bảy thực thể mới.
-- Chat đạt 36/44 trước khi sửa giới hạn cấp, hướng dẫn tìm vật phẩm và cách chấm từ chối sau khi bắt đầu lại. [Tám ca cần kiểm tra lại](chat-evaluation.md#tám-ca-cần-xem-lại).
-- Việc còn mở: eKYC tên miền `ashenwan.io.vn` (hết hạn 06/12/2027); thu hồi phiên đăng nhập (đề xuất admin mục 6); tùy chọn tắt SSH bằng mật khẩu, cron `make backup` trên VPS, GitHub Actions deploy.
-- Không tự gọi model trả phí; báo chi phí dự kiến trước khi chạy nhiều.
+- Kiểm tra lại phản hồi của bot sau khi bật hỏi đáp, trước khi triển khai Discord lên VPS. Dùng [hướng dẫn bot](discord/bot.md) và [quy trình triển khai](deployment/deploy.md).
+- Giai đoạn 7 bước 4 cần dự toán và được phép trước khi gọi model trả phí. Kiểm lại F007, F016, F035, F037, F038, F042, F043 và đo riêng bộ G đã khóa. Giữ tối đa 3 lượt mỗi lần chạy và một lần bắt đầu lại.
+- Kiểm lại truy vấn “nhẫn tăng tốc độ hồi thể lực” trên VPS. Tiếp tục đối chiếu Two-handing, 40 dòng chỉ số enemy và nguồn ảnh. Các việc khác nằm trong [roadmap](roadmap.md#việc-còn-mở).

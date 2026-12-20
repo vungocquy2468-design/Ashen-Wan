@@ -19,7 +19,7 @@ Sáu SVG thuộc bộ tự tái tạo theo ảnh tham khảo trong suu-tap/dark-
 
 PNG Darksign đã có riêng tại web/public/darksign.png và ảnh nền Firelink Shrine tại web/public/images/firelink-shrine.jpg (bản nén JPG từ 30/11/2026). Font Noto Serif cùng OFL nằm trong web/public/fonts/.
 
-Xem docs/frontend.md để biết file nào dùng asset nào, cách chạy và kết quả kiểm tra Taste Skill.
+Xem docs/architecture/frontend.md để biết file nào dùng asset nào, cách chạy và kết quả kiểm tra Taste Skill.
 
 ## Bổ sung 29/11/2026: icon thu nhỏ, hoa văn, font tiêu đề
 

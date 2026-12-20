@@ -12,7 +12,7 @@ Internet ─▶ :80/:443  web (Caddy: HTTPS Let's Encrypt, file tĩnh đã build
 - `docker-compose.prod.yml` ghép sau `docker-compose.yml`. Service `web` đổi sang `web/Dockerfile.prod`: Node build file tĩnh, sau đó Caddy (`deploy/Caddyfile`, chép vào image lúc build) phục vụ và chuyển `/api/*` sang backend. Không còn Vite dev server.
 - Chỉ cổng 80/443 mở ra Internet. Cổng PostgreSQL, Qdrant, Redis và backend vẫn gắn `127.0.0.1`. Swagger `/docs` của backend không đi qua Caddy (đường đó trả trang web).
 - Mọi service có `restart: unless-stopped` và giới hạn RAM.
-- Caddy ghi `X-Forwarded-For` mới bằng IP khách và bỏ giá trị khách tự gửi, nên `TRUSTED_PROXY_HOPS=1` ([hạn mức khách](guest-quota.md)).
+- Caddy ghi `X-Forwarded-For` mới bằng IP khách và bỏ giá trị khách tự gửi, nên `TRUSTED_PROXY_HOPS=1` ([hạn mức khách](../authentication/guest-quota.md)).
 - Header bảo mật được bật: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`. File `/assets/*` (tên có hash) được cache 1 năm.
 
 ## Cấu hình VPS
@@ -34,7 +34,7 @@ Dung lượng: image backend (có torch) vài GB, model 1,2 GB, media 0,3 GB, m�
 
 ## Dữ liệu trên VPS đang hoạt động
 
-Backend dùng collection `ashen_chunks_qwen3_v2` với 34.747 vector. Trước khi đổi phiên bản, kiểm tra cấu hình thực tế, sao lưu PostgreSQL và Qdrant ngay trên VPS. `make restore` thay cả dữ liệu tài khoản nên chỉ dùng bản từ máy local khi cài mới hoặc khi chủ đích khôi phục toàn bộ. Với VPS đang có người dùng, chỉ chuyển các bảng kiến thức và collection tương ứng như [hướng dẫn dữ liệu](makefile.md#data-quality). Bản sao lưu database không chứa CSV, ZIP gốc, nguồn bổ sung hay ảnh.
+Backend dùng collection `ashen_chunks_qwen3_v2` với 34.747 vector. Trước khi đổi phiên bản, kiểm tra cấu hình thực tế, sao lưu PostgreSQL và Qdrant ngay trên VPS. `make restore` thay cả dữ liệu tài khoản nên chỉ dùng bản từ máy local khi cài mới hoặc khi chủ đích khôi phục toàn bộ. Với VPS đang có người dùng, chỉ chuyển các bảng kiến thức và collection tương ứng như [hướng dẫn dữ liệu](../getting-started/makefile.md#data-quality). Bản sao lưu database không chứa CSV, ZIP gốc, nguồn bổ sung hay ảnh.
 
 ## 1. Chuẩn bị ngoài VPS
 

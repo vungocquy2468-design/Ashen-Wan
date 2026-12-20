@@ -1,24 +1,25 @@
 # Ghi chép kiến thức đã học qua dự án Ashen-Wan
 
-Giải thích khái niệm gặp khi làm dự án: Docker, lưu trữ, embedding, tra cứu và agent. Chat hiện dùng OpenAI Responses ([openai-migration.md](openai-migration.md)); quyết định và lý do ở [decisions.md](decisions.md). Muốn chạy ngay, đọc [README](../README.md); tra từng lệnh, đọc [makefile.md](makefile.md). Ghi chép đã rút gọn ngày 07/12/2026 (bỏ phần tả luồng router/planner cũ); bản đầy đủ: `git show 96a7556:docs/learning-notes.md`.
+Giải thích khái niệm gặp khi làm dự án: Docker, lưu trữ, embedding, tra cứu và agent. Chat hiện dùng OpenAI Responses ([openai.md](../agent/openai.md)); quyết định và lý do ở [decisions.md](../decisions.md). Muốn chạy ngay, đọc [README](../../README.md); tra từng lệnh, đọc [makefile.md](../getting-started/makefile.md). Ghi chép đã rút gọn ngày 07/12/2026 (bỏ phần tả luồng router/planner cũ); bản đầy đủ: `git show 96a7556:docs/learning-notes.md`.
+
 ## 1. Dự án có những phần nào?
 
 ```text
 Ashen-Wan
 ├── backend/                 ← Python + FastAPI, xử lý dữ liệu và tra cứu chung
-├── web/                     ← React + TypeScript + Vite, giao diện dự kiến
-├── bot/                     ← TypeScript + discord.js, Discord bot dự kiến
+├── web/                     ← React + TypeScript + Vite, giao diện chat và quản trị
+├── bot/                     ← TypeScript + discord.js, Discord Gateway, lệnh và chat thường
 ├── data/categories_vs2/     ← CSV nguồn
 ├── models/huggingface/      ← Cache model và tokenizer
 ├── docs/                    ← Tài liệu
 ├── Makefile                 ← Tên lệnh ngắn để thao tác Docker
 ├── docker-compose.yml      ← Hạ tầng và backend CPU mặc định
-└── docker-compose.gpu.yml  ← Cấu hình GPU riêng cho máy của author
+└── docker-compose.gpu.yml  ← Cấu hình GPU riêng cho máy của tác giả
 ```
 
-Web và bot sẽ gọi cùng backend. Không xây hai hệ thống RAG riêng.
+Web và [bot Discord](../discord/bot.md) dùng chung backend RAG.
 
-Bộ khung file rỗng chỉ giúp tổ chức dự án. Muốn chạy được cần có code, dependency và cấu hình. Hiện backend có API, nhập dữ liệu, tìm kiếm, chat agent (OpenAI), đăng nhập Google/Discord và chế độ khách; web có màn vào và màn chat; bot Discord mới có khung. Backend không lưu lịch sử hội thoại: web gửi kèm 2 lượt trước trong mỗi request để hỏi tiếp được. Xem [frontend.md](frontend.md).
+Web gửi kèm tối đa hai lượt hội thoại trước để hỏi tiếp. Bot nhận lệnh hoặc tin nhắn thường trong một kênh đã chọn. Backend xác thực riêng từng kênh truy cập. Xem [giao diện web](../architecture/frontend.md) và [API](../architecture/api.md).
 
 ## 2. Docker, image, container và Compose
 
@@ -99,7 +100,7 @@ Không sửa trực tiếp file nội bộ của PostgreSQL/Qdrant khi database 
 
 ## 4. Dữ liệu Docker thực sự nằm ở đâu trên máy?
 
-Vị trí đã kiểm tra trên máy của author:
+Vị trí đã kiểm tra trên máy của tác giả:
 
 ```text
 C:\Users\Riley\AppData\Local\Docker\wsl\disk\docker_data.vhdx
@@ -169,7 +170,7 @@ Xóa một container riêng không tự đồng nghĩa network đã bị xóa. `
 | Lệnh | Công việc | Dữ liệu PostgreSQL/Qdrant |
 | --- | --- | --- |
 | make build | Build image backend CPU | Giữ |
-| make build-gpu | Build image GPU riêng cho máy của author | Giữ |
+| make build-gpu | Build image GPU riêng cho máy của tác giả | Giữ |
 | make backend | Build và bật API CPU cùng hạ tầng | Giữ |
 | make backend-gpu | Build và bật API GPU | Giữ |
 | make stop-backend | Dừng riêng API, database vẫn chạy | Giữ |
@@ -331,7 +332,7 @@ readers.py vẫn dùng csv.reader để kiểm tra số cột trước khi Panda
 
 Ingest dùng một transaction: thành công thì commit; lỗi thì rollback các thay đổi trong lần nhập đó. Upsert là thêm mới hoặc cập nhật theo khóa, không phải cứ chạy lại là nhân đôi dữ liệu. Ingest không tự xóa toàn bộ bản ghi cũ khi đổi dataset.
 
-Sơ đồ hàm và tham số chi tiết hơn nằm trong [code-guide.md](code-guide.md).
+Sơ đồ hàm và tham số chi tiết hơn nằm trong [code-guide.md](../architecture/code-guide.md).
 
 ## 10. Embedding, vector, GPU và CPU
 
@@ -372,7 +373,7 @@ Compose gốc đặt EMBEDDING_DEVICE=cpu; Compose GPU đặt cuda. config.py đ
 
 Container dùng GPU vật lý trên host thông qua driver/runtime. Nó không tự tạo GPU riêng. Có GPU không có nghĩa mọi CUDA/PyTorch image đều tương thích; CUDA không ánh xạ một phiên bản duy nhất cho mỗi mẫu GPU.
 
-Cấu hình GPU của author đã thử trên RTX 3050 Laptop 6 GB, driver Windows 621.40, PyTorch 2.15.0+cu132, Python 3.13.5. Không bảo đảm nguyên image đó chạy mọi GPU NVIDIA. Người clone dùng CPU mặc định; muốn GPU cần đối chiếu điều kiện trong [hướng dẫn GPU](makefile.md#gpu).
+Cấu hình GPU của author đã thử trên RTX 3050 Laptop 6 GB, driver Windows 621.40, PyTorch 2.15.0+cu132, Python 3.13.5. Không bảo đảm nguyên image đó chạy mọi GPU NVIDIA. Người clone dùng CPU mặc định; muốn GPU cần đối chiếu điều kiện trong [hướng dẫn GPU](../getting-started/makefile.md#gpu).
 
 CUDA runtime và PyTorch nằm trong image, nhưng host vẫn cần driver và khả năng cấp GPU cho Docker. Dùng GPU trong container là cách triển khai hợp lệ; “chuyên nghiệp” không có nghĩa buộc phải dùng CPU hoặc buộc mọi thứ phải nằm trong container.
 
@@ -387,7 +388,7 @@ Thời gian index phụ thuộc độ dài văn bản, batch, phần cứng và 
 
 ## 11. Tra cứu vector khác hỏi đáp LLM thế nào?
 
-**Cập nhật tra cứu kết hợp:** `search_query.py` nhận diện tên có trong PostgreSQL, cấp `+N` và infusion tiếng Anh. Khi có biến thể rõ ràng, retriever lấy đúng metadata/facts bằng SQL, không embedding; không có bản ghi thì cảnh báo và trả rỗng. Các câu còn lại kết hợp thứ hạng SQL/vector bằng RRF. `score` của kết quả SQL là null, không phải cosine bằng 0 hoặc 1. Sơ đồ dưới tách hai nhánh; xem [API](api.md) để hiểu mode, warnings và retrieval_score.
+**Cập nhật tra cứu kết hợp:** `search_query.py` nhận diện tên có trong PostgreSQL, cấp `+N` và infusion tiếng Anh. Khi có biến thể rõ ràng, retriever lấy đúng metadata/facts bằng SQL, không embedding; không có bản ghi thì cảnh báo và trả rỗng. Các câu còn lại kết hợp thứ hạng SQL/vector bằng RRF. `score` của kết quả SQL là null, không phải cosine bằng 0 hoặc 1. Sơ đồ dưới tách hai nhánh; xem [API](../architecture/api.md) để hiểu mode, warnings và retrieval_score.
 
 ```text
 Câu hỏi
@@ -411,7 +412,7 @@ Câu hỏi
 
 Vector tìm theo nghĩa gần giống nên hợp với câu mô tả, nhưng với con số thì nguy hiểm: hỏi `+10` có thể nhận `+9` vì văn bản trông giống nhau. Vì vậy câu có cấp/infusion luôn đi SQL và từ chối nếu không có đúng biến thể.
 
-**Hai lỗi của nhánh SQL và cách sửa (A2, A3 trong [roadmap](roadmap.md)):**
+**Hai lỗi của nhánh SQL và cách sửa:**
 
 | Lỗi | Ví dụ | Vì sao sai | Cách sửa |
 | --- | --- | --- | --- |
@@ -447,16 +448,16 @@ Không phải mọi model/dịch vụ đều miễn phí. Model có thể cho t�
 Swagger: POST /api/chat, nhập query
 └── routes/chat.py                   ← Kiểm tra request
     └── services/chat_service.py     ← Giao câu hỏi cho agent, dựng response
-        ├── rag/agent/loop.py        ← Vòng lặp: mỗi lượt 1 request OpenAI, tối đa 3 lượt
+        ├── rag/agent/loop.py        ← Vòng lặp: tối đa 3 lượt mỗi lần chạy
         │   ├── rag/generator.py     ← Gửi câu hỏi + khai báo công cụ; model chọn công cụ
         │   ├── prompts/agent.md     ← Dặn agent cách tra, cách trả lời và trích dẫn
         │   └── rag/agent/tools.py   ← Server chạy đúng công cụ agent gọi (SQL, full-text, vector)
         └── rag/agent/answer.py      ← Đối chiếu đoạn trích với bằng chứng, dựng bảng chỉ số
 ```
 
-Trong `.env`, API key dùng để xác thực, `OPENAI_MODEL` chọn model, `AGENT_MAX_ROUNDS` đặt trần số request mỗi câu. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen chạy CPU/GPU local để embedding khi agent gọi tìm theo nghĩa; model chạy trên hạ tầng Google.
+Trong `.env`, API key dùng để xác thực, `OPENAI_MODEL` chọn model, `AGENT_MAX_ROUNDS` đặt trần lượt điều phối mỗi lần chạy. Compose truyền biến vào container, `settings` đọc môi trường. Key không được ghi trong prompt. Qwen tạo embedding trên CPU hoặc GPU local. OpenAI Responses xử lý các lượt model.
 
-Agent kết thúc bằng công cụ `final_answer`: câu trả lời có `[1]`, `[2]` và danh sách trích dẫn, mỗi trích dẫn gồm `chunk_id` và một đoạn trích nguyên văn. Backend bỏ trích dẫn có đoạn trích không khớp bằng chứng, lấy URL từ PostgreSQL. Như vậy nguồn chắc chắn có thật, nhưng câu chữ của model vẫn cần đánh giá thêm (`make evaluate-chat JUDGE=1`). Chưa lưu lịch sử chat (chỉ dùng 2 lượt trước do web gửi kèm), chưa có streaming. Sơ đồ trong [code-guide.md — mục 5](code-guide.md#chat).
+Agent kết thúc bằng công cụ `final_answer`: câu trả lời có `[1]`, `[2]` và danh sách trích dẫn, mỗi trích dẫn gồm `chunk_id` và một đoạn trích nguyên văn. Backend bỏ trích dẫn có đoạn trích không khớp bằng chứng, lấy URL từ PostgreSQL. Như vậy nguồn chắc chắn có thật, nhưng câu chữ của model vẫn cần đánh giá thêm (`make evaluate-chat JUDGE=1`). Chưa lưu lịch sử chat (chỉ dùng 2 lượt trước do web gửi kèm), chưa có streaming. Sơ đồ trong [code-guide.md — mục 5](../architecture/code-guide.md#chat).
 
 ### Tên ngắn, gõ sai và câu chưa rõ
 
@@ -466,19 +467,19 @@ Chỉ khi câu không nêu gì ("cái đó dùng ở đâu?") và lịch sử kh
 
 ### Một câu tốn bao nhiêu request?
 
-Mỗi lượt của agent là 1 request OpenAI, tính tiền theo token vào/ra: câu chào 1, câu tra một lượt 2, câu nhiều bước 3 (trần `AGENT_MAX_ROUNDS`); thiếu bằng chứng thì bắt đầu lại một lần, tối đa 6. Cache đáp án Redis cho câu lặp lại 0 request. Giảm chi phí bằng cách để công cụ trả nhiều bằng chứng trong một lần gọi, rút gọn kết quả (lượt sau phải gửi lại toàn bộ), và gọi thẳng công cụ khi tên đã rõ.
+Chi phí phụ thuộc số token đầu vào và đầu ra. Cache hit dùng 0 lượt. Khi cần tra cứu, mục tiêu là thu đủ bằng chứng ở lượt 1 để trả lời ở lượt 2. Mỗi lần chạy có tối đa 3 lượt, lượt 3 chỉ gọi `final_answer`. Khi thiếu bằng chứng, service [bắt đầu lại một lần](../agent/restart.md), tổng tối đa 6 lượt. Xem `http_requests` để biết số lần thử HTTP thực tế, gồm cả retry.
 
 ### Không biết tên NPC thì hỏi như thế nào?
 
-Câu “tôi muốn học phép thuật hỏa thì học ở ai” yêu cầu tìm người dạy, không phải tên một phép. Với agent, model tự dịch ý câu hỏi thành chuỗi tìm kiếm tiếng Anh (ví dụ "pyromancy teacher train") cho công cụ `search`, đọc kết quả rồi tra tiếp NPC tìm được. Server không còn quy tắc "hỏa thuật → Pyromancy" cho chat; quy tắc đó ([query_intent.py](../backend/app/rag/query_intent.py)) chỉ còn phục vụ `GET /api/search`. Tên NPC và nội dung trả lời vẫn lấy từ dữ liệu.
+Câu “tôi muốn học phép thuật hỏa thì học ở ai” yêu cầu tìm người dạy, không phải tên một phép. Với agent, model tự dịch ý câu hỏi thành chuỗi tìm kiếm tiếng Anh (ví dụ "pyromancy teacher train") cho công cụ `search`, đọc kết quả rồi tra tiếp NPC tìm được. Server không còn quy tắc "hỏa thuật → Pyromancy" cho chat; quy tắc đó ([query_intent.py](../../backend/app/rag/query_intent.py)) chỉ còn phục vụ `GET /api/search`. Tên NPC và nội dung trả lời vẫn lấy từ dữ liệu.
 
 ## 12. Bộ 40 câu hỏi JSON dùng để làm gì?
 
-Bộ câu hỏi nằm trong [backend/tests/fixtures/retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json). Mỗi phần tử là một **ca đánh giá**: câu hỏi đầu vào đi kèm điều kiện mà kết quả tra cứu phải đáp ứng.
+Bộ câu hỏi nằm trong [backend/tests/fixtures/retrieval_queries.json](../../backend/tests/fixtures/retrieval_queries.json). Mỗi phần tử là một **ca đánh giá**: câu hỏi đầu vào đi kèm điều kiện mà kết quả tra cứu phải đáp ứng.
 
 Mục đích là kiểm tra sau khi sửa code, hệ thống còn tìm đúng dữ liệu hay không. Bộ này không dùng để huấn luyện model, không phải dữ liệu đưa vào PostgreSQL/Qdrant và không giới hạn người dùng chỉ được hỏi 40 câu đó. Bộ này đánh giá **bằng chứng tìm được**, chưa chấm chất lượng câu trả lời model ở `/api/chat`.
 
-Bộ 40 câu đã đạt 40/40 nên giữ cố định làm **bộ hồi quy** (mọi thay đổi phải giữ 40/40). Để đo cải tiến, có thêm [bộ mở rộng](../backend/tests/fixtures/retrieval_queries_extended.json) 46 câu chia 5 nhóm: chat_regression (câu từng lỗi khi chat), typo (gõ sai tên), rare_keyword (từ khóa hiếm trong nội dung), infusion_word (từ trùng tên infusion) và multi_hop (so sánh/nhiều đối tượng, chấm bằng `expect_all_entities`: phải có bằng chứng cho **mọi** đối tượng). Chạy `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json`; kết quả từng bước nằm trong [roadmap](roadmap.md).
+Bộ 40 câu đã đạt 40/40 nên giữ cố định làm **bộ hồi quy** (mọi thay đổi phải giữ 40/40). Để đo cải tiến, có thêm [bộ mở rộng](../../backend/tests/fixtures/retrieval_queries_extended.json) 46 câu chia 5 nhóm: chat_regression (câu từng lỗi khi chat), typo (gõ sai tên), rare_keyword (từ khóa hiếm trong nội dung), infusion_word (từ trùng tên infusion) và multi_hop (so sánh/nhiều đối tượng, chấm bằng `expect_all_entities`: phải có bằng chứng cho **mọi** đối tượng). Chạy `make evaluate RETRIEVAL_CASES=retrieval_queries_extended.json`; kết quả từng bước nằm trong [roadmap](../roadmap.md).
 
 ### Bao quát cả 40 câu theo bốn nhóm
 
@@ -555,7 +556,7 @@ make evaluate
                     └── hit + tổng hợp  ← main() in kết quả JSON ra terminal
 ```
 
-Đọc theo thứ tự: [file câu hỏi](../backend/tests/fixtures/retrieval_queries.json) → [main/evaluate/check_case](../backend/scripts/evaluate.py) → [retrieve](../backend/app/rag/retriever.py). Các ca kiểm thử riêng cho bộ chấm nằm trong [test_evaluate.py](../backend/tests/unit/test_evaluate.py); kiểm thử tra cứu với PostgreSQL nằm trong [test_retrieval.py](../backend/tests/integration/test_retrieval.py).
+Đọc theo thứ tự: [file câu hỏi](../../backend/tests/fixtures/retrieval_queries.json) → [main/evaluate/check_case](../../backend/scripts/evaluate.py) → [retrieve](../../backend/app/rag/retriever.py). Các ca kiểm thử riêng cho bộ chấm nằm trong [test_evaluate.py](../../backend/tests/unit/test_evaluate.py); kiểm thử tra cứu với PostgreSQL nằm trong [test_retrieval.py](../../backend/tests/integration/test_retrieval.py).
 
 ### Chạy và đọc kết quả
 
@@ -581,7 +582,7 @@ Lệnh cần Docker đang chạy, image CPU có code hiện tại, model cache v
 
 Ví dụ ca yêu cầu Heavy +10 nhưng `top_variants` chứa Sharp +10 thì cần xem lại nhận diện câu hỏi hoặc bộ lọc biến thể. Ca trả rỗng mà có item sẽ bị chấm sai, dù item đó có điểm vector cao.
 
-Bản ghi [retrieval-evaluation.json](retrieval-evaluation.json) ngày 28/11/2026 ghi nhận tra cứu kết hợp đạt **40/40**, còn tìm vector đơn thuần đạt **24/40**, với cùng bộ điều kiện chấm. Đây là kết quả đã ghi lại, không tự cập nhật mỗi khi chạy `make evaluate` và không bảo đảm đúng mọi câu hỏi ngoài bộ thử. Thông số kỳ vọng dựa trên CSV hiện tại, chưa được kiểm chứng độc lập với game.
+Bản ghi [retrieval-evaluation.json](../retrieval-evaluation.json) ngày 28/11/2026 ghi nhận tra cứu kết hợp đạt **40/40**, còn tìm vector đơn thuần đạt **24/40**, với cùng bộ điều kiện chấm. Đây là kết quả đã ghi lại, không tự cập nhật mỗi khi chạy `make evaluate` và không bảo đảm đúng mọi câu hỏi ngoài bộ thử. Thông số kỳ vọng dựa trên CSV hiện tại, chưa được kiểm chứng độc lập với game.
 
 `make evaluate` chạy 40 ca dữ liệu này; nó không chạy toàn bộ các bài kiểm thử Python trong `tests/unit/` và `tests/integration/`.
 
@@ -603,7 +604,7 @@ Không đưa secret thật, .env, model cache, database volume hoặc thư việ
 
 Không kết nối được dockerDesktopLinuxEngine có thể do Docker Engine chưa chạy hoặc WSL khởi động lỗi, không tự chứng minh code dự án sai. Xem trạng thái Docker và log trước khi sửa.
 
-Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERROR_SHARING_VIOLATION. Lần sửa đó giữ nguyên dữ liệu; không phải cứ lỗi WSL là xóa VHDX hoặc factory reset. Chi tiết sự cố đã ghi trong [operations.md](operations.md).
+Dự án từng gặp VHDX bị giữ/gắn khi WSL cần gắn lại, gây ERROR_SHARING_VIOLATION. Lần sửa đó giữ nguyên dữ liệu; không phải cứ lỗi WSL là xóa VHDX hoặc factory reset. Chi tiết sự cố đã ghi trong [operations.md](../deployment/operations.md).
 
 ## 14. Agent và tool là gì?
 
@@ -619,9 +620,9 @@ Câu hỏi ──► model: "gọi resolve_entity(name='Cornyx')"
         ──► model: viết đáp án, trích dẫn chunk_id
 ```
 
-Sơ đồ trên là agent **kiểu phổ biến**: mỗi mũi tên tới model là một request. Từ Phần C, dự án dùng đúng kiểu này, có trần 3 lượt và lượt cuối buộc trả lời (`final_answer`). Phần B trước đó dùng biến thể 1 request (code chọn tool, model chỉ viết) — xem các mục "Phần B" bên dưới, giữ làm nhật ký.
+Mỗi mũi tên tới model trong sơ đồ biểu diễn một lượt điều phối. Đọc [ngân sách lượt và công cụ](../agent/turns-and-tools.md) để phân biệt lượt, lời gọi công cụ và HTTP retry.
 
-Ba nguyên tắc của lớp tool trong dự án ([tools.py](../backend/app/rag/agent/tools.py)):
+Ba nguyên tắc của lớp tool trong dự án ([tools.py](../../backend/app/rag/agent/tools.py)):
 
 | Nguyên tắc | Vì sao |
 | --- | --- |
@@ -633,24 +634,24 @@ Lỗi tham số (tên tool sai, cấp "ten") được trả về dạng `{"error
 
 ### Ngân sách và kiểm trích dẫn (Phần C)
 
-Agent cần giới hạn vì mỗi lượt tốn hạn mức. Giới hạn nằm trong **code**, không trong prompt: vòng lặp ([loop.py](../backend/app/rag/agent/loop.py)) chạy tối đa `AGENT_MAX_ROUNDS` lượt; ở lượt cuối model chỉ được phép gọi `final_answer` (`tool_choice` của API), nên dù agent "muốn" tra thêm vẫn phải trả lời. Mỗi lượt model bắt buộc gọi ít nhất một công cụ (`mode: any`), không có lượt nào bị phí vì model trả chữ tự do.
+Vòng lặp trong [loop.py](../../backend/app/rag/agent/loop.py) giới hạn mỗi lần chạy ở `AGENT_MAX_ROUNDS` lượt. OpenAI phải gọi công cụ (`mode: required`). Lượt cuối chỉ được gọi `final_answer`. Nếu model không trả đúng định dạng, backend dừng và báo lỗi.
 
-Kiểm câu trả lời không quyết định thay agent: agent tự kê đoạn trích cho từng nguồn, code ([answer.py](../backend/app/rag/agent/answer.py)) chỉ đối chiếu đoạn trích có thật trong chunk được trích. Ví dụ agent viết "Claymore Heavy +10 có 999" và trích `physical_damage: 999` từ chunk Claymore — chunk ghi 255 nên trích dẫn bị bỏ; không còn nguồn nào thì trả "chưa đủ bằng chứng".
+Agent chọn trích dẫn. Backend [kiểm tra bằng chứng](../../backend/app/rag/agent/answer.py) rồi loại đoạn không khớp nguồn. Khi thiếu nguồn bắt buộc, service bắt đầu lại đúng một lần. Lần thứ hai vẫn thiếu thì trả thông báo cố định và đề nghị người chơi làm rõ.
 
 ## 15. Kiến trúc tầng và vì sao phải giữ chiều phụ thuộc
 
-Backend chia tầng **API → service → RAG → storage**: tầng trên gọi tầng dưới, không ngược lại. Ví dụ đã sửa (K1 trong [roadmap](roadmap.md)): `repositories.py` (storage, chỉ nên chạy SQL) từng import hàm của tầng RAG để tự đoán câu hỏi là hỏi lore hay hỏi chỉ số. Hậu quả:
+Backend chia tầng **API → service → RAG → storage**: tầng trên gọi tầng dưới, không ngược lại. Ví dụ đã sửa: `repositories.py` (storage, chỉ nên chạy SQL) từng import hàm của tầng RAG để tự đoán câu hỏi là hỏi lore hay hỏi chỉ số. Hậu quả:
 
 - Phải giấu import trong thân hàm để tránh **import vòng** (RAG import storage, storage import RAG).
 - Muốn đổi cách hiểu câu hỏi phải sửa file SQL; muốn test SQL phải kéo theo logic ngôn ngữ.
 
 Cách sửa: tầng RAG quyết định (`section_priority(query)` trả thứ tự section), tầng storage chỉ nhận kết quả và chạy SQL. Hàm chữ dùng chung chuyển sang `app/text.py` — module không phụ thuộc gì.
 
-Để lỗi không quay lại, [test_architecture.py](../backend/tests/unit/test_architecture.py) đọc câu lệnh import của từng file bằng `ast` (không chạy code) và báo đỏ khi tầng dưới import tầng trên. Nợ còn lại được ghi tên trong test, nên vừa không chặn công việc, vừa không bị quên.
+Để lỗi không quay lại, [test_architecture.py](../../backend/tests/unit/test_architecture.py) đọc câu lệnh import của từng file bằng `ast` (không chạy code) và báo đỏ khi tầng dưới import tầng trên. Nợ còn lại được ghi tên trong test, nên vừa không chặn công việc, vừa không bị quên.
 
 ### Thứ gì code làm chính xác thì đừng nhờ LLM
 
-Bảng chỉ số đọc thẳng từ `facts` ([stats.py](../backend/app/rag/stats.py)); agent chỉ chọn dòng nào (`stat_ids`). Chép 20 con số từ bằng chứng sang câu trả lời là việc LLM dễ làm sai (thiếu, làm tròn, nhầm dòng). Cũng vậy, thứ tự và độ dài bằng chứng ảnh hưởng câu trả lời như chính prompt: ít đoạn, đúng đoạn, đặt trước. `make evaluate` chỉ hỏi "bằng chứng có đúng không", không hỏi "model có dùng được không" — sau khi đổi luồng luôn thử vài câu thật.
+Bảng chỉ số đọc thẳng từ `facts` ([stats.py](../../backend/app/rag/stats.py)); agent chỉ chọn dòng nào (`stat_ids`). Chép 20 con số từ bằng chứng sang câu trả lời là việc LLM dễ làm sai (thiếu, làm tròn, nhầm dòng). Cũng vậy, thứ tự và độ dài bằng chứng ảnh hưởng câu trả lời như chính prompt: ít đoạn, đúng đoạn, đặt trước. `make evaluate` chỉ hỏi "bằng chứng có đúng không", không hỏi "model có dùng được không" — sau khi đổi luồng luôn thử vài câu thật.
 
 Từ khóa tiếng Việt phải khớp có dấu: bỏ dấu thì "tối" (hệ Dark) trùng "tôi", "độc" trùng "đọc".
 
