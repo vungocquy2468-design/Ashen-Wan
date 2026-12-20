@@ -1,6 +1,6 @@
 # Đăng nhập Discord
 
-Discord là provider thứ hai cạnh [Google](google-login.md), dùng chung bảng users/sessions. Role admin theo `ADMIN_DISCORD_IDS`: [discord-admin.md](discord-admin.md). Lịch sử triển khai: `git show 96a7556:docs/discord-login.md`.
+Discord là provider thứ hai cạnh [Google](google.md), dùng chung bảng users/sessions. Role admin theo `ADMIN_DISCORD_IDS`: [admin.md](admin.md#quyền-admin-bằng-discord-user-id). Lịch sử triển khai: `git show 96a7556:docs/discord-login.md`.
 
 ## Các bước và hợp đồng
 

@@ -1,14 +1,18 @@
 # Hướng dẫn Makefile
 
-Cache đáp án Redis và log đo hiệu năng: [chat-performance.md](chat-performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota OpenAI; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP OpenAI.
+Cache đáp án Redis và log đo hiệu năng: [performance.md](../agent/performance.md). Sau khi thay dữ liệu qua ingest/index, tăng `CHAT_CACHE_VERSION` trong `.env` rồi chạy `make backend`/`make dev`. `make evaluate-chat` luôn bỏ qua cache và vẫn tốn quota OpenAI; cache hit khi chat thông thường có thể dùng 0 lượt/0 HTTP OpenAI.
 
-Trang này giải thích các lệnh trong [Makefile](../Makefile). **Máy mới:** chuẩn bị dữ liệu theo [README](../README.md#fresh-clone), rồi chạy lần lượt các bước ở mục 1. **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
+Trang này giải thích các lệnh trong [Makefile](../../Makefile). **Máy mới:** làm theo [hướng dẫn cài đặt](installation.md#fresh-clone). **Đã có dữ liệu và vector:** xem ngay [Bật lại và dừng](#daily-use).
 
 Để phân biệt lệnh nào giữ hoặc xóa database, đọc [bảng tạo, dừng và xóa](#lifecycle).
 
 Báo cáo `make evaluate-chat` ghi `results`, `steps`, `requests` và `agent_requests.by_rounds`. Bộ mặc định có 44 ca. Mỗi ca gọi service một lần, agent có thể bắt đầu lại một lần nếu thiếu thông tin hoặc nguồn hợp lệ. Retry HTTP nằm trong lượt lỗi. `JUDGE=1` thêm một lượt chấm có usage riêng cho từng đáp án có nguồn. Không suy số HTTP request thực từ số lượt agent. Điểm `pass` giữ tiêu chí gốc. `pass_with_alternatives` tính thêm những trường hợp có nguồn tương đương đã duyệt, liệt kê trong `equivalent_only`.
 
 Terminal đang theo dõi API qua `make dev` hoặc `make logs-api` cũng hiện `requests=N` trên từng dòng chat, lấy từ số lượt agent trong kết quả câu hỏi. Ví dụ: `POST /api/chat → 200 (2.8s) requests=2 "Uchigatana yêu cầu những chỉ số gì?"`. `requests=?` nghĩa là câu hỏi bị lỗi trước khi có kết quả đếm; không suy ra đã dùng 0 lượt. Sau khi backend được tạo lại, mở lại `make logs-api` nếu terminal theo dõi container cũ đã dừng.
+
+## Kiểm tra tài liệu
+
+`make docs-check` dùng Git và Python 3.10+ trên host. Lệnh chỉ đọc file, trả mã lỗi khi liên kết nội bộ, đích trong trang hoặc lệnh Make không hợp lệ. Xem [phạm vi kiểm tra](../README.md#kiểm-tra-tài-liệu).
 
 <a id="data-quality"></a>
 
@@ -27,7 +31,7 @@ Các lệnh `data-*` dùng môi trường Python của `Scraping-ds3` có gói `
 
 ## Mở giao diện chat
 
-Bot Discord dùng profile `discord`. Cấu hình token, application ID, server ID và khóa bot trong `.env`. `make dev` tự đăng ký lệnh và bật bot sau khi backend healthy nếu có token. Khi cần chạy riêng bot, dùng `make bot-register`, `make bot`. `make bot-logs` xem log, `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](discord-bot.md).
+Bot Discord dùng profile `discord`. Cấu hình token, application ID, server ID và khóa bot trong `.env`. `make dev` tự đăng ký lệnh và bật bot sau khi backend healthy nếu có token. Khi cần chạy riêng bot, dùng `make bot-register`, `make bot`. `make bot-logs` xem log, `make stop-bot` dừng container. `/bot-control` tạm dừng hoặc bật hỏi đáp. `/ask-control` chọn cách hỏi. [Hướng dẫn bot](../discord/bot.md).
 
 Đã có dữ liệu và vector, chạy tại gốc dự án:
 
@@ -45,7 +49,7 @@ Mở **http://localhost:25173**. Lệnh gọi `up`, build và migrate backend, b
 | `make stop-web` | Chỉ dừng web, API vẫn chạy | Giữ |
 | `make logs-web` | Theo dõi log web; Ctrl+C thoát xem log | Giữ |
 
-`make backend` vẫn chỉ bật API và hạ tầng. `make stop` dừng cả web nếu đang chạy. Khi sửa frontend chạy lại `make dev`; thư viện trong image được cài từ `web/package-lock.json` bằng `npm ci`. Hướng dẫn npm, sơ đồ import và giới hạn hiện tại ở [frontend.md](frontend.md).
+`make backend` vẫn chỉ bật API và hạ tầng. `make stop` dừng cả web nếu đang chạy. Khi sửa frontend chạy lại `make dev`; thư viện trong image được cài từ `web/package-lock.json` bằng `npm ci`. Hướng dẫn npm, sơ đồ import và giới hạn hiện tại ở [frontend.md](../architecture/frontend.md).
 
 ## 1. Chạy lệnh ở đâu?
 
@@ -67,27 +71,7 @@ Luồng CPU: Compose đặt `EMBEDDING_DEVICE=cpu` → `config.py` → `embeddin
 
 ### CPU — mặc định
 
-**Nếu chạy lần đầu hoặc vừa dùng `make reset`:** chạy lần lượt tại gốc dự án khi Docker Engine đã hoạt động và đã có CSV trong `data/categories_vs2/`:
-
-```powershell
-make build
-make migrate
-make ingest
-make index
-make backend
-```
-
-Chờ mỗi lệnh hoàn thành trước khi chạy lệnh tiếp theo. Bảng dưới giải thích cùng năm bước trên:
-
-| Bước | Lệnh | Công dụng |
-| --- | --- | --- |
-| 1 | `make build` | Build image backend CPU, chưa chạy ứng dụng |
-| 2 | `make migrate` | Bật hạ tầng và tạo/cập nhật bảng PostgreSQL |
-| 3 | `make ingest` | Kiểm CSV và danh mục ảnh v2 (nếu có), nhập vào PostgreSQL trong một transaction |
-| 4 | `make index` | Đọc văn bản PostgreSQL, tạo vector bằng CPU và ghi Qdrant; lần đầu tải model |
-| 5 | `make backend` | Bật hạ tầng, build và chạy API CPU ở nền |
-
-Sau bước 5, mở **http://localhost:28000/docs**. `make backend` không tự nhập CSV hay tạo vector. Lệnh trả lại dấu nhắc terminal khi dịch vụ đã sẵn sàng; API vẫn chạy ở nền.
+Xem [thứ tự build, migrate, nhập dữ liệu và index](installation.md#first-run). Kết thúc bằng `make dev` cho web và bot đã cấu hình hoặc `make backend` để chỉ chạy API cùng hạ tầng. Lệnh `make backend` chạy ở nền, không tự nhập CSV hay tạo vector.
 
 Sau khi `make backend` hoặc `make backend-gpu` bật thành công, terminal in dòng `API docs: http://localhost:28000/docs`. URL lấy từ cấu hình của container đang chạy. Giữ **Ctrl + click** vào URL để mở bằng trình duyệt mặc định của Windows ở cửa sổ bên ngoài. `.vscode/settings.json` đặt `workbench.browser.openLocalhostLinks=false`, tắt việc tự mở localhost bằng trình duyệt tích hợp trong workspace này.
 
@@ -124,12 +108,12 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 | `make ingest` | Kiểm tra và nhập CSV cùng danh mục ảnh v2 (nếu có manifest) vào PostgreSQL | Thêm/cập nhật PostgreSQL theo ID; Qdrant giữ nguyên |
 | `make index` | Đọc văn bản PostgreSQL và tạo embedding bằng CPU | Giữ PostgreSQL; thêm/cập nhật vector Qdrant |
 | `make evaluate` | Chạy 40 câu kiểm tra tên, biến thể/thông số, ngữ nghĩa và trường hợp phải trả rỗng; `RETRIEVAL_CASES=retrieval_queries_extended.json` chạy bộ mở rộng 46 câu (sai chính tả, từ khóa hiếm, từ trùng infusion, nhiều đối tượng); `SEARCH_TOOL=1` chấm công cụ `search` của agent (full-text + vector, RRF) với nguyên câu hỏi làm chuỗi tìm kiếm. Dùng `make evaluate SEARCH_TOOL=1 RETRIEVAL_CASES=agent_search_queries.json` cho 10 truy vấn gameplay | Chỉ đọc PostgreSQL/Qdrant; không index lại |
-| `make check-player` | Kiểm [340 câu mô phỏng tình huống chơi](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) và nguồn trong `rag_chunks.csv`. Có thể lọc `GROUP=followup` hoặc `ONLY="P041 P311"` | Đọc CSV local, không gọi OpenAI. Dùng `PLAYER_CASES=challenge_cases.json` để kiểm 200 câu giai đoạn 7 hoặc `PLAYER_CASES=pilot_cases.json` để kiểm cả nguồn tương đương của F043. |
+| `make check-player` | Kiểm [340 câu mô phỏng tình huống chơi](../agent/evaluation.md#bộ-câu-hỏi-người-chơi-trên-local) và nguồn trong `rag_chunks.csv`. Có thể lọc `GROUP=followup` hoặc `ONLY="P041 P311"` | Đọc CSV local, không gọi OpenAI. Dùng `PLAYER_CASES=challenge_cases.json` để kiểm 200 câu giai đoạn 7 hoặc `PLAYER_CASES=pilot_cases.json` để kiểm cả nguồn tương đương của F043. |
 | `make evaluate-player` | Kiểm CSV rồi đo top 5 của `search` trên 310 câu độc lập. Hỗ trợ `GROUP=farming` hoặc `ONLY="P041 P281"` | Chỉ đọc PostgreSQL và Qdrant local, dùng Qwen, không gọi OpenAI |
-| `make check-holdout` | Đối chiếu [100 câu hồi quy](../backend/tests/fixtures/holdout_cases.json) với VS2. `GROUP=boundary` chọn 10 câu hỏi lại hoặc thiếu dữ liệu. | Đọc CSV local, không gọi OpenAI |
+| `make check-holdout` | Đối chiếu [100 câu hồi quy](../../backend/tests/fixtures/holdout_cases.json) với VS2. `GROUP=boundary` chọn 10 câu hỏi lại hoặc thiếu dữ liệu. | Đọc CSV local, không gọi OpenAI |
 | `make evaluate-holdout` | Chấm top 5 trên 90 câu có đáp án của bộ H đã dùng để điều chỉnh tìm kiếm. Hỗ trợ `ONLY` và `GROUP`. | PostgreSQL, Qdrant và Qwen local |
 | `make evaluate-player PLAYER_CASES=pilot_cases.json` | Đối chiếu 50 câu giai đoạn 5 với CSV, đo 45 câu có đáp án. Thay `evaluate-player` bằng `check-player` để chỉ kiểm dữ liệu. | Local, không gọi OpenAI |
-| `make evaluate-chat` | Mặc định chạy [44 câu hồi quy](../backend/tests/fixtures/chat_cases.json). `ONLY="C26 C33"` chọn vài ca. `CHAT_CASES=player_cases.json` đổi sang bộ 340 câu, nên giới hạn bằng `ONLY`. `JUDGE=1` chấm thêm từng đáp án có nguồn | Gọi OpenAI thật, tốn hạn mức |
+| `make evaluate-chat` | Mặc định chạy [44 câu hồi quy](../../backend/tests/fixtures/chat_cases.json). `ONLY="C26 C33"` chọn vài ca. `CHAT_CASES=player_cases.json` đổi sang bộ 340 câu, nên giới hạn bằng `ONLY`. `JUDGE=1` chấm thêm từng đáp án có nguồn | Gọi OpenAI thật, tốn hạn mức |
 | `make ps` | Xem trạng thái container | Giữ |
 | `make logs` | Theo dõi log PostgreSQL, Qdrant và Redis | Giữ |
 | `make logs-backend` | Theo dõi log API | Giữ |
@@ -137,15 +121,15 @@ Sau `make down`, dùng `make backend` để tạo lại container/network. Sau `
 
 Nếu ingest làm thay đổi văn bản, cần chạy index để cập nhật vector tương ứng. Index bỏ qua các đoạn có nội dung và cấu hình embedding không đổi. Khi xem log, Ctrl+C chỉ thoát xem log.
 
-`make evaluate` dùng image CPU đã build và bộ câu hỏi JSON, không chạy các file kiểm thử Pytest. Nếu vừa sửa code Python, chạy `make build` để cập nhật image trước khi đánh giá. Cách đọc từng nhóm câu và báo cáo nằm trong [learning-notes.md — mục 12](learning-notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); quan hệ giữa script đánh giá và các file test nằm trong [code-guide.md — mục 4.3](code-guide.md#43-đọc-phần-kiểm-tra).
+`make evaluate` dùng image CPU đã build và bộ câu hỏi JSON, không chạy các file kiểm thử Pytest. Nếu vừa sửa code Python, chạy `make build` để cập nhật image trước khi đánh giá. Cách đọc từng nhóm câu và báo cáo nằm trong [notes.md — mục 12](../learning/notes.md#12-bộ-40-câu-hỏi-json-dùng-để-làm-gì); quan hệ giữa script đánh giá và các file test nằm trong [code-guide.md — mục 4.3](../architecture/code-guide.md#43-đọc-phần-kiểm-tra).
 
 Chạy đúng thứ tự trong README. Các lệnh migrate/ingest/index cần image tương ứng đã build; index cần PostgreSQL đã được nạp dữ liệu. Không chạy các bước nạp/index song song.
 
 <a id="gpu"></a>
 
-### GPU NVIDIA — dành riêng cho máy của author
+### GPU NVIDIA — dành riêng cho máy của tác giả
 
-**Cấu hình GPU và các lệnh trong phần này dành riêng cho máy của author:** NVIDIA GeForce RTX 3050 Laptop GPU 6 GB, driver Windows 621.40. Người clone dự án dùng phần CPU mặc định. Máy khác muốn dùng GPU cần tự kiểm tra khả năng tương thích; không mặc định sao chép các lệnh GPU bên dưới.
+**Cấu hình GPU và các lệnh trong phần này dành riêng cho máy của tác giả:** NVIDIA GeForce RTX 3050 Laptop GPU 6 GB, driver Windows 621.40. Người clone dự án dùng phần CPU mặc định. Máy khác muốn dùng GPU cần tự kiểm tra khả năng tương thích; không mặc định sao chép các lệnh GPU bên dưới.
 
 | Hệ điều hành | Chuẩn bị trên máy host |
 | --- | --- |
@@ -186,7 +170,7 @@ make backend-gpu
 
 #### Kết hợp: GPU tạo vector dữ liệu, CPU xử lý câu hỏi
 
-**Khả thi:** tạo vector dữ liệu bằng GPU và embedding câu hỏi bằng CPU vẫn tìm kiếm được trong cùng collection. Đây là quy trình kết hợp dành cho máy của author.
+**Khả thi:** tạo vector dữ liệu bằng GPU và embedding câu hỏi bằng CPU vẫn tìm kiếm được trong cùng collection. Đây là quy trình kết hợp dành cho máy của tác giả.
 
 **Lần đầu hoặc sau khi đã reset database:** bật Docker Desktop, chuẩn bị CSV trong `data/categories_vs2/`, chạy tại gốc dự án theo đúng thứ tự:
 
@@ -268,7 +252,7 @@ make ingest
         └── app/ingest/pipeline.py        ← Kiểm tra và ghi PostgreSQL
 ```
 
-Đây là quan hệ gọi lệnh. Cây import Python nằm trong [code-guide.md](code-guide.md).
+Đây là quan hệ gọi lệnh. Cây import Python nằm trong [code-guide.md](../architecture/code-guide.md).
 
 ## 3. Đọc một tác vụ trong Makefile
 
@@ -288,7 +272,7 @@ migrate: up
 | `.DEFAULT_GOAL := help` | Gõ make sẽ hiện help |
 | `.PHONY` | Đánh dấu tên tác vụ, tránh nhầm với file |
 | `@echo` | In hướng dẫn |
-| `build: build-backend` | make build gọi tác vụ build-backend |
+| `build: build-backend` | `make build` gọi tác vụ `build-backend` |
 
 ## 4. Dữ liệu dùng chung
 
@@ -357,9 +341,9 @@ Sau khi sửa code hoặc prompt trong backend/app/rag/prompts/, chạy lại `m
 
 Từ 05/12, backend dùng SDK Python chính thức `openai==3.63.0` với HTTPX2. SDK retry tắt (`max_retries=0`); deadline và một retry HTTP vẫn do dự án quản lý. Cập nhật dependency cần build lại backend; không chỉ restart container cũ.
 
-Đặt key thật vào `OPENAI_API_KEY` trong `.env` tại gốc dự án; `OPENAI_MODEL=gpt-6-luna`. [.env.example](../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động OpenAI riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình OpenAI; CPU/GPU chỉ quyết định thiết bị embedding local.
+Đặt key thật vào `OPENAI_API_KEY` trong `.env` tại gốc dự án; `OPENAI_MODEL=gpt-6-luna`. [.env.example](../../.env.example) có hai tên biến nhưng để key trống. Sau đó dùng chính `make backend`, không có lệnh khởi động OpenAI riêng. Đổi key rồi chạy lại lệnh này để Compose cập nhật môi trường container. `make backend-gpu` cũng nhận cùng cấu hình OpenAI; CPU/GPU chỉ quyết định thiết bị embedding local.
 
-Mở Swagger → `POST /api/chat` → nhập `query`. Backend dùng OpenAI qua HTTPS, cần mạng và hạn mức OpenAI; model sinh câu trả lời chạy trên dịch vụ OpenAI, không chiếm GPU local để chạy OpenAI. Lệnh vẫn khởi động được khi chưa có key, các API cũ tiếp tục hoạt động; chat cần key, thiếu key thì trả 503. Mỗi lần chạy dùng 1–3 lượt điều phối (trần `AGENT_MAX_ROUNDS=3`); thiếu thông tin/nguồn được bắt đầu lại đúng một lần, tối đa sáu lượt/câu hỏi; timeout ban đầu 120 giây, thêm 30 giây dự phòng chung cho retry. Lỗi tạm thời retry một lần, chờ 1 giây; HTTP retry không được tính thành lượt agent mới. Xem [request/response và mã lỗi](api.md#hỏi-đáp-có-nguồn-agent). Không cần ingest hoặc index lại; migration index full-text được `make dev` tự chạy (hoặc `make migrate`).
+Để thử `POST /api/chat`, cần có quyền chat và khóa OpenAI hợp lệ. Câu hỏi mới có thể tốn token. Xem [request, response và mã lỗi](../architecture/api.md#hỏi-đáp-có-nguồn-agent), [ngân sách lượt](../agent/restart.md) và [retry HTTP](../agent/openai.md). `make dev` tự chạy migration. Nếu chỉ dùng `make backend`, hãy chạy `make migrate` sau khi build.
 
 ### Xóa container và image để build lại
 
@@ -407,19 +391,19 @@ Sau reset phải tạo bảng, nhập CSV và tạo lại vector trước khi d�
 | `/api/chat` trả 429 | Kiểm tra Limits/credit của đúng OpenAI project. Rate limit tạm thời chỉ retry HTTP một lần theo Retry-After nếu còn deadline; hết credit không retry. Dùng ONLY khi đánh giá để kiểm soát phí, không suy quota từ số lượt agent. |
 | `/api/chat` trả 503 | Thiếu `OPENAI_API_KEY` trong `.env`, chưa chạy lại `make backend` sau khi đổi key, hoặc Qdrant/model cache chưa sẵn sàng (thử `GET /api/health/connections`) |
 
-Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [README](../README.md#first-run).
+Thứ tự cài đặt và nạp dữ liệu được giữ chung trong [hướng dẫn cài đặt](installation.md#first-run).
 
 ## Đăng nhập Google/Discord localhost
 
-Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, phân cách dấu phẩy; để trống thì không có admin. Chạy `make backend` sau khi đổi để nạp lại environment; không cần migration. [Quyền hiệu lực, helper API và kiểm chứng](discord-admin.md).
+Admin tùy chọn: đặt User ID Discord trong `ADMIN_DISCORD_IDS` ở `.env`, phân cách dấu phẩy; để trống thì không có admin. Chạy `make backend` sau khi đổi để nạp lại environment; không cần migration. [Quyền hiệu lực, helper API và kiểm chứng](../authentication/admin.md#quyền-admin-bằng-discord-user-id).
 
-`make dev` tiếp tục build → migration head → chạy backend/web và bot nếu có token. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](discord-login.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
+`make dev` tiếp tục build → migration head → chạy backend/web và bot nếu có token. `.env` cần GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET; biến origin/cookie/TTL trong `.env.example` có mặc định local. Truy cập http://localhost:25173, callback `/api/auth/google/callback`; Discord dùng DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET và `/api/auth/discord/callback`, xem [Discord](../authentication/discord.md). Không dùng lẫn hostname/cổng. Thay environment phải recreate backend. Auth không cần VPS/billing/Identity Platform.
 
-Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](google-login.md).
+Kiểm riêng không gọi model: backend `TEST_POSTGRES=1 TEST_REDIS=1 python -m pytest tests/unit tests/integration/test_auth.py tests/integration/test_users_storage.py -q` (PowerShell đặt `$env:TEST_POSTGRES='1'; $env:TEST_REDIS='1'` trước); web `npm test`, `npm run build`. Chạy Python host không tự đọc `.env`; Compose truyền credentials chỉ cho backend. [Hướng dẫn, production HTTPS và file thay đổi](../authentication/google.md).
 
 ## Production (VPS)
 
-Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hướng dẫn đầy đủ từ VPS trống: [deploy.md](deploy.md).
+Các lệnh dưới ghép `docker-compose.yml` + `docker-compose.prod.yml`. Hướng dẫn đầy đủ từ VPS trống: [deploy.md](../deployment/deploy.md).
 
 | Lệnh | Việc |
 | --- | --- |

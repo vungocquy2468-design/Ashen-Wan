@@ -69,7 +69,7 @@ Trong tám nhóm chính còn 13 đích chưa có ảnh. Bảy đích mới của
 | Spears of the Church Sigil | Đường dẫn ảnh nguồn chứa None, trả 404 |
 | Londor Pale Shade | HTML ảnh chính hỏng, không có candidate hợp lệ |
 
-Lỗi tạm thời (503, lock file Windows) xử lý bằng cách chạy tiếp collector. Không sửa categories_vs2 hoặc đoán URL cho các nguồn hỏng. [Coverage theo thực thể](../data/media/reports/catalog.json), [quyết định duyệt](../data/media/reports/review-decisions.json), [tóm tắt duyệt](../data/media/reports/visual-review.json).
+Lỗi tạm thời (503, lock file Windows) xử lý bằng cách chạy tiếp collector. Không sửa categories_vs2 hoặc đoán URL cho các nguồn hỏng. Coverage theo thực thể (local, `data/media/reports/catalog.json`), quyết định duyệt (local, `data/media/reports/review-decisions.json`), tóm tắt duyệt (local, `data/media/reports/visual-review.json`).
 
 ## Ảnh vị trí
 
@@ -77,9 +77,9 @@ Khảo sát riêng sáu trang Coal/Shard và các trang Firelink Shrine, High Wa
 
 Giữ hợp đồng kind=entity hiện tại. Không biến ảnh vật phẩm/phong cảnh thành ảnh vị trí, không tải host ngoài danh sách chỉ vì được nhắc trong trang và không thêm router/embedding ảnh/lượt model. Kết quả khảo sát phải ghi rõ giới hạn mẫu, không kết luận toàn bộ Wikidot không có ảnh vị trí.
 
-[Báo cáo chín trang nguồn](../data/media/reports/location-source-audit.json) ghi rõ hai link bản đồ bên ngoài chưa truy cập/xác minh được. Ảnh vị trí chưa triển khai; muốn làm tiếp cần nguồn ảnh đáng tin và hợp đồng gắn ảnh với chunk/section/địa điểm cụ thể.
+Báo cáo chín trang nguồn (local, `data/media/reports/location-source-audit.json`) ghi rõ hai link bản đồ bên ngoài chưa truy cập/xác minh được. Ảnh vị trí chưa triển khai; muốn làm tiếp cần nguồn ảnh đáng tin và hợp đồng gắn ảnh với chunk/section/địa điểm cụ thể.
 
-Tham chiếu: [hợp đồng ảnh](answer-images.md), [quy trình dữ liệu](../data/media/README.md).
+Tham chiếu: [hợp đồng ảnh](answer-images.md), [quy trình dữ liệu](format.md).
 
 ## Nhóm ngoài tám ô
 
@@ -118,8 +118,8 @@ Mỗi image_id được xem và duyệt tường minh, không dựa riêng vào 
 
 Bảy enemies: Havel the Rock, Londor Pale Shade, Sword Master, Unkindled Apprentice, Unkindled Brigand, Unkindled Butcher, Unkindled Watchdog. Hai locations: Painted World of Ariandel, The Ringed City. Nguồn không có candidate hợp lệ trong bố cục đã kiểm; có trang enemygroup nhúng marker vào URL ảnh hỏng. Không dựng lại tên URL theo suy đoán.
 
-116 đích còn lại thuộc infusions/prologue/quests/reinforcement/soul_transposition/stat_modifiers: trang quy tắc hoặc tổng hợp không có ảnh nhận diện riêng phù hợp trong phạm vi nguồn. Không lấy ảnh Coal của trang infusion, một cảnh Anri trên trang quests hoặc icon chỉ số để thay cho mọi bản ghi khác. Điều này không kết luận toàn bộ Wikidot không có ảnh liên quan ở nơi khác. [Báo cáo đầy đủ 371 đích](../data/media/reports/catalog-extra.json) giữ tên/ID/trang nguồn và trạng thái từng đích; [báo cáo toàn bộ 1.588 đích](../data/media/reports/catalog.json) gồm cả bảy đích mới chưa thu ảnh.
+116 đích còn lại thuộc infusions/prologue/quests/reinforcement/soul_transposition/stat_modifiers: trang quy tắc hoặc tổng hợp không có ảnh nhận diện riêng phù hợp trong phạm vi nguồn. Không lấy ảnh Coal của trang infusion, một cảnh Anri trên trang quests hoặc icon chỉ số để thay cho mọi bản ghi khác. Điều này không kết luận toàn bộ Wikidot không có ảnh liên quan ở nơi khác. Báo cáo đầy đủ 371 đích (local, `data/media/reports/catalog-extra.json`) giữ tên/ID/trang nguồn và trạng thái từng đích; báo cáo toàn bộ 1.588 đích (local, `data/media/reports/catalog.json`) gồm cả bảy đích mới chưa thu ảnh.
 
 ### Kiểm thử
 
-[Snapshot 1.588 khóa gốc](../backend/tests/fixtures/image_catalog_roots.json) cho phép test coverage chạy khi checkout không có CSV local-only; khi CSV có mặt, test kiểm thêm hash và tập khóa CSV. Dùng `data/media/reports/catalog.json` cùng phiên bản với CSV. Import chạy lại không nhân dòng và không đổi bốn bảng kiến thức. Test runtime dùng HTTP model giả, không tốn phí OpenAI.
+[Snapshot 1.588 khóa gốc](../../backend/tests/fixtures/image_catalog_roots.json) cho phép test coverage chạy khi checkout không có CSV local-only; khi CSV có mặt, test kiểm thêm hash và tập khóa CSV. Dùng `data/media/reports/catalog.json` cùng phiên bản với CSV. Import chạy lại không nhân dòng và không đổi bốn bảng kiến thức. Test runtime dùng HTTP model giả, không tốn phí OpenAI.

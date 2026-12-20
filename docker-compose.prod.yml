@@ -1,7 +1,7 @@
 # Ghép sau docker-compose.yml trên VPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml ...
 # (make prod-* làm sẵn). Web thành Caddy: file tĩnh + HTTPS + chuyển /api sang backend.
 # Cổng PostgreSQL/Qdrant/Redis/backend vẫn chỉ gắn 127.0.0.1; chỉ 80/443 mở ra Internet.
-# Giới hạn RAM cộng lại ~6,1 GB: cần VPS 8 GB; 4 GB chỉ chạy được khi có swap và sẽ chậm (docs/deploy.md).
+# Giới hạn RAM cộng lại ~6,1 GB: cần VPS 8 GB; 4 GB chỉ chạy được khi có swap và sẽ chậm (docs/deployment/deploy.md).
 services:
   postgres:
     restart: unless-stopped
@@ -17,7 +17,7 @@ services:
 
   backend:
     restart: unless-stopped
-    # Qwen3-Embedding-0.6B float32 trên CPU giữ ~2,4 GB thường trực, đỉnh đo ~3,5 GB; xem docs/deploy.md.
+    # Qwen3-Embedding-0.6B float32 trên CPU giữ ~2,4 GB thường trực, đỉnh đo ~3,5 GB; xem docs/deployment/deploy.md.
     mem_limit: 4g
 
   web:

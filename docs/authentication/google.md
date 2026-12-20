@@ -1,6 +1,6 @@
 # Đăng nhập Google
 
-Google là provider đầu tiên; [Discord](discord-login.md) dùng chung bảng users/sessions và cơ chế phiên. Mọi tài khoản Google là user; admin chỉ từ `ADMIN_DISCORD_IDS` ([discord-admin.md](discord-admin.md)). Lịch sử triển khai: `git show 96a7556:docs/google-login.md`.
+Google là provider đầu tiên; [Discord](discord.md) dùng chung bảng users/sessions và cơ chế phiên. Mọi tài khoản Google là user; admin chỉ từ `ADMIN_DISCORD_IDS` ([admin.md](admin.md#quyền-admin-bằng-discord-user-id)). Lịch sử triển khai: `git show 96a7556:docs/google-login.md`.
 
 ## Thiết kế
 
@@ -36,7 +36,7 @@ Chạy `make dev` như trước (hoặc build/up profile app và `alembic upgrad
 | GET /api/auth/me | 200 `{user: {user_id, display_name, avatar_url, role, chat_blocked}, csrf_token}`; 401 khách/hết hạn; 503 DB lỗi |
 | POST /api/auth/logout | Header Origin và X-CSRF-Token từ `/me`; 204; 403 nếu Origin/CSRF sai; 503 DB lỗi |
 
-`user_id` là chuỗi để tránh mất chính xác bigint ở JavaScript. CSRF token được suy ra với tiền tố riêng từ token ngẫu nhiên; không phải token cookie hoặc bản băm dùng tra DB. API quản trị kiểm quyền ở server ([admin-account-access.md](admin-account-access.md)).
+`user_id` là chuỗi để tránh mất chính xác bigint ở JavaScript. CSRF token được suy ra với tiền tố riêng từ token ngẫu nhiên; không phải token cookie hoặc bản băm dùng tra DB. API quản trị kiểm quyền ở server ([admin.md](admin.md)).
 
 ## Kiểm thử và giới hạn
 

@@ -1,4 +1,4 @@
-"""Bộ công cụ của agent chat (agentic RAG, xem docs/roadmap.md Phần C).
+"""Bộ công cụ của agent chat (agentic RAG, xem docs/agent/turns-and-tools.md).
 
 OpenAI tự chọn công cụ và tự viết tham số (kể cả chuỗi tìm kiếm); server chỉ chạy đúng công cụ được
 gọi rồi trả kết quả gọn. Không có router, planner hay regex đoán ý câu hỏi ở đây.

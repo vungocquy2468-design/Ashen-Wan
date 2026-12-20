@@ -2,11 +2,11 @@
 
 Ngoài luồng chat ở mục 0–7, hệ thống còn:
 
-- **Đăng nhập:** web → auth route → `auth_service` → Google OIDC hoặc Discord OAuth / kho PostgreSQL + Redis. Auth dùng transaction ghi riêng, giữ connection READ ONLY của tra cứu; HTTP tới provider xong trước khi mở transaction. Cookie ngẫu nhiên (DB lưu SHA-256), state một lần gắn browser và provider, PKCE S256; không lưu email hay token provider lâu dài ([google-login.md](google-login.md), [discord-login.md](discord-login.md)).
-- **Quyền:** mỗi request, dependencies → `auth_service` lấy provider/ID từ phiên rồi đối chiếu `ADMIN_DISCORD_IDS` ([discord-admin.md](discord-admin.md)). Chat cần đăng nhập; `users.chat_blocked` kiểm lại mỗi request; admin khóa/mở chat, xem log thao tác và số câu hỏi ([admin-account-access.md](admin-account-access.md)). `GUEST_CHAT_ENABLED=true` cho chat không đăng nhập, có hạn mức ([guest-quota.md](guest-quota.md)).
-- **Ảnh:** collector theo lô → `data/media` → duyệt ID tường minh → importer → `entity_images`; endpoint media phục vụ file chỉ đọc. Sau `check_answer`, service gắn ảnh theo nguồn hợp lệ (canonical/parent), không thêm công cụ hay lượt model ([answer-images.md](answer-images.md), [image-catalog.md](image-catalog.md)).
+- **Đăng nhập:** web → auth route → `auth_service` → Google OIDC hoặc Discord OAuth / kho PostgreSQL + Redis. Auth dùng transaction ghi riêng, giữ connection READ ONLY của tra cứu; HTTP tới provider xong trước khi mở transaction. Cookie ngẫu nhiên (DB lưu SHA-256), state một lần gắn browser và provider, PKCE S256; không lưu email hay token provider lâu dài ([google.md](../authentication/google.md), [discord.md](../authentication/discord.md)).
+- **Quyền:** mỗi request, dependencies → `auth_service` lấy provider/ID từ phiên rồi đối chiếu `ADMIN_DISCORD_IDS` ([admin.md](../authentication/admin.md#quyền-admin-bằng-discord-user-id)). Chat cần đăng nhập; `users.chat_blocked` kiểm lại mỗi request; admin khóa/mở chat, xem log thao tác và số câu hỏi ([admin.md](../authentication/admin.md)). `GUEST_CHAT_ENABLED=true` cho chat không đăng nhập, có hạn mức ([guest-quota.md](../authentication/guest-quota.md)).
+- **Ảnh:** collector theo lô → `data/media` → duyệt ID tường minh → importer → `entity_images`; endpoint media phục vụ file chỉ đọc. Sau `check_answer`, service gắn ảnh theo nguồn hợp lệ (canonical/parent), không thêm công cụ hay lượt model ([answer-images.md](../data/answer-images.md), [image-catalog.md](../data/image-catalog.md)).
 
-Model: OpenAI Responses `gpt-6-luna`/low qua SDK Python, trần output 16.384 token/lượt, một retry HTTP trong lượt, không model dự phòng ([openai-migration.md](openai-migration.md)); thiếu bằng chứng thì bắt đầu lại một lần ([chat-restart.md](chat-restart.md)).
+Model: OpenAI Responses `gpt-6-luna`/low qua SDK Python, trần output 16.384 token/lượt, một retry HTTP trong lượt, không model dự phòng ([openai.md](../agent/openai.md)); thiếu bằng chứng thì bắt đầu lại một lần ([restart.md](../agent/restart.md)).
 
 Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở bằng Markdown Preview có hỗ trợ Mermaid (VS Code: extension Markdown Preview Mermaid Support) hoặc xem trực tiếp trên GitHub/GitLab. Sơ đồ đọc từ tổng quan xuống chi tiết; mỗi sơ đồ có vài dòng giải thích và liên kết tới tài liệu sâu hơn.
 
@@ -18,7 +18,7 @@ Tài liệu này vẽ dự án bằng [Mermaid](https://mermaid.js.org/). Mở b
 | 3 | [Nạp dữ liệu và tạo vector](#3-nạp-dữ-liệu-và-tạo-vector) | CSV đi vào PostgreSQL và Qdrant thế nào? |
 | 4 | [Một câu hỏi chat đi qua đâu](#4-một-câu-hỏi-chat-đi-qua-đâu) | Từ lúc bấm gửi đến lúc có câu trả lời, gọi những gì, tốn mấy request OpenAI? |
 | 5 | [Công cụ search (hybrid)](#5-công-cụ-search-hybrid) | Agent tìm theo từ khóa và theo nghĩa thế nào? |
-| 6 | [Vòng lặp agent và bộ công cụ](#6-vòng-lặp-agent-và-bộ-công-cụ) | Agent có những công cụ nào, ngân sách request giữ ra sao? |
+| 6 | [Vòng lặp agent và bộ công cụ](#6-vòng-lặp-agent-và-bộ-công-cụ) | Agent có những công cụ nào, ngân sách lượt giữ ra sao? |
 | 7 | [Kiểm trích dẫn](#7-kiểm-trích-dẫn) | Server kiểm câu trả lời của agent thế nào mà không quyết định thay agent? |
 | 8 | [Mô hình dữ liệu](#8-mô-hình-dữ-liệu-postgresql) | Các bảng kiến thức và ảnh PostgreSQL liên kết thế nào? |
 | 9 | [Giao diện web](#9-giao-diện-web) | Component React nào gọi gì? |
@@ -28,7 +28,7 @@ Quy ước màu dùng chung: **hồng viền đậm, khung nét đứt "AGENT"**
 
 ### Đoạn nào là agent?
 
-Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat là **agentic RAG một agent**: OpenAI đọc câu hỏi, **tự quyết** gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào đủ bằng chứng để trả lời. Server **không có router, planner hay regex đoán ý câu hỏi**; nó chỉ chạy đúng công cụ agent gọi, giữ ngân sách request và đối chiếu trích dẫn.
+Từ Phần C ([quyết định kỹ thuật](../decisions.md#chat-agentic-rag-một-agent)), chat là **agentic RAG một agent**: OpenAI đọc câu hỏi, **tự quyết** gọi công cụ nào, tự viết chuỗi tìm kiếm và tham số, tự quyết khi nào đủ bằng chứng để trả lời. Server **không có router, planner hay regex đoán ý câu hỏi**; nó chỉ chạy đúng công cụ agent gọi, giữ ngân sách lượt và đối chiếu trích dẫn.
 
 | | Phần | File | Ai quyết định? |
 |---|---|---|---|
@@ -39,11 +39,11 @@ Từ Phần C ([roadmap.md](decisions.md#chat-agentic-rag-một-agent)), chat l�
 | 5 | Khôi phục mã nguồn, kiểm đoạn trích và nguồn từng bên, cảnh báo số liệu chưa khớp, lấy chỉ số từ `facts` | `agent/answer.py`, `agent/numbers.py` | Code |
 | 6 | Gọi OpenAI (function calling, một retry HTTP) | `generator.py` | Code |
 
-Trong công cụ `search` của chat, [passages.py](../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
+Trong công cụ `search` của chat, [passages.py](../../backend/app/rag/agent/passages.py) chọn thêm ngữ cảnh trong giới hạn số đoạn của tìm kiếm hybrid. `get_variant` có thể đọc biến thể của một tên gần đúng và ghi rõ tên ứng viên. Cả hai xử lý ngay trong lời gọi công cụ ban đầu. Ngân sách điều phối và bước kiểm trích dẫn giữ nguyên.
 
-Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/localized.py) trong cùng lời gọi. Chỉ mục từ vựng tạo trong RAM khi gặp truy vấn có từ gợi ý, dùng chung theo engine PostgreSQL. Chỉ mục giữ mã đoạn, siêu dữ liệu và mã băm. Mỗi lần dùng, hệ thống đọc lại đoạn thật từ PostgreSQL và kiểm tra nguồn, tên, bảng và nội dung. Sau khi nhập lại dữ liệu, tạo lại backend để nạp chỉ mục mới. Không cần ghi thêm vào VS2 hoặc Qdrant.
+Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../../backend/app/rag/agent/localized.py) trong cùng lời gọi. Chỉ mục từ vựng tạo trong RAM khi gặp truy vấn có từ gợi ý, dùng chung theo engine PostgreSQL. Chỉ mục giữ mã đoạn, siêu dữ liệu và mã băm. Mỗi lần dùng, hệ thống đọc lại đoạn thật từ PostgreSQL và kiểm tra nguồn, tên, bảng và nội dung. Sau khi nhập lại dữ liệu, tạo lại backend để nạp chỉ mục mới. Không cần ghi thêm vào VS2 hoặc Qdrant.
 
-[Chỉ mục mô tả](../backend/app/rag/agent/descriptions.py) so khớp các dấu hiệu trong cùng đoạn, gồm HP, FP và điều kiện kích hoạt. Có thể ghép đoạn nhận diện với công dụng hoặc nơi lấy của cùng đối tượng trong cùng bảng. Agent vẫn chọn công cụ và phải kiểm chứng bằng văn bản nguồn.
+[Chỉ mục mô tả](../../backend/app/rag/agent/descriptions.py) so khớp các dấu hiệu trong cùng đoạn, gồm HP, FP và điều kiện kích hoạt. Có thể ghép đoạn nhận diện với công dụng hoặc nơi lấy của cùng đối tượng trong cùng bảng. Agent vẫn chọn công cụ và phải kiểm chứng bằng văn bản nguồn.
 
 `GET /api/search` vẫn dùng pipeline tra cứu theo quy tắc cũ (`retriever.py`) để tra nhanh không tốn request; luồng chat không dùng pipeline đó.
 
@@ -51,9 +51,9 @@ Nhánh hybrid bổ sung [tìm kiếm tiếng Việt](../backend/app/rag/agent/lo
 
 ## 0. Luồng một câu hỏi — đọc nhanh
 
-Bản chữ của sơ đồ 4, đọc theo trục dọc bên trái. Mỗi lượt là **1 lần điều phối OpenAI**; tối đa 3 lượt (`AGENT_MAX_ROUNDS`). Retry/fallback có thể gửi nhiều HTTP trong cùng lượt.
+Sơ đồ này mô tả một lần chạy của agent. Mỗi lượt là một lần điều phối model. Khi gặp lỗi tạm thời, transport có thể thử lại HTTP một lần ngay trong lượt đó.
 
-Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả lời; lượt 3 dự phòng. Cấu hình và vòng lặp đều chặn quá 3 lượt. `requests` đếm lượt điều phối, chưa cộng riêng HTTP request khi retry. `find_entity` kèm bằng chứng tối đa 3 ứng viên, ưu tiên tên chính xác; `get_entity` kèm chỉ số gốc và xử lý tên gần đúng khi cần; `search(read_sections=[...])` đọc thêm ngữ cảnh ngay trong cùng công cụ (một chunk mỗi nhóm, tối đa 3 nhóm × 3 đối tượng).
+Mục tiêu hiện tại: lượt 1 lấy đủ bằng chứng, lượt 2 trả lời; lượt 3 dự phòng. Cấu hình và vòng lặp đều chặn quá 3 lượt. `requests` đếm lượt điều phối, còn `http_requests` đếm các lần thử HTTP kể cả retry. `find_entity` kèm bằng chứng tối đa 3 ứng viên, ưu tiên tên chính xác; `get_entity` kèm chỉ số gốc và xử lý tên gần đúng khi cần; `search(read_sections=[...])` đọc thêm ngữ cảnh ngay trong cùng công cụ (một chunk mỗi nhóm, tối đa 3 nhóm × 3 đối tượng).
 
 Trong một lần chạy, nếu cùng công cụ và cùng bộ tham số đã trả bằng chứng, vòng lặp trả `previous_call_id` để dùng lại kết quả trong lịch sử. Mỗi lời gọi vẫn có một phản hồi. Bắt đầu lại sẽ xóa các tham chiếu đó. Lượt 2 nhận số đoạn và số bản ghi chỉ số riêng biệt để đối chiếu từng yêu cầu trước khi tra thêm.
 
@@ -85,7 +85,7 @@ Câu hỏi + tối đa 2 lượt hội thoại trước (web gửi kèm)
    ▼
 Kiểm trích dẫn (code, 0 request)
    đoạn trích phải có nguyên văn trong chunk được trích ─ sai thì bỏ, đánh số lại [n]
-   thiếu nguồn bắt buộc ─► "Không xác minh được nguồn" (unverified=true)
+   thiếu nguồn bắt buộc ─► bắt đầu lại một lần, vẫn thiếu thì đề nghị làm rõ
    bảng chỉ số: chỉ các stat_id agent chọn, số đọc từ facts
    │
    ▼
@@ -99,7 +99,7 @@ Trả về web: câu trả lời · nguồn · bảng chỉ số · cảnh báo 
 | Router + planner bằng quy tắc quyết định tra gì | OpenAI tự chọn công cụ | Yêu cầu: agent quyết, server không xử lý hộ; câu dạng lạ không còn phụ thuộc quy tắc viết sẵn |
 | Nhúng nguyên câu hỏi người dùng để tìm vector | Agent tự viết chuỗi tìm kiếm (tiếng Anh) | Câu hỏi tiếng Việt khác ngôn ngữ dữ liệu; agent biết nên tìm từ gì |
 | Nhánh "từ khóa" là regex tên + SQL | Full-text PostgreSQL + vector, gộp RRF | Bỏ quy tắc thì nhánh từ khóa phải là tìm kiếm thật |
-| Đúng 1 request mỗi câu | 1–3 request (lượt cuối buộc trả lời) | Đổi lấy agent thật; vẫn có trần cứng trong code |
+| Đúng 1 request mỗi câu | Tối đa 3 lượt mỗi lần chạy, lượt cuối chỉ gọi `final_answer` | Khi thiếu bằng chứng, service có thể bắt đầu lại một lần. Số HTTP được đo riêng. |
 | Validator lược câu có số/tên lạ | Agent tự kê đoạn trích cho từng nguồn, code đối chiếu | Không cần request thêm, agent vẫn là bên chọn nguồn |
 | Regex "bạn là ai", regex câu tiếp nối | Agent tự nhận ra (status=direct), tự hiểu "nó" từ lịch sử | Không còn quy tắc đoán ý |
 
@@ -113,7 +113,7 @@ flowchart LR
     subgraph client["Người dùng"]
         direction TB
         user(["Trình duyệt"])
-        bot["Discord bot<br/>Slash commands · Gateway"]
+        bot["Discord bot<br/>Lệnh hoặc tin nhắn thường"]
     end
 
     subgraph app["Ứng dụng — Docker"]
@@ -137,37 +137,36 @@ flowchart LR
 
     user -->|"HTTP"| web
     web -->|"proxy /api"| backend
-    bot -.->|"dự kiến"| backend
-    backend -->|"SQL chỉ đọc"| pg
+    bot -->|"POST /api/chat/discord"| backend
+    backend -->|"Tra cứu, phiên và cấu hình bot"| pg
     backend -->|"tìm theo nghĩa"| qd
-    backend -->|"cache đáp án + health check"| rd
+    backend -->|"Cache, hạn mức và kiểm tra kết nối"| rd
     backend -->|"vector câu hỏi"| qwen
-    backend -->|"cache miss: 1–3 lượt agent"| openai
+    backend -->|"Tối đa 3 lượt/lần, tối đa 2 lần"| openai
 
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef code fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef llm fill:#ffedd5,stroke:#ea580c,color:#7c2d12
     classDef store fill:#ede9fe,stroke:#7c3aed,color:#3b0764
-    classDef idle fill:#f3f4f6,stroke:#9ca3af,color:#4b5563,stroke-dasharray: 4 3
     class user,web,backend ui
     class qwen code
     class openai llm
     class pg,qd,rd store
-    class bot idle
+    class bot ui
 ```
 
 - Dữ liệu được nạp trước bằng `make ingest` và `make index` (sơ đồ 3), không nằm trên đường xử lý câu hỏi.
 - Mọi cổng chỉ mở trên `127.0.0.1`, riêng web có thể mở LAN bằng `WEB_BIND=0.0.0.0` ([frontend.md](frontend.md)).
-- Redis dùng cache đáp án chat đã kiểm nguồn, TTL mặc định 10 phút, ngoài kiểm kết nối; `rate_limit.py` còn trống. Cache hit bỏ qua agent, trả 0 lượt/0 HTTP. [Luồng cache và đo hiệu năng](chat-performance.md).
+- Redis lưu đáp án đã kiểm nguồn, hỗ trợ giới hạn khách và hạn mức Discord khi bật. Cache hit dùng 0 lượt agent và 0 lần gọi HTTP tới OpenAI. Xem [cache và đo hiệu năng](../agent/performance.md).
 - Đọc thực thể với nhiều nhóm section lấy luân phiên giữa các nhóm trong cùng limit; prompt hướng dẫn chọn general_information cho dịch vụ/giảng dạy/điều kiện NPC. Không thêm lượt OpenAI hoặc suy đoán ý câu hỏi ở server.
-- `bot/` nhận slash command và tin nhắn thường trong kênh text đã cấu hình qua Discord Gateway, gọi chung `POST /api/chat/discord` với khóa nội bộ và Discord User ID. Backend kiểm server, quyền, công tắc hỏi đáp, hạn mức và dùng cùng agent với web. [Hướng dẫn bot](discord-bot.md).
-- Lệnh chạy: [makefile.md](makefile.md). Cấu hình cổng: [docker-compose.yml](../docker-compose.yml).
+- `bot/` nhận slash command và tin nhắn thường trong kênh text đã cấu hình qua Discord Gateway, gọi chung `POST /api/chat/discord` với khóa nội bộ và Discord User ID. Backend kiểm server, quyền, công tắc hỏi đáp, hạn mức và dùng cùng agent với web. [Hướng dẫn bot](../discord/bot.md).
+- Lệnh chạy: [makefile.md](../getting-started/makefile.md). Cấu hình cổng: [docker-compose.yml](../../docker-compose.yml).
 
 ---
 
 ## 2. Kiến trúc tầng backend
 
-Nguyên tắc **API → service → RAG → storage**: tầng trên chỉ gọi tầng dưới. [test_architecture.py](../backend/tests/unit/test_architecture.py) đọc câu lệnh import để chặn vi phạm mới.
+Nguyên tắc **API → service → RAG → storage**: tầng trên chỉ gọi tầng dưới. [test_architecture.py](../../backend/tests/unit/test_architecture.py) đọc câu lệnh import để chặn vi phạm mới.
 
 ```mermaid
 flowchart TB
@@ -209,7 +208,7 @@ flowchart TB
     r_health --> rclient
     chat_svc -->|"1. chạy agent"| loop
     chat_svc -->|"2. kiểm trích dẫn"| answer
-    loop -->|"mỗi lượt 1 request"| generator --> openai
+    loop -->|"một lần điều phối mỗi lượt"| generator --> openai
     loop -->|"công cụ agent gọi"| tools
     tools --> repo
     tools --> vstore
@@ -243,7 +242,7 @@ Các khối trong tầng RAG:
 
 Schema request/response (`ChatRequest`, `ChatResponse`, `StatRow`, `Source`) nằm ở `app/api/schemas/`. Hàm xử lý chữ dùng chung nằm ở `app/text.py`, không phụ thuộc module nào khác của dự án nên tầng nào cũng dùng được.
 
-Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](roadmap.md#việc-còn-mở)):
+Nợ kiến trúc còn lại (theo dõi trong [roadmap.md](../roadmap.md#việc-còn-mở)):
 
 | # | Vi phạm | Hướng sửa |
 |---|---|---|
@@ -296,13 +295,13 @@ flowchart LR
 - `make migrate` tạo bảng (Alembic), bật `pg_trgm` và tạo index full-text `ix_chunks_text_fts` trước khi `make ingest`. `make dev` tự chạy migration sau khi build.
 - Khi có manifest `data/media/entity_images.csv`, ingest v2 dùng validator ảnh để nhập `entity_images` cùng transaction. Các bảng kiến thức và collection Qdrant giữ cấu trúc hiện có.
 - `facts` lưu toàn bộ cột của từng bản ghi dạng JSONB; bảng chỉ số trong câu trả lời đọc thẳng từ đây.
-- Chi tiết định dạng: [data-format.md](data-format.md). Vận hành: [operations.md](operations.md).
+- Chi tiết định dạng: [format.md](../data/format.md). Vận hành: [operations.md](../deployment/operations.md).
 
 ---
 
 ## 4. Một câu hỏi chat đi qua đâu
 
-Ví dụ "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" (đo thật: 2 request). Vùng nền hồng là phần **agent quyết định**.
+Ví dụ "Claymore Heavy +10 và Lothric Knight Sword Heavy +10 cái nào mạnh hơn?" (ví dụ 2 lượt agent). Vùng nền hồng là phần **agent quyết định**.
 
 ```mermaid
 sequenceDiagram
@@ -319,7 +318,7 @@ sequenceDiagram
     W->>S: POST /api/chat (câu hỏi, 2 lượt trước)
     S->>L: Chạy agent (tối đa 3 lượt, 4 công cụ/lượt)
     rect rgb(252, 231, 243)
-        L->>G: Lượt 1: câu hỏi + khai báo công cụ — request 1
+        L->>G: Lượt 1: câu hỏi + khai báo công cụ
         Note over G: AGENT quyết: gọi get_variant cho cả hai vũ khí, song song
         G-->>L: 2 lời gọi công cụ
     end
@@ -327,17 +326,17 @@ sequenceDiagram
     T->>DB: Đúng biến thể, kèm facts
     T-->>L: Đoạn văn rút gọn, stat_id, chỉ số
     rect rgb(252, 231, 243)
-        L->>G: Lượt 2: gửi lại các step + kết quả công cụ — request 2
+        L->>G: Lượt 2: gửi lại các step + kết quả công cụ
         Note over G: AGENT quyết: đủ bằng chứng, gọi final_answer
         G-->>L: final_answer: câu trả lời, trích dẫn kèm bản dịch, stat_ids
     end
-    L-->>S: Câu trả lời cuối, bằng chứng, số request, các bước
+    L-->>S: Câu trả lời cuối, bằng chứng, số lượt, các bước
     S->>S: Đối chiếu đoạn trích, đánh số lại [n], dựng bảng chỉ số
     S-->>W: Câu trả lời, nguồn, bảng chỉ số, requests=2, steps
     W-->>U: Câu trả lời, bảng Thông số, nguồn [1] [2]
 ```
 
-Số lượt mỗi câu: **1 lượt** khi agent trả lời ngay (chào hỏi, "bạn là ai?"), **2 lượt** khi cần một lượt tra cứu, **tối đa 3 lượt** (lượt 3 chỉ được gọi `final_answer`). Transport chuyển model khi HTTP 429/5xx; lỗi tạm thời được retry một lần dùng chung giữa hai model, tối đa 3 HTTP/lượt. Retry không chạy lại công cụ hoặc khởi động lại câu hỏi; `requests` không phải số HTTP thực tế. Chi tiết: [code-guide.md — mục chat](code-guide.md#chat), [api.md](api.md).
+Một câu chào có thể kết thúc ngay ở lượt 1. Khi cần tra cứu, mục tiêu là thu bằng chứng ở lượt 1 và trả lời ở lượt 2. Lượt 3 chỉ được gọi `final_answer`. Service cộng số lượt của cả hai lần chạy khi [bắt đầu lại vì thiếu nguồn](../agent/restart.md). Transport dùng cùng một model và cho phép tối đa một lần thử lại HTTP trong lượt gặp lỗi tạm thời. Xem [cách đo](../agent/performance.md) và [API](api.md).
 
 ---
 
@@ -363,7 +362,7 @@ flowchart TD
     classDef muted fill:#f3f4f6,stroke:#9ca3af,color:#4b5563
 ```
 
-Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể có trong bộ kiểm, nhưng khi chat agent có thể chọn `get_variant`. Xem thêm [kiểm tra câu hỏi gameplay](chat-evaluation.md#kiểm-tra-tìm-kiếm-gameplay).
+Đo riêng công cụ bằng `make evaluate SEARCH_TOOL=1` (dùng nguyên câu hỏi làm chuỗi tìm kiếm, tức mức sàn khi agent chưa tự viết chuỗi): bộ cũ nhóm semantic 20/20, name 4/4; bộ mở rộng rare_keyword 9/9, infusion_word 7/7. Câu biến thể có trong bộ kiểm, nhưng khi chat agent có thể chọn `get_variant`. Xem thêm [kiểm tra câu hỏi gameplay](../agent/evaluation.md#kiểm-tra-tìm-kiếm-gameplay).
 
 ---
 
@@ -401,7 +400,7 @@ flowchart TD
 | `related` | Câu nhiều bước: tạo từ gì, rơi ra gì, thuộc bộ nào | Đối tượng liên quan qua bảng `relations` |
 | `final_answer` | Kết thúc | status (answer/direct/clarify/insufficient), câu trả lời, trích dẫn kèm text_vi (toàn văn dịch tiếng Việt), stat_ids |
 
-Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [roadmap.md — Phần C](decisions.md#chat-agentic-rag-một-agent).
+Danh mục bảng, nhóm section và chỉ số xếp hạng được đọc từ database một lần và ghép vào cuối system prompt, không ghi cứng trong prompt. Chi tiết: [Quyết định về agent](../decisions.md#chat-agentic-rag-một-agent).
 
 ---
 
@@ -502,7 +501,7 @@ erDiagram
     }
 ```
 
-Số dòng hiện có: entities 27.314 (39 loại bảng), facts 27.314, chunks 34.747, relations 26.258; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../backend/app/storage/postgres/models.py), [hợp đồng ảnh](answer-images.md).
+Số dòng hiện có: entities 27.314 (39 loại bảng), facts 27.314, chunks 34.747, relations 26.258; entity_images 1.730 dòng (1.729 approved, một rejected). `pg_trgm` hỗ trợ tên gõ sai. [Schema](../../backend/app/storage/postgres/models.py), [hợp đồng ảnh](../data/answer-images.md).
 
 ---
 
@@ -531,7 +530,7 @@ flowchart TB
     class hook,chatapi,client,icons code
 ```
 
-Asset giao diện (khung menu, icon, bonfire) và nguồn của từng file: [web/public/ui/ds3/README.md](../web/public/ui/ds3/README.md). Thứ tự đọc và kiểm tra: [frontend.md](frontend.md).
+Asset giao diện (khung menu, icon, bonfire) và nguồn của từng file: [web/public/ui/ds3/README.md](../../web/public/ui/ds3/README.md). Thứ tự đọc và kiểm tra: [frontend.md](frontend.md).
 
 ---
 
@@ -550,8 +549,8 @@ flowchart LR
         webt["npm test<br/>test lớp API web"]
         taste["Taste Skill khi sửa giao diện<br/>lint.mjs · inspect.mjs"]
     end
-    subgraph paid["Tốn hạn mức: 1–3 request mỗi câu"]
-        evalc["make evaluate-chat<br/>44 câu · ONLY=A01… chạy riêng vài câu<br/>JUDGE=1: +1 request chấm độ trung thực"]
+    subgraph paid["Tốn token OpenAI · tối đa 3 lượt/lần, 2 lần/câu"]
+        evalc["make evaluate-chat<br/>44 câu · ONLY=A01… chạy riêng vài câu<br/>JUDGE=1: chấm riêng đáp án có nguồn"]
     end
 
     unit ~~~ integ ~~~ arch ~~~ evalr ~~~ evalx ~~~ webt ~~~ taste
@@ -564,8 +563,8 @@ flowchart LR
     class evalc llm
 ```
 
-Bộ câu: [retrieval_queries.json](../backend/tests/fixtures/retrieval_queries.json), [retrieval_queries_extended.json](../backend/tests/fixtures/retrieval_queries_extended.json), [chat_cases.json](../backend/tests/fixtures/chat_cases.json). Kết quả từng bước: [roadmap.md](roadmap.md), quyết định và lý do: [decisions.md](decisions.md).
+Bộ câu: [retrieval_queries.json](../../backend/tests/fixtures/retrieval_queries.json), [retrieval_queries_extended.json](../../backend/tests/fixtures/retrieval_queries_extended.json), [chat_cases.json](../../backend/tests/fixtures/chat_cases.json). Kết quả từng bước: [roadmap.md](../roadmap.md), quyết định và lý do: [decisions.md](../decisions.md).
 
 ## Chẩn đoán kết quả model không hợp lệ
 
-`generator` cập nhật `last_model` trong ContextVar `ChatMetrics` cho từng HTTP; `rag/agent/loop` ghi `agent_output_error` khi thiếu function_call hoặc `FinalAnswer` sai schema. Trường validation đi qua allowlist schema, khóa lạ bị che, tối đa 20 lỗi; không log nội dung đầu ra. `final_answer` sai vẫn kết thúc ngay. [Runbook](chat-performance.md#chẩn-đoán-lỗi-đầu-ra-502).
+`generator` cập nhật `last_model` trong ContextVar `ChatMetrics` cho từng HTTP; `rag/agent/loop` ghi `agent_output_error` khi thiếu function_call hoặc `FinalAnswer` sai schema. Trường validation đi qua allowlist schema, khóa lạ bị che, tối đa 20 lỗi; không log nội dung đầu ra. `final_answer` sai vẫn kết thúc ngay. [Runbook](../agent/performance.md#chẩn-đoán-lỗi-đầu-ra-502).

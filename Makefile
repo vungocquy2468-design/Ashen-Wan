@@ -40,10 +40,13 @@ INDEX_ARGS = $(if $(LIMIT),--limit "$(LIMIT)")
 .PHONY: prod-config prod-model prod-up prod-ps prod-logs prod-down backup restore
 .PHONY: data-audit data-clean data-validate
 .PHONY: bot-build bot-register bot bot-logs stop-bot
+.PHONY: docs-check
+DOCS_PYTHON ?= $(if $(filter Windows_NT,$(OS)),python,python3)
 
 # Liệt kê lệnh ra terminal; không khởi động hoặc thay đổi container.
 help:
 	@echo "Run from project root. The data-* tasks use the Scraping-ds3 Python environment."
+	@echo "make docs-check       - Check Markdown links and Make targets offline (Python 3.10+, Git)"
 	@echo "make data-audit       - Audit v2 and compare with archived v1 if available"
 	@echo "make data-clean       - Build categories_vs2 from the archived v1 source"
 	@echo "make data-validate    - Verify lore, sources and ingest checks for v2"
@@ -86,6 +89,9 @@ help:
 	@echo "make prod-ps/prod-logs/prod-down - VPS: status, logs, stop production"
 	@echo "make backup           - Back up PostgreSQL and Qdrant into backups/ (keeps 7)"
 	@echo "make restore BACKUP=backups/<ts> - OVERWRITE database from a backup"
+
+docs-check:
+	@"$(DOCS_PYTHON)" -X utf8 scripts/check_docs.py
 
 # Kiểm tra cấu hình, gồm profile web/bot; chưa chạy dịch vụ.
 config:
@@ -270,7 +276,7 @@ index-gpu: up
 check-gpu:
 	$(COMPOSE_GPU) run --rm -T --no-deps backend python -m scripts.check_gpu
 
-# --- Production (VPS), xem docs/deploy.md ---
+# --- Production (VPS), xem docs/deployment/deploy.md ---
 # Ghép compose production: web thành Caddy (HTTPS, file tĩnh), mọi service tự bật lại, có giới hạn RAM.
 COMPOSE_PROD := $(COMPOSE) -f docker-compose.prod.yml
 BACKUP ?=

@@ -30,7 +30,7 @@ Tạo khóa nội bộ ngẫu nhiên (32–256 ký tự URL-safe, ví dụ 32 by
 
 Khi dữ liệu và vector đã sẵn sàng, chạy `make dev` để build, migrate, bật backend/web và tự đăng ký, khởi động bot nếu `DISCORD_TOKEN` có giá trị. Để xem log bot, chạy `make bot-logs` ở terminal khác. Khi token để trống, lệnh vẫn bật hạ tầng, web và backend.
 
-Để chạy riêng bot mà không bật web, có thể dùng các lệnh sau sau khi đã build và migrate backend.
+Để chạy riêng bot mà không bật web, có thể dùng các lệnh sau khi đã build và migrate backend.
 
 ```bash
 make bot-register
@@ -60,7 +60,7 @@ Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái
 
 ## Backend
 
-`POST /api/chat/discord` nhận Bearer key, `guild_id`, `discord_user_id` và `query` theo hợp đồng [API](api.md). Chỉ nhận đúng server, kiểm quyền admin nếu đang bật, giữ trạng thái khóa chat của tài khoản Discord đã có trong database. Câu hỏi của tài khoản đã đăng ký được ghi vào thống kê sử dụng như web. Bot không tạo tài khoản website cho thành viên mới và không lưu lịch sử Discord.
+`POST /api/chat/discord` nhận Bearer key, `guild_id`, `discord_user_id` và `query` theo hợp đồng [API](../architecture/api.md). Chỉ nhận đúng server, kiểm quyền admin nếu đang bật, giữ trạng thái khóa chat của tài khoản Discord đã có trong database. Câu hỏi của tài khoản đã đăng ký được ghi vào thống kê sử dụng như web. Bot không tạo tài khoản website cho thành viên mới và không lưu lịch sử Discord.
 
 `POST /api/chat/discord/control` nhận khóa bot, server, Discord ID, `target`, `action` và `channel_id` khi chọn chat thường. `GET /api/chat/discord/control?guild_id=...` dùng khóa bot và kiểm server. Hai API trả trạng thái hỏi đáp, khả năng dùng `/ask` và ID kênh chat thường đã lưu.
 
@@ -68,11 +68,12 @@ Bot xác nhận sớm yêu cầu `/ask` qua defer và hiển thị trạng thái
 
 ## VPS (khi đã được kiểm thử và duyệt triển khai)
 
-Cập nhật mã trên nhánh main và cấu hình riêng `.env` VPS, giữ bot token/khóa nội bộ ngoài Git. Chạy `make prod-up` để cập nhật backend, sau đó:
+Cấu hình riêng `.env` trên VPS và giữ token cùng khóa nội bộ ngoài Git. Dừng bot local trước khi dùng cùng token trên VPS để tránh hai tiến trình xử lý cùng tin nhắn. Sau khi cập nhật `main`, chạy `make prod-up` để cập nhật backend và web. Build bot trước khi đăng ký để Discord nhận đúng lệnh của phiên bản mới.
 
 ```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile discord build bot
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile discord run --rm -T --no-deps bot npm run register
-docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile discord up -d --build --no-deps bot
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile discord up -d --no-deps bot
 docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile discord logs -f bot
 ```
 

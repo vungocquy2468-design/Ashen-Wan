@@ -4,7 +4,7 @@
 
 ## Vấn đề
 
-[Chế độ khách](admin-account-access.md#chế-độ-khách) cho người không đăng nhập chat; mỗi câu gọi OpenAI và tính tiền vào cùng một key. Không có giới hạn thì một người (hoặc một script) có thể tiêu hết credit.
+[Chế độ khách](admin.md#chế-độ-khách) cho người không đăng nhập chat; mỗi câu gọi OpenAI và tính tiền vào cùng một key. Không có giới hạn thì một người (hoặc một script) có thể tiêu hết credit.
 
 ## Mục tiêu và ngoài phạm vi
 
@@ -30,7 +30,7 @@ Mỗi lớp proxy **nối thêm** địa chỉ nó thấy vào cuối `X-Forward
 | Triển khai | Lớp trước backend | `TRUSTED_PROXY_HOPS` | `CLIENT_IP_HEADER` |
 | --- | --- | --- | --- |
 | Local `make dev` | Vite | 1 | (trống) |
-| VPS `make prod-up`: Caddy → backend ([deploy.md](deploy.md)) | Caddy | 1 | (trống) |
+| VPS `make prod-up`: Caddy → backend ([deploy.md](../deployment/deploy.md)) | Caddy | 1 | (trống) |
 | Nếu thêm một proxy nữa giữa Caddy và backend | 2 lớp | 2 | (trống) |
 | VPS sau Cloudflare | Cloudflare + các lớp trên | — | `CF-Connecting-IP` |
 
@@ -108,7 +108,7 @@ CLIENT_IP_HEADER=              # VPS sau Cloudflare (đã chặn truy cập tr�
 
 ## Lên VPS
 
-Cấu hình và lệnh triển khai: [deploy.md](deploy.md). Caddy ghi lại `X-Forwarded-For` bằng IP khách nên `TRUSTED_PROXY_HOPS=1`; đã kiểm header giả bị bỏ.
+Cấu hình và lệnh triển khai: [deploy.md](../deployment/deploy.md). Caddy ghi lại `X-Forwarded-For` bằng IP khách nên `TRUSTED_PROXY_HOPS=1`; đã kiểm header giả bị bỏ.
 
 - Có tên miền HTTPS thì Google/Discord đăng nhập được từ mọi máy (redirect `https://<tên miền>/api/auth/.../callback`, `AUTH_MODE=production`, `AUTH_COOKIE_SECURE=true`, `AUTH_PUBLIC_ORIGIN=https://<tên miền>`). Khách khi đó chỉ để hỏi thử: hạ `GUEST_DAILY_LIMIT` (ví dụ 3) và `GUEST_DAILY_TOTAL`, hoặc tắt `GUEST_CHAT_ENABLED`.
 - Đặt `TRUSTED_PROXY_HOPS` đúng số lớp proxy; sai số lớp thì hoặc mọi khách chung một IP (thiếu lớp), hoặc khách giả được IP (thừa lớp). Kiểm bằng log sau khi triển khai.

@@ -1,44 +1,22 @@
 # Lộ trình Ashen Wan
 
-Trạng thái hiện tại và việc còn lại. Lý do kỹ thuật ở [decisions.md](decisions.md). Bảng trạng thái từng phiên (28/11–07/12/2026) đã rút gọn ngày 07/12/2026; bản đầy đủ: `git show 96a7556:docs/roadmap.md`.
+[Mục lục](README.md) · [Quyết định kỹ thuật](decisions.md) · [Bước tiếp theo](decisions.md#bước-tiếp-theo)
 
-| Hiện tại — 19/12/2026 | Trạng thái | Kết quả |
+## Hiện tại
+
+| Hạng mục | Kết quả đã kiểm tra | Chi tiết |
 | --- | --- | --- |
-| Dữ liệu mặc định | ☑ | Local và VPS dùng `categories_vs2` cùng `ashen_chunks_qwen3_v2`. Cả 52 tệp khớp giữa hai máy. V1 lưu ở `data/archive/categories_vs1.zip` trên cả hai máy, đã đối chiếu 50/50 tệp trước khi gỡ thư mục cũ. |
-| Kiểm tra v2 | ☑ | Dựng lại từ ZIP và nguồn bổ sung cho ba CSV RAG giống từng byte, giữ nguyên 1.678 trường lore. Tra cứu top 5 đạt 40/40 và 46/46. Đạt 732 kiểm thử đơn vị và 136 kiểm thử tích hợp PostgreSQL, Qdrant và Redis. |
-| Cài đặt máy mới kèm ảnh | ☑ | Mã `c13a27d` đã merge và triển khai qua [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3). Docker project riêng với PostgreSQL/Qdrant/Redis trống đã chạy `make build`, `make migrate`, `make validate-data`, `make ingest` thành công: 27.314 entities/facts, 34.747 chunks, 26.258 relations và 1.730 ánh xạ ảnh (1.729 approved, 1 rejected). `make index LIMIT=16` tạo đủ 16 vector mẫu với cache model có sẵn, `make backend` và `make dev` đều chạy, 5 service healthy, ảnh qua API/web HTTP 200 và hash đúng. 735 unit, 14 integration dữ liệu/ảnh đạt. Chưa index toàn bộ trên database thử mới hoặc thử tải model từ cache trống. [Hướng dẫn](../README.md#fresh-clone). |
-| Discord bot | ◐ | Mã bot đã merge vào develop và main qua [PR #5](https://github.com/vungocquy2468-design/Ashen-Wan/pull/5) và [PR #6](https://github.com/vungocquy2468-design/Ashen-Wan/pull/6), đạt 762 unit backend và 17 test bot. Hai công tắc hỏi đáp được lưu trong PostgreSQL, mặc định hỏi không giới hạn số câu. Ảnh người dùng xác nhận chat thường trong #chung. Đã gộp `851c2e6` vào `develop` trên local. Đã kiểm tra `make dev` tự build, đăng ký lệnh và bật bot sau migration; đủ 6 container, web và API docs trả HTTP 200, log bot báo online với message intent. Trường hợp token trống bỏ qua bước khởi động bot. Đã đọc trạng thái lưu trong database sau khởi động, kênh chat vẫn được thiết lập và hỏi đáp đang tắt. Chưa triển khai bot trên VPS. [Hướng dẫn bot](discord-bot.md). |
-| Sát thương v2 | ☑ | Bổ sung bốn dòng theo Regulation 1.35 và SoulsPlanner. Python và Docker đều kiểm tra thành công. Bản trước khi bổ sung ở `backups/categories_vs2_before_damage`. |
-| Tìm kiếm và tổng hợp giai đoạn 1 | ◐ | Chỉ local trên `codex/agent-search-synthesis`. Công cụ `search` tìm đúng đối tượng trong top 5 ở 10/10 truy vấn gameplay (trước 6/10), 24/40 cơ bản và 38/46 mở rộng. Ca farm souls mô phỏng model dùng 4 trích dẫn hợp lệ trong 2 lượt. Chưa đo chat OpenAI thật. |
-| Bộ câu hỏi người chơi giai đoạn 2 | ☑ | Chỉ local trên `codex/player-question-suite`. [340 câu thuộc 19 nhóm](chat-evaluation.md#bộ-câu-hỏi-người-chơi-trên-local), gồm 320 câu đã đối chiếu nguồn VS2, 10 câu cần hỏi lại và 10 câu thiếu dữ liệu. Tìm nguyên 310 câu độc lập bằng `search` cho 235/310 đủ đối tượng và 154/310 khớp đoạn nguồn trong top 5. Chưa chạy chat trả phí trên bộ này. |
-| Tìm kiếm và tổng hợp giai đoạn 3 | ☑ | Local trên `codex/evidence-retrieval`. Cùng 310 câu, `search` tìm đủ đối tượng ở 247 câu (+12), khớp đoạn nguồn ở 191 câu (+37), gồm P041. Nhóm so sánh tăng từ 4 lên 11/20 đoạn nguồn khớp. P281 mô phỏng trả hai dòng Heavy +10 và hai trích dẫn trong 2 lượt. [Kết quả và giới hạn](chat-evaluation.md#mốc-đo-với-vs2-local). Chưa chạy chat OpenAI thật. |
-| Giai đoạn 4, bước 1–3 | ☑ | Local trên `codex/vietnamese-retrieval`. Khóa 100 câu ở `47a42be`. Trên 310 câu cũ, đủ đối tượng 247 → 287, đủ đoạn khớp 191 → 270. Trên 90 câu độc lập, đủ đối tượng 52 → 61, đủ đoạn khớp 49 → 54. [Bốn câu mất đoạn nguồn](chat-evaluation.md#kết-quả-độc-lập-trên-vs2-local). Chưa đo chat OpenAI thật hoặc hành vi hỏi lại và từ chối của bộ độc lập. |
-| Giai đoạn 5, bước 1–2 | ☑ | Local trên `codex/reverse-search`. Đoạn nguồn khớp trong top 5 tăng 270 → 271/310 câu P, 54 → 78/90 câu H đã dùng để chỉnh và 34 → 37/45 câu F khóa ở `ecc0f97`. So sánh nhẫn hồi HP và FP dùng 2 lượt với model mô phỏng và 2 trích dẫn hợp lệ. Giữ tối đa 3 lượt mỗi lần chạy, bắt đầu lại tối đa một lần. [Đo tìm kiếm trên local](chat-evaluation.md#giai-đoạn-5). |
-| Giai đoạn 5, bước 3 | ☑ | GPT-6 Luna trên local ở `b36455e` đạt 42/50, gồm 37/45 câu có đáp án và 5/5 câu hỏi lại hoặc thiếu dữ liệu. 59 lần chạy, 128 lượt, 128 HTTP, 0 lỗi API. Chi phí theo usage 0,04427264 USD. [Kết quả và tám câu cần xem lại](chat-evaluation.md#chat-thật-trên-50-câu). |
-| Giai đoạn 6, kiểm tra local | ☑ | Phát lại 64 lệnh tra cứu của 45 câu có đáp án, đủ đoạn nguồn 38 → 44/45. Chỉ cho chọn bảng có nội dung, ghép bản dịch với trích dẫn và hướng dẫn tìm lại theo loại lỗi. [Kết quả và giới hạn](chat-evaluation.md#giai-đoạn-6). |
-| Giai đoạn 6, model thật | ☑ | Trên local ở `2fa32af`, bộ F tăng từ 42 lên 48/50. 53 lần chạy, 99 lượt model, 99 HTTP, 0 lỗi API. Tính từ usage là 0,044946295 USD (+1,52%). [So sánh và cảnh báo nguồn](chat-evaluation.md#so-sánh-hai-lần-chạy-model-thật). |
-| Giai đoạn 7, bước 1–3 | ☑ | Local trên `codex/verified-citations`. Khóa [200 câu G](../backend/tests/fixtures/challenge_cases.json) ở `6b7b4bc`. Top 5 đủ đối tượng 143/175 và đủ đoạn nguồn 125/175. Kiểm nguồn từng bên, số liệu và bản dịch. F035 mô phỏng đạt trong 2 lượt. Chấm lại hai lần chạy F giữ 42/50 và 48/50, tính nguồn tương đương của F043 đạt 43/50 và 49/50. [Số đo và giới hạn](chat-evaluation.md#giai-đoạn-7). Chưa gọi model trả phí cho giai đoạn 7. |
-| Chat OpenAI, bộ C | ◐ | 36/44 đạt, 0 lỗi API, 99 lượt model, không dùng judge. [Tám ca chưa đạt](chat-evaluation.md#tám-ca-cần-xem-lại) được ghi nhận trước khi sửa công cụ và bộ chấm. Chưa chạy lại bộ C trên v2. |
-| `make backup`/`make restore` trên Windows | ☑ | Gọi `/usr/bin/bash` của Git thay vì bash WSL (nhánh `codex/entity-stats`) |
-| Souls/chỉ số boss trong `get_entity` | ☑ | Chia đều chunk theo bảng, sắp dòng chỉ số theo NG/variant. Pontiff Sulyvahn trả 28.000 souls ở NG. |
-| Rút gọn tài liệu | ☑ | Nhánh `codex/docs-cleanup`: bỏ `history-session/`, kế hoạch OAuth và 22 báo cáo JSON cũ; rút gọn `decisions.md`, `roadmap.md`, `chat-evaluation.md`, `learning-notes.md`; bỏ đoạn nhật ký có ngày trong các tài liệu chủ đề (chỉ giữ hành vi hiện tại) |
-| GitHub | ☑ | [PR #2](https://github.com/vungocquy2468-design/Ashen-Wan/pull/2) và [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3) từ develop sang main đã merge; bản ứng dụng mới `c13a27d` được nhập vào main bằng `8bc5792`. Đã kiểm từng commit, không thêm CSV, dump hoặc tệp nén vector. Lịch sử cũ còn 49 CSV v1 ở `3b8bc77`, đã gỡ tại `816e66e`. |
-| Bản chạy trên VPS | ☑ | Đã pull `main` tại PR #3 (`8bc5792`) và chạy `make prod-up`. Cả 5 dịch vụ healthy; pipeline trong container khớp SHA-256 của Git, Pillow 13.0.0, tối đa 3 lượt/lần chạy. PostgreSQL giữ 27.314 entities/facts, 34.747 chunks, 26.258 relations, 1.729 ảnh approved và 1 rejected; Qdrant v2 giữ đủ 34.747 vector. HTTPS, health và ảnh đều HTTP 200, byte ảnh khớp manifest. Lần triển khai v2 trước đã sao lưu PostgreSQL và hai collection tại `backups/20261219-023731`. Chưa gọi chat trả phí sau cập nhật; vấn đề tìm Chloranthy Ring theo tiếng Việt vẫn cần kiểm lại. |
-
-## Đã hoàn thành
-
-| Mảng | Kết quả | Tài liệu |
-| --- | --- | --- |
-| Dữ liệu và vector | Local và VPS dùng v2 với 27.314 bản ghi, 34.747 chunk, 26.258 quan hệ; Qwen3-Embedding-0.6B, CPU mặc định, GPU tùy chọn | [data-format.md](data-format.md), [makefile.md](makefile.md) |
-| Tra cứu `/api/search` | Pipeline quy tắc: đúng biến thể, khớp tên gõ sai, lọc dòng nâng cấp khỏi vector; bộ 40 câu 40/40 | [retrieval-evaluation.json](retrieval-evaluation.json) |
-| Chat agent | Một agent tự chọn 6 công cụ + `final_answer`, hybrid search (full-text + vector, RRF), tối đa 3 lượt/lần chạy, bắt đầu lại một lần, kiểm trích dẫn nguyên văn, bảng chỉ số từ `facts`, dịch nguồn sang tiếng Việt | [architecture.md](architecture.md), [agent-turns-and-tools.md](agent-turns-and-tools.md), [chat-restart.md](chat-restart.md) |
-| OpenAI | Responses API qua SDK `openai`, `gpt-6-luna` low, một retry/lượt | [openai-migration.md](openai-migration.md) |
-| Hiệu năng | Cache đáp án Redis theo `CHAT_CACHE_VERSION`, telemetry theo trace_id, `requests=N` trên log terminal | [chat-performance.md](chat-performance.md) |
-| Ảnh | Ảnh nhận diện local đã duyệt cho 1.204/1.217 đối tượng tám nhóm, gắn theo nguồn đã kiểm | [answer-images.md](answer-images.md), [image-catalog.md](image-catalog.md) |
-| Giao diện | Màn vào nền động, chat DS3, hộp nguồn, Trích nội dung, ảnh, bảng tài khoản, hộp Về Ashen Wan | [frontend.md](frontend.md) |
-| Tài khoản | Google/Discord OAuth, admin theo `ADMIN_DISCORD_IDS`, khóa chat, log thao tác, đếm câu hỏi | [admin-account-access.md](admin-account-access.md) |
-| Khách | `GUEST_CHAT_ENABLED`, hạn mức theo IP (phút/ngày/tổng) bằng Lua Redis | [guest-quota.md](guest-quota.md) |
-| Triển khai | https://ashenwan.io.vn trên VPS (2 vCPU, 7,8 GB), Caddy + Let's Encrypt, dữ liệu chuyển bằng backup/restore | [deploy.md](deploy.md), [vps-walkthrough.md](vps-walkthrough.md) |
+| Mã nguồn | [PR #7](https://github.com/vungocquy2468-design/Ashen-Wan/pull/7) đã đưa thay đổi `make dev` vào `main` tại `cdd874e`. Tài liệu và công cụ kiểm tra mới chỉ ở local trên `develop`. | [Khởi động](../README.md#daily-use) |
+| Vận hành | Mốc VPS đã kiểm tra ở [PR #3](https://github.com/vungocquy2468-design/Ashen-Wan/pull/3) có 5 dịch vụ healthy, HTTPS và ảnh trả HTTP 200. Bot mới kiểm trên local. Chưa kiểm tra lại VPS trong đợt tài liệu này. | [Triển khai](deployment/deploy.md) |
+| Discord | [PR #5](https://github.com/vungocquy2468-design/Ashen-Wan/pull/5) và [PR #6](https://github.com/vungocquy2468-design/Ashen-Wan/pull/6) tích hợp bot. Lần thử local với token có 6 container, web và Swagger trả HTTP 200. Thiếu token thì bỏ qua bot. PostgreSQL giữ chế độ hỏi và kênh. | [Bot](discord/bot.md) |
+| Dữ liệu | Snapshot v2 có 27.314 thực thể, 34.747 chunk và vector, 26.258 quan hệ. Đã đối chiếu 52 tệp và giữ 1.678 trường lore. Bản v1 lưu riêng trong `data/archive/categories_vs1.zip`. | [Dữ liệu](data/format.md) |
+| Máy mới | Docker local riêng với database trống đã nhập 1.729 ánh xạ ảnh approved và 1 rejected. Đã thử index 16 vector với cache có sẵn. Chưa thử index toàn bộ với cache trống trên máy khác. | [Cài đặt](getting-started/installation.md) |
+| Ảnh | 1.450/1.588 thực thể gốc có ảnh đã duyệt, trong đó 1.204/1.217 thuộc tám nhóm chính. | [Danh mục](data/image-catalog.md) |
+| Agent | Tối đa 3 lượt mỗi lần chạy. Thiếu nguồn cho phép bắt đầu lại đúng một lần. Số HTTP tính riêng. | [Ngân sách](agent/restart.md) |
+| Kiểm thử trước đây | 762 unit backend và 17 test bot ở mốc tích hợp Discord. Tra cứu v2 đạt 40/40 và 46/46. Bộ C đạt 36/44 trước khi sửa. | [Đánh giá](agent/evaluation.md) |
+| Tìm kiếm | Trên 310 câu độc lập, số câu khớp đoạn nguồn trong top 5 tăng từ 154 lên 271. Bộ H đã dùng để chỉnh, đạt 78/90. | [Mốc đo](agent/evaluation.md#mốc-đo-với-vs2-local) |
+| Chat thật | Bộ F tăng từ 42/50 lên 48/50. Bộ G có 200 câu, đã kiểm tra tìm kiếm trên 175 câu độc lập. Chưa chạy chat trả phí cho bộ G trên phiên bản này. | [Giai đoạn 7](agent/evaluation.md#giai-đoạn-7) |
+| Tài liệu | Đã tổ chức theo chủ đề. Kiểm thử local đạt 762 bài backend, 17 bài bot và 4 bài kiểm tra công cụ. `make docs-check` kiểm liên kết và lệnh Make. Chưa chạy lại tích hợp hoặc gọi model thật. | [Cách kiểm tra](README.md#kiểm-tra-tài-liệu) |
 
 ## Việc còn mở
 

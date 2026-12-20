@@ -1,7 +1,7 @@
 """Nhận diện khách cho hạn mức: IP thật sau các proxy đã khai, hoặc mã trình duyệt.
 
 Mỗi proxy nối địa chỉ nó thấy vào CUỐI X-Forwarded-For; phần đầu do client tự gửi được nên không tin.
-Xem docs/guest-quota.md.
+Xem docs/authentication/guest-quota.md.
 """
 from ipaddress import IPv4Address, IPv6Address, IPv6Network, ip_address
 import re
